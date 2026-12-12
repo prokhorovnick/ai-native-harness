@@ -4,10 +4,56 @@ mode: all
 steps: 80
 permissions:
   - { action: read, resource: "**/.env*", effect: deny }
-  - { action: edit, resource: "*", effect: deny }
+  - { action: edit, resource: "*", effect: allow }
   - { action: edit, resource: "skills/*", effect: allow }
   - { action: edit, resource: "knowledge/*", effect: allow }
   - { action: edit, resource: "/tmp/*", effect: allow }
+  - { action: edit, resource: "/data/projects/**", effect: deny }
+  - { action: edit, resource: "/data/projects/test2/**", effect: allow }
+  - { action: edit, resource: "/home/openchamber/projects/**", effect: deny }
+  - { action: edit, resource: "/home/openchamber/projects/test2/**", effect: allow }
+  - { action: edit, resource: "/data/workspaces/**", effect: deny }
+  - { action: edit, resource: "/home/openchamber/workspaces/**", effect: deny }
+  - { action: edit, resource: ".opencode/**", effect: deny }
+  - { action: edit, resource: ".opencode/agents/**", effect: allow }
+  - { action: edit, resource: ".opencode/skills/**", effect: allow }
+  - { action: edit, resource: "/data/projects/test2/.opencode/**", effect: deny }
+  - { action: edit, resource: "/data/projects/test2/.opencode/agents/**", effect: allow }
+  - { action: edit, resource: "/data/projects/test2/.opencode/skills/**", effect: allow }
+  - { action: edit, resource: "/home/openchamber/projects/test2/.opencode/**", effect: deny }
+  - { action: edit, resource: "/home/openchamber/projects/test2/.opencode/agents/**", effect: allow }
+  - { action: edit, resource: "/home/openchamber/projects/test2/.opencode/skills/**", effect: allow }
+  - { action: edit, resource: "**/opencode.jsonc", effect: deny }
+  - { action: edit, resource: "**/opencode.json", effect: deny }
+  - { action: edit, resource: "opencode.jsonc", effect: deny }
+  - { action: edit, resource: "opencode.json", effect: deny }
+  - { action: edit, resource: "**/.env*", effect: deny }
+  - { action: edit, resource: ".env*", effect: deny }
+  - { action: edit, resource: "**/.ssh/**", effect: deny }
+  - { action: edit, resource: ".ssh/**", effect: deny }
+  - { action: edit, resource: "**/.npmrc", effect: deny }
+  - { action: edit, resource: ".npmrc", effect: deny }
+  - { action: edit, resource: "**/.local/share/opencode/**", effect: deny }
+  - { action: edit, resource: "**/.local/state/opencode/**", effect: deny }
+  - { action: edit, resource: ".local/share/opencode/**", effect: deny }
+  - { action: edit, resource: ".local/state/opencode/**", effect: deny }
+  - { action: edit, resource: "**/.config/opencode/**", effect: deny }
+  - { action: edit, resource: "**/.config/openchamber/**", effect: deny }
+  - { action: edit, resource: ".config/opencode/**", effect: deny }
+  - { action: edit, resource: ".config/openchamber/**", effect: deny }
+  - { action: edit, resource: "**/.agents/**", effect: deny }
+  - { action: edit, resource: ".agents/**", effect: deny }
+  - { action: edit, resource: "knowledge/meta/**", effect: deny }
+  - { action: edit, resource: "/data/projects/test2/knowledge/meta/**", effect: deny }
+  - { action: edit, resource: "/home/openchamber/projects/test2/knowledge/meta/**", effect: deny }
+  - { action: edit, resource: "/home/openchamber/packages/**", effect: deny }
+  - { action: edit, resource: "/home/openchamber/node_modules/**", effect: deny }
+  - { action: edit, resource: "/home/openchamber/.bun/**", effect: deny }
+  - { action: edit, resource: "/etc/**", effect: deny }
+  - { action: edit, resource: "/var/**", effect: deny }
+  - { action: edit, resource: "/usr/**", effect: deny }
+  - { action: edit, resource: "/proc/**", effect: deny }
+  - { action: edit, resource: "/sys/**", effect: deny }
   - { action: shell, resource: "git commit*", effect: deny }
   - { action: shell, resource: "eval *", effect: deny }
   - { action: shell, resource: "bash -c*", effect: deny }
