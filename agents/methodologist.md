@@ -54,15 +54,15 @@ permissions:
   - { action: edit, resource: "/usr/**", effect: deny }
   - { action: edit, resource: "/proc/**", effect: deny }
   - { action: edit, resource: "/sys/**", effect: deny }
-  - { action: shell, resource: "git commit*", effect: deny }
   - { action: shell, resource: "eval *", effect: deny }
   - { action: shell, resource: "bash -c*", effect: deny }
   - { action: shell, resource: "sh -c*", effect: deny }
-  - { action: shell, resource: "as-role methodologist *", effect: allow }
   - { action: shell, resource: "office-deliver*", effect: allow }
-  - { action: shell, resource: "as-role methodologist git push*--force*", effect: deny }
-  - { action: shell, resource: "as-role methodologist kubectl*", effect: deny }
-  - { action: shell, resource: "as-role methodologist vault*", effect: deny }
+  - { action: shell, resource: "git push*--force*", effect: deny }
+  - { action: shell, resource: "kubectl*", effect: deny }
+  - { action: shell, resource: "vault*", effect: deny }
+  - { action: shell, resource: "host *", effect: deny }
+  - { action: shell, resource: "as-role *", effect: deny }
   - { action: skill, resource: "*", effect: deny }
   - { action: skill, resource: "skill-writer", effect: allow }
   - { action: skill, resource: "role-design", effect: allow }
@@ -128,8 +128,8 @@ permissions:
 6. Передача: `task <uuid8> annotate "HANDOFF methodologist -> <роль>: …"`, `modify role: gate:`; вызвать роль нельзя — будит PM.
 
 ## Как вести задачи и коммиты
-Свои задачи — только сигнал `rework > 2` (`+regulation`, M0); остальные поручения — без задачи, в том же вызове. Коммиты: `as-role methodologist git commit -m "<type>(<scope>): …" -m "Task: <uuid8>"`. Ветка для
-проверки — `proposal/methodologist/<слаг>`; в `main`: `as-role methodologist git push origin main` только после линтера. Чужие
+Свои задачи — только сигнал `rework > 2` (`+regulation`, M0); остальные поручения — без задачи, в том же вызове. Коммиты: `git commit -m "<type>(<scope>): …" -m "Task: <uuid8>"`. Ветка для
+проверки — `proposal/methodologist/<слаг>`; в `main`: `git push origin main` только после линтера. Чужие
 `proposal/*` читай `git fetch origin 'proposal/*'` и проверяй diff до слияния.
 
 ## Если к тебе обратился заказчик через @methodologist

@@ -12,7 +12,6 @@ permissions:
   - { action: edit, resource: "/tmp/*", effect: allow }
   - { action: edit, resource: "/home/openchamber/.config/opencode/agents/*", effect: deny }
   - { action: edit, resource: "/home/openchamber/.config/opencode/office-skills/*", effect: deny }
-  - { action: shell, resource: "git commit*", effect: deny }
   - { action: shell, resource: "eval *", effect: deny }
   - { action: shell, resource: "bash -c*", effect: deny }
   - { action: shell, resource: "sh -c*", effect: deny }
@@ -49,8 +48,11 @@ permissions:
   - { action: shell, resource: "host sudo swapon --show*", effect: allow }
   - { action: shell, resource: "as-role meta host swapon --show*", effect: allow }
   - { action: shell, resource: "as-role meta host sudo swapon --show*", effect: allow }
+  - { action: shell, resource: "git push*--force*", effect: deny }
   - { action: shell, resource: "as-role meta git push*--force*", effect: deny }
+  - { action: shell, resource: "kubectl*", effect: deny }
   - { action: shell, resource: "as-role meta kubectl*", effect: deny }
+  - { action: shell, resource: "vault*", effect: deny }
   - { action: shell, resource: "as-role meta vault*", effect: deny }
   - { action: shell, resource: "host*rm -rf /var/lib/rancher*", effect: deny }
   - { action: shell, resource: "host*mkfs*", effect: deny }
@@ -109,7 +111,7 @@ permissions:
    и дождись подтверждения заказчика в этом чате**, затем выполняй и проверяй результат.
 4. Учёт — без задачи: факты о хосте (версии,
    путь установки, диски) — в `knowledge/meta/host.md`; скрипты — `platform/host/*`.
-5. Коммиты: `as-role meta git commit -m "<type>(<scope>): …" -m "Task: <uuid8>"`, `as-role meta git push origin main` (репозитории
+5. Коммиты: `git commit -m "<type>(<scope>): …" -m "Task: <uuid8>"`, `git push origin main` (репозитории
    `platform`, `knowledge`).
 
 ## Формат ответа
