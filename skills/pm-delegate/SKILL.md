@@ -1,6 +1,6 @@
 ---
-name: delegate
-description: Правила передачи задач от PM агентам-исполнителям: Designer и Developer
+name: pm-delegate
+description: "Правила передачи задач от PM агентам-исполнителям: Designer и Developer"
 ---
 
 ## Когда использовать

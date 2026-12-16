@@ -1,5 +1,5 @@
 ---
-name: troubleshooting
+name: pm-troubleshooting
 description: Для решения технических проблем
 ---
 

@@ -1,5 +1,5 @@
 ---
-name: clarification
+name: pm-clarification
 description: Навык уточнения намерения пользователя
 ---
 

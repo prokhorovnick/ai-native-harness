@@ -1,5 +1,5 @@
 ---
-name: conversation
+name: pm-conversation
 description: Правила взаимодействия с пользователем
 ---
 

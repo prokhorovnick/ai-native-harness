@@ -1,5 +1,5 @@
 ---
-name: task-planning
+name: pm-task-planning
 description: Составляет и актуализирует план работ для реализации фичи
 ---
 

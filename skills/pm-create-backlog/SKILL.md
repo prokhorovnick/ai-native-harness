@@ -1,5 +1,5 @@
 ---
-name: create-backlog
+name: pm-create-backlog
 description: Составление бэклога на разработку
 ---
 

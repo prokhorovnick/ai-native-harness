@@ -1,5 +1,5 @@
 ---
-name: use-cases
+name: pm-use-cases
 description: Навык разработки Use Cases
 ---
 
