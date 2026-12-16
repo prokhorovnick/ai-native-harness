@@ -1,6 +1,6 @@
 ---
 name: manage-cloudcore
-description: Управление серверами в CloudCore (RocketCloud, rocketcloud.ru) через OpenStack: вход по паролю, получение токена, работа с Nova и Neutron
+description: "Управление серверами в CloudCore (RocketCloud, rocketcloud.ru) через OpenStack: вход по паролю, получение токена, работа с Nova и Neutron"
 ---
 
 ## Когда использовать
