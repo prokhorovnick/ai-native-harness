@@ -30,6 +30,8 @@ def save_outputs(workdir: Path, run_dir: Path, result: dict, prompt: str) -> Non
     outputs.mkdir(parents=True, exist_ok=True)
 
     lines = ["## Запрос", "", prompt, "", "## Ответ", "", result.get("text", "") or "(пусто)"]
+    if result.get("full_text") and result.get("full_text") != result.get("text"):
+        lines += ["", "## Ход работы (полный текст)", "", result["full_text"]]
     if result.get("skills_used"):
         lines += ["", "## Сработавшие скиллы", "", ", ".join(result["skills_used"])]
     (outputs / "transcript.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -56,7 +58,15 @@ def _eval_dir(run_dir: Path) -> Path:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Прогон задачи со скиллом или без")
     parser.add_argument("--prompt", required=True, help="Текст задачи")
-    parser.add_argument("--skill-path", default=None, help="Каталог скилла; не указан — прогон без скилла")
+    parser.add_argument("--skill-path", action="append", default=None,
+                        help="Каталог скилла; можно указать несколько раз")
+    parser.add_argument("--skills-from", default=None,
+                        help="Каталог, из которого копируются все скиллы: каждый подкаталог с SKILL.md")
+    parser.add_argument("--agents-path", default=None,
+                        help="Каталог с файлами ролей агентов: копируются в .opencode/agents/ прогона")
+    parser.add_argument("--stop-on-tool", action="append", default=None,
+                        help="Остановить прогон, когда вызван этот инструмент (можно несколько раз)")
+    parser.add_argument("--keep-session", action="store_true", help="Не удалять сессию прогона")
     parser.add_argument("--out", required=True, help="Каталог прогона")
     parser.add_argument("--workdir", default=None, help="Временный каталог прогона (по умолчанию — рядом с --out)")
     parser.add_argument("--model", default=None, help="provider/id; по умолчанию — модель текущей сессии")
@@ -75,8 +85,17 @@ def main() -> int:
     run_dir.mkdir(parents=True, exist_ok=True)
     workdir = Path(args.workdir).resolve() if args.workdir else run_dir / ".work"
 
-    skills = [Path(args.skill_path).expanduser().resolve()] if args.skill_path else None
-    attach = [skills[0].name] if (skills and args.attach_skill) else None
+    skills = []
+    for item in args.skill_path or []:
+        skills.append(Path(item).expanduser().resolve())
+    if args.skills_from:
+        base = Path(args.skills_from).expanduser().resolve()
+        for entry in sorted(base.iterdir()):
+            if entry.is_dir() and (entry / "SKILL.md").exists():
+                skills.append(entry)
+    skills = skills or None
+    agents = [Path(args.agents_path).expanduser().resolve()] if args.agents_path else None
+    attach = [skill.name for skill in skills] if (skills and args.attach_skill) else None
     try:
         result = oc_client.run(
             args.prompt,
@@ -87,12 +106,15 @@ def main() -> int:
             timeout=args.timeout,
             permissions=args.permissions,
             attach_skills=attach,
+            stop_on_tool=args.stop_on_tool,
+            agents=agents,
+            keep_session=args.keep_session,
         )
     except oc_client.OcError as error:
         print(f"Error: {error}", file=sys.stderr)
         return 1
 
-    save_outputs(workdir, run_dir, result, args.prompt)
+    save_outputs(Path(result.get("workdir") or workdir), run_dir, result, args.prompt)
 
     tokens = result.get("tokens") or {}
     total_tokens = sum(
@@ -112,12 +134,17 @@ def main() -> int:
         json.dumps(
             {
                 "prompt": args.prompt,
-                "skill_path": str(skills[0]) if skills else None,
+                "agent": args.agent,
+                "session_id": result.get("session_id"),
+                "skill_path": [str(skill) for skill in skills] if skills else None,
+                "agents_path": [str(item) for item in agents] if agents else None,
                 "attached_skills": attach or [],
                 "skills_used": result.get("skills_used", []),
                 "tools": [tool.get("name") for tool in result.get("tools", [])],
+                "tool_calls": result.get("tools", []),
                 "tokens": tokens,
                 "duration_seconds": duration,
+                "stopped_early": result.get("stopped_early", False),
                 "error": result.get("error"),
             },
             ensure_ascii=False,
@@ -141,6 +168,8 @@ def main() -> int:
             path.write_text(payload, encoding="utf-8")
 
     shutil.rmtree(workdir, ignore_errors=True)
+    for retry in workdir.parent.glob(f"{workdir.name}-r*"):
+        shutil.rmtree(retry, ignore_errors=True)
     print(json.dumps(timing, ensure_ascii=False))
     print(f"Сработавшие скиллы: {', '.join(result.get('skills_used', [])) or 'нет'}", file=sys.stderr)
     return 0 if result.get("ok") else 1

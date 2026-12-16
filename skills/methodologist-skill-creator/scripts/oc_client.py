@@ -181,11 +181,18 @@ def split_model(model: str) -> tuple[str, str]:
 # ---------------------------------------------------------------- рабочий каталог
 
 
-def prepare_workdir(workdir: Path, skills: list[Path] | None = None) -> Path:
-    """Готовит каталог прогона: копирует скиллы в `.opencode/skills/<имя>/`.
+def prepare_workdir(
+    workdir: Path,
+    skills: list[Path] | None = None,
+    agents: list[Path] | None = None,
+) -> Path:
+    """Готовит каталог прогона: копирует скиллы в `.opencode/skills/<имя>/`,
+    роли агентов — в `.opencode/agents/`.
 
     Копия нужна, чтобы в прогоне был виден ровно проверяемый скилл: остальные
-    скиллы харнесса иначе подмешиваются в результат и портят замер.
+    скиллы харнесса иначе подмешиваются в результат и портят замер. Роли
+    копируются, когда проверяется агент: у него свой состав скиллов и свои
+    правила, а роль `mode: all` доступна прогону как субагент.
     """
     workdir = Path(workdir).expanduser().resolve()
     workdir.mkdir(parents=True, exist_ok=True)
@@ -196,6 +203,12 @@ def prepare_workdir(workdir: Path, skills: list[Path] | None = None) -> Path:
             shutil.rmtree(target)
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copytree(skill, target)
+    for agent_dir in agents or []:
+        agent_dir = Path(agent_dir).expanduser().resolve()
+        target_dir = workdir / ".opencode" / "agents"
+        target_dir.mkdir(parents=True, exist_ok=True)
+        for role in sorted(agent_dir.glob("*.md")):
+            shutil.copy2(role, target_dir / role.name)
     return workdir
 
 
@@ -249,6 +262,8 @@ def run(
     title: str | None = None,
     attach_skills: list[str] | None = None,
     stop_on_skill: str | None = None,
+    stop_on_tool: list[str] | None = None,
+    agents: list[Path] | None = None,
 ) -> dict:
     """Выполняет промпт в отдельной сессии OpenCode и возвращает результат прогона.
 
@@ -259,7 +274,10 @@ def run(
 
     Возвращает: текст ответа, вызовы инструментов, сработавшие скиллы, токены, время.
     """
-    workdir = prepare_workdir(workdir, skills)
+    workdir = prepare_workdir(workdir, skills, agents)
+    # Реестр агентов и скиллов проекта наполняется по каталогу: даём серверу
+    # время увидеть скопированные файлы до создания сессии.
+    time.sleep(1.5)
     model_ref = model or default_model()
     if not model_ref:
         raise OcError("Не задана модель: передай --model provider/id или запусти из сессии OpenCode.")
@@ -273,9 +291,6 @@ def run(
     }
     if title:
         body["title"] = title
-    session = api("POST", "/api/session", body)
-    session = session.get("data") or session
-    session_id = session["id"]
 
     prompt_body: dict = {"text": prompt}
     if attach_skills:
@@ -284,25 +299,69 @@ def run(
 
     started = time.time()
     result: dict = {}
-    try:
-        _send_prompt(session_id, prompt_body, fallback_text)
-        result = _collect(session_id, started, timeout, stop_on_skill)
-    finally:
-        if not keep_session:
-            if result.get("stopped_early"):
-                # Прогон остановлен досрочно — гасим работающего агента.
+    session_id = ""
+    # Реестр агентов проекта наполняется не сразу: если сессию создать раньше,
+    # сервер отвечает «Agent not found». Реестр каталога кэшируется, поэтому
+    # повтор идёт в свежем каталоге — там реестр собирается заново.
+    for attempt in range(4):
+        attempt_dir = workdir if attempt == 0 else workdir.parent / f"{workdir.name}-r{attempt}"
+        if attempt:
+            prepare_workdir(attempt_dir, skills, agents)
+            body["location"]["directory"] = str(attempt_dir)
+        session = api("POST", "/api/session", body)
+        session = session.get("data") or session
+        session_id = session["id"]
+        try:
+            _send_prompt(session_id, prompt_body, fallback_text)
+            if _agent_missing(session_id):
+                api("DELETE", f"/api/session/{session_id}")
+                time.sleep(2 + attempt * 3)
+                continue
+            result = _collect(session_id, started, timeout, stop_on_skill, stop_on_tool)
+            break
+        except OcError:
+            raise
+        finally:
+            if not keep_session and result:
+                if result.get("stopped_early"):
+                    # Прогон остановлен досрочно — гасим работающего агента.
+                    try:
+                        api("POST", f"/api/session/{session_id}/interrupt", {})
+                    except OcError:
+                        pass
                 try:
-                    api("POST", f"/api/session/{session_id}/interrupt", {})
+                    api("DELETE", f"/api/session/{session_id}")
                 except OcError:
                     pass
-            try:
-                api("DELETE", f"/api/session/{session_id}")
-            except OcError:
-                pass
+    empty = not result
     result["session_id"] = session_id
     result["workdir"] = str(workdir)
     result["model"] = model_ref
+    if empty:
+        result = {
+            "ok": False,
+            "error": f"агент {agent!r} не найден в реестре проекта после четырёх попыток",
+            "text": "",
+            "full_text": "",
+            "tools": [],
+            "skills_used": [],
+            "tokens": {},
+            "duration_seconds": round(time.time() - started, 2),
+        }
     return result
+
+
+def _agent_missing(session_id: str, wait: float = 6.0) -> bool:
+    """Сервер не нашёл агента в реестре проекта: сессию надо создать заново."""
+    deadline = time.time() + wait
+    while time.time() < deadline:
+        payload = api("GET", f"/api/session/{session_id}/message?order=asc")
+        for message in payload.get("data") or []:
+            error = message.get("error") or {}
+            if "Agent not found" in str(error.get("message") or ""):
+                return True
+        time.sleep(1.0)
+    return False
 
 
 def _skill_content_prompt(prompt: str, attach_skills: list[str] | None, workdir: Path) -> str | None:
@@ -350,39 +409,63 @@ def _send_prompt(session_id: str, prompt_body: dict, fallback_text: str | None =
             delay = min(delay * 2, 8.0)
 
 
-def _collect(session_id: str, started: float, timeout: float, stop_on_skill: str | None = None) -> dict:
+def _collect(
+    session_id: str,
+    started: float,
+    timeout: float,
+    stop_on_skill: str | None = None,
+    stop_on_tool: list[str] | None = None,
+) -> dict:
     """Ждёт конца ответа и разбирает транскрипт.
 
     `stop_on_skill` — id скилла, при вызове которого ждать не нужно: для замера
     срабатывания важно, что модель взяла скилл, а не что она потом сделала.
     Если скилл не взят, ждём завершения прогона: скилл может быть открыт позже.
+
+    `stop_on_tool` — имена инструментов, вызов которых завершает прогон досрочно.
+    Ими меряют решение агента: вызвал карточку секрета или открыл форму — и всё,
+    дальше ждать ответа заказчика незачем.
+
+    По таймауту отдаём то, что успели собрать: сессия может висеть на инструменте,
+    который ждёт человека (форма без ответа, карточка без заполнения). Раньше
+    такие прогоны теряли доказательства целиком.
     """
     deadline = time.time() + timeout
     messages: list[dict] = []
+    finished = False
+    gone = False
     while time.time() < deadline:
-        payload = api("GET", f"/api/session/{session_id}/message?order=asc")
+        try:
+            payload = api("GET", f"/api/session/{session_id}/message?order=asc")
+        except OcError as error:
+            # Сессию удалили снаружи (чистка офиса) — сохраняем то, что собрали.
+            if "404" in str(error):
+                gone = True
+                break
+            raise
         messages = payload.get("data") or []
         if stop_on_skill and _skill_in_messages(messages, stop_on_skill):
             result = _summarize(messages, started)
             result["stopped_early"] = True
             return result
+        if stop_on_tool and _tool_in_messages(messages, stop_on_tool):
+            result = _summarize(messages, started)
+            result["stopped_early"] = True
+            return result
         if _finished(messages):
+            finished = True
             break
         time.sleep(1.0)
-    else:
-        return {
-            "ok": False,
-            "error": f"timeout {timeout:.0f}s",
-            "text": "",
-            "full_text": "",
-            "tools": [],
-            "skills_used": [],
-            "tokens": {},
-            "duration_seconds": round(time.time() - started, 2),
-        }
 
     result = _summarize(messages, started)
     result["stopped_early"] = False
+    if not finished and not gone:
+        result["error"] = result.get("error") or f"timeout {timeout:.0f}s: сессия не завершилась"
+        # Доказательство есть — прогон считаем состоявшимся: ждали человека, а не сломались.
+        result["ok"] = bool(result.get("text") or result.get("tools"))
+    elif gone:
+        result["error"] = result.get("error") or "сессия удалена снаружи"
+        result["ok"] = bool(result.get("text") or result.get("tools"))
     return result
 
 
@@ -397,6 +480,31 @@ def _skill_in_messages(messages: list[dict], skill_id: str) -> bool:
                 entry = {"name": part.get("name") or "", "input": state.get("input") or {}}
                 if _skill_of(entry) == skill_id:
                     return True
+    return False
+
+
+def _tool_in_messages(messages: list[dict], names: list[str]) -> bool:
+    """Вызывался ли один из инструментов в уже полученной части транскрипта.
+
+    Ждём не самого вызова, а его аргументов: пока ввод инструмента стримится,
+    он пуст, и остановка на нём дала бы прогон без доказательства — что и было
+    с пустыми вызовами openchamber_render в первых прогонах.
+    """
+    wanted = {name.lower() for name in names}
+    for message in messages:
+        if message.get("type") != "assistant":
+            continue
+        for part in message.get("content") or []:
+            if part.get("type") != "tool":
+                continue
+            name = (part.get("name") or "").lower()
+            if name not in wanted:
+                continue
+            state = part.get("state") or {}
+            status = (state.get("status") or "").lower()
+            if status in ("streaming", "pending", ""):
+                continue
+            return True
     return False
 
 
