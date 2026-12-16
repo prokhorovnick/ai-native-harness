@@ -72,6 +72,7 @@ permissions:
   - { action: skill, resource: "taskwarrior", effect: allow }
   - { action: skill, resource: "git-workflow", effect: allow }
   - { action: skill, resource: "spec-artifacts", effect: allow }
+  - { action: skill, resource: "methodologist-skill-creator", effect: allow }
   - { action: shell, resource: "*sed -i*", effect: deny }
   - { action: shell, resource: "*sed -Ei*", effect: deny }
   - { action: shell, resource: "*sed -ri*", effect: deny }

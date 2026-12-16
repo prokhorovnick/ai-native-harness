@@ -12,6 +12,8 @@ skills/<скилл>/       — скиллы (SKILL.md и references/)
 
 Сейчас в харнессе три режима: `methodologist`, `meta` и пустой `pm`.
 
+Скилл методолога: `skills/methodologist-skill-creator/` — создание, проверка, бенчмарк и оценка скиллов.
+
 ## Как попадает в проект
 
 OpenCode читает из каталога проекта:
