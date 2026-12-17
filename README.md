@@ -17,7 +17,7 @@ skills/<скилл>/       — скиллы (SKILL.md и references/)
 Приставка в имени — роль, которой скилл принадлежит.
 
 - `pm-*` — скиллы PM: `pm-conversation`, `pm-openchamber`, `pm-clarification`, `pm-use-cases`, `pm-dod`,
-  `pm-create-backlog`, `pm-task-planning`, `pm-troubleshooting`, `pm-delegate`.
+  `pm-create-backlog`, `pm-task-planning`, `pm-troubleshooting`, `pm-delegate`, `pm-report`.
 - `designer-*` — работа проектировщика с заказчиком: `designer-clarification-loop`,
   `designer-requirement-development`.
 - `design-*` — проектирование артефактов: `design-ui`, `design-solution-arch`,
