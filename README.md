@@ -10,7 +10,8 @@ agents/<роль>.md      — режимы (агенты OpenCode)
 skills/<скилл>/       — скиллы (SKILL.md и references/)
 ```
 
-Сейчас в харнессе пять режимов: `pm` (вход заказчика), `designer`, `developer`, `methodologist`, `meta`.
+Сейчас в харнессе шесть режимов: `pm` (вход заказчика), `designer`, `developer`, `methodologist`, `meta`,
+`monitoring`.
 
 ## Нейминг скиллов
 
@@ -24,9 +25,10 @@ skills/<скилл>/       — скиллы (SKILL.md и references/)
   `design-component-specs`, `design-enterprise`.
 - `developer-*` — работа разработчика: `developer-reverse-engineering` — полное
   описание существующего приложения без исходников и клон по нему.
-- `manage-*` — работа с внешними системами: `manage-cloudcore`, `manage-timeweb-domains`.
+- `manage-*` — работа с внешними системами: `manage-cloudcore`, `manage-timeweb-domains`, `manage-windows`.
 - `methodologist-*` — отладка харнесса: `methodologist-skill-creator` — создание, проверка, бенчмарк и
-  оценка скиллов.
+  оценка скиллов; `methodologist-harness-guard` — правило состава ролей, запрет создания агентов, разделение
+  проектирования и реализации, проверка прав (`scripts/check_harness.py`).
 
 ## Как попадает в проект
 
@@ -50,6 +52,22 @@ OpenCode читает из каталога проекта:
 - Права агента — блок `permissions:` в его файле. Правила сопоставляются по шаблону пути, последнее совпадение выигрывает:
   разрешения ставь после общего `deny`, точечные запреты — в конец.
 - Инструкции пишутся вместе с заказчиком в режиме `methodologist` и сразу попадают сюда коммитом.
+- Скиллы и роли пишет методолог; PM и исполнители заказывают их через Agent Task, а не правят сами.
+- Серверы, стенды во внешних системах (CloudCore, `*-vm-windows`), MCP-мосты и эксплуатационные доступы —
+  `developer` (спецификация инфраструктуры — `designer`, развёртывание — `developer`); конфиг OpenCode и сервер
+  офиса — `meta`; роли и скиллы — `methodologist`.
+- **Состав ролей утверждён заказчиком и фиксирован:** `pm`, `designer`, `developer`, `methodologist`, `meta`,
+  `monitoring`. Агент не создаёт новых агентов и файлы `agents/*.md` вне состава, не заводит сессий/Agent Task с
+  агентом вне состава; новая роль — только решение заказчика вне агентской сессии. Права: у methodologist `edit`
+  на `agents/` открыт точечно только на шесть утверждённых файлов; у остальных `edit` на `agents/**` и `skills/**`
+  закрыт; `subagent` разрешён только по именам ролей из состава (`pm` → `designer`, `developer`, `methodologist`,
+  `meta`, `monitoring`; `methodologist` → `pm`, `designer`, `developer`, `meta`, `monitoring`; остальные — без
+  субагентов). Проверка: `python3 skills/methodologist-harness-guard/scripts/check_harness.py`.
+- **Поиск решения и проектирование — один агент, реализация — другой (не тот же).** Для продукта и инфраструктуры:
+  проектирует `designer`, реализует `developer`. Для харнесса (роли, скиллы, права, README): исследует и проектирует
+  `designer`, реализует `methodologist` по артефакту дизайна. PM не отдаёт проектирование и реализацию одному
+  исполнителю и не выполняет этап сам. `model:` в ролях — осознанное решение заказчика; `check_harness.py`
+  показывает по нему предупреждение, а не ошибку.
 
 ## История
 

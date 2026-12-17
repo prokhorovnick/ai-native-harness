@@ -1,0 +1,186 @@
+#!/usr/bin/env python3
+"""Проверка инвариантов харнесса: состав ролей, права, разделение этапов.
+
+Наличие `model:` в роли — предупреждение (осознанное решение заказчика), не ошибка.
+
+Использование:
+    python3 skills/methodologist-harness-guard/scripts/check_harness.py [--root .] [--json]
+
+Код возврата 0 — ошибок нет, 1 — есть.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from pathlib import Path
+
+APPROVED = ["pm", "designer", "developer", "methodologist", "meta", "monitoring"]
+APPROVED_SET = set(APPROVED)
+
+# Ожидаемые allow-списки subagent по ролям (пустой набор — субагентов не запускает).
+SUBAGENT_ALLOW = {
+    "pm": {"designer", "developer", "methodologist", "meta", "monitoring"},
+    "methodologist": {"pm", "designer", "developer", "meta", "monitoring"},
+    "designer": set(),
+    "developer": set(),
+    "meta": set(),
+    "monitoring": set(),
+}
+
+SEPARATION_PHRASE = "проектирование — один агент, реализация — другой"
+
+
+def parse_frontmatter(text: str) -> tuple[str, str]:
+    m = re.match(r"^---\n(.*?)\n---\n(.*)$", text, re.S)
+    if not m:
+        return "", text
+    return m.group(1), m.group(2)
+
+
+def parse_permissions(fm: str) -> list[dict]:
+    rules: list[dict] = []
+    current: dict | None = None
+    for line in fm.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("- action:"):
+            if current:
+                rules.append(current)
+            current = {"action": stripped.split(":", 1)[1].strip()}
+        elif current is not None and ":" in stripped:
+            key, _, value = stripped.partition(":")
+            value = value.strip().strip('"').strip("'")
+            if key.strip() in ("resource", "effect"):
+                current[key.strip()] = value
+    if current:
+        rules.append(current)
+    return [r for r in rules if "action" in r and "resource" in r and "effect" in r]
+
+
+def glob_match(pattern: str, path: str) -> bool:
+    # В правах OpenCode `*` совпадает с любыми символами, включая `/`.
+    regex = "^" + re.escape(pattern).replace(r"\*", ".*") + "$"
+    return re.match(regex, path) is not None
+
+
+def effective_effect(rules: list[dict], action: str, resource: str) -> str | None:
+    effect = None
+    for rule in rules:
+        if rule.get("action") != action:
+            continue
+        if glob_match(rule["resource"], resource):
+            effect = rule["effect"]
+    return effect
+
+
+def check(root: Path) -> tuple[list[str], list[str], dict]:
+    errors: list[str] = []
+    warnings: list[str] = []
+    agents_dir = root / "agents"
+    if not agents_dir.is_dir():
+        return [f"нет каталога agents: {agents_dir}"], warnings, {}
+
+    files = sorted(p.stem for p in agents_dir.glob("*.md"))
+    if set(files) != APPROVED_SET:
+        extra = sorted(set(files) - APPROVED_SET)
+        missing = sorted(APPROVED_SET - set(files))
+        if extra:
+            errors.append("неутверждённые роли в agents/: " + ", ".join(extra))
+        if missing:
+            errors.append("нет утверждённых ролей: " + ", ".join(missing))
+
+    roles_info: dict[str, dict] = {}
+    for name in sorted(set(files) & APPROVED_SET):
+        path = agents_dir / f"{name}.md"
+        text = path.read_text(encoding="utf-8")
+        fm, body = parse_frontmatter(text)
+        if not fm:
+            errors.append(f"{path}: нет frontmatter")
+            continue
+        for key in ("description:", "mode:", "permissions:"):
+            if key not in fm:
+                errors.append(f"{path}: нет поля {key[:-1]}")
+        if re.search(r"^model\s*:", fm, re.M):
+            warnings.append(f"{path}: закреплён model: (осознанное решение заказчика)")
+        rules = parse_permissions(fm)
+        roles_info[name] = {"permissions": len(rules)}
+
+        # --- edit на agents/skills
+        for probe in ("agents/unknown-role.md", f"agents/{name}.md", "skills/probe/SKILL.md"):
+            eff = effective_effect(rules, "edit", probe)
+            if name == "methodologist":
+                if probe == "agents/unknown-role.md" and eff != "deny":
+                    errors.append(f"{path}: edit {probe} должен быть deny, получено {eff}")
+                if probe == f"agents/{name}.md" and eff != "allow":
+                    errors.append(f"{path}: edit {probe} должен быть allow, получено {eff}")
+                if probe == "skills/probe/SKILL.md" and eff != "allow":
+                    errors.append(f"{path}: edit нового скилла должен быть allow, получено {eff}")
+            else:
+                if eff != "deny":
+                    errors.append(f"{path}: edit {probe} должен быть deny, получено {eff}")
+                if probe.endswith(".md") and probe.startswith("agents/") and eff == "allow":
+                    errors.append(f"{path}: агент не должен править роли")
+
+        # methodologist: все allow-правила на agents должны быть точечными файлами утверждённых ролей
+        if name == "methodologist":
+            for rule in rules:
+                if rule["action"] == "edit" and rule["effect"] == "allow" and "agents" in rule["resource"]:
+                    res = rule["resource"]
+                    if res.endswith("/*") or res.endswith("/**"):
+                        errors.append(f"{path}: широкий edit allow на агентов: {res}")
+                    elif "/agents/" in res or res.startswith("agents/"):
+                        tail = res.rsplit("/", 1)[-1]
+                        if tail not in {f"{r}.md" for r in APPROVED}:
+                            errors.append(f"{path}: edit allow на неутверждённый файл роли: {res}")
+
+        # --- subagent allowlist
+        allowed = SUBAGENT_ALLOW[name]
+        for probe in ["unknown-role", "architect"]:
+            eff = effective_effect(rules, "subagent", probe)
+            if eff != "deny":
+                errors.append(f"{path}: subagent {probe} должен быть deny, получено {eff}")
+        for role in sorted(APPROVED_SET):
+            eff = effective_effect(rules, "subagent", role)
+            if role in allowed and eff != "allow":
+                errors.append(f"{path}: subagent {role} должен быть allow, получено {eff}")
+            if role not in allowed and eff == "allow":
+                errors.append(f"{path}: subagent {role} не должен быть allow")
+
+    # --- README: правило разделения проектирования и реализации
+    readme = root / "README.md"
+    if not readme.exists():
+        errors.append("нет README.md")
+    else:
+        readme_text = readme.read_text(encoding="utf-8")
+        if SEPARATION_PHRASE not in readme_text:
+            errors.append("README.md: нет правила «проектирование — один агент, реализация — другой»")
+
+    return errors, warnings, roles_info
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--root", default=".", help="корень репозитория харнесса")
+    parser.add_argument("--json", action="store_true")
+    args = parser.parse_args()
+    root = Path(args.root).resolve()
+    errors, warnings, info = check(root)
+    if args.json:
+        print(json.dumps({"ok": not errors, "errors": errors, "warnings": warnings, "roles": info}, ensure_ascii=False, indent=2))
+    else:
+        if warnings:
+            print(f"WARN: предупреждений {len(warnings)}")
+            for warn in warnings:
+                print(" -", warn)
+        if errors:
+            print(f"FAIL: нарушений {len(errors)}")
+            for err in errors:
+                print(" -", err)
+        else:
+            print("OK: состав ролей утверждён, права и разделение этапов в порядке")
+    return 1 if errors else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
