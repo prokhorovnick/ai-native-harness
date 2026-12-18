@@ -29,7 +29,7 @@
   - `Misc → Security`: `SecureBootModel=Disabled`, `Vault=Optional`;
   - `PlatformInfo → Generic`: `iMac19,1`, `ROM` — MAC-адрес порта инстанса;
   - `ACPI → Add`: только `SSDT-EC.aml` (отдельный `SSDT-USBX.aml` давал `AE_ALREADY_EXISTS`); `ACPI → Patch` — 2 патча;
-  - `UEFI → Quirks`: `ActivateHpetSupport`, `EnableVectorAcceleration`, `RequestBootVarRouting`; `ProvideConsoleGop=true`;
+  - `UEFI → Quirks`: `ActivateHpetSupport`, `EnableVectorAcceleration`, `RequestBootVarRouting`; `UEFI → Output`: `ProvideConsoleGop=true`;
   - драйверы: `OpenCanopy.efi`, `OpenHfsPlus.efi`, `OpenRuntime.efi`, `ResetNvramEntry.efi`, `ToggleSipEntry.efi`.
 - В Glance сейчас лежат: `macos-opencore-boot` (все плагины VoodooPS2), `macos-opencore-boot-kbd` (только клавиатура, DEBUG-сборка VoodooPS2), `macos-sequoia-recovery`, `macos-q35-test`.
 
