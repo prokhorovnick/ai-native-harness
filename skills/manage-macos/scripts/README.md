@@ -1,0 +1,55 @@
+# Скрипты скилла `manage-macos`
+
+Драйвер консоли и скрипты сборки образа macOS, снятые с машины-сборщика и из временного каталога офиса. Файлы скопированы без изменений.
+
+Обозначения статуса: ✅ — проверено в пилоте; 📄 — взято из спецификации или описи сборщика, на этой платформе не проверялось; 📚 — взято из внешних источников, не проверялось.
+
+Секретов и их значений в каталоге нет: драйвер читает доступы из `~/.config/manage-macos/secrets.json`, которого в репозитории нет, и наружу печатает только имя поля и длину значения.
+
+## `console/` — драйвер VNC-консоли CloudCore
+
+- `console.mjs` — драйвер RFB-over-WebSocket: `capture`, `key`, `type`, `type-secret`, `click`, `wait`, `press`, `cursor`, `clickat`, `rel`, `burst`, `record`. Конфигурация — `~/.config/manage-macos/secrets.json`, `config.json` или `MANAGE_MACOS_SERVER_ID`; каталог конфигурации переопределяется `MANAGE_MACOS_CONFIG_DIR`.
+- `package.json`, `package-lock.json` — зависимости: `pngjs` 7.0.0, `rfb2` 1.1.0, `ws` 8.23.3.
+- `requirements.txt` — те же версии списком (`pngjs@7.0.0`, `rfb2@1.1.0`, `ws@8.23.3`).
+
+📄 Установка зависимостей из этой копии не выполнялась: в пилоте драйвер запускался из временного каталога офиса. Перед первым запуском в `console/` нужен `npm ci`; каталог `node_modules` в репозиторий не попадает (`.gitignore`).
+
+## `builder/` — сборка образа и конфигурация OpenCore
+
+Скрипты написаны под Debian-сборщик и содержат абсолютные пути `/root/macos`.
+
+- `build_efi.py` — первичная сборка `boottree/EFI` (OpenCore 1.0.8, драйверы, ACPI, кексты, `config.plist`), ESP 512 MiB, `combined.raw` 70 GiB, qcow2 и `build_meta.json`.
+- `update_efi.py` — удаляет `SSDT-USBX.aml` из конфигурации и папки, пересобирает ESP в `combined.raw` и qcow2.
+- `update_recovery.py` — переписывает HFS-раздел recovery 15.6.1 в `combined.raw` (пересоздаёт раздел 2 с другим размером).
+- `patch_opencore_i440.py` — воспроизводимый патч OpenCore 1.0.8 RELEASE под i440fx: `0x3b000/0x3b002/0x3b080/0x3b040 → 0xb000/0xb002/0xb080/0xb040`; печатает SHA-256 результата.
+- `patch_presinstall.py` — вариант конфигурации со всеми плагинами VoodooPS2: `ProvideCurrentCpuInfo=true`, `Timeout=30`, `boot-args=keepsyms=1 -v`, ROM порта инстанса, установка `OpenCore-release-patched.efi`.
+- `patch_kbd_v2.py` — вариант «только клавиатура»: `VoodooPS2Controller` и `VoodooPS2Keyboard` включены, `VoodooInput`/`VoodooPS2Mouse`/`VoodooPS2Trackpad` выключены; подменяет бинарники на DEBUG-сборку 2.3.7 и печатает их SHA-256.
+- `patch_finalboot.py`, `patch_hpet.py`, `patch_i440.py`, `patch_ignore_link.py`, `patch_debug.py` — промежуточные патчи конфигурации из исследования.
+- `query_recovery.py` — опрос каталога recovery Apple; требует `/root/macos/OSX-KVM/fetch-macOS-v2.py`.
+- `download_debian.py` — загрузка образа `Debian-13-amd64` из Glance для q35-теста; требует `/root/macos/os/os_cloud.py`.
+- `build_meta.json` — метаданные первичной сборки: серийный номер, MLB, UUID, ROM первой сборки, версии кекстов, SHA-256 и размер qcow2. ROM в нём относится к первой сборке и не совпадает с ROM финальной конфигурации.
+- `boottree/EFI/OC/config.plist` — финальная конфигурация OpenCore с машины-сборщика. Проверено чтением файла: `Timeout=30`, `boot-args=keepsyms=1 -v`, `ProvideCurrentCpuInfo=true`, `DummyPowerManagement=true`, `ACPI → Add` — только `SSDT-EC.aml`, `MCEReporterDisabler` с `MinKernel 21.0.0`, у VoodooPS2 включены контроллер и клавиатура, `VoodooInput`/`VoodooPS2Mouse`/`VoodooPS2Trackpad` выключены, `iMac19,1`, ROM порта инстанса, `ProvideConsoleGop=true` в `UEFI → Output`.
+- `boottree/EFI/OC/ACPI/SSDT-EC.aml` — ACPI-таблица из OSX-KVM.
+- `dl/sha256.txt` — SHA-256 RELEASE-архивов: OpenCore 1.0.8, Lilu 1.7.2, VirtualSMC 1.3.8, WhateverGreen 1.7.1, VoodooPS2Controller 2.3.7.
+
+Серийный номер, MLB и UUID в `config.plist` и `build_meta.json` — сгенерированные идентификаторы виртуальной машины, не учётные данные.
+
+📄 Для DEBUG-попытки использовался архив `VoodooPS2Controller-2.3.7-DEBUG.zip` с SHA-256 `634814848a9e05bf1d9c10d106977a849393c37e80c2f8beb81ade0691bc803c`; бинарники после патча: контроллер `43c96921…`, клавиатура `b23cc5f4…`. Самого архива в репозитории нет.
+
+## Чего в копии нет
+
+Бинарников `OpenCore.efi`, кекстов и драйверов, архивов из `dl/`, клона OSX-KVM, образов recovery, DEBUG-сборок, `os_cloud.py` и `fetch-macOS-v2.py`. Собрать образ только из этой копии нельзя — нужен сборщик с исходными материалами.
+
+## Порядок повторной сборки 📄
+
+По файлам сборщика; из копии в репозитории не выполнялся.
+
+1. На Debian-сборщике разложить в `/root/macos/dl/` и `/root/macos/OSX-KVM/` исходные архивы и клон OSX-KVM; recovery `BaseSystem.img` 15.6.1 — в `/root/macos/recovery/com.apple.recovery.boot/`. Хеши RELEASE-архивов — `dl/sha256.txt`.
+2. Запустить `build_efi.py` (создаёт `boottree/EFI`, `esp.img`, `combined.raw`, qcow2).
+3. `python3 patch_opencore_i440.py /root/macos/boottree/EFI/OC/OpenCore.efi /root/macos/OpenCore-release-patched.efi` (при необходимости положить результат в `boottree/EFI/OC/OpenCore.efi`).
+4. `python3 update_recovery.py` (исправляет размер HFS-раздела recovery в `combined.raw`).
+5. Выбрать вариант конфигурации: `patch_presinstall.py` (все плагины) или `patch_kbd_v2.py` (только клавиатура, DEBUG; требует скачанного `VoodooPS2Controller-2.3.7-DEBUG.zip`).
+6. `python3 update_efi.py` (пересобирает ESP в `combined.raw` и qcow2).
+7. Загрузить qcow2 в Glance под нужным именем со свойствами `architecture=x86_64 hw_firmware_type=uefi hw_disk_bus=sata` (без `hw_machine_type`, `hw_pointer_model`, `hw_vif_model`).
+
+Известный блокер: клавиатура в установленной macOS не работает — `references/known-issues.md`.
