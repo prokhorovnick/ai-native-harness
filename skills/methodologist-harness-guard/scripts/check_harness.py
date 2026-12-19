@@ -42,6 +42,21 @@ WRAPPER_EDIT_PROBE = WRAPPER_BIN
 WRAPPER_SHELL_PROBE = f"cat {WRAPPER_READ_PROBE}"
 WRAPPER_CALL_PROBE = f"{WRAPPER_BIN} git-push --as methodologist --repo ai-native-harness --branch main"
 
+# Команда установки обёртки силами `meta` (дизайн, раздел 13.3): точная строка, шаблонов нет.
+META_INSTALL_SRC = "skills/pm-openchamber/scripts/office-secret.mjs"
+META_INSTALL_CMD = (
+    "/usr/bin/install -m 0700 "
+    "/data/projects/ai-native-harness/skills/pm-openchamber/scripts/office-secret.mjs "
+    "/home/openchamber/.local/share/office-secrets/office-secret && "
+    "/usr/bin/stat -c '%a %U %n' /home/openchamber/.local/share/office-secrets/office-secret && "
+    "/usr/bin/sha256sum "
+    "/data/projects/ai-native-harness/skills/pm-openchamber/scripts/office-secret.mjs "
+    "/home/openchamber/.local/share/office-secrets/office-secret && "
+    "/usr/bin/cmp -s "
+    "/data/projects/ai-native-harness/skills/pm-openchamber/scripts/office-secret.mjs "
+    "/home/openchamber/.local/share/office-secrets/office-secret"
+)
+
 
 def parse_frontmatter(text: str) -> tuple[str, str]:
     m = re.match(r"^---\n(.*?)\n---\n(.*)$", text, re.S)
@@ -70,9 +85,9 @@ def parse_permissions(fm: str) -> list[dict]:
 
 
 def glob_match(pattern: str, path: str) -> bool:
-    # В правах OpenCode `*` совпадает с любыми символами, включая `/`.
+    # В правах OpenCode `*` совпадает с любыми символами, включая `/` и перевод строки.
     regex = "^" + re.escape(pattern).replace(r"\*", ".*") + "$"
-    return re.match(regex, path) is not None
+    return re.match(regex, path, re.DOTALL) is not None
 
 
 def effective_effect(rules: list[dict], action: str, resource: str) -> str | None:
@@ -174,26 +189,36 @@ def check(root: Path) -> tuple[list[str], list[str], dict]:
             if eff != "deny":
                 errors.append(f"{path}: {action} «{probe}» должен быть deny, получено {eff}")
 
-        # --- allow на обёртку — только у methodologist и только по точному пути
+        # --- allow с упоминанием обёртки: methodologist — вызов по точному пути, meta — команда установки
         wrapper_allows = [
             rule["resource"]
             for rule in rules
             if rule["action"] == "shell" and rule["effect"] == "allow" and "office-secret" in rule["resource"]
         ]
+        expected_allows = {"methodologist": [WRAPPER_ALLOW], "meta": [META_INSTALL_CMD]}.get(name, [])
+        if wrapper_allows != expected_allows:
+            errors.append(f"{path}: allow с упоминанием office-secret должен быть {expected_allows}, получено {wrapper_allows}")
+
         call_effect = effective_effect(rules, "shell", WRAPPER_CALL_PROBE)
         if name == "methodologist":
-            if wrapper_allows != [WRAPPER_ALLOW]:
-                errors.append(f"{path}: allow на office-secret должен быть ровно «{WRAPPER_ALLOW}», получено {wrapper_allows}")
             if call_effect != "allow":
                 errors.append(f"{path}: запуск обёртки по точному пути должен быть allow, получено {call_effect}")
             bare_effect = effective_effect(rules, "shell", WRAPPER_BIN)
             if bare_effect != "deny":
                 errors.append(f"{path}: вызов обёртки без аргументов должен быть deny, получено {bare_effect}")
-        else:
-            if wrapper_allows:
-                errors.append(f"{path}: allow на office-secret запрещён, получено {wrapper_allows}")
-            if call_effect != "deny":
-                errors.append(f"{path}: запуск обёртки должен быть deny, получено {call_effect}")
+        elif call_effect != "deny":
+            errors.append(f"{path}: запуск обёртки должен быть deny, получено {call_effect}")
+
+        install_effect = effective_effect(rules, "shell", META_INSTALL_CMD)
+        if name == "meta":
+            if install_effect != "allow":
+                errors.append(f"{path}: команда установки обёртки должна быть allow, получено {install_effect}")
+            for probe in (f"{META_INSTALL_CMD} && echo x", f"echo x && {META_INSTALL_CMD}"):
+                extended = effective_effect(rules, "shell", probe)
+                if extended != "deny":
+                    errors.append(f"{path}: команда установки с добавленным текстом должна быть deny, получено {extended}")
+        elif install_effect != "deny":
+            errors.append(f"{path}: команда установки обёртки должна быть deny, получено {install_effect}")
 
     # --- README: правило разделения проектирования и реализации
     readme = root / "README.md"
@@ -203,6 +228,11 @@ def check(root: Path) -> tuple[list[str], list[str], dict]:
         readme_text = readme.read_text(encoding="utf-8")
         if SEPARATION_PHRASE not in readme_text:
             errors.append("README.md: нет правила «проектирование — один агент, реализация — другой»")
+
+    # --- исходник обёртки для команды установки должен лежать в репозитории
+    wrapper_src = root / META_INSTALL_SRC
+    if not wrapper_src.exists():
+        warnings.append(f"нет исходника обёртки в репозитории: {wrapper_src}")
 
     return errors, warnings, roles_info
 

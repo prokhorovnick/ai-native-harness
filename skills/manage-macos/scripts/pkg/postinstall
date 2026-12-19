@@ -1,0 +1,444 @@
+#!/bin/bash
+# admin-skipsetup postinstall (A8): find APFS Data volume, create tester via dscl,
+# set password via dscl -passwd (decoded kcpassword), install firstboot daemon, report, exit 0.
+
+PATH="/usr/bin:/bin:/usr/sbin:/sbin:/usr/libexec"
+MYDIR=${0%/*}
+WORK="/tmp/admin-skipsetup-work"
+REPORT="$WORK/report.txt"
+rm -rf "$WORK"
+mkdir -p "$WORK" 2>/dev/null || true
+: > "$REPORT" 2>/dev/null || true
+
+rep() { echo "$*" >> "$REPORT" 2>/dev/null || true; }
+runlog() { echo "$*" >> "$WORK/run.log" 2>/dev/null || true; }
+
+rep "=== admin-skipsetup A8 report ==="
+rep "date: $(date '+%Y-%m-%d %H:%M:%S %Z' 2>/dev/null)"
+rep "args: 1=[$1] 2=[$2] 3=[$3]"
+rep "pwd=[$PWD]"
+
+# Raw diagnostics required by the spec
+{
+  echo "=== mount ==="
+  mount 2>&1
+  echo "=== diskutil list ==="
+  diskutil list 2>&1
+  echo "=== diskutil apfs listVolumeGroups ==="
+  diskutil apfs listVolumeGroups 2>&1
+} >> "$REPORT" 2>&1
+
+VG="$WORK/vgroups.plist"
+diskutil apfs listVolumeGroups -plist > "$VG" 2> "$WORK/vgroups.err"
+VG_RC=$?
+rep "diskutil apfs listVolumeGroups -plist rc=$VG_RC size=$(wc -c < "$VG" 2>/dev/null | tr -d ' ')"
+[ -s "$WORK/vgroups.err" ] && sed 's/^/vg.err: /' "$WORK/vgroups.err" >> "$REPORT" 2>&1
+
+plist_raw() { # file keypath
+  /usr/bin/plutil -extract "$2" raw "$1" 2>/dev/null
+}
+
+NC=$(plist_raw "$VG" "Containers")
+case "$NC" in ''|*[!0-9]*) NC=0;; esac
+rep "containers=$NC"
+
+ROOTS_ALL="$WORK/roots_all.txt"
+ROOTS="$WORK/roots_selected.txt"
+: > "$ROOTS_ALL"
+: > "$ROOTS"
+
+ci=0
+while [ "$ci" -lt "$NC" ]; do
+  NG=$(plist_raw "$VG" "Containers.$ci.VolumeGroups")
+  case "$NG" in ''|*[!0-9]*) NG=0;; esac
+  gi=0
+  while [ "$gi" -lt "$NG" ]; do
+    NV=$(plist_raw "$VG" "Containers.$ci.VolumeGroups.$gi.Volumes")
+    case "$NV" in ''|*[!0-9]*) NV=0;; esac
+    sys_dev=""; data_dev=""; sys_name=""; sys_mp=""
+    vi=0
+    while [ "$vi" -lt "$NV" ]; do
+      role=$(plist_raw "$VG" "Containers.$ci.VolumeGroups.$gi.Volumes.$vi.Role")
+      dev=$(plist_raw "$VG" "Containers.$ci.VolumeGroups.$gi.Volumes.$vi.DeviceIdentifier")
+      case "$role" in
+        System)
+          diskutil info -plist "$dev" > "$WORK/info.plist" 2>/dev/null
+          nm=$(plist_raw "$WORK/info.plist" "VolumeName")
+          mp=$(plist_raw "$WORK/info.plist" "MountPoint")
+          rep "group $ci/$gi System: dev=[$dev] name=[$nm] mount=[$mp]"
+          if [ "$nm" = "MACOS" ] || [ "$mp" = "/Volumes/MACOS" ]; then
+            sys_dev="$dev"; sys_name="$nm"; sys_mp="$mp"
+          fi
+          ;;
+        Data)
+          rep "group $ci/$gi Data: dev=[$dev]"
+          data_dev="$dev"
+          ;;
+        *)
+          rep "group $ci/$gi other volume: dev=[$dev] role=[$role]"
+          ;;
+      esac
+      vi=$((vi+1))
+    done
+
+    if [ -n "$sys_dev" ] && [ -n "$data_dev" ]; then
+      diskutil info -plist "$data_dev" > "$WORK/info.plist" 2>/dev/null
+      dmp=$(plist_raw "$WORK/info.plist" "MountPoint")
+      if [ -z "$dmp" ] || [ "$dmp" = "/" ]; then
+        diskutil mount "$data_dev" >/dev/null 2>&1
+        diskutil info -plist "$data_dev" > "$WORK/info.plist" 2>/dev/null
+        dmp=$(plist_raw "$WORK/info.plist" "MountPoint")
+      fi
+      rep "candidate group $ci/$gi: sys=[$sys_dev/$sys_name] data=[$data_dev] data_mount=[$dmp]"
+      reason=""
+      if [ -z "$dmp" ]; then
+        reason="reject: empty data mountpoint"
+      elif [ "$dmp" = "/" ]; then
+        reason="reject: root / is forbidden"
+      elif [ ! -d "$dmp" ]; then
+        reason="reject: mountpoint directory missing"
+      elif ! ( touch "$dmp/.a5_write_test" 2>/dev/null && rm -f "$dmp/.a5_write_test" 2>/dev/null ); then
+        reason="reject: not writable"
+      elif [ ! -d "$dmp/Users" ]; then
+        reason="reject: no Users directory"
+      elif [ ! -d "$dmp/private/var/db/dslocal/nodes/Default/users" ]; then
+        reason="reject: no private/var/db/dslocal/nodes/Default/users"
+      elif [ ! -f "$dmp/private/var/db/dslocal/nodes/Default/users/root.plist" ] && [ ! -f "$dmp/private/var/db/dslocal/nodes/Default/users/_securityagent.plist" ]; then
+        reason="reject: no root.plist or _securityagent.plist in users"
+      else
+        reason="accept: writable, dslocal users db present (root.plist/_securityagent.plist), Users present"
+      fi
+      rep "  reason: $reason"
+      if [ "${reason#accept}" != "$reason" ]; then
+        echo "$dmp" >> "$ROOTS_ALL"
+      fi
+    fi
+    gi=$((gi+1))
+  done
+  ci=$((ci+1))
+done
+
+sort -u "$ROOTS_ALL" 2>/dev/null | while IFS= read -r r; do echo "$r"; done > "$ROOTS"
+# keep only non-empty, not "/"
+grep -v '^$' "$ROOTS" 2>/dev/null | grep -v '^/$' 2>/dev/null > "$ROOTS.tmp" || true
+mv "$ROOTS.tmp" "$ROOTS" 2>/dev/null || true
+NROOTS=$(wc -l < "$ROOTS" 2>/dev/null | tr -d ' ')
+rep "selected roots count=$NROOTS"
+while IFS= read -r r; do
+  [ -n "$r" ] && rep "  ROOT: $r"
+done < "$ROOTS"
+
+GUID=$(/usr/libexec/PlistBuddy -c 'Print :generateduid:0' "$MYDIR/tester.plist" 2>/dev/null)
+[ -n "$GUID" ] || GUID="86DB4CFC-99C6-4B8B-BE18-C81129336490"
+SHADOW_B64=$(tr -d '\r\n' < "$MYDIR/shadowhash.b64" 2>/dev/null)
+rep "guid=$GUID shadow_b64_len=${#SHADOW_B64}"
+
+SUMMARY="$WORK/summary.txt"
+: > "$SUMMARY"
+
+decode_kcpassword() {
+  local -a key
+  key=(125 137 82 35 210 188 221 234 163 185 31)
+  local out="" i=0 b k val ch
+  for b in $(/usr/bin/od -A n -t u1 -v "$1" 2>/dev/null); do
+    k=${key[$((i % 11))]}
+    val=$(( b ^ k ))
+    i=$((i+1))
+    [ "$val" -eq 0 ] && break
+    printf -v ch "\\$(printf '%03o' "$val")"
+    out="${out}${ch}"
+  done
+  printf '%s' "$out"
+}
+
+process_root() {
+  D="$1"
+  DS="$D/private/var/db/dslocal/nodes/Default"
+  UP="$DS/users/tester.plist"
+  rep "-------------------- ROOT: $D --------------------"
+  rep "DS=$DS"
+
+  mkdir -p "$D/Users/tester/.ssh" "$D/Users/tester/Library/Preferences" "$D/Library/Preferences" "$D/private/etc" "$D/private/var/db/com.apple.xpc.launchd" "$D/private/var/log" 2>>"$REPORT"
+  rep "1 mkdir dirs rc=$?"
+
+  # --- user via dscl ---
+  dscl -f "$DS" localonly -read /Local/Default/Users/tester UniqueID > "$WORK/dscl_pre.txt" 2>&1
+  PRE_RC=$?
+  rep "2.0 user precheck rc=$PRE_RC out=[$(tr '\n' ' ' < "$WORK/dscl_pre.txt")]"
+  if [ "$PRE_RC" -ne 0 ]; then
+    dscl -f "$DS" localonly -create /Local/Default/Users/tester >>"$REPORT" 2>&1
+    rep "2.1 dscl -create user rc=$?"
+  fi
+  for item in "UserShell:/bin/zsh" "RealName:Tester" "UniqueID:501" "PrimaryGroupID:20" "NFSHomeDirectory:/Users/tester" "GeneratedUID:$GUID"; do
+    attr=${item%%:*}
+    val=${item#*:}
+    dscl -f "$DS" localonly -create /Local/Default/Users/tester "$attr" "$val" >>"$REPORT" 2>&1
+    rep "2.2 dscl -create $attr rc=$?"
+  done
+  rep "2.3 user plist exists=$([ -f "$UP" ] && echo yes || echo no) path=$UP"
+
+  SHADOW_LEN=0
+  RC_PW=99
+  if [ -f "$UP" ]; then
+    PASSWORD=$(decode_kcpassword "$MYDIR/kcpassword")
+    if [ -n "$PASSWORD" ]; then
+      dscl -f "$DS" localonly -passwd /Local/Default/Users/tester "$PASSWORD" >>"$REPORT" 2>&1
+      RC_PW=$?
+    else
+      RC_PW=98
+    fi
+    unset PASSWORD
+    rep "3.1 dscl -passwd rc=$RC_PW"
+    chown 0:0 "$UP" 2>/dev/null
+    chmod 600 "$UP" 2>/dev/null
+    SHADOW_LEN=$(dscl -f "$DS" localonly -read /Local/Default/Users/tester ShadowHashData 2>/dev/null | wc -c | tr -d ' ')
+    rep "3.2 ShadowHashData read length=[$SHADOW_LEN]"
+  else
+    rep "3.0 ERROR user plist missing"
+  fi
+
+  # --- admin group ---
+  if [ -f "$DS/groups/admin.plist" ]; then
+    dscl -f "$DS" localonly -append /Local/Default/Groups/admin GroupMembership tester >>"$REPORT" 2>&1
+    RC_G1=$?
+    dscl -f "$DS" localonly -append /Local/Default/Groups/admin GroupMembers "$GUID" >>"$REPORT" 2>&1
+    RC_G2=$?
+    rep "4.1 admin group append GroupMembership=$RC_G1 GroupMembers=$RC_G2"
+  else
+    rep "4.1 ERROR admin.plist missing"
+  fi
+  if [ -f "$DS/groups/com.apple.access_ssh.plist" ]; then
+    dscl -f "$DS" localonly -append /Local/Default/Groups/com.apple.access_ssh GroupMembership tester >>"$REPORT" 2>&1
+    RC_S1=$?
+    dscl -f "$DS" localonly -append /Local/Default/Groups/com.apple.access_ssh GroupMembers "$GUID" >>"$REPORT" 2>&1
+    RC_S2=$?
+    rep "4.2 access_ssh exists=yes append membership=$RC_S1 groupmembers=$RC_S2"
+  else
+    rep "4.2 access_ssh exists=no (no SACL restriction)"
+  fi
+
+  # --- home, authorized_keys, skipbuddy, user prefs ---
+  cp "$MYDIR/authorized_keys" "$D/Users/tester/.ssh/authorized_keys" >>"$REPORT" 2>&1
+  RC_K1=$?
+  touch "$D/Users/tester/.skipbuddy" 2>>"$REPORT"
+  RC_K2=$?
+  SA="$D/Users/tester/Library/Preferences/com.apple.SetupAssistant.plist"
+  if [ ! -f "$SA" ]; then
+    cat > "$SA" <<'PLIST'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>DidSeeAccessibility</key><true/>
+  <key>DidSeeAppearanceSetup</key><true/>
+  <key>DidSeeCloudSetup</key><true/>
+  <key>DidSeePrivacy</key><true/>
+  <key>DidSeeScreenTime</key><true/>
+  <key>DidSeeSiriSetup</key><true/>
+  <key>DidSeeTrueTone</key><true/>
+  <key>SkipFirstLoginOptimization</key><false/>
+</dict>
+</plist>
+PLIST
+  fi
+  chown -R 501:20 "$D/Users/tester" 2>/dev/null
+  chmod 755 "$D/Users/tester" 2>/dev/null
+  chmod 700 "$D/Users/tester/.ssh" 2>/dev/null
+  chmod 600 "$D/Users/tester/.ssh/authorized_keys" 2>/dev/null
+  rep "5 home/authorized_keys rc=$RC_K1 skipbuddy_rc=$RC_K2"
+
+  # --- autologin ---
+  /usr/bin/defaults write "$D/Library/Preferences/com.apple.loginwindow" autoLoginUser -string tester >"$WORK/def.out" 2>&1
+  RC_LW=$?
+  LW_VAL=$(/usr/bin/defaults read "$D/Library/Preferences/com.apple.loginwindow" autoLoginUser 2>/dev/null)
+  if [ "$LW_VAL" != "tester" ]; then
+    LWF="$D/Library/Preferences/com.apple.loginwindow.plist"
+    [ -f "$LWF" ] || cp "$MYDIR/com.apple.loginwindow.plist" "$LWF" 2>/dev/null
+    /usr/bin/plutil -replace autoLoginUser -string tester "$LWF" >/dev/null 2>&1 || /usr/bin/plutil -insert autoLoginUser -string tester "$LWF" >/dev/null 2>&1
+    LW_VAL=$(/usr/bin/defaults read "$D/Library/Preferences/com.apple.loginwindow" autoLoginUser 2>/dev/null)
+    rep "6.1 autologin fallback plutil done"
+  fi
+  chown 0:0 "$D/Library/Preferences/com.apple.loginwindow.plist" 2>/dev/null
+  chmod 644 "$D/Library/Preferences/com.apple.loginwindow.plist" 2>/dev/null
+  rep "6.2 autologin defaults_write_rc=$RC_LW value=[$LW_VAL]"
+
+  # --- kcpassword ---
+  cp "$MYDIR/kcpassword" "$D/private/etc/kcpassword" >>"$REPORT" 2>&1
+  RC_KC=$?
+  chown 0:0 "$D/private/etc/kcpassword" 2>/dev/null
+  chmod 600 "$D/private/etc/kcpassword" 2>/dev/null
+  rep "7 kcpassword cp_rc=$RC_KC ls=[$(ls -l "$D/private/etc/kcpassword" 2>&1 | tr '\n' ' ')]"
+
+  # --- sshd enable ---
+  OV="$D/private/var/db/com.apple.xpc.launchd/disabled.plist"
+  if [ ! -f "$OV" ]; then
+    cat > "$OV" <<'PLIST'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict/></plist>
+PLIST
+  fi
+  /usr/bin/defaults write "$D/private/var/db/com.apple.xpc.launchd/disabled" com.openssh.sshd -bool false >"$WORK/def2.out" 2>&1
+  RC_SSH_D=$?
+  SSH_VAL=$(/usr/bin/defaults read "$D/private/var/db/com.apple.xpc.launchd/disabled" com.openssh.sshd 2>/dev/null)
+  if [ "$SSH_VAL" != "0" ] && [ "$SSH_VAL" != "false" ] && [ "$SSH_VAL" != "FALSE" ]; then
+    /usr/libexec/PlistBuddy -c 'Delete :com.openssh.sshd' "$OV" >/dev/null 2>&1
+    /usr/libexec/PlistBuddy -c 'Add :com.openssh.sshd bool false' "$OV" >>"$REPORT" 2>&1
+    RC_SSH_D=$?
+    SSH_VAL=$(/usr/libexec/PlistBuddy -c 'Print :com.openssh.sshd' "$OV" 2>/dev/null)
+    rep "8.1 sshd fallback PlistBuddy rc=$RC_SSH_D"
+  fi
+  chown 0:0 "$OV" 2>/dev/null
+  chmod 644 "$OV" 2>/dev/null
+  rep "8.2 sshd disabled_write_rc=$RC_SSH_D value=[$SSH_VAL]"
+
+  # --- launchctl enable + firstboot LaunchDaemon ---
+  /bin/launchctl enable system/com.openssh.sshd >>"$REPORT" 2>&1
+  RC_LC=$?
+  rep "8.3 launchctl enable system/com.openssh.sshd rc=$RC_LC"
+  LD_DIR="$D/Library/LaunchDaemons"
+  SBIN_DIR="$D/usr/local/sbin"
+  mkdir -p "$LD_DIR" "$SBIN_DIR" 2>>"$REPORT"
+  RC_LD0=$?
+  cp "$MYDIR/com.manage-macos.firstboot.plist" "$LD_DIR/com.manage-macos.firstboot.plist" >>"$REPORT" 2>&1
+  RC_LD1=$?
+  cp "$MYDIR/manage-macos-firstboot.sh" "$SBIN_DIR/manage-macos-firstboot.sh" >>"$REPORT" 2>&1
+  RC_LD2=$?
+  chown 0:0 "$LD_DIR/com.manage-macos.firstboot.plist" "$SBIN_DIR/manage-macos-firstboot.sh" 2>/dev/null
+  chmod 644 "$LD_DIR/com.manage-macos.firstboot.plist" 2>/dev/null
+  chmod 755 "$SBIN_DIR/manage-macos-firstboot.sh" 2>/dev/null
+  /usr/bin/plutil -lint "$LD_DIR/com.manage-macos.firstboot.plist" > "$WORK/ldlint.txt" 2>&1
+  RC_LD3=$?
+  rep "8.4 firstboot daemon mkdir=$RC_LD0 copy_plist=$RC_LD1 copy_script=$RC_LD2 lint=$RC_LD3"
+
+  # --- setup done markers ---
+  touch "$D/private/var/db/.AppleSetupDone" "$D/private/var/db/.AppleDiagnosticsSetupDone" 2>>"$REPORT"
+  RC_MK=$?
+  chown 0:0 "$D/private/var/db/.AppleSetupDone" "$D/private/var/db/.AppleDiagnosticsSetupDone" 2>/dev/null
+  chmod 644 "$D/private/var/db/.AppleSetupDone" "$D/private/var/db/.AppleDiagnosticsSetupDone" 2>/dev/null
+  rep "9 markers rc=$RC_MK"
+
+  # --- readback ---
+  rep "--- READBACK $D ---"
+  RB_USER=$(dscl -f "$DS" localonly -read /Local/Default/Users/tester UniqueID 2>&1); R1=$?
+  rep "rb.user UniqueID rc=$R1 out=[$(echo "$RB_USER" | tr '\n' ' ')]"
+  RB_SH=$(plist_raw "$UP" "ShadowHashData"); R2=$?
+  rep "rb.shadowhash count=[$RB_SH] rc=$R2"
+  RB_LW=$(/usr/bin/defaults read "$D/Library/Preferences/com.apple.loginwindow" autoLoginUser 2>&1); R3=$?
+  rep "rb.autologin rc=$R3 out=[$RB_LW]"
+  RB_KC=$(ls -l "$D/private/etc/kcpassword" 2>&1); R4=$?
+  rep "rb.kcpassword rc=$R4 out=[$(echo "$RB_KC" | tr '\n' ' ')]"
+  RB_SSH=$(/usr/bin/defaults read "$D/private/var/db/com.apple.xpc.launchd/disabled" com.openssh.sshd 2>&1); R5=$?
+  [ "$R5" -eq 0 ] || RB_SSH=$(/usr/libexec/PlistBuddy -c 'Print :com.openssh.sshd' "$OV" 2>&1)
+  rep "rb.sshd_disabled rc=$R5 out=[$RB_SSH]"
+  RB_SET=$(ls "$D/private/var/db/.AppleSetupDone" 2>&1); R6=$?
+  rep "rb.applesetupdone rc=$R6 out=[$(echo "$RB_SET" | tr '\n' ' ')]"
+  RB_KEY=$(ls -l "$D/Users/tester/.ssh/authorized_keys" 2>&1); R7=$?
+  rep "rb.authorized_keys rc=$R7 out=[$(echo "$RB_KEY" | tr '\n' ' ')]"
+  RB_ADM=$(dscl -f "$DS" localonly -read /Local/Default/Groups/admin GroupMembership 2>&1); R8=$?
+  rep "rb.admin_group rc=$R8 out=[$(echo "$RB_ADM" | tr '\n' ' ')]"
+  RB_PW=$(dscl -f "$DS" localonly -read /Local/Default/Users/tester ShadowHashData 2>&1); R9=$?
+  RB_PWLEN=$(printf '%s' "$RB_PW" | wc -c | tr -d ' ')
+  unset RB_PW
+  rep "rb.shadowhash_data rc=$R9 len=$RB_PWLEN"
+  RB_LD=$(ls -l "$LD_DIR/com.manage-macos.firstboot.plist" 2>&1); R10=$?
+  rep "rb.firstboot_plist rc=$R10 out=[$(echo "$RB_LD" | tr '\n' ' ')]"
+  RB_FB=$(ls -l "$SBIN_DIR/manage-macos-firstboot.sh" 2>&1); R11=$?
+  rep "rb.firstboot_script rc=$R11 out=[$(echo "$RB_FB" | tr '\n' ' ')]"
+
+  IT_USER="no"; echo "$RB_USER" | grep -q "501" && [ "$R9" -eq 0 ] && [ "$RB_PWLEN" -gt 20 ] && IT_USER="ok"
+  IT_AUTO="no"; echo "$RB_LW" | grep -q "tester" && IT_AUTO="ok"
+  IT_KC="no"; [ "$R4" -eq 0 ] && IT_KC="ok"
+  IT_SSH="no"; echo "$RB_SSH" | grep -qiE '^(0|false|no)$' && IT_SSH="ok"
+  IT_LC="no"; [ "$RC_LC" -eq 0 ] && IT_LC="ok"
+  IT_LD="no"; [ "$RC_LD1" -eq 0 ] && [ "$RC_LD2" -eq 0 ] && [ "$RC_LD3" -eq 0 ] && [ "$R10" -eq 0 ] && [ "$R11" -eq 0 ] && IT_LD="ok"
+  IT_SET="no"; [ "$R6" -eq 0 ] && IT_SET="ok"
+  IT_KEY="no"; [ "$R7" -eq 0 ] && IT_KEY="ok"
+  IT_ADM="no"; echo "$RB_ADM" | grep -q "tester" && IT_ADM="ok"
+
+  rep "RESULT [$D]: password_rc=$RC_PW user=$IT_USER admin=$IT_ADM home_key=$IT_KEY autologin=$IT_AUTO kcpassword=$IT_KC sshd=$IT_SSH launchctl=$IT_LC daemon=$IT_LD setupdone=$IT_SET"
+  echo "ROOT $D password_rc=$RC_PW user=$IT_USER admin=$IT_ADM key=$IT_KEY autologin=$IT_AUTO kcpassword=$IT_KC sshd=$IT_SSH launchctl=$IT_LC daemon=$IT_LD setupdone=$IT_SET" >> "$SUMMARY"
+}
+
+if [ "$NROOTS" -gt 0 ]; then
+  while IFS= read -r r; do
+    [ -n "$r" ] || continue
+    process_root "$r"
+  done < "$ROOTS"
+else
+  rep "NO ROOTS SELECTED"
+  echo "ROOT NONE" >> "$SUMMARY"
+fi
+
+rep "=== end report ==="
+
+# --- delivery 1: /var/log/install.log (installer env) ---
+if [ -f /var/log/install.log ]; then
+  cat "$REPORT" >> /var/log/install.log 2>/dev/null
+  LOG_RC=$?
+else
+  cp "$REPORT" /var/log/install.log 2>/dev/null
+  LOG_RC=$?
+fi
+echo "delivery install.log rc=$LOG_RC" >> "$WORK/run.log" 2>/dev/null
+
+# --- delivery 2: target Data logs ---
+if [ "$NROOTS" -gt 0 ]; then
+  while IFS= read -r r; do
+    [ -n "$r" ] || continue
+    cp "$REPORT" "$r/private/var/log/admin-skipsetup-report.txt" 2>/dev/null
+    echo "delivery target-report $r rc=$?" >> "$WORK/run.log" 2>/dev/null
+    cat "$REPORT" >> "$r/private/var/log/install.log" 2>/dev/null
+    echo "delivery target-install.log $r rc=$?" >> "$WORK/run.log" 2>/dev/null
+  done < "$ROOTS"
+fi
+
+# --- delivery 3: recovery HFS partition ---
+diskutil mount disk0s2 >/dev/null 2>&1
+diskutil info -plist disk0s2 > "$WORK/recinfo.plist" 2>/dev/null
+REC_MP=$(plist_raw "$WORK/recinfo.plist" "MountPoint")
+if [ -n "$REC_MP" ] && [ "$REC_MP" != "/" ]; then
+  cp "$REPORT" "$REC_MP/admin-skipsetup-report.txt" 2>>"$WORK/run.log"
+  REC_RC=$?
+  if [ "$REC_RC" -ne 0 ]; then
+    mount -uw "$REC_MP" >/dev/null 2>&1
+    cp "$REPORT" "$REC_MP/admin-skipsetup-report.txt" 2>>"$WORK/run.log"
+    REC_RC=$?
+  fi
+else
+  REC_RC=99
+fi
+echo "delivery recovery path=[$REC_MP] rc=$REC_RC" >> "$WORK/run.log" 2>/dev/null
+
+# --- delivery 4: HTTP POST (office attempted, builder collector fallback) ---
+HTTP_RESULTS=""
+for url in "http://31.57.19.181:18080/a8report" "http://31.57.19.37:18080/a8report"; do
+  code=$(curl -sS -m 4 -o /dev/null -w '%{http_code}' -X POST --data-binary @"$REPORT" "$url" 2>>"$WORK/curl.err")
+  rc=$?
+  HTTP_RESULTS="$HTTP_RESULTS [url=$url rc=$rc code=$code]"
+done
+echo "delivery http$HTTP_RESULTS" >> "$WORK/run.log" 2>/dev/null
+
+# --- delivery 5: on-screen dialog (if osascript exists anywhere usable) ---
+DIALOG_TEXT="admin-skipsetup A8 done. roots=$NROOTS"
+while IFS= read -r line; do
+  DIALOG_TEXT="$DIALOG_TEXT | $line"
+done < "$SUMMARY"
+DIALOG_TEXT=$(echo "$DIALOG_TEXT" | tr -d '"\\' | cut -c1-900)
+OSA=""
+if [ -x /usr/bin/osascript ]; then OSA="/usr/bin/osascript"; fi
+if [ -z "$OSA" ] && [ -x "/Volumes/MACOS/usr/bin/osascript" ]; then OSA="/Volumes/MACOS/usr/bin/osascript"; fi
+if [ -n "$OSA" ]; then
+  ( "$OSA" -e "display dialog \"$DIALOG_TEXT\" buttons {\"OK\"} default button 1 giving up after 300" >/dev/null 2>&1 & )
+  echo "delivery dialog started via $OSA" >> "$WORK/run.log" 2>/dev/null
+else
+  echo "delivery dialog osascript not found" >> "$WORK/run.log" 2>/dev/null
+fi
+
+# append run.log to installer log too (delivery statuses)
+if [ -f "$WORK/run.log" ]; then
+  { echo "=== admin-skipsetup A8 delivery ==="; cat "$WORK/run.log"; } >> /var/log/install.log 2>/dev/null
+  cp "$WORK/run.log" /tmp/admin-skipsetup-delivery.txt 2>/dev/null
+fi
+
+exit 0

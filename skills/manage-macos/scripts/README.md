@@ -27,6 +27,20 @@
 
 Конфигурация моста и секреты в репозиторий не попадают: `~/.config/manage-macos/config.json` и `~/.config/manage-macos/secrets.json` (0600).
 
+## `pkg/` — несекретные исходники пакета установки 1.2
+
+Исходники пакета `admin-skipsetup.pkg` 1.2 (product archive, product id `com.broker.macos.admin-skipsetup`, неподписанный), снятые с раздела recovery стенда:
+
+- `Distribution` — product archive: product id, версия 1.2, choice, `pkg-ref #admin-skipsetup.pkg`;
+- `PackageInfo` — component-пакет 1.2: payload, `<scripts><postinstall file="./postinstall"/></scripts>`;
+- `postinstall` — основной скрипт установки: определяет том Data по группе томов APFS, создаёт `tester` через `dscl`, задаёт пароль через `dscl -passwd` из `kcpassword` (декодирование в памяти), настраивает `admin` и `com.apple.access_ssh`, `authorized_keys`, автологин, `kcpassword`, `launchctl enable system/com.openssh.sshd`, ставит firstboot-демон, делает обратное чтение и отчёт;
+- `manage-macos-firstboot.sh` — скрипт firstboot-демона: пароль при отсутствии `ShadowHashData`, SSH и Remote Login, `kickstart` Screen Sharing, проверка состояния;
+- `com.manage-macos.firstboot.plist` — LaunchDaemon первого запуска;
+- `meta.json` — машиночитаемое описание пакета и состава, sha256 сохранённых исходников;
+- `README.md` — состав пакета и перечень исключённых файлов.
+
+В репозиторий не попали секреты и производные пакета: `tester.plist`, `shadowhash.b64`, `kcpassword`, `authorized_keys`. Пакет собирается на сборщике через `xar` и `bomutils`; в `postinstall` остались адреса сборщика отчёта (HTTP-доставка отчёта).
+
 ## `builder/` — сборка образа и конфигурация OpenCore
 
 Скрипты написаны под Debian-сборщик и содержат абсолютные пути `/root/macos`.

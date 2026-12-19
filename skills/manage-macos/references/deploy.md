@@ -94,12 +94,11 @@
 - `shadowhash.b64` в пакете 1.2 не используется: прямая запись хеша запрещена, пароль задаётся через `dscl -passwd`.
 - `postinstall` выполняется в песочнице установщика пакетов на первой загрузке, `$3` = `/`.
 
-### 4.7. Чего нет в репозитории
+### 4.7. Исходники пакета
 
-Исходников пакета нет: он собирается на сборщике через `xar` и `bomutils`. Рекомендация для следующей версии пакета — повторять `defaults write autoLoginUser` в firstboot.
+Несекретные исходники пакета лежат в `scripts/pkg/`: `Distribution`, `PackageInfo`, `postinstall`, `manage-macos-firstboot.sh`, `com.manage-macos.firstboot.plist`, `meta.json`, `README.md`. Секретные файлы пакета (`tester.plist`, `shadowhash.b64`, `kcpassword`, `authorized_keys`) в репозиторий не попадают. Сам пакет собирается на сборщике через `xar` и `bomutils`. Рекомендация для следующей версии пакета — повторять `defaults write autoLoginUser` в firstboot.
 
 ## 5. Чего нет в репозитории
 
-- Пакета `admin-skipsetup.pkg`, образа `macos-opencore-boot-pkg-a8`, `kcpassword` и хеша пароля — они содержат восстановимый пароль `tester` и не публикуются.
-- Исходников пакета (см. 4.7): `scripts/builder/` собирает образ, но не пакет.
-- Есть в репозитории: `scripts/builder/` (сборка образа и конфигурация OpenCore), `scripts/console/` (драйвер консоли), `scripts/bridge/` (исходники установленного моста `macos`).
+- Пакета `admin-skipsetup.pkg`, образа `macos-opencore-boot-pkg-a8`, `kcpassword`, хеша пароля и `authorized_keys` — они содержат восстановимый пароль `tester` или ключ доступа и не публикуются.
+- Есть в репозитории: `scripts/builder/` (сборка образа и конфигурация OpenCore), `scripts/console/` (драйвер консоли), `scripts/bridge/` (исходники установленного моста `macos`), `scripts/pkg/` (несекретные исходники пакета 1.2).

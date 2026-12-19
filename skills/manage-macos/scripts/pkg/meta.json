@@ -1,0 +1,93 @@
+{
+  "package": {
+    "name": "admin-skipsetup.pkg",
+    "version": "1.2",
+    "product_id": "com.broker.macos.admin-skipsetup",
+    "format": "product archive (xar), unsigned",
+    "size_bytes": 10223,
+    "sha256": "dba7c483f3840cb919250c595f2a06151955edd1d7a89ca0a2fd958b7660347d",
+    "source": "recovery partition macOS Base System, /admin-skipsetup.pkg",
+    "image": "macos-opencore-boot-pkg-a8"
+  },
+  "xar_toc": [
+    "Distribution",
+    "admin-skipsetup.pkg",
+    "admin-skipsetup.pkg/PackageInfo",
+    "admin-skipsetup.pkg/Scripts",
+    "admin-skipsetup.pkg/Payload",
+    "admin-skipsetup.pkg/Bom"
+  ],
+  "saved_non_secret_sources": [
+    {
+      "path": "Distribution",
+      "kind": "product archive",
+      "purpose": "Описание product archive: product id, версия 1.2, выбор component-пакета, pkg-ref #admin-skipsetup.pkg; секретов не содержит.",
+      "size": 724,
+      "sha256": "4a9129a46e72e166cd17d7d367f8e849e94deb00ca5f3e56e4f9e30335aa9f68"
+    },
+    {
+      "path": "PackageInfo",
+      "kind": "component package",
+      "purpose": "PackageInfo component-пакета com.broker.macos.admin-skipsetup 1.2: payload, scripts/postinstall; секретов не содержит.",
+      "size": 368,
+      "sha256": "30c7aa291e1d406a95f8219aa2ae0dc95aff48d71740a3aedf14d1eca4b720a8"
+    },
+    {
+      "path": "postinstall",
+      "kind": "installer script",
+      "purpose": "Основной postinstall-скрипт 1.2: определяет APFS Data-том, создаёт tester через dscl, задаёт пароль через dscl -passwd (декодирует kcpassword во время установки), ставит firstboot-демон, обратное чтение и отчёт; секретов/хешей пароля внутри нет.",
+      "size": 18897,
+      "sha256": "73fbfcde559985d30b6a9fe141afcb0a31eb34a0855f8f823c57b3427e6526e8"
+    },
+    {
+      "path": "manage-macos-firstboot.sh",
+      "kind": "firstboot script",
+      "purpose": "Скрипт firstboot LaunchDaemon: при первом запуске задаёт пароль, включает SSH/Remote Login, запускает kickstart Screen Sharing, проверяет состояние; секретов не содержит.",
+      "size": 2444,
+      "sha256": "d669c2fb1159182d87153d06064b5944dbd47c0fd9b984fca4093e6c400f91da"
+    },
+    {
+      "path": "com.manage-macos.firstboot.plist",
+      "kind": "firstboot launchd plist",
+      "purpose": "LaunchDaemon com.manage-macos.firstboot для первого запуска; секретов не содержит.",
+      "size": 635,
+      "sha256": "2abeef5cd8661717853ec269883b4ce873eb51ca5120ff204ca0a27769f7209e"
+    }
+  ],
+  "secret_files_not_saved": [
+    {
+      "path": "admin-skipsetup.pkg/Scripts/tester.plist",
+      "purpose": "локальный plist пользователя tester с ShadowHashData (хеш пароля) и generateduid; производная пароля — в репозиторий не кладётся"
+    },
+    {
+      "path": "admin-skipsetup.pkg/Scripts/shadowhash.b64",
+      "purpose": "base64 бинарного plist ShadowHashData (SALTED-SHA512-PBKDF2), производная пароля tester_password — не кладётся"
+    },
+    {
+      "path": "admin-skipsetup.pkg/Scripts/kcpassword",
+      "purpose": "XOR-обфусцированный пароль автологина tester_password (36 байт) — не кладётся"
+    },
+    {
+      "path": "admin-skipsetup.pkg/Scripts/authorized_keys",
+      "purpose": "публичный SSH-ключ доступа к стенду (authorized_keys пользователя tester) — не кладётся"
+    }
+  ],
+  "not_copied_non_secret": [
+    {
+      "path": "admin-skipsetup.pkg/Scripts/com.apple.loginwindow.plist",
+      "purpose": "шаблон com.apple.loginwindow с autoLoginUser=tester; не секрет, не входит в сохраняемый набор исходников"
+    },
+    {
+      "path": "admin-skipsetup.pkg/Payload",
+      "purpose": "пустой payload-архив (gzip+cpio, только каталог private/tmp); не является исходником"
+    },
+    {
+      "path": "admin-skipsetup.pkg/Bom",
+      "purpose": "бинарный BOM component-пакета; не является исходником"
+    }
+  ],
+  "notes": [
+    "Файла meta.json в исходном Scripts пакета 1.2 не было; meta.json составлен по результатам распаковки и содержит только несекретные метаданные.",
+    "Секретные файлы и их значения в репозиторий не копировались и в отчётах не печатались."
+  ]
+}
