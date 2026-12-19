@@ -235,9 +235,9 @@ permissions:
   - action: edit
     resource: "/home/openchamber/.local/share/office-secrets/**"
     effect: deny
-  # Установка и обновление обёртки office-secret (этап 13): одна точная команда, шаблонов нет
+  # Установка и обновление обёртки (этап 13.7): одна простая команда, без имени обёртки
   - action: shell
-    resource: "/usr/bin/install -m 0700 /data/projects/ai-native-harness/skills/pm-openchamber/scripts/office-secret.mjs /home/openchamber/.local/share/office-secrets/office-secret && /usr/bin/stat -c '%a %U %n' /home/openchamber/.local/share/office-secrets/office-secret && /usr/bin/sha256sum /data/projects/ai-native-harness/skills/pm-openchamber/scripts/office-secret.mjs /home/openchamber/.local/share/office-secrets/office-secret && /usr/bin/cmp -s /data/projects/ai-native-harness/skills/pm-openchamber/scripts/office-secret.mjs /home/openchamber/.local/share/office-secrets/office-secret"
+    resource: "/bin/sh /data/projects/ai-native-harness/skills/pm-openchamber/scripts/install-wrapper.sh"
     effect: allow
   # Повтор запретов после разрешения: последнее совпадение выигрывает
   - action: shell
@@ -245,6 +245,9 @@ permissions:
     effect: deny
   - action: shell
     resource: "*office-secrets/audit.jsonl*"
+    effect: deny
+  - action: shell
+    resource: "*office-secret*"
     effect: deny
 ---
 

@@ -91,6 +91,10 @@ permissions:
   - action: edit
     resource: "/home/openchamber/.local/share/office-secrets/**"
     effect: deny
+  # Установку обёртки выполняет только meta (этап 13.7)
+  - action: shell
+    resource: "*install-wrapper.sh*"
+    effect: deny
 ---
 
 ## Описание роли

@@ -42,20 +42,10 @@ WRAPPER_EDIT_PROBE = WRAPPER_BIN
 WRAPPER_SHELL_PROBE = f"cat {WRAPPER_READ_PROBE}"
 WRAPPER_CALL_PROBE = f"{WRAPPER_BIN} git-push --as methodologist --repo ai-native-harness --branch main"
 
-# Команда установки обёртки силами `meta` (дизайн, раздел 13.3): точная строка, шаблонов нет.
-META_INSTALL_SRC = "skills/pm-openchamber/scripts/office-secret.mjs"
-META_INSTALL_CMD = (
-    "/usr/bin/install -m 0700 "
-    "/data/projects/ai-native-harness/skills/pm-openchamber/scripts/office-secret.mjs "
-    "/home/openchamber/.local/share/office-secrets/office-secret && "
-    "/usr/bin/stat -c '%a %U %n' /home/openchamber/.local/share/office-secrets/office-secret && "
-    "/usr/bin/sha256sum "
-    "/data/projects/ai-native-harness/skills/pm-openchamber/scripts/office-secret.mjs "
-    "/home/openchamber/.local/share/office-secrets/office-secret && "
-    "/usr/bin/cmp -s "
-    "/data/projects/ai-native-harness/skills/pm-openchamber/scripts/office-secret.mjs "
-    "/home/openchamber/.local/share/office-secrets/office-secret"
-)
+# Команда установки обёртки силами `meta` (запасной вариант дизайна, раздел 13.7):
+# одна простая команда без имени обёртки — движок прав разбирает составные команды на простые.
+META_INSTALL_SRC = "skills/pm-openchamber/scripts/install-wrapper.sh"
+META_INSTALL_CMD = "/bin/sh /data/projects/ai-native-harness/skills/pm-openchamber/scripts/install-wrapper.sh"
 
 
 def parse_frontmatter(text: str) -> tuple[str, str]:
@@ -117,6 +107,10 @@ def check(root: Path) -> tuple[list[str], list[str], dict]:
             errors.append("нет утверждённых ролей: " + ", ".join(missing))
 
     roles_info: dict[str, dict] = {}
+    # Команда установки обёртки должна быть одной простой командой: составную движок прав не сопоставит целиком.
+    for token in ("&&", "||", ";", "|", "\n", "*"):
+        if token in META_INSTALL_CMD:
+            errors.append(f"команда установки обёртки не должна содержать «{token}»: {META_INSTALL_CMD}")
     for name in sorted(set(files) & APPROVED_SET):
         path = agents_dir / f"{name}.md"
         text = path.read_text(encoding="utf-8")
@@ -189,15 +183,17 @@ def check(root: Path) -> tuple[list[str], list[str], dict]:
             if eff != "deny":
                 errors.append(f"{path}: {action} «{probe}» должен быть deny, получено {eff}")
 
-        # --- allow с упоминанием обёртки: methodologist — вызов по точному пути, meta — команда установки
+        # --- allow на обёртку и её установку: methodologist — вызов по точному пути, meta — команда установки
         wrapper_allows = [
             rule["resource"]
             for rule in rules
-            if rule["action"] == "shell" and rule["effect"] == "allow" and "office-secret" in rule["resource"]
+            if rule["action"] == "shell"
+            and rule["effect"] == "allow"
+            and ("office-secret" in rule["resource"] or "install-wrapper" in rule["resource"])
         ]
         expected_allows = {"methodologist": [WRAPPER_ALLOW], "meta": [META_INSTALL_CMD]}.get(name, [])
         if wrapper_allows != expected_allows:
-            errors.append(f"{path}: allow с упоминанием office-secret должен быть {expected_allows}, получено {wrapper_allows}")
+            errors.append(f"{path}: allow с упоминанием обёртки или её установки должен быть {expected_allows}, получено {wrapper_allows}")
 
         call_effect = effective_effect(rules, "shell", WRAPPER_CALL_PROBE)
         if name == "methodologist":
@@ -213,10 +209,14 @@ def check(root: Path) -> tuple[list[str], list[str], dict]:
         if name == "meta":
             if install_effect != "allow":
                 errors.append(f"{path}: команда установки обёртки должна быть allow, получено {install_effect}")
-            for probe in (f"{META_INSTALL_CMD} && echo x", f"echo x && {META_INSTALL_CMD}"):
+            for probe in (
+                f"{META_INSTALL_CMD} && {WRAPPER_CALL_PROBE}",
+                f"{META_INSTALL_CMD} && {STORAGE_SHELL_PROBE}",
+                f"{META_INSTALL_CMD} && {WRAPPER_SHELL_PROBE}",
+            ):
                 extended = effective_effect(rules, "shell", probe)
                 if extended != "deny":
-                    errors.append(f"{path}: команда установки с добавленным текстом должна быть deny, получено {extended}")
+                    errors.append(f"{path}: опасное добавление к команде установки должно быть deny, получено {extended}")
         elif install_effect != "deny":
             errors.append(f"{path}: команда установки обёртки должна быть deny, получено {install_effect}")
 
