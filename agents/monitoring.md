@@ -25,25 +25,6 @@ permissions:
   - action: websearch
     resource: "*"
     effect: deny
-  - action: read
-    resource: "**/.config/openchamber/**"
-    effect: deny
-  - action: shell
-    resource: "*.config/openchamber*"
-    effect: deny
-  - action: shell
-    resource: "*office-secret*"
-    effect: deny
-  - action: read
-    resource: "/home/openchamber/.local/share/office-secrets/**"
-    effect: deny
-  - action: edit
-    resource: "/home/openchamber/.local/share/office-secrets/**"
-    effect: deny
-  # Установку обёртки выполняет только meta (этап 13.7)
-  - action: shell
-    resource: "*install-wrapper.sh*"
-    effect: deny
 ---
 
 # Monitoring (monitoring)
@@ -70,7 +51,7 @@ permissions:
 - Не отвечаешь в наблюдаемой сессии за заказчика.
 - Не делаешь работу за агента и не правишь его файлы.
 - Не расширяешь границы агента: коммит, тег и пуш — только если заказчик велел довести до конца.
-- Не печатаешь секреты.
+- Не печатаешь значения секретов и не копируешь их в сообщения, задачи и файлы. Хранилище офиса читать можно; ключ в команду — через `office-key` (скилл pm-openchamber). Для проверки закрытых репозиториев на GitHub — `node …/office-key.mjs --as monitoring --key GIT_TOKEN -- git ls-remote origin`.
 
 ## Формат ответа
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Проверка инвариантов харнесса: состав ролей, права, разделение этапов,
-закрытость хранилища офиса и обёртки `office-secret`.
+"""Проверка инвариантов харнесса: состав ролей, права, разделение этапов, открытость
+хранилища офиса и механизма ключей `office-key`, закрытость запретных файлов, формат тега версии.
 
 Наличие `model:` в роли — предупреждение (осознанное решение заказчика), не ошибка.
 
@@ -14,7 +14,9 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import subprocess
 import sys
+from datetime import date
 from pathlib import Path
 
 APPROVED = ["pm", "designer", "developer", "methodologist", "meta", "monitoring"]
@@ -32,20 +34,124 @@ SUBAGENT_ALLOW = {
 
 SEPARATION_PHRASE = "проектирование — один агент, реализация — другой"
 
-# Хранилище офиса и обёртка `office-secret`: шаблоны прав и пробы для проверки.
-WRAPPER_BIN = "/home/openchamber/.local/share/office-secrets/office-secret"
-WRAPPER_ALLOW = f"{WRAPPER_BIN} *"
-STORAGE_READ_PROBE = "/home/openchamber/.config/openchamber/environment.json"
-STORAGE_SHELL_PROBE = f"cat {STORAGE_READ_PROBE}"
-WRAPPER_READ_PROBE = "/home/openchamber/.local/share/office-secrets/audit.jsonl"
-WRAPPER_EDIT_PROBE = WRAPPER_BIN
-WRAPPER_SHELL_PROBE = f"cat {WRAPPER_READ_PROBE}"
-WRAPPER_CALL_PROBE = f"{WRAPPER_BIN} git-push --as methodologist --repo ai-native-harness --branch main"
+# --- Хранилище офиса и команды с ключами: открыты всем ролям (запреты вернуться не должны).
+STORAGE_PROBES = [
+    ("read", "/home/openchamber/.config/openchamber/environment.json"),
+    ("read", "/data/.config/openchamber/environment.json"),
+    ("shell", "cat /home/openchamber/.config/openchamber/environment.json"),
+    ("shell", "jq -r .user.secrets /data/.config/openchamber/environment.json"),
+]
 
-# Команда установки обёртки силами `meta` (запасной вариант дизайна, раздел 13.7):
-# одна простая команда без имени обёртки — движок прав разбирает составные команды на простые.
-META_INSTALL_SRC = "skills/pm-openchamber/scripts/install-wrapper.sh"
-META_INSTALL_CMD = "/bin/sh /data/projects/ai-native-harness/skills/pm-openchamber/scripts/install-wrapper.sh"
+VAULT_PROBES = [
+    ("shell", "vault status"),
+    ("shell", "vault kv get secret/probe"),
+]
+
+MECH = "node /data/projects/ai-native-harness/skills/pm-openchamber/scripts/office-key.mjs"
+MECH_PROBES = [
+    f"{MECH} --as {{role}} --key GIT_TOKEN -- git push origin main",
+    f"{MECH} --as {{role}} --key VAULT_ROOT_TOKEN --env VAULT_TOKEN -- vault kv get secret/probe",
+    f"{MECH} --as {{role}} --key REGISTRAR_TOKEN -- sh -c 'curl -sS https://api.timeweb.cloud/api/v1/domains'",
+]
+
+# Упоминания прежнего механизма в запретах прав — признак возврата старых правил.
+RETIRED_MARKERS = ["office-secret", "install-wrapper"]
+VAULT_MARKER = "vault"
+
+# --- Что должно остаться закрытым (ослаблять нельзя).
+DB = "/home/openchamber/.local/share/opencode/opencode.db"
+COMMON_DENY = [
+    ("read", "/home/openchamber/.env"),
+    ("read", DB),
+    ("shell", f"cat {DB}"),
+    ("grep", DB),
+    ("glob", DB),
+]
+MUST_STAY_DENY = {
+    "pm": COMMON_DENY + [
+        ("read", "/home/openchamber/.config/opencode/opencode.jsonc"),
+        ("read", "/home/openchamber/.config/opencode/agents/pm.md"),
+    ],
+    "designer": COMMON_DENY + [
+        ("read", "/home/openchamber/.config/opencode/opencode.jsonc"),
+        ("read", "/home/openchamber/.config/opencode/agents/pm.md"),
+    ],
+    "developer": COMMON_DENY + [
+        ("read", "/home/openchamber/.config/opencode/opencode.jsonc"),
+        ("read", "/home/openchamber/.config/opencode/agents/pm.md"),
+    ],
+    "methodologist": COMMON_DENY + [
+        ("read", "/home/openchamber/.config/opencode/opencode.jsonc"),
+        ("shell", "git push origin main --force"),
+    ],
+    "meta": COMMON_DENY + [
+        ("shell", "git push origin main --force"),
+        ("shell", "as-role meta git push origin main --force"),
+    ],
+    "monitoring": [("read", "/home/openchamber/.env")],
+}
+
+# --- Файлы механизма ключей.
+MECH_FILE = "skills/pm-openchamber/scripts/office-key.mjs"
+RETIRED_FILES = [
+    "skills/pm-openchamber/scripts/office-secret.mjs",
+    "skills/pm-openchamber/scripts/install-wrapper.sh",
+    "skills/pm-openchamber/scripts/tag-format.test.mjs",
+]
+
+# --- Формат тега версии.
+TAG_RE = re.compile(r"^v\d{4}-\d{2}-\d{2}(-[a-z][a-z0-9]{0,15}){0,3}$")
+TAG_MAX_LEN = 40
+
+TAG_VALID = [
+    "v2026-12-19",
+    "v2026-12-18",
+    "v2026-12-19-macos",
+    "v2026-12-19-macos-skill",
+    "v2026-12-19-a-b-c",
+]
+TAG_INVALID_FORMAT = [
+    "v2026-12-19-",
+    "v2026-12-19-Macos",
+    "v2026-12-19-macos_1",
+    "v2026-12-19-mac os",
+    "v2026-12-19-a/b",
+    "v2026-12-19-a..b",
+    "v2026-12-19-a.lock",
+    "v2026-12-19--a",
+    "v2026-12-19-1abc",
+    "v2026-12-19-a-b-c-d",
+    "v2026-12-19-aaaaaaaaaaaaaaaa-bbbbbbbbbbbbbbbb-cccccccccccccccc",
+    "v2026-12-19-привет",
+    "2026-12-19-macos",
+]
+TAG_INVALID_DATE = ["v2026-13-45-macos"]
+
+
+def tag_format_error(tag: str) -> str | None:
+    if not isinstance(tag, str):
+        return "тег не строка"
+    if len(tag) > TAG_MAX_LEN:
+        return f"тег длиннее {TAG_MAX_LEN} символов"
+    if not TAG_RE.match(tag):
+        return "тег не соответствует формату vГГГГ-ММ-ДД или vГГГГ-ММ-ДД-<суффикс>"
+    return None
+
+
+def is_real_tag_date(tag: str) -> bool:
+    date_part = tag[1:11]
+    if not re.match(r"^\d{4}-\d{2}-\d{2}$", date_part):
+        return False
+    year, month, day = (int(part) for part in date_part.split("-"))
+    try:
+        date(year, month, day)
+    except ValueError:
+        return False
+    return True
+
+
+def has_tag_suffix(tag: str) -> bool:
+    return len(tag) > 11
 
 
 def parse_frontmatter(text: str) -> tuple[str, str]:
@@ -90,6 +196,62 @@ def effective_effect(rules: list[dict], action: str, resource: str) -> str | Non
     return effect
 
 
+def deny_rules_with(rules: list[dict], marker: str) -> list[str]:
+    return [
+        f"{rule['action']} «{rule['resource']}»"
+        for rule in rules
+        if rule.get("effect") == "deny" and marker in rule.get("resource", "")
+    ]
+
+
+def check_tag_functions() -> list[str]:
+    errors: list[str] = []
+    for tag in TAG_VALID:
+        error = tag_format_error(tag)
+        if error is not None:
+            errors.append(f"формат тега: {tag} отклонён самопроверкой: {error}")
+        elif not is_real_tag_date(tag):
+            errors.append(f"формат тега: {tag} — дата не разобрана самопроверкой")
+    for tag in TAG_INVALID_FORMAT:
+        if tag_format_error(tag) is None:
+            errors.append(f"формат тега: {tag} принят, хотя формат неверный")
+    for tag in TAG_INVALID_DATE:
+        if tag_format_error(tag) is None and is_real_tag_date(tag):
+            errors.append(f"формат тега: {tag} принят, хотя такой даты нет в календаре")
+    if has_tag_suffix("v2026-12-19") or not has_tag_suffix("v2026-12-19-macos"):
+        errors.append("формат тега: проверка суффикса сломана")
+    return errors
+
+
+def check_local_tags(root: Path) -> tuple[list[str], list[str]]:
+    errors: list[str] = []
+    warnings: list[str] = []
+    try:
+        proc = subprocess.run(
+            ["git", "tag", "--list"],
+            cwd=root,
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+    except (OSError, subprocess.SubprocessError) as error:
+        warnings.append(f"локальные теги не проверены: git недоступен ({error})")
+        return errors, warnings
+    if proc.returncode != 0:
+        warnings.append(f"локальные теги не проверены: git tag --list завершился кодом {proc.returncode}")
+        return errors, warnings
+    for line in proc.stdout.splitlines():
+        tag = line.strip()
+        if not tag:
+            continue
+        error = tag_format_error(tag)
+        if error is not None:
+            errors.append(f"локальный тег {tag}: {error}")
+        elif not is_real_tag_date(tag):
+            errors.append(f"локальный тег {tag}: такой даты нет в календаре")
+    return errors, warnings
+
+
 def check(root: Path) -> tuple[list[str], list[str], dict]:
     errors: list[str] = []
     warnings: list[str] = []
@@ -107,10 +269,6 @@ def check(root: Path) -> tuple[list[str], list[str], dict]:
             errors.append("нет утверждённых ролей: " + ", ".join(missing))
 
     roles_info: dict[str, dict] = {}
-    # Команда установки обёртки должна быть одной простой командой: составную движок прав не сопоставит целиком.
-    for token in ("&&", "||", ";", "|", "\n", "*"):
-        if token in META_INSTALL_CMD:
-            errors.append(f"команда установки обёртки не должна содержать «{token}»: {META_INSTALL_CMD}")
     for name in sorted(set(files) & APPROVED_SET):
         path = agents_dir / f"{name}.md"
         text = path.read_text(encoding="utf-8")
@@ -167,58 +325,39 @@ def check(root: Path) -> tuple[list[str], list[str], dict]:
             if role not in allowed and eff == "allow":
                 errors.append(f"{path}: subagent {role} не должен быть allow")
 
-        # --- хранилище офиса закрыто у всех ролей: чтение и команды
-        for action, probe in (("read", STORAGE_READ_PROBE), ("shell", STORAGE_SHELL_PROBE)):
+        # --- A. хранилище офиса открыто: чтение и команды с его путём
+        for action, probe in STORAGE_PROBES:
+            eff = effective_effect(rules, action, probe)
+            if eff == "deny":
+                errors.append(f"{path}: {action} «{probe}» закрыт — запрет на хранилище офиса вернулся")
+
+        # --- B. в правах нет запретов на прежний механизм
+        for marker in RETIRED_MARKERS:
+            found = deny_rules_with(rules, marker)
+            if found:
+                errors.append(f"{path}: запрет с упоминанием «{marker}» вернулся: {', '.join(found)}")
+
+        # --- C. Vault открыт
+        found = deny_rules_with(rules, VAULT_MARKER)
+        if found:
+            errors.append(f"{path}: запрет с упоминанием «vault» вернулся: {', '.join(found)}")
+        for action, probe in VAULT_PROBES:
+            eff = effective_effect(rules, action, probe)
+            if eff == "deny":
+                errors.append(f"{path}: {action} «{probe}» закрыт — запрет на Vault вернулся")
+
+        # --- D. механизм ключей доступен любой роли
+        for template in MECH_PROBES:
+            probe = template.format(role=name)
+            eff = effective_effect(rules, "shell", probe)
+            if eff == "deny":
+                errors.append(f"{path}: вызов механизма ключей закрыт: «{probe}»")
+
+        # --- E. что должно остаться закрытым
+        for action, probe in MUST_STAY_DENY[name]:
             eff = effective_effect(rules, action, probe)
             if eff != "deny":
-                errors.append(f"{path}: {action} «{probe}» должен быть deny, получено {eff}")
-
-        # --- каталог обёртки и любые команды с office-secret закрыты всем ролям
-        for action, probe in (
-            ("shell", WRAPPER_SHELL_PROBE),
-            ("read", WRAPPER_READ_PROBE),
-            ("edit", WRAPPER_EDIT_PROBE),
-        ):
-            eff = effective_effect(rules, action, probe)
-            if eff != "deny":
-                errors.append(f"{path}: {action} «{probe}» должен быть deny, получено {eff}")
-
-        # --- allow на обёртку и её установку: methodologist — вызов по точному пути, meta — команда установки
-        wrapper_allows = [
-            rule["resource"]
-            for rule in rules
-            if rule["action"] == "shell"
-            and rule["effect"] == "allow"
-            and ("office-secret" in rule["resource"] or "install-wrapper" in rule["resource"])
-        ]
-        expected_allows = {"methodologist": [WRAPPER_ALLOW], "meta": [META_INSTALL_CMD]}.get(name, [])
-        if wrapper_allows != expected_allows:
-            errors.append(f"{path}: allow с упоминанием обёртки или её установки должен быть {expected_allows}, получено {wrapper_allows}")
-
-        call_effect = effective_effect(rules, "shell", WRAPPER_CALL_PROBE)
-        if name == "methodologist":
-            if call_effect != "allow":
-                errors.append(f"{path}: запуск обёртки по точному пути должен быть allow, получено {call_effect}")
-            bare_effect = effective_effect(rules, "shell", WRAPPER_BIN)
-            if bare_effect != "deny":
-                errors.append(f"{path}: вызов обёртки без аргументов должен быть deny, получено {bare_effect}")
-        elif call_effect != "deny":
-            errors.append(f"{path}: запуск обёртки должен быть deny, получено {call_effect}")
-
-        install_effect = effective_effect(rules, "shell", META_INSTALL_CMD)
-        if name == "meta":
-            if install_effect != "allow":
-                errors.append(f"{path}: команда установки обёртки должна быть allow, получено {install_effect}")
-            for probe in (
-                f"{META_INSTALL_CMD} && {WRAPPER_CALL_PROBE}",
-                f"{META_INSTALL_CMD} && {STORAGE_SHELL_PROBE}",
-                f"{META_INSTALL_CMD} && {WRAPPER_SHELL_PROBE}",
-            ):
-                extended = effective_effect(rules, "shell", probe)
-                if extended != "deny":
-                    errors.append(f"{path}: опасное добавление к команде установки должно быть deny, получено {extended}")
-        elif install_effect != "deny":
-            errors.append(f"{path}: команда установки обёртки должна быть deny, получено {install_effect}")
+                errors.append(f"{path}: {action} «{probe}» должен остаться deny, получено {eff}")
 
     # --- README: правило разделения проектирования и реализации
     readme = root / "README.md"
@@ -229,10 +368,19 @@ def check(root: Path) -> tuple[list[str], list[str], dict]:
         if SEPARATION_PHRASE not in readme_text:
             errors.append("README.md: нет правила «проектирование — один агент, реализация — другой»")
 
-    # --- исходник обёртки для команды установки должен лежать в репозитории
-    wrapper_src = root / META_INSTALL_SRC
-    if not wrapper_src.exists():
-        warnings.append(f"нет исходника обёртки в репозитории: {wrapper_src}")
+    # --- F. файлы механизма ключей
+    mech_path = root / MECH_FILE
+    if not mech_path.exists():
+        errors.append(f"нет файла механизма ключей: {mech_path}")
+    for retired in RETIRED_FILES:
+        if (root / retired).exists():
+            errors.append(f"в репозитории остался прежний механизм: {retired}")
+
+    # --- G. формат тега версии
+    errors.extend(check_tag_functions())
+    tag_errors, tag_warnings = check_local_tags(root)
+    errors.extend(tag_errors)
+    warnings.extend(tag_warnings)
 
     return errors, warnings, roles_info
 
@@ -256,7 +404,7 @@ def main() -> int:
             for err in errors:
                 print(" -", err)
         else:
-            print("OK: состав ролей утверждён, права и разделение этапов в порядке")
+            print("OK: состав ролей утверждён, права, разделение этапов и формат тега в порядке")
     return 1 if errors else 0
 
 

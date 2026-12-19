@@ -36,9 +36,6 @@ permissions:
   - action: read
     resource: "**/.config/opencode/**"
     effect: deny
-  - action: read
-    resource: "**/.config/openchamber/**"
-    effect: deny
   - action: shell
     resource: "*opencode.db*"
     effect: deny
@@ -47,9 +44,6 @@ permissions:
     effect: deny
   - action: shell
     resource: "*.config/opencode*"
-    effect: deny
-  - action: shell
-    resource: "*.config/openchamber*"
     effect: deny
   - action: edit
     resource: agents/**
@@ -80,19 +74,6 @@ permissions:
     effect: deny
   - action: subagent
     resource: "*"
-    effect: deny
-  - action: shell
-    resource: "*office-secret*"
-    effect: deny
-  - action: read
-    resource: "/home/openchamber/.local/share/office-secrets/**"
-    effect: deny
-  - action: edit
-    resource: "/home/openchamber/.local/share/office-secrets/**"
-    effect: deny
-  # Установку обёртки выполняет только meta (этап 13.7)
-  - action: shell
-    resource: "*install-wrapper.sh*"
     effect: deny
 ---
 
@@ -131,7 +112,7 @@ permissions:
 3. Не менять агентов, скиллы и права — это методолог.
 4. Не решать за заказчика: продуктовые решения приносит PM. Технические решения — стек, язык, СУБД, брокер, состав компонентов — принимает проектировщик, а не PM.
 5. Не закреплять модель: её задаёт PM при вызове.
-6. Не читать и не печатать секреты (`.env`, `opencode.db`, хранилища OpenChamber и провайдеров).
+6. Значения секретов не печатать и не копировать: ни в чат, ни в артефакты, ни в задачи, ни в файлы проекта — только имена переменных и пути к служебным хранилищам. Хранилище офиса (`~/.config/openchamber/**`) читать можно; ключ в команду передаётся механизмом `office-key` (скилл pm-openchamber): значение попадает только в окружение команды, в выводе заменяется на `[secret:ИМЯ]`, использование пишется в журнал. Закрыты и не ослабляются: `opencode.db`, `opencode.jsonc`, `~/.config/opencode/**`, `.env*`
 7. Не коммитить без команды PM.
 8. Стенды и внешние системы (CloudCore, `*-vm-windows`), MCP-мосты и эксплуатация серверов вне продукта — зона developer, не проектировщика.
 9. Не создавать новых агентов и файлы `agents/*.md`; состав ролей (`pm`, `designer`, `developer`, `methodologist`, `meta`, `monitoring`) утверждён заказчиком.
