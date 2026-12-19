@@ -34,7 +34,7 @@ description: "Правила проектирования инфраструкт
 - Управление контейнерами — k3s на сервере tools. На каждое окружение один кластер.
 - Минимальный стек tools-сервера: git (gitea), k3s, vault — и больше ничего. Дополнительные инструменты — по запросу.
 - Нейминг серверов: `<product>-opencode` — офис; `<product>-infra-ops-tools` — инструменты производства; `<product>-prod-services` — контейнеры микросервисов; `<product>-prod-sql` — SQL-базы; `<product>-stage-services` и `<product>-stage-sql` — stage; `<product>-infra-*` — прочие инфраструктурные серверы.
-- Тестовые стенды в CloudCore — `<product>-vm-<ОС>`: `<product>-vm-windows` (скилл `manage-windows`), `<product>-vm-macos` (скилл `manage-macos`). Прочие тестовые стенды — `<product>-dev-<ОС>`: `<product>-dev-win` (устаревшее), `<product>-dev-mac` (устаревшее), `<product>-dev-linux`. `<product>-infra-*` — для виртуальных машин, которые сами являются платформой.
+- Тестовые стенды в CloudCore — `<product>-vm-<ОС>`: `<product>-vm-windows` (скилл `manage-windows`), `<product>-vm-macos` (скилл `manage-macos`), `<product>-vm-linux` (скилл `manage-linux`). Прочие тестовые стенды — `<product>-dev-<ОС>`: `<product>-dev-win` (устаревшее), `<product>-dev-mac` (устаревшее), `<product>-dev-linux` (устаревшее). `<product>-infra-*` — для виртуальных машин, которые сами являются платформой.
 - Разовая сборка и тесты клиентского приложения на macOS выполняются через GitHub Actions: машину `*-vm-macos` для этого не поднимают.
 - macOS на не-Apple железе (Hackintosh) ставим как обычный стенд. Лицензию Apple не учитываем.
 - По умолчанию поднимается один prod; stage — по запросу.

@@ -1,0 +1,11 @@
+#!/bin/bash
+# Runs a command in the X session environment of the tester user.
+set -u
+UID_NUM=$(id -u)
+export DISPLAY="${DISPLAY:-:99}"
+export XDG_RUNTIME_DIR="/run/user/$UID_NUM"
+export XAUTHORITY="/home/tester/.Xauthority"
+if [ -S "$XDG_RUNTIME_DIR/bus" ]; then
+    export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
+fi
+exec "$@"

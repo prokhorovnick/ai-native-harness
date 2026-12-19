@@ -1,0 +1,21 @@
+#!/bin/bash
+# Activity wrapper: holds an flock-ed activity file for the duration of the command.
+set -u
+ACTIVE_DIR="${MANAGE_LINUX_ACTIVE_DIR:-/run/manage-linux/active}"
+mkdir -p "$ACTIVE_DIR" 2>/dev/null || true
+f="$ACTIVE_DIR/run-$$-$RANDOM"
+child=""
+cleanup() {
+    [ -n "$child" ] && kill -TERM "$child" 2>/dev/null || true
+    rm -f -- "$f"
+}
+if exec 9>"$f"; then
+    flock -x 9
+fi
+trap 'kill -TERM "$child" 2>/dev/null || true' TERM INT
+trap cleanup EXIT
+"$@" &
+child=$!
+wait "$child"
+rc=$?
+exit $rc

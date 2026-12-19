@@ -25,7 +25,7 @@ skills/<скилл>/       — скиллы (SKILL.md и references/)
   `design-component-specs`, `design-enterprise`.
 - `developer-*` — работа разработчика: `developer-reverse-engineering` — полное
   описание существующего приложения без исходников и клон по нему.
-- `manage-*` — работа с внешними системами: `manage-cloudcore`, `manage-timeweb-domains`, `manage-windows`, `manage-macos`.
+- `manage-*` — работа с внешними системами: `manage-cloudcore`, `manage-timeweb-domains`, `manage-windows`, `manage-macos`, `manage-linux`.
 - `methodologist-*` — отладка харнесса: `methodologist-skill-creator` — создание, проверка, бенчмарк и
   оценка скиллов; `methodologist-harness-guard` — правило состава ролей, запрет создания агентов, разделение
   проектирования и реализации, проверка прав (`scripts/check_harness.py`).
