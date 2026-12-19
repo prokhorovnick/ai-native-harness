@@ -1,8 +1,8 @@
 # Установка macOS на инстанс CloudCore
 
-Проверенный путь: от пустого инстанса до меню OpenCore и Setup Assistant; установка с пакетом `--installpackage` описана в разделе 4 и доводит до экрана входа. Шаги постустановки (SSH, Screen Sharing, автологин, «лёгкость», авто-выключение, MCP) здесь не описаны — они не выполнялись, см. `references/management.md`.
+Проверенный путь: от пустого инстанса до установленной macOS. Установка с пакетом 1.2 (раздел 4) пропускает Setup Assistant и доводит до рабочей системы. Шаги постустановки — `references/management.md`, разделы 2–4; выполнены в A9.
 
-Обозначения статуса: ✅ — проверено в пилоте; 📄 — взято из спецификации, не проверялось; 📚 — взято из внешних источников, не проверялось.
+Обозначения статуса: ✅ — проверено на этой платформе (отчёты 04–20); 📄 — взято из спецификации, не проверялось; 📚 — взято из внешних источников, не проверялось.
 
 ## 1. Что выяснено про платформу ✅
 
@@ -13,7 +13,7 @@
 - `os-server-rescue` на UEFI-инстансе не поддерживается (`400 Driver Error: no loader path specified and firmware auto selection disabled`); попытка перевела инстанс в `ERROR` и стоила одной установки.
 - SSH с офиса на инстанс зависает на обмене ключами, если на инстансе MTU 1500; лечится `mtu 1400` на инстансе. После перезапуска инстанса настройка слетает.
 
-## 2. Образ ✅
+## 2. Образ и текущие образы в Glance ✅
 
 - Единый образ 70 GiB с разметкой GPT: раздел 1 — EFI FAT32 512 MiB с OpenCore; раздел 2 — Apple_HFS с recovery; свободное место под APFS (раздел создаётся уже в recovery).
 - Версии и SHA-256: OpenCore 1.0.8 RELEASE `2011e8b7…`; Lilu 1.7.2 `53967d7d…`; VirtualSMC 1.3.8 `2e29a8aa…`; WhateverGreen 1.7.1 `1bfdd2d4…`; VoodooPS2Controller 2.3.7 RELEASE `d5483298…`; MCEReporterDisabler 0.5 (RehabMan); recovery 15.6.1 (24G90): `BaseSystem.dmg` `c9fff24b…`, `BaseSystem.img` `5214c56a…`. Полные SHA-256 RELEASE-архивов — `scripts/builder/dl/sha256.txt`.
@@ -31,9 +31,9 @@
   - `ACPI → Add`: только `SSDT-EC.aml` (отдельный `SSDT-USBX.aml` давал `AE_ALREADY_EXISTS`); `ACPI → Patch` — 2 патча;
   - `UEFI → Quirks`: `ActivateHpetSupport`, `EnableVectorAcceleration`, `RequestBootVarRouting`; `UEFI → Output`: `ProvideConsoleGop=true`;
   - драйверы: `OpenCanopy.efi`, `OpenHfsPlus.efi`, `OpenRuntime.efi`, `ResetNvramEntry.efi`, `ToggleSipEntry.efi`.
-- После уборки ресурсов в Glance остаётся один образ: `macos-opencore-boot-pkg-a5` (OpenCore с патчем i440fx, все плагины VoodooPS2, recovery 15.6.1 с пакетом `admin-skipsetup.pkg` в корне раздела). Сборщик и образы `macos-opencore-boot-kbd`, `macos-opencore-boot-all`, `macos-opencore-boot-pkg` удаляет Developer — рассчитывать на них нельзя, при пересоздании стенда их нужно собирать заново.
+- Сейчас в Glance два активных образа: `macos-opencore-boot-pkg-a8` (текущий, с пакетом 1.2 в корне раздела recovery) и `macos-opencore-boot-pkg-a5` (предыдущий). Сборщик `broker-vm-macos-builder` существует и выключен.
 
-## 3. Инстанс и установка ✅
+## 3. Инстанс и установка до Setup Assistant ✅
 
 1. Флейвор `skyhost.vds-8` (4 vCPU / 8 ГБ / 70 ГБ), сеть `Internet-18`, группа безопасности `macos-vm` (22, 2222, 5900, 5901 и ICMP с IP офиса), ключевая пара `macos-vm`.
 2. Загрузка recovery, проверка сети: `en0` — virtio legacy `1af4:1000`, адрес по DHCP. Затем `ifconfig en0 mtu 1400`.
@@ -45,18 +45,28 @@
 
 Экран и ввод на этом этапе — `references/console.md`. Дальше — блокер клавиатуры: `references/known-issues.md`.
 
-## 4. Установка с пакетом `--installpackage` ✅
+## 4. Установка с пакетом 1.2 ✅
 
-Способ проверен двумя установками. Он пропускает Setup Assistant, но не даёт ни входа в систему, ни SSH — см. «Чего способ не даёт».
+Способ проверен установкой A8 и доводит до рабочей системы: Setup Assistant пропускается, пользователь `tester` создаётся с паролем, SSH отвечает по ключу.
 
-Пакет:
+### 4.1. Что в пакете
 
-- product archive с product id в `Distribution` (`<product id="…" version="…"/>` и `pkg-ref` на component-пакет; например, `com.broker.macos.admin-skipsetup`). 📚 По источникам, component-пакет без product id `startosinstall` пропускает молча.
-- Неподписанный пакет установщик принимает: проверено у нас — `pkgutil --check-signature` показывает `Status: no signature`, `installer -showChoicesXML` отдаёт choice, а `startosinstall` доводит установку до конца.
-- Пакет лежит в корне раздела recovery (`/admin-skipsetup.pkg`) и встроен в образ. В recovery до установки клавиатура работает, там же пакет проверяется.
-- Открытого пароля в пакете нет: только `ShadowHashData` (`SALTED-SHA512-PBKDF2`) и `kcpassword` для автологина.
+- Product archive с product id `com.broker.macos.admin-skipsetup` версии 1.2, неподписанный, лежит в корне раздела recovery (`/admin-skipsetup.pkg`) и встроен в образ `macos-opencore-boot-pkg-a8`. 📚 По источникам, component-пакет без product id `startosinstall` пропускает молча.
+- Неподписанный пакет установщик принимает: `pkgutil --check-signature` показывает `Status: no signature`, `installer -showChoicesXML` отдаёт choice, `startosinstall` доводит установку до конца.
+- `Scripts`: `kcpassword`, `authorized_keys`, `tester.plist`, `com.apple.loginwindow.plist`, `shadowhash.b64`.
 
-Команда установки:
+### 4.2. Что пакет закрывает
+
+- Пользователь `tester` (uid 501) через `dscl -f "$DS" localonly -create …` с атрибутами `UserShell`, `RealName`, `UniqueID`, `PrimaryGroupID`, `NFSHomeDirectory`.
+- Пароль: `kcpassword` расшифровывается в памяти и задаётся через `dscl -f "$DS" localonly -passwd /Local/Default/Users/tester …`; `ShadowHashData` читается обратно.
+- Группы `admin` и `com.apple.access_ssh`, `Users/tester/.ssh/authorized_keys`, `.skipbuddy`, `autoLoginUser`, `kcpassword`, `.AppleSetupDone`.
+- `launchctl enable system/com.openssh.sshd` и firstboot-демон `/Library/LaunchDaemons/com.manage-macos.firstboot.plist` + `/usr/local/sbin/manage-macos-firstboot.sh` (пароль, Remote Login, `kickstart` Screen Sharing).
+
+### 4.3. Что пакет не закрывает
+
+Делается вручную по `references/management.md`: `sshd_config`, переключение Screen Sharing, автологин (повтор `defaults write`), имена, время, IPv6, MTU, CLT, «лёгкость», обои, авто-выключение.
+
+### 4.4. Команда установки, том Data, отчёт
 
 ```
 "/Install macOS Sequoia.app/Contents/Resources/startosinstall" --agreetolicense --volume /Volumes/MACOS --nointeraction --installpackage /admin-skipsetup.pkg
@@ -64,27 +74,32 @@
 
 Определение тома Data:
 
-- В среде установки `$3` равен `/` — это среда установки, а не установленная система; писать в `$3` нельзя. В первой попытке скрипт писал именно туда, и пользователь не создался вовсе.
-- Том Data определяется по группе томов APFS: `diskutil apfs listVolumeGroups -plist`; в группе с системным томом `MACOS` берётся том с ролью `Data` и его точка монтирования (при необходимости `diskutil mount`).
-- Корень принимается, если он доступен на запись, есть `Users` и база `private/var/db/dslocal/nodes/Default/users` (`root.plist`, `_securityagent.plist`).
+- В среде установки `$3` равен `/` — это среда установки, а не установленная система; писать в `$3` нельзя.
+- Том Data определяется по группе томов APFS: `diskutil apfs listVolumeGroups -plist`; в группе с системным томом `MACOS` берётся том с ролью `Data` и его точка монтирования (при необходимости `diskutil mount`); проверяются запись, `Users` и база `private/var/db/dslocal/nodes/Default/users` (`root.plist`, `_securityagent.plist`).
 
-Создание пользователя:
+Отчёт `postinstall` — образец `references/a8-postinstall-report.txt`: `$3`, `mount`, `diskutil list`, `diskutil apfs listVolumeGroups`, выбранные корни, коды возврата, обратное чтение, итог по пунктам. Доставка: `/var/log/install.log`, файл на томе Data, копия на раздел recovery, HTTP POST на сборщик (временно добавлялось правило группы безопасности, затем удалено).
 
-- `dscl -f "$DS" localonly -create …`: `UserShell`, `RealName`, `UniqueID 501`, `PrimaryGroupID 20`, `NFSHomeDirectory` — отрабатывают; запись пользователя читается обратно.
-- `GeneratedUID` через `dscl` не создаётся: `eDSPermissionError`.
-- На томе Data пишутся членство в `admin`, `authorized_keys`, `.skipbuddy`, `autoLoginUser`, `kcpassword` и `.AppleSetupDone`.
+### 4.5. Грабли
 
-Отчёт `postinstall`:
+- `GeneratedUID` через `dscl -create` даёт `eDSPermissionError` — не нужен: группа `admin` обновляется через `GroupMembership` и GUID в `GroupMembers`.
+- Прямая запись в `dslocal/users/tester.plist` и `launchd/disabled.plist` из `postinstall` — `Operation not permitted`; пароль задаётся через `dscl -passwd`, SSH — через `launchctl enable` и firstboot-демон.
+- `autoLoginUser`, записанный из `postinstall`, после первой загрузки может отсутствовать; после SSH проверить и повторить `sudo defaults write /Library/Preferences/com.apple.loginwindow autoLoginUser -string tester`, перезагрузить — автологин проверен (`who` → `tester console`).
+- `startosinstall` на i440fx завершает перезагрузку `MACH Reboot` с зависанием; после каждого — Nova `reboot HARD`.
+- Сеть: после установки MTU 1500; для стабильного `scp` выставить `ifconfig en0 mtu 1400` и `networksetup -setMTU Ethernet 1400`; в recovery — `ifconfig en0 mtu 1400`.
+- Первый SSH-вход после установки: очистить `known_hosts` (хешированные записи `ssh-keygen -R` не удаляет) и использовать `-o KexAlgorithms=ecdh-sha2-nistp256`.
 
-- Скрипт пишет отчёт в `/var/log/install.log`, файл на томе Data, пытается положить копию на раздел recovery и отправить HTTP POST; диалога через `osascript` в среде установки нет.
-- В наших установках отчёт доставил HTTP POST на сборщик; на время доставки в группу безопасности добавлялось временное правило, затем оно удалялось.
-- В отчёте видны коды возврата каждого шага и обратное чтение. Итог второй попытки: `user=no admin=ok home_key=ok autologin=ok kcpassword=ok sshd=no setupdone=ok` — при этом запись пользователя с `UniqueID 501` читается, и на экране входа есть `Tester`.
+### 4.6. Ограничения
 
-Чего способ не даёт:
+- `kcpassword` — XOR-обфускация, пароль `tester` восстановим из пакета и образа. Пакет и образ `macos-opencore-boot-pkg-a8` не публиковать и не класть в репозиторий.
+- `shadowhash.b64` в пакете 1.2 не используется: прямая запись хеша запрещена, пароль задаётся через `dscl -passwd`.
+- `postinstall` выполняется в песочнице установщика пакетов на первой загрузке, `$3` = `/`.
 
-- `ShadowHashData` не записывается: `plutil` возвращает ошибку, `PlistBuddy` — `Operation not permitted`; пароля у пользователя нет.
-- `disabled.plist` (`com.openssh.sshd`) не записывается: `defaults write` возвращает 0, но ключ не появляется, `PlistBuddy` — `Operation not permitted`; SSH остаётся выключенным.
-- Автологин не срабатывает: на экране входа появляется пользователь, но войти нельзя — клавиатура не работает.
-- SSH закрыт: `Connection refused` на 22, порт 5900 тоже закрыт.
+### 4.7. Чего нет в репозитории
 
-Устранять причину `Operation not permitted` и `eDSPermissionError` не пробовали: попыток было две, дальше работа остановлена.
+Исходников пакета нет: он собирается на сборщике через `xar` и `bomutils`. Рекомендация для следующей версии пакета — повторять `defaults write autoLoginUser` в firstboot.
+
+## 5. Чего нет в репозитории
+
+- Пакета `admin-skipsetup.pkg`, образа `macos-opencore-boot-pkg-a8`, `kcpassword` и хеша пароля — они содержат восстановимый пароль `tester` и не публикуются.
+- Исходников пакета (см. 4.7): `scripts/builder/` собирает образ, но не пакет.
+- Есть в репозитории: `scripts/builder/` (сборка образа и конфигурация OpenCore), `scripts/console/` (драйвер консоли), `scripts/bridge/` (исходники установленного моста `macos`).

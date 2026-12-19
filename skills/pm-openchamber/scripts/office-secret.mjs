@@ -5,7 +5,7 @@
 // Вызов: office-secret <операция> --as <роль> [параметры]
 //
 // Операции первой версии:
-//   git-push --repo ai-native-harness --branch main [--tag vГГГГ-ММ-ДД]
+//   git-push --repo ai-native-harness --branch main [--tag vГГГГ-ММ-ДД[-<суффикс>]]
 //   github-check
 //
 // Правила:
@@ -23,7 +23,7 @@
 
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { appendFileSync, constants, readFileSync, statSync, accessSync } from 'node:fs';
+import { appendFileSync, constants, readFileSync, realpathSync, statSync, accessSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -42,8 +42,29 @@ const BRANCHES = ['main'];
 const OPERATION_KEYS = { 'git-push': 'GIT_TOKEN', 'github-check': 'GIT_TOKEN' };
 
 const BRANCH_RE = /^[A-Za-z0-9._/-]{1,100}$/;
-const TAG_RE = /^v\d{4}-\d{2}-\d{2}$/;
+const TAG_RE = /^v\d{4}-\d{2}-\d{2}(-[a-z][a-z0-9]{0,15}){0,3}$/;
+const TAG_MAX_LEN = 40;
 const ROLE_RE = /^[A-Za-z0-9_-]{1,40}$/;
+
+// Чистые функции формата тега — их проверяет отдельный тест без сети и без ключа.
+export function tagFormatError(tag) {
+  if (typeof tag !== 'string') return 'тег не строка';
+  if (tag.length > TAG_MAX_LEN) return `тег длиннее ${TAG_MAX_LEN} символов`;
+  if (!TAG_RE.test(tag)) return 'тег не соответствует формату vГГГГ-ММ-ДД или vГГГГ-ММ-ДД-<суффикс>';
+  return null;
+}
+
+export function isRealTagDate(tag) {
+  const datePart = tag.slice(1, 11);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(datePart)) return false;
+  const [y, m, d] = datePart.split('-').map(Number);
+  const date = new Date(Date.UTC(y, m - 1, d));
+  return date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === d;
+}
+
+export function hasTagSuffix(tag) {
+  return tag.length > 11;
+}
 
 const EXIT_OK = 0;
 const EXIT_REFUSED = 2;
@@ -52,7 +73,7 @@ const EXIT_API_ERROR = 1;
 
 const USAGE = [
   'использование:',
-  '  office-secret git-push --as <роль> --repo ai-native-harness --branch main [--tag vГГГГ-ММ-ДД]',
+  '  office-secret git-push --as <роль> --repo ai-native-harness --branch main [--tag vГГГГ-ММ-ДД[-<суффикс>]]',
   '  office-secret github-check --as <роль>',
 ].join('\n');
 
@@ -134,10 +155,8 @@ function parseArgs(argv, allowed) {
   return { values };
 }
 
-function realDate(tag) {
-  const [y, m, d] = tag.slice(1).split('-').map(Number);
-  const date = new Date(Date.UTC(y, m - 1, d));
-  return date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === d;
+function auditTag(tag) {
+  return String(tag).replace(/[\u0000-\u001f\u007f]/g, '').slice(0, 60);
 }
 
 function readKey(name) {
@@ -223,11 +242,13 @@ async function gitPush(values) {
   const branch = values['--branch'];
   const tag = values['--tag'];
 
+  ctx.target = `ai-native-harness:${branch}${tag === undefined ? '' : `+${auditTag(tag)}`}`;
+
   if (tag !== undefined) {
-    if (!TAG_RE.test(tag)) return refuse(`тег «${tag}» не соответствует формату vГГГГ-ММ-ДД`);
-    if (!realDate(tag)) return refuse(`в теге «${tag}» нет такой даты в календаре`);
+    const formatError = tagFormatError(tag);
+    if (formatError) return refuse(`тег «${auditTag(tag)}»: ${formatError}`);
+    if (!isRealTagDate(tag)) return refuse(`в теге «${auditTag(tag)}» нет такой даты в календаре`);
   }
-  ctx.target = `ai-native-harness:${branch}${tag ? `+${tag}` : ''}`;
 
   try {
     if (!statSync(repo.dir).isDirectory()) return refuse(`каталог ${repo.dir} не найден`);
@@ -244,6 +265,13 @@ async function gitPush(values) {
 
   const branchRef = await git(repo.dir, ['rev-parse', '--verify', '--quiet', `refs/heads/${branch}`]);
   if (branchRef.code !== 0) return refuse(`ветки ${branch} нет локально`);
+
+  if (tag !== undefined && !hasTagSuffix(tag)) {
+    const dateTagRef = await git(repo.dir, ['rev-parse', '--verify', '--quiet', `refs/tags/${tag}`]);
+    if (dateTagRef.code === 0 && dateTagRef.stdout.trim() !== branchRef.stdout.trim()) {
+      say(process.stderr, 'office-secret: тег на эту дату уже существует и указывает на другой коммит — используйте суффикс');
+    }
+  }
 
   if (tag !== undefined) {
     const tagRef = await git(repo.dir, ['rev-parse', '--verify', '--quiet', `refs/tags/${tag}`]);
@@ -326,9 +354,20 @@ async function main() {
   return gitPush(values);
 }
 
-main().then((code) => {
-  process.exitCode = code;
-}).catch((error) => {
-  say(process.stderr, `office-secret: внутренняя ошибка: ${error.message}`);
-  process.exitCode = finish(EXIT_REFUSED);
-});
+const isMain = (() => {
+  if (!process.argv[1]) return false;
+  try {
+    return realpathSync(process.argv[1]) === fileURLToPath(import.meta.url);
+  } catch {
+    return false;
+  }
+})();
+
+if (isMain) {
+  main().then((code) => {
+    process.exitCode = code;
+  }).catch((error) => {
+    say(process.stderr, `office-secret: внутренняя ошибка: ${error.message}`);
+    process.exitCode = finish(EXIT_REFUSED);
+  });
+}
