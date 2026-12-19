@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Проверка инвариантов харнесса: состав ролей, права, разделение этапов.
+"""Проверка инвариантов харнесса: состав ролей, права, разделение этапов,
+закрытость хранилища офиса и обёртки `office-secret`.
 
 Наличие `model:` в роли — предупреждение (осознанное решение заказчика), не ошибка.
 
@@ -30,6 +31,16 @@ SUBAGENT_ALLOW = {
 }
 
 SEPARATION_PHRASE = "проектирование — один агент, реализация — другой"
+
+# Хранилище офиса и обёртка `office-secret`: шаблоны прав и пробы для проверки.
+WRAPPER_BIN = "/home/openchamber/.local/share/office-secrets/office-secret"
+WRAPPER_ALLOW = f"{WRAPPER_BIN} *"
+STORAGE_READ_PROBE = "/home/openchamber/.config/openchamber/environment.json"
+STORAGE_SHELL_PROBE = f"cat {STORAGE_READ_PROBE}"
+WRAPPER_READ_PROBE = "/home/openchamber/.local/share/office-secrets/audit.jsonl"
+WRAPPER_EDIT_PROBE = WRAPPER_BIN
+WRAPPER_SHELL_PROBE = f"cat {WRAPPER_READ_PROBE}"
+WRAPPER_CALL_PROBE = f"{WRAPPER_BIN} git-push --as methodologist --repo ai-native-harness --branch main"
 
 
 def parse_frontmatter(text: str) -> tuple[str, str]:
@@ -146,6 +157,43 @@ def check(root: Path) -> tuple[list[str], list[str], dict]:
                 errors.append(f"{path}: subagent {role} должен быть allow, получено {eff}")
             if role not in allowed and eff == "allow":
                 errors.append(f"{path}: subagent {role} не должен быть allow")
+
+        # --- хранилище офиса закрыто у всех ролей: чтение и команды
+        for action, probe in (("read", STORAGE_READ_PROBE), ("shell", STORAGE_SHELL_PROBE)):
+            eff = effective_effect(rules, action, probe)
+            if eff != "deny":
+                errors.append(f"{path}: {action} «{probe}» должен быть deny, получено {eff}")
+
+        # --- каталог обёртки и любые команды с office-secret закрыты всем ролям
+        for action, probe in (
+            ("shell", WRAPPER_SHELL_PROBE),
+            ("read", WRAPPER_READ_PROBE),
+            ("edit", WRAPPER_EDIT_PROBE),
+        ):
+            eff = effective_effect(rules, action, probe)
+            if eff != "deny":
+                errors.append(f"{path}: {action} «{probe}» должен быть deny, получено {eff}")
+
+        # --- allow на обёртку — только у methodologist и только по точному пути
+        wrapper_allows = [
+            rule["resource"]
+            for rule in rules
+            if rule["action"] == "shell" and rule["effect"] == "allow" and "office-secret" in rule["resource"]
+        ]
+        call_effect = effective_effect(rules, "shell", WRAPPER_CALL_PROBE)
+        if name == "methodologist":
+            if wrapper_allows != [WRAPPER_ALLOW]:
+                errors.append(f"{path}: allow на office-secret должен быть ровно «{WRAPPER_ALLOW}», получено {wrapper_allows}")
+            if call_effect != "allow":
+                errors.append(f"{path}: запуск обёртки по точному пути должен быть allow, получено {call_effect}")
+            bare_effect = effective_effect(rules, "shell", WRAPPER_BIN)
+            if bare_effect != "deny":
+                errors.append(f"{path}: вызов обёртки без аргументов должен быть deny, получено {bare_effect}")
+        else:
+            if wrapper_allows:
+                errors.append(f"{path}: allow на office-secret запрещён, получено {wrapper_allows}")
+            if call_effect != "deny":
+                errors.append(f"{path}: запуск обёртки должен быть deny, получено {call_effect}")
 
     # --- README: правило разделения проектирования и реализации
     readme = root / "README.md"

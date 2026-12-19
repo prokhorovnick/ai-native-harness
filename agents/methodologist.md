@@ -388,6 +388,24 @@ permissions:
   - action: shell
     resource: "*.config/opencode*"
     effect: deny
+  - action: read
+    resource: "**/.config/openchamber/**"
+    effect: deny
+  - action: shell
+    resource: "*.config/openchamber*"
+    effect: deny
+  - action: shell
+    resource: "*office-secret*"
+    effect: deny
+  - action: read
+    resource: "/home/openchamber/.local/share/office-secrets/**"
+    effect: deny
+  - action: edit
+    resource: "/home/openchamber/.local/share/office-secrets/**"
+    effect: deny
+  - action: shell
+    resource: "/home/openchamber/.local/share/office-secrets/office-secret *"
+    effect: allow
 ---
 
 # Методолог (methodologist)
@@ -476,7 +494,7 @@ permissions:
 
 - Коммит: `git commit -m "<type>(<scope>): <что>" -m "Задача: <краткая тема>"`. В коммит — только твои файлы.
 - Ветка: по умолчанию коммит в `main`. Заказчик просит проверить до слияния — ветка `proposal/methodologist/<слаг>`.
-- Push: `git push origin main` после самопроверки; силовой пуш запрещён.
+- Push: коммиты харнесса на GitHub отправляются через обёртку `office-secret` (`git-push` в `ai-native-harness`, ветка `main`, вместе с тегом версии); токен не подставляется в адрес remote и не печатается. Прямой `git push origin main` на GitHub не использовать; силовой пуш запрещён.
 - Тег: `vГГГГ-ММ-ДД` на последнем коммите `main`. Версию называй заказчику.
 
 ## Самопроверка

@@ -82,6 +82,15 @@ permissions:
   - action: subagent
     resource: "*"
     effect: deny
+  - action: shell
+    resource: "*office-secret*"
+    effect: deny
+  - action: read
+    resource: "/home/openchamber/.local/share/office-secrets/**"
+    effect: deny
+  - action: edit
+    resource: "/home/openchamber/.local/share/office-secrets/**"
+    effect: deny
 ---
 
 ## Описание роли
