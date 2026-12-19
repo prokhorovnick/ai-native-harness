@@ -15,7 +15,9 @@ Windows 11 IoT Enterprise LTSC 2024 build 26100.1742, декабрь 2026.
   `startnet.cmd`, payload `OEM` и `autounattend.xml`). Он используется как `imageRef` сервера.
 - Временный HTTP-сервер с `install.wim` (4 334 322 774 байт) — только на время установки; в Glance не загружается.
 - В OpenCode офиса — MCP `windows` (мост на Node, 25 инструментов): `vm_status`, `vm_start`, `vm_stop`, `vm_keepalive`
-  и 21 инструмент Windows-MCP; любой инструмент Windows-MCP сам включает машину.
+  и 21 инструмент Windows-MCP; любой инструмент Windows-MCP сам включает машину. Таймаут вызова моста — 3 минуты
+  (`tool_timeout_ms` = 180000, жёсткий предел), подключения — 8 секунд (`connect_timeout_ms` = 8000); список
+  инструментов — из кэша `tools-cache.json`.
 - Конфиг и секреты: `~/.config/manage-windows/` (`secrets.json` 0600, `config.json` 0600, `id_ed25519`),
   мост: `~/.local/share/manage-windows/bridge/`. Всё это на томе `/data` офиса и переживает пересоздание контейнера.
 
@@ -49,7 +51,20 @@ Windows 11 IoT Enterprise LTSC 2024 build 26100.1742, декабрь 2026.
   `shutdown /s /t 60` (активность вернулась — `shutdown /a`). В OpenStack машина становится SHUTOFF
   и не тарифицируется; будит её мост через Nova `os-start`.
 - Мост (а не прямой remote-MCP) нужен потому, что машина чаще выключена: он всегда доступен OpenCode,
-  сам включает машину и ждёт Windows-MCP, а список инструментов держит в кэше.
+  сам включает машину и ждёт Windows-MCP, а список инструментов держит в кэше (`~/.config/manage-windows/tools-cache.json`,
+  при отсутствии — минимальный fallback-список). Фактическое поведение моста:
+  - **3 минуты на вызов** (`tool_timeout_ms` по умолчанию 180000; значение больше 180000 обрезается до 3 минут),
+    подключение — 8 секунд (`connect_timeout_ms` = 8000, старый `connect_timeout_seconds` тоже понимается).
+  - **Одна MCP-сессия на вызов**, HTTP-заголовок `Connection: close`: между вызовами открытого соединения
+    к порту 8000 нет, поэтому watchdog авто-выключения не считает простой активным. Готовность проверяется
+    по TCP, список инструментов отдаётся из кэша без открытия MCP-сессии.
+  - **Длинные команды PowerShell** (длиннее `long_command_threshold` = 800 символов) пишутся чанками во временный
+    файл `C:\ProgramData\manage-windows\bridge-tmp-*.ps1` через `FileSystem`, выполняются через обёртку и всегда
+    удаляются после вызова.
+  - **Лог моста** (stderr): начало/конец вызова, имя инструмента, длина команды (`cmd_len`), состояние машины
+    до/после (`vm_before`/`vm_after`) и длительность (`duration_ms`), а также длинные команды и ошибки.
+  - **Обрыв из-за выключения машины:** мост следит за состоянием VM во время вызова, прерывает его и возвращает
+    понятную ошибку `windows tool "<имя>" failed: VM ... shut down during the call` (аналогично `vm_keepalive`).
 
 ## Шаги развёртывания
 
@@ -126,7 +141,8 @@ Windows 11 IoT Enterprise LTSC 2024 build 26100.1742, декабрь 2026.
    Создаёт порт с SG (IP известен сразу), затем сервер с `imageRef` = PE-образ; никаких Cinder-томов и
    CD-ROM в BDM нет. После готовности пишет `~/.config/manage-windows/config.json` (0600) с полями
    `server_id`, `name`, `ip`, `mcp_url`, `os_region`, `idle_minutes`, `start_timeout_seconds`,
-   `tool_timeout_ms`, `ssh`.
+   `tool_timeout_ms`, `connect_timeout_ms`, `long_command_threshold`, `ssh`. `tool_timeout_ms` — 180000 (3 минуты),
+   `connect_timeout_ms` — 8000, `long_command_threshold` — 800; новые ключи имеют дефолты, старый конфиг совместим.
 9. **Установка** идёт сама 15–25 минут: WinPE скачивает `install.wim` по HTTP, размечает диск, применяет
    образ, копирует `C:\OEM` и `unattend.xml`, делает `bcdboot` и перезагружается; затем specialize/OOBE,
    создаёт `tester`, автологинится и запускает `C:\OEM\provision.ps1`.
@@ -163,13 +179,17 @@ Windows 11 IoT Enterprise LTSC 2024 build 26100.1742, декабрь 2026.
           "command": ["/usr/local/bin/node", "/home/openchamber/.local/share/manage-windows/bridge/server.mjs"],
           "cwd": "/home/openchamber/.local/share/manage-windows/bridge",
           "pool": true,
-          "timeout": { "execution": 3600000 }
+          "timeout": { "execution": 240000 }
         }
       }
     }
     ```
-    OpenCode перечитывает конфиг сам (или `/reload`). Мост читает `~/.config/manage-windows/{config,secrets}.json`.
-    `pool: true` — один процесс моста на все проекты офиса.
+    OpenCode перечитывает конфиг сам (или `/reload`). Мост читает `~/.config/manage-windows/{config,secrets}.json`;
+    `config.example.json` в скилле содержит `tool_timeout_ms: 180000`, `connect_timeout_ms: 8000`,
+    `long_command_threshold: 800`. Внутренний таймаут вызова моста — 3 минуты (большее `tool_timeout_ms`, например
+    старое значение 3600000, обрезается до 180000); `timeout.execution` у OpenCode — внешний предел с запасом.
+    `pool: true` — один процесс моста на все проекты офиса. Порт 8000 не держится открытым между вызовами:
+    мост открывает одну короткую MCP-сессию на вызов (`Connection: close`) и закрывает её.
 12. **Уборка и секреты.** Остановить/удалить временный HTTP-сервер с `install.wim`; удалить локальные
     `/tmp/answer/` и временные файлы, если они больше не нужны. PE-образ `win11-iot-ltsc-2024-pe` содержит
     `autounattend.xml` и OEM-payload (включая `provision.json` с паролем): держать его `private`, не публиковать;
