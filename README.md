@@ -24,7 +24,8 @@ skills/<скилл>/       — скиллы (SKILL.md и references/)
 - `design-*` — проектирование артефактов: `design-ui`, `design-solution-arch`,
   `design-component-specs`, `design-enterprise`.
 - `developer-*` — работа разработчика: `developer-reverse-engineering` — полное
-  описание существующего приложения без исходников и клон по нему.
+  описание существующего приложения без исходников и клон по нему; `developer-ci` — непрерывная сборка
+  клиентских приложений в Gitea Actions на собственных раннерах стендов.
 - `manage-*` — работа с внешними системами: `manage-cloudcore`, `manage-timeweb-domains`, `manage-windows`, `manage-macos`, `manage-linux`.
 - `methodologist-*` — отладка харнесса: `methodologist-skill-creator` — создание, проверка, бенчмарк и
   оценка скиллов; `methodologist-harness-guard` — правило состава ролей, запрет создания агентов, разделение
