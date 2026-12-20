@@ -26,7 +26,7 @@ skills/<скилл>/       — скиллы (SKILL.md и references/)
 - `developer-*` — работа разработчика: `developer-reverse-engineering` — полное
   описание существующего приложения без исходников и клон по нему; `developer-ci` — непрерывная сборка
   клиентских приложений в Gitea Actions на собственных раннерах стендов.
-- `manage-*` — работа с внешними системами: `manage-cloudcore`, `manage-timeweb-domains`, `manage-windows`, `manage-macos`, `manage-linux`.
+- `manage-*` — работа с внешними системами и знанием проекта: `manage-cloudcore`, `manage-timeweb-domains`, `manage-windows`, `manage-macos`, `manage-linux`; `manage-knowledge` — сбор и ведение знаний проекта в `knowledge.md` (решения, профили доступов без значений секретов, команды, грабли).
 - `methodologist-*` — отладка харнесса: `methodologist-skill-creator` — создание, проверка, бенчмарк и
   оценка скиллов; `methodologist-harness-guard` — правило состава ролей, запрет создания агентов, разделение
   проектирования и реализации, проверка прав (`scripts/check_harness.py`).
