@@ -108,8 +108,10 @@ description: "Используй, когда нужны секреты, дост
 | Система | Секрет в pass | Обычные поля (анкета) |
 |---|---|---|
 | GitHub | `GIT_TOKEN` | адрес репозитория, имя пользователя |
-| OpenStack | `OS_PASSWORD` | `OS_USERNAME`, `OS_PROJECT_ID` |
+| OpenStack | `OS_PASSWORD` (первая учётная запись) или `OS_PASSWORD_<БРЕНД>` — ключ на каждую запись, например `OS_PASSWORD_HOSTVDS`; из `openrc.sh` не переносится | `OS_HOSTER`, `OS_AUTH_URL` (обязательное), `OS_USERNAME`, `OS_CLI_URL`, `OS_API_DOCS_URL` + поля `openrc.sh`: `OS_PROJECT_NAME`, `OS_REGION_NAME`, `OS_USER_DOMAIN_NAME`, `OS_PROJECT_DOMAIN_ID`, `OS_INTERFACE`, `OS_IDENTITY_API_VERSION` |
 | доменный регистратор | `REGISTRAR_TOKEN` | домен |
+
+OpenStack — доступ по профилю из шести полей и файла `openrc.sh` (скилл `manage-cloudcore`, раздел «Профиль доступа»): Хостер (`OS_HOSTER`), URL точки входа (`OS_AUTH_URL`), Login (`OS_USERNAME`), Пароль (секрет), OpenStack CLI client (`OS_CLI_URL`), OpenStack API references (`OS_API_DOCS_URL`), плюс поля `openrc.sh`: `OS_PROJECT_NAME`, `OS_REGION_NAME` (обязателен), `OS_USER_DOMAIN_NAME`, `OS_PROJECT_DOMAIN_ID`, `OS_INTERFACE`, `OS_IDENTITY_API_VERSION`. У каждого бренда свои точка входа и реквизиты; URL берётся из поля профиля или из `openrc.sh`, не из скилла. Файл `openrc.sh` содержит пароли: содержимое не печатать, в проект и задачи не копировать; пароль из файла не переносится — только карточка `secret.request`/`secret.run` и переменная окружения команды. Проект (`OS_PROJECT_ID`) в форму не входит — определяется после входа через `/auth/projects`. Имя ключа пароля и не-секретные значения профиля записываются в `knowledge.md` рядом с профилем аккаунта.
 
 pass — хранилище офиса: `~/.config/openchamber/environment.json`, одно на все проекты, без TTL. Ключ из него передаётся в команду механизмом `office-key`; заказчик на карточке выбирает «сохранить для проекта» или «для всех проектов»; общие значения доступны всем проектам офиса.
 
@@ -125,14 +127,14 @@ pass — хранилище офиса: `~/.config/openchamber/environment.json`
 Проверки:
 
 - GitHub: `GET https://api.github.com/user` с заголовком `Authorization: Bearer $GIT_TOKEN` — ответ 200 и поле `login`.
-- OpenStack: `POST https://os-api.rocketcloud.ru/identity/v3/auth/tokens` с паролем `$OS_PASSWORD` — в ответе заголовок `X-Subject-Token`; затем `GET /auth/projects` с этим заголовком — есть `OS_PROJECT_ID`.
+- OpenStack: `POST <OS_AUTH_URL>/auth/tokens` с паролем `$<ключ аккаунта>` — в ответе заголовок `X-Subject-Token`; затем `GET /auth/projects` с этим заголовком — найти проект по имени `OS_PROJECT_NAME` (или выбрать единственный) и записать в профиль `OS_PROJECT_ID`; регион `OS_REGION_NAME` — из профиля/`openrc.sh`, сверить с каталогом сервисов.
 - Доменный регистратор: `GET https://api.timeweb.cloud/api/v1/domains` с заголовком `Authorization: Bearer $REGISTRAR_TOKEN` — ответ 200.
 
 Использование:
 
 - GitHub: `node …/office-key.mjs --as <роль> --key GIT_TOKEN -- git push origin <ветка>`; для чтения — `-- git fetch origin`. Механизм сам подставляет `credential.helper` в окружение `git`; токен в адрес remote не попадает.
 - Vault: `node …/office-key.mjs --as <роль> --key VAULT_ROOT_TOKEN --env VAULT_TOKEN -- vault kv get secret/<путь>`.
-- OpenStack и доменный регистратор: `node …/office-key.mjs --as <роль> --key OS_PASSWORD -- sh -c '<команда>'`. Вход, проверка и сам запрос — одним вызовом: значение живёт в env, а производный токен OpenStack остаётся внутри оболочки и в вывод не попадает.
+- OpenStack и доменный регистратор: `node …/office-key.mjs --as <роль> --key <ключ аккаунта: OS_PASSWORD или OS_PASSWORD_<БРЕНД>> -- sh -c '<команда>'`. Вход, проверка и сам запрос — одним вызовом: значение живёт в env, а производный токен OpenStack остаётся внутри оболочки и в вывод не попадает. URL, логин, имя проекта и регион аккаунта берутся из его профиля в `knowledge.md` (или из `openrc.sh` заказчика, кроме строки `OS_PASSWORD`) — они не секреты.
 
 Правила доступа:
 
