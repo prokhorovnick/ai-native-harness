@@ -1,17 +1,16 @@
 ---
 name: manage-llm-proxy
-description: "Управление LLM-прокси заказчика на Serverspace (схема «стабильный primary + одноразовый фронт» для доступа к AI-моделям через домены claude/openai/googleai/socks5.prokhorovnick.ru): поднять llm-прокси, поднять primary или фронт, вставить токены AI-провайдеров и клиентские ключи, переезд фронта после блокировки, переключить эти домены на новый IP, «доступ к моделям пропал», не работает cli-proxy-api, socks5.prokhorovnick.ru не отвечает. Не использовать для других серверов и прокси заказчика — включая SOCKS5-сервер 185.5.206.75 и серверы CloudCore (manage-cloudcore), для поддоменов и DNS-записей вне этих четырёх доменов, даже в зоне prokhorovnick.ru (manage-timeweb-domains), и для правки скиллов/ролей харнесса (methodologist)."
+description: "Управление LLM-прокси заказчика на Serverspace (схема «стабильный primary + одноразовый фронт» для доступа к AI-моделям через домены claude/openai/googleai/socks5.prokhorovnick.ru): поднять llm-прокси, поднять primary или фронт, вставить токены AI-провайдеров и клиентские ключи, переезд фронта после блокировки, переключить эти домены на новый IP, «доступ к моделям пропал», не работает cli-proxy-api, socks5.prokhorovnick.ru не отвечает, вопросы по dante (SOCKS5) на primary llm-прокси. Не использовать для других серверов и прокси заказчика (CloudCore и др. — manage-cloudcore), для поддоменов и DNS-записей вне этих четырёх доменов, даже в зоне prokhorovnick.ru (manage-timeweb-domains), и для правки скиллов/ролей харнесса (methodologist)."
 ---
 
 ## Когда использовать
 
-Когда нужно управлять LLM-прокси заказчика на Serverspace (инфраструктура поднята и принята 20.12.2026 — скилл описывает работающую систему): пересоздать фронт («переезд фронта», «РКН заблокировал», «фронт заблокировали»), поднять primary с cli-proxy-api (только если сервера физически не существует — существующий не пересоздавать), вставить или заменить токены AI-провайдеров и клиентские ключи, переключить домены claude/openai/googleai/socks5 на новый IP фронта, разобраться, почему «доступ к моделям пропал», «Claude/OpenAI/Gemini через прокси не работает», «socks5.prokhorovnick.ru не отвечает».
+Когда нужно управлять LLM-прокси заказчика на Serverspace (инфраструктура поднята и принята 20.12.2026 — скилл описывает работающую систему): пересоздать фронт («переезд фронта», «РКН заблокировал», «фронт заблокировали»), поднять primary с cli-proxy-api (только если сервера физически не существует — существующий не пересоздавать), вставить или заменить токены AI-провайдеров и клиентские ключи, переключить домены claude/openai/googleai/socks5 на новый IP фронта, разобраться, почему «доступ к моделям пропал», «Claude/OpenAI/Gemini через прокси не работает», «socks5.prokhorovnick.ru не отвечает», вопросы по dante на primary (статус danted, пользователи SOCKS5, смена пароля, `/etc/danted.conf`) — dante перенесён на primary 20.12.2026 и входит в скилл.
 
 ## Когда не использовать
 
 - Для других серверов заказчика у CloudCore/HostVDS и прочих хостеров — скилл `manage-cloudcore`.
 - Для обычных DNS-задач: поддомены и записи вне четырёх доменов llm-прокси (даже в зоне prokhorovnick.ru), NS-серверы, добавление/удаление домена — скилл `manage-timeweb-domains`.
-- Для SOCKS5-сервера 185.5.206.75 как такового (dante, пользователи, файрвол) — он вне скилла (это developer по задачам PM); скилл только пробрасывает :1080 с фронта и проверяет его доступность в диагностике.
 - Для правки скиллов, ролей и прав харнесса — `methodologist`.
 
 ## Константы
@@ -23,8 +22,10 @@ description: "Управление LLM-прокси заказчика на Serv
 | Primary | `kz-llm-primary` (l12s1384609), локация `kz` (Алматы). **IP `78.140.245.159` — НЕИЗМЕНЯЕМ, ПЕРЕСОЗДАНИЕ ЗАПРЕЩЕНО**: никаких delete/recreate primary, любые изменения — на живом сервере (resize CPU/RAM/диска IP сохраняет) |
 | Фронт | `nj3-llm-front-<N>`, локация `nj3` (Нью-Джерси), Debian-12.14.0-X64, 1 vCPU / 1024 МБ / 25600 МБ / 50 Мбит/с, `backup: null`. Текущий: `nj3-llm-front` (l13s1384610), IP `188.227.59.163` — **переменная runbook'ов**: меняется при каждом переезде, сверять с `knowledge.md` |
 | Резервные локации фронта | `ca` (Торонто), затем `br` (Сан-Паулу); цену сверять `POST /api/v1/servers/price`, порог согласования 900 ₽/мес |
-| Цель SOCKS5-проброса | `185.5.206.75:1080` (dante на `kz-socks5-proxy`, l12s1384532; допущение PM) |
-| Порты | фронт наружу: 22 (rate-limit), 80, 443, 1080; primary наружу: 22 (админ) и 8317 — только с IP фронта |
+| Цель SOCKS5-проброса | `78.140.245.159:1080` — dante на primary, порт открыт только с IP фронта |
+| dante на primary | dante-server 1.4.2, systemd-юнит `danted`, слушает 1080; конфиг `/etc/danted.conf` — client pass только с IP фронта и `127.0.0.1`, прочие block; nftables primary `tcp dport 1080 ip saddr <FRONT_IP>` |
+| SOCKS5-креды | логин `integrall` (nologin; до 20.12.2026 вечера — `kzproxy-770858`, переименован по заказу), пароль — у заказчика (не хранится; `KZPROXY_PASS` в хранилище устарел — не применять; при утрате — новый `chpasswd` на primary по значению заказчика) |
+| Порты | фронт наружу: 22 (rate-limit), 80, 443, 1080; primary наружу: 22 (админ), 8317 и 1080 — только с IP фронта |
 | Сертификат primary | self-signed CN `primary.llm.internal`, `/etc/cli-proxy-api/tls/primary.{crt,key}`; публичный `primary.crt` копируется на каждый новый фронт в `/etc/nginx/tls/` |
 | Сертификат фронта | Let's Encrypt `--cert-name llm-proxy`, три имени (SAN), `/etc/letsencrypt/live/llm-proxy/`; продление штатное `certbot renew`; при переезде не переносится — перевыпускается |
 | Конфиги фронта | `/etc/nginx/nginx.conf` (stream-блок 1080), `/etc/nginx/conf.d/llm-http.conf` (:80), `/etc/nginx/conf.d/llm-443.conf` (:443) |
@@ -42,7 +43,7 @@ description: "Управление LLM-прокси заказчика на Serv
 - В логах nginx/cli-proxy-api секретов нет по конфигурации; перед вставкой вывода логов в чат — просмотреть на предмет ключей.
 - Старый фронт при переезде гасить удалением через API (`DELETE /api/v1/servers/{id}`) — оплата прекращается только удалением.
 - **IP primary не меняется никогда**: никаких delete/recreate primary; любые изменения — на живом сервере.
-- Правило файрвола primary `tcp dport 8317 ip saddr <FRONT_IP>` обновлять строго на шаге 4 runbook'а переезда; не оставлять 8317 открытым «на время» всему миру.
+- Правила файрвола primary для 8317 и 1080 (`ip saddr <FRONT_IP>`) обновлять строго на шаге 4 runbook'а переезда; не оставлять открытыми «на время» всему миру.
 
 ## Действия
 
@@ -70,9 +71,9 @@ Primary поднят и принят 20.12.2026 (константы выше). �
 
 1. Цена: `POST /api/v1/servers/price` (локация `nj3`, канал 50; недоступна — `ca`, затем `br`); порог 900 ₽/мес.
 2. Создать сервер (как действие 1, шаг 4, но `name:"nj3-llm-front-<N>"`, `bandwidth_mbps":50`) → IP фронта.
-3. Bootstrap по SSH файлами через stdin: пакеты `nginx` (+`libnginx-mod-stream`), `certbot`, `nftables`; конфиги nginx по путям из констант (stream 1080 → `185.5.206.75:1080`; http-блок :80 для certbot и 301; 443-сервер закомментирован); `primary.crt` с primary → `/etc/nginx/tls/`; nftables фронта: 22 `limit rate 6/minute burst 12 packets` (limit ДО accept), 80/443/1080 accept.
+3. Bootstrap по SSH файлами через stdin: пакеты `nginx` (+`libnginx-mod-stream`), `certbot`, `nftables`; конфиги nginx по путям из констант (stream 1080 → `78.140.245.159:1080` — dante на primary; http-блок :80 для certbot и 301; 443-сервер закомментирован); `primary.crt` с primary → `/etc/nginx/tls/`; nftables фронта: 22 `limit rate 6/minute burst 12 packets` (limit ДО accept), 80/443/1080 accept.
 4. До DNS: стартовать nginx только со stream-блоком — `nginx -t && systemctl start nginx` (1080 уже работает).
-5. Открыть 8317 на primary для IP фронта: правка `/etc/nftables.conf` (`ip saddr <FRONT_IP>`), `nft -f /etc/nftables.conf`; проверка с фронта: `curl -k https://<PRIMARY_IP>:8317/ -o /dev/null -w '%{http_code}'` — HTTP-код (4xx годится), не timeout.
+5. Открыть 8317 и 1080 на primary для IP фронта: правка `/etc/nftables.conf` (оба правила `ip saddr <FRONT_IP>`), `nft -f /etc/nftables.conf`; проверка с фронта: `curl -k https://<PRIMARY_IP>:8317/ -o /dev/null -w '%{http_code}'` — HTTP-код (4xx годится), не timeout; `nc -vz <PRIMARY_IP> 1080` — succeeded.
 6. DNS (Timeweb, `REGISTRAR_TOKEN` через office-key; тела — файлами): `GET /api/v2/domains/prokhorovnick.ru/dns-records` — есть ли имя в списке. Нет записи — `POST /api/v1/domains/prokhorovnick.ru/dns-records` телом `{"type":"A","value":"<FRONT_IP>","subdomain":"<имя>","ttl":600}` (поддомен создаётся автоматически; явный POST поддомена потом даёт 409 already exists). Есть — `PATCH /api/v2/domains/<fqdn>/dns-records/{id}` телом `{"type":"A","value":"<FRONT_IP>","ttl":600}`. **Поле `subdomain` в телах v2 запрещено (400).** id — из свежего списка.
 7. Дождаться DNS (`dig +short <имя> @dns.google` и `@1.1.1.1`; кэши до 600 с); выпустить сертификат: `certbot certonly --webroot -w /var/www/html -d claude.prokhorovnick.ru -d openai.prokhorovnick.ru -d googleai.prokhorovnick.ru --cert-name llm-proxy`; раскомментировать 443-сервер; `nginx -t && systemctl reload nginx`.
 8. Приёмка: по каждому из трёх доменов запрос с клиентским ключом (ступени 2 и 5 действия 5), SOCKS5 через `socks5.prokhorovnick.ru:1080`; зафиксировать IP фронта и дату в `knowledge.md`.
@@ -87,7 +88,7 @@ Primary поднят и принят 20.12.2026 (константы выше). �
 | 1 | Создать новый фронт: `POST /api/v1/servers/price` (≤ 900 ₽/мес) → `POST /api/v1/servers` (`name:"nj3-llm-front-<N+1>"`, nj3, 50 Мбит/с, `backup:null`, `ssh_key_ids`) → task → server_id → IP | `GET /api/v1/servers/{id}` отвечает, IP получен |
 | 2 | Bootstrap нового фронта по SSH файлами через stdin: nginx + certbot + nftables, конфиги, `primary.crt` с primary, файрвол | `nginx -t` без ошибок |
 | 3 | Стартовать nginx без 443-сервера (сертификата ещё нет): stream-блок (1080) уже работает | `nc -vz <NEW_IP> 1080` с мира |
-| 4 | **До переключения DNS** открыть 8317 новому фронту на primary: в `/etc/nftables.conf` заменить `<OLD_FRONT_IP>` → `<NEW_FRONT_IP>`, `nft -f /etc/nftables.conf` | с нового фронта `curl -k https://<PRIMARY_IP>:8317/ -o /dev/null -w '%{http_code}'` — HTTP-код, не timeout |
+| 4 | **До переключения DNS** открыть 8317 и 1080 новому фронту на primary: в `/etc/nftables.conf` заменить `<OLD_FRONT_IP>` → `<NEW_FRONT_IP>` в обоих правилах (8317, 1080), `nft -f /etc/nftables.conf` | с нового фронта `curl -k https://<PRIMARY_IP>:8317/ -o /dev/null -w '%{http_code}'` — HTTP-код, не timeout; `nc -vz <PRIMARY_IP> 1080` — succeeded |
 | 5 | Переключить 4 A-записи на `<NEW_IP>`: PATCH по id из свежего GET-списка, `{"type":"A","value":"<NEW_IP>","ttl":600}` — без `subdomain` | GET-список показывает `<NEW_IP>` |
 | 6 | Дождаться распространения (≤ 600 с, `dig +short @dns.google`); выпустить сертификат на новом фронте; раскомментировать 443; `nginx -t && systemctl reload nginx` | `curl` по доменам — HTTP-код (ступень 2 действия 5) |
 | 7 | Приёмка по действию 5 — всё зелёное с нового фронта | ступени 1–6 зелёные |
@@ -105,7 +106,7 @@ Primary поднят и принят 20.12.2026 (константы выше). �
 |---|---|---|---|---|
 | 1 | DNS | `dig +short claude.prokhorovnick.ru @dns.google` | IP текущего фронта из `knowledge.md` | IP не тот — сверить записи Timeweb (GET v2, действие 3 шаг 6); IP заблокирован при живом сервере — действие 4 |
 | 2 | Фронт TCP/TLS | `curl -sS -o /dev/null -w '%{http_code}\n' https://claude.prokhorovnick.ru/v1/models` | любой HTTP-код (401/403/404/200) — TLS и релей живы | timeout/refused — ssh на фронт: `nginx -t`, `systemctl status nginx`, `journalctl -u nginx -n 50`; сервер жив, IP в блок-листе — действие 4 |
-| 3 | SOCKS5 | `curl -x socks5h://<user>:<pass>@socks5.prokhorovnick.ru:1080 https://example.com -sS -o /dev/null -w '%{http_code}\n'` | 200 | 401 — креды dante (вне скилла); timeout — `ss -tlnp \| grep 1080` на фронте, `nc -vz 185.5.206.75 1080` с фронта |
+| 3 | SOCKS5 | `curl -x socks5h://<user>:<pass>@socks5.prokhorovnick.ru:1080 https://example.com -sS -o /dev/null -w '%{http_code}\n'` | 200 (exit — IP primary `78.140.245.159`) | 401 — креды dante: пароль у заказчика (`KZPROXY_PASS` в хранилище устарел — не применять), применить `chpasswd` на primary по его значению (значения не печатать); timeout — `ss -tlnp \| grep 1080` на фронте, `nc -vz 78.140.245.159 1080` с фронта (1080 на primary открыт только с IP фронта) |
 | 4 | Primary: сервис/файрвол/пиннинг | с фронта: `curl -k https://<PRIMARY_IP>:8317/v1/models -H "Authorization: Bearer <CLIENT_KEY>" -o /dev/null -w '%{http_code}\n'` | 200 | refused/timeout — ssh primary: `systemctl status cli-proxy-api`, `journalctl -u cli-proxy-api -n 50`; локально на primary `curl -sk https://127.0.0.1:8317/...`: локально 200, с фронта нет → правило nftables primary устарело после переезда (действие 4, шаг 4) или сменился `primary.crt` (скопировать новый на фронт) |
 | 5 | Авторизация клиента | ступень 4 без ключа → ожидаем 401; с ключом → 200 | 200 с ключом, 401 без | 401 с «правильным» ключом — ключ не из `access.api-keys`: добавить в конфиг, `systemctl restart cli-proxy-api` |
 | 6 | Токены провайдеров | запрос модели через фронт с реальным телом (`.../v1/chat/completions`) | ответ модели / стрим | 401/403 от провайдера — токен протух/исчерпан: заменить в конфиге primary (действие 2); 429 — квоты провайдера; ошибок нет, но модели нет в `/v1/models` — группу не заполнили (действие 2) |
@@ -128,8 +129,7 @@ Primary поднят и принят 20.12.2026 (константы выше). �
 
 ## Ограничения
 
-- Не трогать `185.5.206.75` (dante), кроме проверки доступности :1080 в диагностике — его обслуживает developer по задачам PM.
 - Не создавать и не менять ничего вне Serverspace-проекта llm-прокси и четырёх доменов из констант; прочие DNS-задачи — `manage-timeweb-domains`.
-- Не пересоздавать primary (IP неизменяем), не включать Management API cli-proxy-api, не ослаблять правило 8317 на primary — кроме явного шага 4 runbook'а переезда.
-- Не печатать и не сохранять значения токенов, ключей и паролей.
+- Не пересоздавать primary (IP неизменяем), не включать Management API cli-proxy-api, не ослаблять правила 8317 и 1080 на primary — кроме явного шага 4 runbook'а переезда.
+- Не печатать и не сохранять значения токенов, ключей и паролей (пароль dante — у заказчика; `KZPROXY_PASS` в хранилище устарел).
 - Не править скиллы, роли и права харнесса — `methodologist`.
