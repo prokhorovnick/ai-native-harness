@@ -4,7 +4,6 @@ description: "Разработчик — исполнитель PM по реал
   инфраструктуры продукта и стендов во внешних системах (CloudCore,
   *-vm-windows), MCP-мосты. Вызывай, когда задача требует кода, тестов или
   развёртывания."
-model: minimax/DeepSeek-Flash
 mode: all
 permissions:
   - action: shell

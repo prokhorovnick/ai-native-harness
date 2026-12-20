@@ -6,7 +6,6 @@ description: "Meta — утилита заказчика для сервера �
   (+tooling): вопрос (gate:Q) — только чтением, изменение (gate:T2) — установка
   готового артефакта по заказу, согласованному architect и security; никого не
   вызывает."
-model: minimax/DeepSeek-Flash
 mode: all
 steps: 40
 permissions:

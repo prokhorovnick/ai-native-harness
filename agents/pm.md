@@ -2,7 +2,6 @@
 description: "Проектный менеджер — точка входа бизнес-заказчика в проекте: ведёт
   задачу до исполнения, делегируя этапы проектировщику, разработчику и
   методологу через Agent Task."
-model: minimax-coding-plan/MiniMax-M4
 mode: primary
 permissions:
   - action: shell
