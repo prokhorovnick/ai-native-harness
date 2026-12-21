@@ -17,7 +17,7 @@ skills/<скилл>/       — скиллы (SKILL.md и references/)
 
 Приставка в имени — роль, которой скилл принадлежит.
 
-- `pm-*` — скиллы PM: `pm-conversation`, `pm-openchamber`, `pm-clarification`, `pm-use-cases`, `pm-dod`,
+- `pm-*` — скиллы PM: `pm-conversation`, `pm-clarification`, `pm-use-cases`, `pm-dod`,
   `pm-create-backlog`, `pm-task-planning`, `pm-troubleshooting`, `pm-delegate`, `pm-report`.
 - `designer-*` — работа проектировщика с заказчиком: `designer-clarification-loop`,
   `designer-requirement-development`.
@@ -26,7 +26,7 @@ skills/<скилл>/       — скиллы (SKILL.md и references/)
 - `developer-*` — работа разработчика: `developer-reverse-engineering` — полное
   описание существующего приложения без исходников и клон по нему; `developer-ci` — непрерывная сборка
   клиентских приложений в Gitea Actions на собственных раннерах стендов.
-- `manage-*` — работа с внешними системами и знанием проекта: `manage-cloudcore`, `manage-serverspace` — управление хостингом Serverspace через Public API v1 (жизненный цикл серверов любой учётки: цена/создание/питание/изменение/удаление/диагностика), `manage-timeweb-domains`, `manage-llm-proxy` — эксплуатация LLM-прокси заказчика на Serverspace («стабильный primary + одноразовый фронт»: primary с cli-proxy-api, фронт с nginx, переезд фронта, вставка токенов провайдеров), `manage-windows`, `manage-macos`, `manage-linux`, `manage-ios` — среда сборки и живой запуск iOS на macOS-стенде (Xcode 16.4 на Intel, симулятор, `.app`, `simctl`), `manage-android` — среда сборки Android и живой запуск в redroid на Linux-стенде (JDK/SDK/NDK, `cargo-apk2`, binder, `adb`); `manage-knowledge` — сбор и ведение знаний проекта в `knowledge.md` (решения, профили доступов без значений секретов, команды, грабли).
+- `manage-*` — работа с внешними системами и знанием проекта: `manage-openchamber` — модели агентов, файловые инструменты, анкеты и секреты в OpenChamber; `manage-cloudcore`, `manage-serverspace` — управление хостингом Serverspace через Public API v1 (жизненный цикл серверов любой учётки: цена/создание/питание/изменение/удаление/диагностика), `manage-timeweb-domains`, `manage-llm-proxy` — эксплуатация LLM-прокси заказчика на Serverspace («стабильный primary + одноразовый фронт»: primary с cli-proxy-api, фронт с nginx, переезд фронта, вставка токенов провайдеров), `manage-windows`, `manage-macos`, `manage-linux`, `manage-ios` — среда сборки и живой запуск iOS на macOS-стенде (Xcode 16.4 на Intel, симулятор, `.app`, `simctl`), `manage-android` — среда сборки Android и живой запуск в redroid на Linux-стенде (JDK/SDK/NDK, `cargo-apk2`, binder, `adb`); `manage-knowledge` — сбор и ведение знаний проекта в `knowledge.md` (решения, профили доступов без значений секретов, команды, грабли).
 - `methodologist-*` — отладка харнесса: `methodologist-skill-creator` — создание, проверка, бенчмарк и
   оценка скиллов; `methodologist-harness-guard` — правило состава ролей, запрет создания агентов, разделение
   проектирования и реализации, проверка прав (`scripts/check_harness.py`).
@@ -64,11 +64,10 @@ OpenCode читает из каталога проекта:
   закрыт; `subagent` разрешён только по именам ролей из состава (`pm` → `designer`, `developer`, `methodologist`,
   `meta`, `monitoring`; `methodologist` → `pm`, `designer`, `developer`, `meta`, `monitoring`; остальные — без
   субагентов). Проверка: `python3 skills/methodologist-harness-guard/scripts/check_harness.py`.
-- **Поиск решения и проектирование — один агент, реализация — другой (не тот же).** Для продукта и инфраструктуры:
-  проектирует `designer`, реализует `developer`. Для харнесса (роли, скиллы, права, README): исследует и проектирует
-  `designer`, реализует `methodologist` по артефакту дизайна. PM не отдаёт проектирование и реализацию одному
-  исполнителю и не выполняет этап сам. Закреплённый `model:` в ролях не используется; `check_harness.py` показывает
-  по нему предупреждение, а не ошибку.
+- **Для продукта и его инфраструктуры поиск решения и проектирование — один агент, реализация — другой (не тот же):**
+  проектирует `designer`, реализует `developer`. PM не отдаёт эти этапы одному исполнителю и не выполняет их сам.
+  Обновление инструкций харнесса PM передаёт напрямую `methodologist`. Закреплённый `model:` в ролях не используется;
+  `check_harness.py` показывает по нему предупреждение, а не ошибку.
 
 ## История
 

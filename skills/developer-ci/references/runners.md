@@ -25,6 +25,8 @@
 | `<product>-vm-windows` | `ci-windows:host` | host | `ci` | desktop Windows |
 | `<product>-vm-macos` | `ci-macos:host` | host | `ci` | desktop macOS; iOS-`.app` симулятора (x86_64) |
 
+Среды сборки и живой запуск по платформам: desktop — `manage-linux` / `manage-windows` / `manage-macos`; iOS (симулятор) — `manage-ios`; Android (redroid) — `manage-android`; конвейер и workflow — этот скилл.
+
 `runner.capacity: 1` на каждом стенде ✅: джобы на одном раннере выполняются последовательно.
 
 Таймаут задания — `3h` ✅ (жёсткий предел Gitea `ENDLESS_TASK_TIMEOUT`).

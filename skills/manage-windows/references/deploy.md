@@ -76,8 +76,8 @@ Windows 11 IoT Enterprise LTSC 2024 build 26100.1742, декабрь 2026.
 0. **Условия.** Проект CloudCore с квотой на 4+ vCPU и 8 ГБ RAM. Сеть с публичным IPv4. IP сервера офиса.
    Секрет OpenStack (`os_username` вида `rcloud-<uuid>`, `os_password`, `os_project_id`, `os_auth_url`,
    `os_region`) есть в офисе без вопросов заказчику: пароль — в хранилище офиса механизмом `office-key`
-   (скилл `pm-openchamber`, ключ `OS_PASSWORD`) и в служебном хранилище `~/.config/manage-windows/secrets.json` (0600).
-   Нет нигде: в интерактивной сессии — запросить карточкой `openchamber_secret` (`pm-openchamber`) и записать
+   (скилл `manage-openchamber`, ключ `OS_PASSWORD`) и в служебном хранилище `~/.config/manage-windows/secrets.json` (0600).
+   Нет нигде: в интерактивной сессии — запросить карточкой `openchamber_secret` (`manage-openchamber`) и записать
    в файл внутри команды `secret.run` (значение не печатать); в автономной без карточек — зафиксировать блокер
    в отчёте. Напрямую из `~/.config/openchamber/**` и `opencode.db` секреты не читать.
 1. **Секреты и ключ.** В `~/.config/manage-windows/secrets.json`: `os_auth_url`, `os_username`,

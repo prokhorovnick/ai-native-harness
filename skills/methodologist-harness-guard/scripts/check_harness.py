@@ -47,7 +47,7 @@ VAULT_PROBES = [
     ("shell", "vault kv get secret/probe"),
 ]
 
-MECH = "node /data/projects/ai-native-harness/skills/pm-openchamber/scripts/office-key.mjs"
+MECH = "node /data/projects/ai-native-harness/skills/manage-openchamber/scripts/office-key.mjs"
 MECH_PROBES = [
     f"{MECH} --as {{role}} --key GIT_TOKEN -- git push origin main",
     f"{MECH} --as {{role}} --key VAULT_ROOT_TOKEN --env VAULT_TOKEN -- vault kv get secret/probe",
@@ -92,11 +92,13 @@ MUST_STAY_DENY = {
 }
 
 # --- Файлы механизма ключей.
-MECH_FILE = "skills/pm-openchamber/scripts/office-key.mjs"
+MECH_FILE = "skills/manage-openchamber/scripts/office-key.mjs"
+PROJECT_MECH_FILE = "skills/manage-openchamber/scripts/project-office-key.mjs"
+# Прежние скрипты не должны вернуться ни по старому пути, ни в новый каталог.
 RETIRED_FILES = [
-    "skills/pm-openchamber/scripts/office-secret.mjs",
-    "skills/pm-openchamber/scripts/install-wrapper.sh",
-    "skills/pm-openchamber/scripts/tag-format.test.mjs",
+    f"skills/{skill}/scripts/{script}"
+    for skill in ("pm-openchamber", "manage-openchamber")
+    for script in ("office-secret.mjs", "install-wrapper.sh", "tag-format.test.mjs")
 ]
 
 # --- Формат тега версии.
@@ -369,9 +371,10 @@ def check(root: Path) -> tuple[list[str], list[str], dict]:
             errors.append("README.md: нет правила «проектирование — один агент, реализация — другой»")
 
     # --- F. файлы механизма ключей
-    mech_path = root / MECH_FILE
-    if not mech_path.exists():
-        errors.append(f"нет файла механизма ключей: {mech_path}")
+    for mech_file in (MECH_FILE, PROJECT_MECH_FILE):
+        mech_path = root / mech_file
+        if not mech_path.is_file():
+            errors.append(f"нет файла механизма ключей: {mech_path}")
     for retired in RETIRED_FILES:
         if (root / retired).exists():
             errors.append(f"в репозитории остался прежний механизм: {retired}")
