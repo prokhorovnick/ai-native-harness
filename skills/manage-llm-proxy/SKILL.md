@@ -1,6 +1,6 @@
 ---
 name: manage-llm-proxy
-description: "Управление LLM-прокси заказчика на Serverspace (схема «стабильный primary + одноразовый фронт» для доступа к AI-моделям через домены claude/openai/googleai/socks5.prokhorovnick.ru): поднять llm-прокси, поднять primary или фронт, вставить токены AI-провайдеров и клиентские ключи, переезд фронта после блокировки, переключить эти домены на новый IP, «доступ к моделям пропал», не работает cli-proxy-api, socks5.prokhorovnick.ru не отвечает, вопросы по dante (SOCKS5) на primary llm-прокси. Не использовать для других серверов и прокси заказчика (CloudCore и др. — manage-cloudcore), для поддоменов и DNS-записей вне этих четырёх доменов, даже в зоне prokhorovnick.ru (manage-timeweb-domains), и для правки скиллов/ролей харнесса (methodologist)."
+description: "Управление LLM-прокси заказчика на Serverspace (схема «стабильный primary + одноразовый фронт» для доступа к AI-моделям через домены claude/openai/googleai/socks5.prokhorovnick.ru): поднять llm-прокси, поднять primary или фронт, вставить токены AI-провайдеров и клиентские ключи, переезд фронта после блокировки, переключить эти домены на новый IP, «доступ к моделям пропал», не работает cli-proxy-api, socks5.prokhorovnick.ru не отвечает, вопросы по dante (SOCKS5) на primary llm-прокси, каталог моделей и find models. Не использовать для других серверов и прокси заказчика (CloudCore и др. — manage-cloudcore), для поддоменов и DNS-записей вне этих четырёх доменов, даже в зоне prokhorovnick.ru (manage-timeweb-domains), и для правки скиллов/ролей харнесса (methodologist)."
 ---
 
 ## Когда использовать
@@ -30,6 +30,7 @@ description: "Управление LLM-прокси заказчика на Serv
 | Сертификат фронта | Let's Encrypt `--cert-name llm-proxy`, три имени (SAN), `/etc/letsencrypt/live/llm-proxy/`; продление штатное `certbot renew`; при переезде не переносится — перевыпускается |
 | Конфиги фронта | `/etc/nginx/nginx.conf` (stream-блок 1080), `/etc/nginx/conf.d/llm-http.conf` (:80), `/etc/nginx/conf.d/llm-443.conf` (:443) |
 | cli-proxy-api на primary | порт 8317, native TLS, systemd-юнит `cli-proxy-api`, конфиг `/etc/cli-proxy-api/config.yaml` (формат v8), auth-dir `/var/lib/cli-proxy-api/auths`, Management API выключен; установлен v8.1.33 (sha256 — в `knowledge.md`); клиентский ключ принимает в заголовках `Authorization: Bearer`, `x-api-key`, `x-goog-api-key` |
+| Каталог моделей (подписка ChatGPT) | `/v1/models` — агрегат всех групп провайдеров; после удаления плейсхолдеров claude/gemini (21.12.2026) — 21 модель OpenAI-семейства (20 gpt-5.6/6.x + `codex-auto-review`); рабочие chat-имена — 12 моделей: `gpt-5.6-luna/sol/terra`, `gpt-6-astra`, `gpt-6-chat-thinking`, `gpt-6-luna/sol`, `gpt-6.1-sol/terra`, `gpt-6.2-astra/sol`, `gpt-6.3-astra` (имена из ChatGPT-бэкенда, НЕ из доков platform.openai.com); `gpt-image-*` — генерация картинок, не для chat |
 | API Serverspace | `https://api.serverspace.ru`, заголовок `X-API-KEY`; ключ `SERVERSPACE_TOKEN` — в проектной секции хранилища офиса |
 | API Timeweb | `https://api.timeweb.cloud`, заголовок `Authorization: Bearer`; ключ `REGISTRAR_TOKEN` — user-секция; домен `prokhorovnick.ru` |
 | SSH-ключ проекта | id 58694 (`llm-proxy-ed25519`); приватная часть `~/.cache/opencode/keys/llm-proxy-ed25519` на офисной машине (не в репозитории) |
@@ -64,7 +65,7 @@ Primary поднят и принят 20.12.2026 (константы выше). �
 
 1. Получить от PM: токены `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, клиентские ключи `CLIENT_KEY_*` (значения не в чат — файлом/переменными).
 2. По SSH на primary заменить плейсхолдеры в `/etc/cli-proxy-api/config.yaml`: `access.api-keys` ← клиентские; группы `api-keys.claude` / `api-keys.codex` / `api-keys.gemini` ← провайдерские (базовые URL групп сверить с `config.example.yaml` актуальной версии репозитория CLIProxyAPI).
-3. `systemctl restart cli-proxy-api`; приёмка: `curl -sk https://127.0.0.1:8317/v1/models -H "Authorization: Bearer <CLIENT_KEY>"` — 200 и модели всех трёх групп. Модели группы нет — группа не заполнена или токен невалиден: `journalctl -u cli-proxy-api -n 50` (вывод чистить от значений). Ориентир счётчиков: с плейсхолдерами группы claude/gemini регистрируют по 1 креденциалу, codex — 0; после вставки реальных токенов счётчики в журнале растут.
+3. `systemctl restart cli-proxy-api`; приёмка: `curl -sk https://127.0.0.1:8317/v1/models -H "Authorization: Bearer <CLIENT_KEY>"` — 200 и модели всех трёх групп. Нюанс: присутствие моделей группы в каталоге не доказывает валидность токена (плейсхолдер тоже регистрирует группу — см. «Каталог моделей»); приёмку дополнять реальным вызовом модели. Модели группы нет — группа не заполнена или токен невалиден: `journalctl -u cli-proxy-api -n 50` (вывод чистить от значений). Ориентир счётчиков: с плейсхолдерами группы claude/gemini регистрируют по 1 креденциалу, codex — 0; после вставки реальных токенов счётчики в журнале растут.
 4. Отчёт PM: какие группы заполнены (имена, без значений), что осталось.
 
 ### 3. Поднять фронт и домены
@@ -109,9 +110,17 @@ Primary поднят и принят 20.12.2026 (константы выше). �
 | 3 | SOCKS5 | `curl -x socks5h://<user>:<pass>@socks5.prokhorovnick.ru:1080 https://example.com -sS -o /dev/null -w '%{http_code}\n'` | 200 (exit — IP primary `78.140.245.159`) | 401 — креды dante: пароль у заказчика (`KZPROXY_PASS` в хранилище устарел — не применять), применить `chpasswd` на primary по его значению (значения не печатать); timeout — `ss -tlnp \| grep 1080` на фронте, `nc -vz 78.140.245.159 1080` с фронта (1080 на primary открыт только с IP фронта) |
 | 4 | Primary: сервис/файрвол/пиннинг | с фронта: `curl -k https://<PRIMARY_IP>:8317/v1/models -H "Authorization: Bearer <CLIENT_KEY>" -o /dev/null -w '%{http_code}\n'` | 200 | refused/timeout — ssh primary: `systemctl status cli-proxy-api`, `journalctl -u cli-proxy-api -n 50`; локально на primary `curl -sk https://127.0.0.1:8317/...`: локально 200, с фронта нет → правило nftables primary устарело после переезда (действие 4, шаг 4) или сменился `primary.crt` (скопировать новый на фронт) |
 | 5 | Авторизация клиента | ступень 4 без ключа → ожидаем 401; с ключом → 200 | 200 с ключом, 401 без | 401 с «правильным» ключом — ключ не из `access.api-keys`: добавить в конфиг, `systemctl restart cli-proxy-api` |
-| 6 | Токены провайдеров | запрос модели через фронт с реальным телом (`.../v1/chat/completions`) | ответ модели / стрим | 401/403 от провайдера — токен протух/исчерпан: заменить в конфиге primary (действие 2); 429 — квоты провайдера; ошибок нет, но модели нет в `/v1/models` — группу не заполнили (действие 2) |
+| 6 | Токены провайдеров | запрос модели через фронт с реальным телом (`.../v1/chat/completions`) | ответ модели / стрим | 401/403 от провайдера — токен протух/исчерпан: заменить в конфиге primary (действие 2); 429 — квоты провайдера; ошибок нет, но модели нет в `/v1/models` — группу не заполнили (действие 2); модель в каталоге есть, но upstream отклоняет — «мёртвая» модель-плейсхолдер или невалидный токен группы (см. «Каталог моделей») |
 
 Два самых частых исхода: «IP фронта в блок-листе» → действие 4; «с локального primary 200, с фронта timeout» → правило nftables primary или сменившийся `primary.crt`.
+
+## Каталог моделей и find models
+
+- Каталог `/v1/models` агрегирует модели всех групп провайдеров; группа попадает в каталог при ≥1 креденциале — даже плейсхолдере. **Модель в каталоге ≠ рабочая модель**: модели группы с плейсхолдером «мёртвые» — направление работает, upstream отклоняет, дословные ошибки api.anthropic.com / generativelanguage.googleapis.com ретранслируются клиенту.
+- Имена моделей подписки ChatGPT приходят из ChatGPT-бэкенда и НЕ совпадают с доками platform.openai.com — они настоящие (проверено вызовами 200). Рабочий chat-набор и полный список — в константах.
+- OpenCode-провайдер `prokhorovnick` (см. `knowledge.md`, «Serverspace — LLM-прокси»): конфиг без статических моделей (baseURL + ключ из credential store); модели заказчик добавляет сам через «find models».
+- Механика find models: кнопка → `GET {baseURL}/models` с ключом из credential store → выбор → «Add selected» дописывает модели в `providers.<id>.models` в `opencode.jsonc`. Конфиг обязан быть записываемым владельцем (600; режим 444 даёт «configuration is read-only» и блокирует сохранение).
+- Ключ провайдера — клиентский ключ прокси: заказчик использует свой sk-токен OpenAI (добавлен в `access.api-keys` cli-proxy-api); сгенерированный служебный ключ тоже действует.
 
 ## Правила
 
@@ -126,6 +135,7 @@ Primary поднят и принят 20.12.2026 (константы выше). �
 - API Serverspace периодически отвечает 401 на валидный ключ окнами 1–5 минут — ретраи с паузой 3–10 с; 403 — нет разрешения у ключа.
 - Скрипты для запуска класть в `$HOME/.cache` офисной машины (`/tmp` noexec); данные можно в `/tmp/opencode`.
 - POST/PATCH v2 Timeweb — без поля `subdomain`; создание новой записи — v1 POST с `subdomain` в теле.
+- Модель в `/v1/models` не доказывает работу токена группы — плейсхолдер тоже регистрирует группу; приёмку и диагностику дополнять реальным вызовом модели.
 
 ## Ограничения
 
