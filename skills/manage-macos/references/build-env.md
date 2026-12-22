@@ -33,7 +33,7 @@
 | Rust | 1.100.1: `RUSTUP_HOME=/opt/ci/rustup`, `CARGO_HOME=/opt/ci/cargo` | ✅ |
 | Node.js | v26.15.1, `/opt/ci/node` — нужен раннеру для JS-действий | ✅ |
 | git | 2.39.5 (Apple) | ✅ |
-| Компилятор | Command Line Tools 16.4 (clang 17); полного Xcode для десктопной сборки не нужно | ✅ |
+| Компилятор | Command Line Tools 16.4 (clang 17); что десктопной сборке macOS хватает одних CLT — не проверено | 📄 |
 
 ### iOS-цель — скилл `manage-ios`
 

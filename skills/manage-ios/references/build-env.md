@@ -10,7 +10,7 @@ iOS-среда и живой запуск в симуляторе провере
 |---|---|---|
 | Xcode | 16.4 (16F6), universal — рабочая версия на Intel-хосте | ✅ |
 | Xcode 26.x | arm64-only, на Intel-хосте не запускается — не ставить | ❌ |
-| Command Line Tools | 16.4 (clang 17) — полный Xcode для десктопной сборки macOS не нужен | ✅ |
+| Command Line Tools | 16.4 (clang 17) — что полный Xcode для десктопной сборки macOS не нужен, не проверено; для `xcodebuild` нужен полный Xcode | 📄 |
 | iOS SDK | 18.5 | ✅ |
 | Симулятор | `Pilot iPhone 16`, x86_64 | ✅ |
 | Рантайм симулятора | iOS 18.6, докачан `xcodebuild -downloadPlatform iOS` | ✅ |

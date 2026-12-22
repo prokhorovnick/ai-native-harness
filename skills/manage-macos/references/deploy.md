@@ -25,7 +25,7 @@
   - `Kernel → Quirks`: `DisableLinkeditJettison`, `ForceSecureBootScheme`, `ProvideCurrentCpuInfo`;
   - `Kernel → Force` для `IONetworkingFamily` — выключен (сеть работает нативно);
   - `NVRAM → Add`: `boot-args=keepsyms=1 -v`, `prev-lang:kbd=en-US:0`, `csr-active-config=0`, `run-efi-updater=No`;
-  - `Misc → Boot`: `Timeout=30`, `PickerMode=External`, `HideAuxiliary=true`;
+  - `Misc → Boot`: `Timeout=30`, `PickerMode=External`, `HideAuxiliary=true` — для установки через консоль CloudCore образ собирается с `PickerMode=Builtin`: пикер `External` (OpenCanopy) синтетический ввод консоли не принимает 📄 (см. `references/from-scratch.md` §2);
   - `Misc → Security`: `SecureBootModel=Disabled`, `Vault=Optional`;
   - `PlatformInfo → Generic`: `iMac19,1`, `ROM` — MAC-адрес порта инстанса;
   - `ACPI → Add`: только `SSDT-EC.aml` (отдельный `SSDT-USBX.aml` давал `AE_ALREADY_EXISTS`); `ACPI → Patch` — 2 патча;
