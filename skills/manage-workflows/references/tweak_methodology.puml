@@ -1,0 +1,47 @@
+@startuml
+' Изменение методологии производства и редактирование инструкций.
+
+title Изменение методологии производства и редактирование инструкций
+
+autonumber
+
+actor "Заказчик" as Customer #E3F5E9
+participant "PM" as PM #E3EDFB
+participant "Methodologist" as Methodologist #EDE7FB
+database "Harness" as Harness #F2F2F2
+
+== Постановка ==
+Customer -> PM : Запрос на изменение роли, скилла или правил
+PM -> Methodologist : Agent Task: цель, границы, критерий приёмки этапа, что вернуть
+note right of PM
+  Дизайн designer не обязателен.
+  Поведение не определено — вопрос PM.
+end note
+
+== Правка ==
+Methodologist -> Methodologist : Правка agents/<роль>.md или skills/<скилл>/SKILL.md
+Methodologist -> Harness : check_harness.py — состав ролей, права, запрет model:
+note right of Methodologist
+  Новая роль — нельзя.
+  Новый скилл — можно.
+end note
+
+== Проверка ==
+Methodologist -> Methodologist : Проверка инструкции: Agent Task-субагентом
+Methodologist -> Methodologist : Бенчмарк скилла: со скиллом и без, от двух прогонов на конфигурацию
+alt Поведение не определено
+  Methodologist --> PM : Вопрос PM
+else Поведение определено
+  Methodologist -> Methodologist : Правка по фактам провалов
+end
+
+== Поставка ==
+Methodologist -> Methodologist : Коммит в main → тег vГГГГ-ММ-ДД[-суффикс]
+Methodologist -> Harness : office-hire <тег> в проекте
+Methodologist --> PM : Итог: сделано, где, дальше
+
+== Приёмка ==
+PM -> Methodologist : Проверка по критерию приёмки
+PM --> Customer : Отчёт
+
+@enduml

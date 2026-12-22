@@ -17,8 +17,9 @@ skills/<скилл>/       — скиллы (SKILL.md и references/)
 
 Приставка в имени — роль, которой скилл принадлежит.
 
-- `pm-*` — скиллы PM: `pm-conversation`, `pm-clarification`, `pm-use-cases`, `pm-dod`,
-  `pm-create-backlog`, `pm-task-planning`, `pm-troubleshooting`, `pm-delegate`, `pm-report`.
+- `pm-*` — скиллы PM: `pm-conversation`, `pm-clarification`, `pm-use-cases`,
+  `pm-create-backlog`, `pm-task-planning`, `pm-troubleshooting`, `pm-delegate` (делегирование
+  и критерии приёмки), `pm-report`.
 - `designer-*` — работа проектировщика с заказчиком: `designer-clarification-loop`,
   `designer-requirement-development`.
 - `design-*` — проектирование артефактов: `design-ui`, `design-solution-arch`,
@@ -26,7 +27,7 @@ skills/<скилл>/       — скиллы (SKILL.md и references/)
 - `developer-*` — работа разработчика: `developer-reverse-engineering` — полное
   описание существующего приложения без исходников и клон по нему; `developer-ci` — непрерывная сборка
   клиентских приложений в Gitea Actions на собственных раннерах стендов.
-- `manage-*` — работа с внешними системами и знанием проекта: `manage-openchamber` — модели агентов, файловые инструменты, анкеты и секреты в OpenChamber; `manage-cloudcore`, `manage-serverspace` — управление хостингом Serverspace через Public API v1 (жизненный цикл серверов любой учётки: цена/создание/питание/изменение/удаление/диагностика), `manage-timeweb-domains`, `manage-llm-proxy` — эксплуатация LLM-прокси заказчика на Serverspace («стабильный primary + одноразовый фронт»: primary с cli-proxy-api, фронт с nginx, переезд фронта, вставка токенов провайдеров), `manage-windows`, `manage-macos`, `manage-linux`, `manage-ios` — среда сборки и живой запуск iOS на macOS-стенде (Xcode 16.4 на Intel, симулятор, `.app`, `simctl`), `manage-android` — среда сборки Android и живой запуск в redroid на Linux-стенде (JDK/SDK/NDK, `cargo-apk2`, binder, `adb`); `manage-knowledge` — сбор и ведение знаний проекта в `knowledge.md` (решения, профили доступов без значений секретов, команды, грабли); `manage-plans` — to-do лист в панели OpenChamber: план под задачу (`kind: plan`), передача плана в дочернюю задачу и связь с её сессией, отметка выполненных шагов исполнителем, остаток — to-do (`kind: todo`).
+- `manage-*` — работа с внешними системами и знанием проекта: `manage-openchamber` — модели агентов, файловые инструменты, анкеты и секреты в OpenChamber; `manage-cloudcore`, `manage-serverspace` — управление хостингом Serverspace через Public API v1 (жизненный цикл серверов любой учётки: цена/создание/питание/изменение/удаление/диагностика), `manage-timeweb-domains`, `manage-llm-proxy` — эксплуатация LLM-прокси заказчика на Serverspace («стабильный primary + одноразовый фронт»: primary с cli-proxy-api, фронт с nginx, переезд фронта, вставка токенов провайдеров), `manage-windows`, `manage-macos`, `manage-linux`, `manage-ios` — среда сборки и живой запуск iOS на macOS-стенде (Xcode 16.4 на Intel, симулятор, `.app`, `simctl`), `manage-android` — среда сборки Android и живой запуск в redroid на Linux-стенде (JDK/SDK/NDK, `cargo-apk2`, binder, `adb`); `manage-knowledge` — сбор и ведение знаний проекта в `knowledge.md` (решения, профили доступов без значений секретов, команды, грабли); `manage-plans` — to-do лист в панели OpenChamber: план под задачу (`kind: plan`), передача плана в дочернюю задачу и связь с её сессией, отметка выполненных шагов исполнителем, остаток — to-do (`kind: todo`); `manage-workflows` — библиотека бизнес-процессов: описание каждого процесса отдельным файлом в `references/`, по шаблону скилла.
 - `methodologist-*` — отладка харнесса: `methodologist-skill-creator` — создание, проверка, бенчмарк и
   оценка скиллов; `methodologist-harness-guard` — правило состава ролей, запрет создания агентов, разделение
   проектирования и реализации, проверка прав (`scripts/check_harness.py`).

@@ -1,0 +1,52 @@
+@startuml
+' Изменение среды OpenChamber или его сервера.
+
+title Изменение среды OpenChamber или его сервера
+
+autonumber
+
+actor "Заказчик" as Customer #E3F5E9
+participant "PM" as PM #E3EDFB
+participant "Meta" as Meta #FDEBE0
+participant "Developer" as Developer #E0F4F8
+database "Harness" as Harness #F2F2F2
+
+== Постановка ==
+Customer -> PM : Запрос на изменение окружения офиса
+PM -> Meta : Agent Task (+tooling role:meta): что сделать, где артефакт и его sha256, чего не делать
+note right of PM
+  Правка прав и состава агентов — methodologist.
+  Инфраструктура продукта и стенды — designer → developer.
+end note
+
+== Выполнение ==
+alt Вопрос (gate:Q)
+  Meta -> Harness : Чтение: df, du, stat, free, uname, uptime, ls, systemctl, docker, journalctl
+  Meta --> PM : Ответ по факту
+else Заказ (gate:T2)
+  Meta -> Harness : Сверка ORDER: sha256, APPROVE, SIGN pm tool-order
+  Meta -> Harness : Установка ровно ORDER
+  Meta -> Harness : Проверка после: результат, права файла, офис не перезапускать
+  alt Проверка прошла
+    Meta --> PM : Отчёт: сделано, где, дальше
+  else Проверка не прошла
+    Meta --> PM : REJECT meta — ничего не меняется
+  end
+end
+note right of Meta
+  Простой дольше 15 минут, платное, удаление данных —
+  только с дословной фразой заказчика.
+end note
+
+== MCP ==
+PM -> Developer : Блок конфигурации OpenCode и развёртывание MCP-моста
+Developer -> Harness : MCP зарегистрирован в глобальном конфиге, мост развёрнут
+note right of Developer
+  Регистрацию MCP в глобальном конфиге правит meta.
+end note
+
+== Приёмка ==
+PM -> Meta : Проверка по критерию приёмки
+PM --> Customer : Отчёт
+
+@enduml
