@@ -33,6 +33,8 @@
 | git | Git for Windows 2.56.1, `C:\Program Files\Git` | ✅ |
 | Компилятор C++ | MS C++ Build Tools, `C:\ci\vs-buildtools`, toolset 14.44; сборка идёт через `vcvars64.bat` (путь — в `MSVC_VCVARS`) | ✅ |
 
+- 📄 Плагины Flutter на Windows требуют заголовки ATL: `flutter_secure_storage_windows 3.1.2`, файл `windows/flutter_secure_storage_windows_plugin.cpp`, строка 6 — `#include <atlstr.h>`; в рабочую нагрузку «Desktop development with C++» ATL не входит. В манифесте VS 17.x нет ID `VC.ATL` и `VC.ATL.AtlServer`. Рабочий компонент — `Microsoft.VisualStudio.Component.VC.14.29.16.11.ATL` (под свежий toolset — `VC.14.30.17.0.ATL`) (отчёты разработчика, сессия `ses_d653620b4ffeRHBGrAdO29LBqX`, 22.12.2026).
+
 ### `runner.envs` (✅)
 
 ```
@@ -78,3 +80,5 @@ MSVC_VCVARS=C:\ci\vs-buildtools\VC\Auxiliary\Build\vcvars64.bat
 - Токен регистрации раннера берётся из служебного хранилища механизмом `office-key`; значение не печатать и не класть в репозиторий, workflow и отчёты.
 - Токен раннера после регистрации лежит в файле `.runner` на стенде с правами 0600.
 - Не утверждать непроверенное: всё, что помечено 📄, так и помечено, пока не проверено на стенде.
+- 📄 Установщик VS на неизвестный ID компонента выходит с кодом 0 — проверять наличие заголовка (`atlstr.h` в каталоге VC ATLMFC), а не код возврата (отчёты разработчика, сессия `ses_d653620b4ffeRHBGrAdO29LBqX`, 22.12.2026).
+- 📄 Файлы, скачанные на стенде через прокси, проверять по содержимому: вместо ключа, скрипта или MSI может прийти ответ прокси (в прогоне 22.12.2026 в `administrators_authorized_keys` записался 318-байтовый HTTP-ответ вместо ключа — SSH по ключу не работал).
