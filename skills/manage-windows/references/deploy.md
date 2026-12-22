@@ -149,6 +149,8 @@ Windows 11 IoT Enterprise LTSC 2024 build 26100.1742, декабрь 2026.
    создаёт `tester`, автологинится и запускает `C:\OEM\provision.ps1`.
    Признаки готовности: порт 22/8000 отвечает; через консоль noVNC в Horizon виден рабочий стол;
    в Windows есть `C:\OEM\PROVISION_DONE.txt` и `C:\OEM\logs\provision.log`.
+   📄 Кадр noVNC в графическом режиме гостя может не обновляться (отчёты 22.12.2026, см. «Грабли») —
+   готовность подтверждать портами 22/8000, `PROVISION_DONE.txt` и `windows_vm_status`, а не картинкой консоли.
 10. **Провижининг** (один раз при первом входе, `scripts/oem/provision.ps1`, лог `C:\OEM\logs\provision.log`):
     скрипт ждёт `provision.json`; RDP включён (fDenyTSConnections=0, NLA=1); OpenSSH Server из Win32-OpenSSH MSI
     (служба авто, `PasswordAuthentication no`, ключ `id_ed25519.pub` в
@@ -252,3 +254,6 @@ Windows 11 IoT Enterprise LTSC 2024 build 26100.1742, декабрь 2026.
   не видит ввод пользователя и машина выключится при активной работе.
 - Ограничения ОС: в IoT Enterprise LTSC 2024 нет Store, winget, VC++ Redistributable, DirectX и медиа-кодеков;
   без вложенной виртуализации нет WSL2, Hyper-V и Windows-контейнеров.
+- 📄 Консоль noVNC в графическом режиме гостя: кадр не обновляется; ввод в этом режиме не подтверждён;
+  в пикере OpenCore и в recovery клавиатура работает (отчёты разработчика, сессия
+  `ses_d653620b4ffeRHBGrAdO29LBqX`, 22.12.2026). По застывшему кадру состояние гостя не оценивать.
