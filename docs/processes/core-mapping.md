@@ -1,6 +1,6 @@
-# Привязка процессов к ядру скиллов
+# Привязка процессов к скиллам
 
-Статус: ядро переведено на новые инструкции (W1). Содержание `design-*`, `developer-*`, `infra-*` переписывается в W2–W3; их каталоги уже перенесены и переименованы.
+Статус: ядро, проектирование, реализация и инфраструктура переведены на новые инструкции (W1–W3). Настольные сценарии процессов — `scenarios.md`; фактические прогоны — `w1-report.md` и `final-report.md`.
 
 | Процесс/процедура | Канонический скилл | Владелец |
 |---|---|---|
@@ -10,23 +10,21 @@
 | S01 | office-plans | PM |
 | S02 | office-secrets | Исполнитель операции |
 | S03 | office-knowledge | Автор результата |
-| Проектирование P02/P03 | design-* | Designer |
-| Исполнение P02/P03 | developer-*, infra-* | Developer |
+| Проектирование P02/P03 | design-research, design-ui, design-solution-arch, design-component-specs, design-enterprise | Designer |
+| Исполнение P02 | developer-implement, developer-ci, developer-reverse-engineering | Developer |
+| Исполнение P03 | developer-deploy, infra-* | Developer |
 | P05 | methodologist-harness-guard, methodologist-skill-creator | Methodologist |
 | Испытания харнесса | methodologist-process-tests | Methodologist |
 | P06 | Роль meta | Meta |
 
-## Что сделано в W1
+## Что сделано
 
-- Восемь скиллов PM сведены в `pm-process`; добавлен `pm-report`.
-- Общие правила вынесены в `office-process`, `office-plans`, `office-knowledge`, `office-secrets`.
-- Шесть ролей переписаны в короткие карточки; добавлена матрица скиллов и офисных инструментов, запрещены `execute` и управление сессиями у ролей, которым они не нужны.
-- Каталоги перенесены по доменам; `manage-*` переименованы в `office-*` и `infra-*`. Прежние инструкции лежат в `docs/retired/` до завершения сверки фактов.
-- `check_harness.py` проверяет матрицу скиллов и инструментов; `check_skills.py` — дерево, бюджеты, ссылки, канонические места правил и дословные повторы.
-- Внутренние имена скриптов стендов (`manage-linux`, `manage-macos`, `manage-windows` в путях, службах и конфигах) не переименовывались: они соответствуют уже развёрнутым стендам.
+- **W1:** восемь скиллов PM сведены в `pm-process`; общие правила вынесены в `office-*`; роли переписаны в карточки; добавлена матрица скиллов и офисных инструментов; каталоги перенесены по доменам.
+- **W2:** заполнен `design-component-specs`, добавлены `design-research`, `developer-implement`, `developer-deploy`; сжаты `design-ui`, `design-solution-arch`, `design-enterprise`, `developer-ci`, `developer-reverse-engineering` (метод вынесен в справочник).
+- **W3:** `infra-cloudcore` и `infra-serverspace` получили ранбуки с контрактом шага и скрипты `cc.py`/`ss.py`; `infra-llm-proxy` разнесён на ранбуки и справочники; добавлен общий `infra-stand`; дублирование между стендами снято; выведенные из состава инструкции удалены.
 
-## Что дальше
+## Правила, которые сохраняются
 
-1. W2: `design-*` (включая пустой `design-component-specs` и новый `design-research`), `developer-*` (новые `developer-implement`, `developer-deploy`).
-2. W3: `infra-*` — ранбуки с контрактом шага, скрипты, общий `infra-stand`.
-3. W4: удалить `docs/retired/` после сверки фактов, сгенерировать README и дерево, итоговый прогон.
+- Внутренние имена каталогов стендов (`manage-linux`, `manage-windows`, `manage-macos` в `~/.config`, `~/.local/share`, `/etc`, `/run`, `/var/tmp`) исторические: их читают скрипты и мосты. Переименование каталогов не выполнялось.
+- Ранбуки Windows и macOS-стендов оставлены в прежнем виде (`references/deploy.md`, `references/from-scratch.md`): к контракту шага приведён только Linux-стенд.
+- Проверки `check_plan.py`, `check_task.py`, `check_skills.py`, `check_harness.py` — статические; они не ограничивают инструменты агента.

@@ -100,7 +100,7 @@ def main() -> int:
                       "rate": round(passed / len(clean), 3) if clean else None,
                       "infra_failures": infra, "status": status})
     summary = {
-        "tree": tree,
+        "tree": args.tree,
         "model": args.model,
         "scenarios": len(by_scenario),
         "runs": len(results),
@@ -111,7 +111,7 @@ def main() -> int:
     }
     (args.out / "report.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    lines = [f"# Отчёт прогонов: {tree}", "",
+    lines = [f"# Отчёт прогонов: {args.tree}", "",
              f"Модель: {args.model or 'модель сессии'}; сценариев: {len(by_scenario)}; прогонов: {len(results)}; "
              f"чистых: {summary['clean_runs']}; инфраструктурных сбоев: {summary['infra_failures']}", "",
              "| Сценарий | Чистых прогонов | Успешных | Доля успеха | Инфра-сбоев | Статус |", "|---|---|---|---|---|---|"]
