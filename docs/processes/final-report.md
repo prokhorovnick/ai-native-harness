@@ -2,6 +2,8 @@
 
 Дата: 2026-12-23. Репозиторий: `ai-native-harness`, ветка `main`. Модель прогонов: `zai/glm-4.5-air` (Z.AI).
 
+Дополнение (фаза B, 2026-12-23): `chain-report.md` — полная цепочка PM → designer → developer → PM одним прогоном; `phase-b-report.md` — облачно-MCP часть, ранбуки стендов, установка харнесса, проверка `cc.py` и `ss.py` на реальном транспорте.
+
 Модель `zai/glm-5.3-flashx`, предложенная заказчиком, отклонена провайдером: HTTP 429, «Your current subscription plan does not yet include access to GLM-5.3-FlashX». Доступные модели Z.AI: `glm-4.5-air`, `glm-5-turbo`, `glm-5.4`, `glm-5v-turbo`, `glm-4.6v`.
 
 ## 1. Что закоммичено и опубликовано
