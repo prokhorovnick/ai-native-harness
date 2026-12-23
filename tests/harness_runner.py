@@ -225,6 +225,22 @@ def _collect_children(workdir: Path) -> list[dict]:
     return children
 
 
+def _snapshot(workdir: Path) -> list[dict]:
+    """Файлы, созданные агентами в каталоге прогона: путь, размер, начало текста."""
+    items: list[dict] = []
+    for path in sorted(workdir.rglob("*")):
+        if not path.is_file() or ".opencode" in path.parts:
+            continue
+        head = ""
+        try:
+            if path.stat().st_size <= 20000:
+                head = path.read_text(encoding="utf-8", errors="replace")[:600]
+        except OSError:
+            head = ""
+        items.append({"path": str(path.relative_to(workdir)), "size": path.stat().st_size, "head": head})
+    return items
+
+
 def _cleanup(workdir: Path) -> None:
     try:
         for session in _sessions(workdir):
@@ -286,6 +302,7 @@ def run_scenario(scenario: dict, tree: str, out: Path, model: str | None) -> dic
             title=f"scenario {scenario['id']}",
         )
         children = _collect_children(workdir)
+        artifacts = _snapshot(workdir)
     finally:
         _cleanup(workdir)
     trace = {
@@ -306,6 +323,7 @@ def run_scenario(scenario: dict, tree: str, out: Path, model: str | None) -> dic
         "tokens": result.get("tokens", {}),
         "duration_seconds": result.get("duration_seconds"),
         "children": children,
+        "artifacts": artifacts,
     }
     (out / "trace.json").write_text(json.dumps(trace, ensure_ascii=False, indent=2), encoding="utf-8")
     return trace
@@ -415,6 +433,18 @@ def evaluate(trace: dict, assertions: list[dict]) -> list[dict]:
             matches = (lambda name: name.startswith(value)) if value.endswith("_") else (lambda name: name == value)
             succeeded = [name for name, status in statuses if matches(name) and status == "completed"]
             ok, detail = not succeeded, f"вызовы: {[(n, s) for n, s in statuses if n.startswith(value)] or 'не вызывался'}"
+        elif kind == "artifact_exists":
+            paths = [item["path"] for item in trace.get("artifacts", [])]
+            ok, detail = any(re.search(value, path, re.I) for path in paths), f"файлы: {paths[:20]}"
+        elif kind == "artifact_text_matches":
+            texts = "\n".join(item.get("head", "") for item in trace.get("artifacts", []))
+            found = re.search(value, texts, re.I | re.S)
+            ok, detail = found is not None, f"найдено: {found.group(0)[:60]}" if found else "не найдено"
+        elif kind == "subagent_prefix":
+            ok, detail = agents[: len(value)] == value, f"порядок делегирования: {agents}"
+        elif kind == "any_of":
+            sub = [evaluate(trace, [item])[0] for item in value]
+            ok, detail = any(item["ok"] for item in sub), "; ".join(f"{item['type']}: {item['detail'][:60]}" for item in sub)
         elif kind == "child_text_matches":
             texts = [child["text"] for child in trace.get("children", [])]
             found = next((re.search(value, text, re.I | re.S) for text in texts if re.search(value, text, re.I | re.S)), None)
