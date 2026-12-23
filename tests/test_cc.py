@@ -42,15 +42,15 @@ class Fake:
             item = {"name": body["keypair"]["name"], "fingerprint": "SHA256:fake", "public_key": body["keypair"]["public_key"]}
             self.keypairs.append(item)
             return {"keypair": item}, {}
-        if url.endswith("/os-security-groups") and method == "GET":
+        if url.endswith("/v2.0/security-groups") and method == "GET":
             return {"security_groups": self.groups}, {}
-        if url.endswith("/os-security-groups") and method == "POST":
+        if url.endswith("/v2.0/security-groups") and method == "POST":
             group = {"id": "sg-1", "name": body["security_group"]["name"], "rules": []}
             self.groups.append(group)
             return {"security_group": group}, {}
-        if url.endswith("/os-security-group-rules") and method == "GET":
+        if "/v2.0/security-group-rules" in url and method == "GET":
             return {"security_group_rules": self.rules}, {}
-        if url.endswith("/os-security-group-rules") and method == "POST":
+        if url.endswith("/v2.0/security-group-rules") and method == "POST":
             rule = dict(body["security_group_rule"], id=f"r{len(self.rules) + 1}")
             self.rules.append(rule)
             return {"security_group_rule": rule}, {}
@@ -221,6 +221,19 @@ class Access(unittest.TestCase):
     def test_bad_rule_is_refused(self):
         code, out, err = self._run(Fake(), ["secgroup-ensure", "--name", "demo-sg", "--rule", "sctp:22"])
         self.assertEqual(code, cc.EXIT_GUARD)
+
+    def test_secgroup_uses_neutron_api(self):
+        # Устаревшие адреса Nova в CloudCore не работают: группы и правила — только через Neutron.
+        fake = Fake()
+        code, out, err = self._run(fake, ["--json", "secgroup-ensure", "--name", "demo-sg", "--rule", "tcp:22"])
+        self.assertEqual(code, cc.EXIT_OK)
+        self.assertFalse([call for call in fake.calls if "os-security-group" in call[1]])
+        posted = [call for call in fake.calls if call[0] == "POST" and call[1].endswith("/v2.0/security-group-rules")]
+        self.assertTrue(posted)
+        rule = posted[0][2]["security_group_rule"]
+        self.assertEqual(rule["direction"], "ingress")
+        self.assertEqual(rule["port_range_min"], 22)
+        self.assertEqual(rule["port_range_max"], 22)
 
 
 class Console(unittest.TestCase):

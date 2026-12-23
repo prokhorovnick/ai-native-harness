@@ -182,25 +182,35 @@ class Client:
         payload = self.call("GET", "compute", "/os-keypairs")
         return [item.get("keypair", item) for item in payload.get("keypairs", [])]
 
+    # Группы безопасности — через Neutron: устаревшие адреса Nova (`/os-security-groups`,
+    # `/os-security-group-rules`) в CloudCore не работают (список правил — 404, создание — 400),
+    # а в описании группы CloudCore не заполняет поле `rules` — правила читаются отдельным списком.
     def secgroups(self) -> list[dict]:
-        return self.call("GET", "compute", "/os-security-groups").get("security_groups", [])
+        groups = self.call("GET", "network", "/v2.0/security-groups").get("security_groups", [])
+        rules = self.secgroup_rules()
+        for group in groups:
+            group["rules"] = [rule for rule in rules if rule.get("security_group_id") == group.get("id")]
+        return groups
 
     def keypair_create(self, name: str, public_key: str) -> dict:
         return self.call("POST", "compute", "/os-keypairs", {"keypair": {"name": name, "public_key": public_key}}).get("keypair", {})
 
     def secgroup_create(self, name: str, description: str) -> dict:
-        return self.call("POST", "compute", "/os-security-groups", {"security_group": {"name": name, "description": description}}).get("security_group", {})
+        return self.call("POST", "network", "/v2.0/security-groups",
+                         {"security_group": {"name": name, "description": description}}).get("security_group", {})
 
-    def secgroup_rules(self, group_id: str) -> list[dict]:
-        payload = self.call("GET", "compute", "/os-security-group-rules")
-        return [rule for rule in payload.get("security_group_rules", []) if rule.get("security_group_id") == group_id]
+    def secgroup_rules(self, group_id: str | None = None) -> list[dict]:
+        path = "/v2.0/security-group-rules"
+        if group_id:
+            path += f"?security_group_id={group_id}"
+        return self.call("GET", "network", path).get("security_group_rules", [])
 
     def secgroup_rule_create(self, group_id: str, protocol: str, port_min: int | None, port_max: int | None, cidr: str) -> dict:
         rule = {"security_group_id": group_id, "direction": "ingress", "protocol": protocol, "remote_ip_prefix": cidr}
         if port_min is not None:
             rule["port_range_min"] = port_min
             rule["port_range_max"] = port_max
-        return self.call("POST", "compute", "/os-security-group-rules", {"security_group_rule": rule}).get("security_group_rule", {})
+        return self.call("POST", "network", "/v2.0/security-group-rules", {"security_group_rule": rule}).get("security_group_rule", {})
 
     def limits(self) -> dict:
         return self.call("GET", "compute", "/limits").get("limits", {}).get("absolute", {})
