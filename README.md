@@ -19,8 +19,8 @@ tests/                      — проверки: контракты, сцена
 <!-- skills:start -->
 - `office-*` — общие правила офиса: процесс, планы, знание, доступы: `office-process`, `office-plans`, `office-knowledge`, `office-secrets`.
 - `pm-*` — вход заказчика: ведение запроса и итоговый отчёт: `pm-process`, `pm-report`.
-- `design-*` — проектирование продукта и его инфраструктуры: `design-ui`, `design-solution-arch`, `design-component-specs`, `design-enterprise`.
-- `developer-*` — реализация, поставка и конвейер: `developer-ci`, `developer-reverse-engineering`.
+- `design-*` — проектирование продукта и его инфраструктуры: `design-research`, `design-ui`, `design-solution-arch`, `design-component-specs`, `design-enterprise`.
+- `developer-*` — реализация, поставка и конвейер: `developer-implement`, `developer-deploy`, `developer-ci`, `developer-reverse-engineering`.
 - `infra-*` — внешние системы и стенды: эксплуатация по решению designer: `infra-cloudcore`, `infra-serverspace`, `infra-domains`, `infra-llm-proxy`, `infra-stand-linux`, `infra-stand-windows`, `infra-stand-macos`, `infra-build-android`, `infra-build-ios`.
 - `methodologist-*` — харнесс: роли, скиллы, проверки и испытания: `methodologist-skill-creator`, `methodologist-harness-guard`, `methodologist-process-tests`.
 <!-- skills:end -->
