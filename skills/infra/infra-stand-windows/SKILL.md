@@ -15,6 +15,7 @@ description: "Используй для тестового Windows-стенда 
 
 - `references/operate.md` — мост `windows` и Windows-MCP, проверки, правила, статус проверок.
 - `references/deploy.md` — развёртывание и пересоздание по PE-схеме.
+- `references/runbooks/deploy.md` — ранбук развёртывания и пересоздания в контракте шага.
 - `references/build-env.md` — тулчейн и `runner.envs`.
 - Общий раннер и жизненный цикл — `infra-stand`.
 
@@ -24,7 +25,7 @@ description: "Используй для тестового Windows-стенда 
 2. Сверить стенд с `knowledge.md`: имя, id, IP, флейвор, образ, порты.
 3. Управление — MCP-сервер `windows`: 25 инструментов, из них 21 — Windows-MCP 0.9.1; любой инструмент Windows-MCP сам включает машину и ждёт готовности ~85–90 с. Таймаут вызова — 3 минуты. Подробности — `references/operate.md`.
 4. Вручную: `ssh -i ~/.config/manage-windows/id_ed25519 tester@<ip>` (пользователь `tester` — администратор, вход по ключу), файлы — `scp`. RDP: `tester@<ip>:3389`.
-5. Развёртывание и пересоздание — `references/deploy.md`.
+5. Развёртывание и пересоздание — ранбук `references/runbooks/deploy.md`; подробности и грабли — `references/deploy.md`.
 6. Тулчейн MSVC — `references/build-env.md`; раннер и «сердцебиение» — `infra-stand/references/runner.md`.
 7. Проверить результат; обновить знание; отметить шаг плана; сдать отчёт.
 

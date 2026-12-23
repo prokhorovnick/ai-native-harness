@@ -15,6 +15,7 @@ description: "Используй для тестового macOS-стенда `<
 
 - `references/operate.md` — мост `macos`, проверки стенда, правила, статус проверок.
 - `references/deploy.md` — установка macOS на инстанс и пересоздание из образа.
+- `references/runbooks/deploy.md` — ранбук установки и пересоздания в контракте шага.
 - `references/from-scratch.md` — полная цепочка «с нуля» для нового стенда.
 - `references/management.md` — постустановка, «лёгкость», авто-выключение.
 - `references/known-issues.md` — симптомы и лечение, блокер клавиатуры.
@@ -28,7 +29,7 @@ description: "Используй для тестового macOS-стенда `<
 2. Прочитать `references/known-issues.md`: клавиатура через консоль CloudCore в установленной macOS не работает, экран и ввод идут через Screen Sharing/VNC.
 3. Сверить стенд с `knowledge.md`: имя, id, IP, флейвор, образ, порты.
 4. Управление — MCP-сервер `macos` (14 операций) и SSH по ключу. Подробности — `references/operate.md`.
-5. Установка и пересоздание — `references/deploy.md`; новый стенд с нуля — `references/from-scratch.md`.
+5. Установка и пересоздание — ранбук `references/runbooks/deploy.md`; подробности — `references/deploy.md`; новый стенд с нуля — `references/from-scratch.md`.
 6. Тулчейн и iOS-цель — `references/build-env.md`; раннер и «сердцебиение» — `infra-stand/references/runner.md`.
 7. Проверить результат; обновить знание; отметить шаг плана; сдать отчёт.
 
