@@ -188,6 +188,7 @@ class SshKey(unittest.TestCase):
     def test_key_is_added_once(self):
         fake = Fake()
         key = Path("/tmp/opencode/w3/tests/_key.pub")
+        key.parent.mkdir(parents=True, exist_ok=True)  # каталог мог быть очищен
         key.write_text("ssh-ed25519 AAAA test\n", encoding="utf-8")
         argv = BASE + ["ssh-key-add", "--name", "demo", "--public-key-file", str(key)]
         code, out, err = run(argv, fake)

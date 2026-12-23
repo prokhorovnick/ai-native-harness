@@ -6,13 +6,19 @@
 каталоге лежит копия только проверяемого скилла; сработал — модель вызвала
 инструмент `skill` с этим скиллом.
 
-Инфраструктурные сбои (лимит провайдера, таймаут, обрыв соединения) отделяются
-от провалов по существу: такой прогон не засчитывается и повторяется. Запрос,
-у которого не осталось чистых прогонов, считается неизмеренным.
+Устойчивость и объём:
+
+  * результат пишется по ходу: после каждого набора — файл `<out>/sets/<id>.json`;
+    потеря сессии не обнуляет уже сделанное, повторный запуск продолжает с
+    незавершённых наборов;
+  * обрыв связи, перезапуск сервера и таймаут — инфраструктурный сбой: прогон
+    повторяется не больше `--attempts` попыток и не засчитывается;
+  * `--rerun-failed` добавляет по одному прогону только тем запросам, которые
+    не прошли или не измерены, чтобы отделить шум от дефекта.
 
 Использование:
-    python3 tests/run_trigger_evals.py --model zai/glm-4.5-air \
-        --out /tmp/opencode/runs/triggers [--jobs 1] [--runs 2] [--only infra-]
+    python3 tests/run_trigger_evals.py --model zai/glm-4.5-air --out /tmp/opencode/runs/triggers \
+        [--only infra-] [--jobs 2] [--runs 1] [--rerun-failed] [--force]
 """
 from __future__ import annotations
 
@@ -26,12 +32,15 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "skills" / "methodologist" / "methodologist-skill-creator" / "scripts"))
 
+import oc_client  # noqa: E402
 import run_eval  # noqa: E402
 from utils import parse_skill_md  # noqa: E402
 
 INFRA_MARKERS = (
-    "rate limit", "rate-limit", "quota", "timeout", "connection reset", "сервер недоступен",
-    "http 5", "http 4", "agent not found", "skill not found", "session not found",
+    "rate limit", "rate-limit", "quota", "timeout", "timed out", "таймаут", "connection reset",
+    "connectionreset", "connectionrefused", "connection refused", "remotedisconnected", "broken pipe",
+    "urlopen error", "сервер недоступен", "http 5", "http 4", "agent not found", "skill not found",
+    "session not found",
 )
 
 
@@ -46,90 +55,130 @@ def skill_path(skill_id: str) -> Path | None:
 
 
 def run_query(query: str, name: str, path: Path, description: str, timeout: float, model: str | None,
-              workdir: Path, retries: int) -> dict:
-    """Один прогон запроса; инфраструктурный сбой повторяется."""
-    outcome: dict = {}
-    for attempt in range(retries + 1):
-        outcome = run_eval.run_single_query(query, name, path, description, timeout, model, "build", workdir)
+              workdir: Path, attempts: int) -> dict:
+    """Один прогон запроса. Любое исключение и известный сбой связи — инфраструктурный сбой: повтор."""
+    outcome: dict = {"triggered": False, "error": "не запускался"}
+    for attempt in range(max(1, attempts)):
+        try:
+            outcome = run_eval.run_single_query(query, name, path, description, timeout, model, "build", workdir)
+        except Exception as error:  # noqa: BLE001 — обрыв связи, перезапуск сервера, таймаут
+            outcome = {"triggered": False, "error": f"{type(error).__name__}: {error}"}
         if not is_infra(outcome.get("error")):
             break
-        time.sleep(15 + 15 * attempt)
-    return outcome
+        if attempt + 1 < max(1, attempts):
+            # После перезапуска OpenCode адрес сервера меняется: сбрасываем кэш,
+            # чтобы следующая попытка нашла сервер заново.
+            oc_client._SERVER_URL_CACHE = None
+            time.sleep(min(60, 15 * (attempt + 1)))
+    return {"triggered": bool(outcome.get("triggered")), "error": outcome.get("error")}
+
+
+def evaluate(data: dict, threshold: float) -> dict:
+    """Свод по набору: доля срабатываний на чистых прогонах, статус каждого запроса."""
+    rows: list[dict] = []
+    infra = 0
+    for row in data["rows"]:
+        clean = [run for run in row["runs"] if not is_infra(run.get("error"))]
+        infra += len(row["runs"]) - len(clean)
+        if not clean:
+            rows.append({"query": row["query"], "should_trigger": row["should_trigger"], "status": "не измерено",
+                         "rate": None, "runs": 0})
+            continue
+        rate = sum(1 for run in clean if run["triggered"]) / len(clean)
+        passed = rate >= threshold if row["should_trigger"] else rate < threshold
+        rows.append({"query": row["query"], "should_trigger": row["should_trigger"],
+                     "status": "пройден" if passed else "провален", "rate": round(rate, 3), "runs": len(clean)})
+    failed = sum(1 for row in rows if row["status"] == "провален")
+    unmeasured = sum(1 for row in rows if row["status"] == "не измерено")
+    status = "пройден" if not failed and not unmeasured else ("не измерено" if not failed else "провален")
+    return {"rows": rows, "summary": {"id": data["id"], "queries": len(rows), "passed": len(rows) - failed - unmeasured,
+                                      "failed": failed, "unmeasured": unmeasured, "infra": infra, "status": status}}
+
+
+def write_json(path: Path, data: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_suffix(".tmp")
+    temporary.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    temporary.replace(path)
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--model", default=None)
-    parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--jobs", type=int, default=1)
-    parser.add_argument("--runs", type=int, default=2, help="прогонов на запрос")
+    parser.add_argument("--out", type=Path, required=True, help="каталог результатов (наборы и свод)")
+    parser.add_argument("--workdir", type=Path, default=None, help="временные каталоги прогонов; по умолчанию <out>/work")
+    parser.add_argument("--jobs", type=int, default=2)
+    parser.add_argument("--runs", type=int, default=1, help="прогонов на запрос")
     parser.add_argument("--timeout", type=float, default=120.0)
     parser.add_argument("--threshold", type=float, default=0.5)
-    parser.add_argument("--retries", type=int, default=1, help="повторов при инфраструктурном сбое")
+    parser.add_argument("--attempts", type=int, default=5, help="попыток на прогон при инфраструктурном сбое")
     parser.add_argument("--only", default=None, help="префиксы идентификаторов через запятую")
+    parser.add_argument("--rerun-failed", action="store_true", help="добавить по прогону проваленным запросам")
+    parser.add_argument("--force", action="store_true", help="перезапустить наборы, у которых уже есть файл")
     args = parser.parse_args()
 
     sets = sorted((ROOT / "tests" / "skills").glob("*/trigger-set.json"))
     if args.only:
         prefixes = tuple(item.strip() for item in args.only.split(",") if item.strip())
         sets = [path for path in sets if path.parent.name.startswith(prefixes)]
-    args.out.mkdir(parents=True, exist_ok=True)
-    workdir = args.out / "work"
-    workdir.mkdir(exist_ok=True)
+    sets_dir = args.out / "sets"
+    sets_dir.mkdir(parents=True, exist_ok=True)
+    workdir = args.workdir or args.out / "work"
+    workdir.mkdir(parents=True, exist_ok=True)
 
-    table: list[dict] = []
-    details: dict[str, list[dict]] = {}
     started = time.time()
     for set_path in sets:
         skill_id = set_path.parent.name
+        result_file = sets_dir / f"{skill_id}.json"
+        existing = json.loads(result_file.read_text(encoding="utf-8")) if result_file.exists() else None
+        if existing and not args.force and not args.rerun_failed:
+            print(f"{skill_id}: взят готовый результат", flush=True)
+            continue
         path = skill_path(skill_id)
         if path is None:
-            table.append({"id": skill_id, "queries": 0, "passed": 0, "failed": 0, "unmeasured": 0, "infra": 0,
-                          "status": "нет скилла"})
+            print(f"{skill_id}: скилл не найден", flush=True)
             continue
         name, description, _ = parse_skill_md(path)
-        queries = json.loads(set_path.read_text(encoding="utf-8"))
-        jobs = [(item["query"], bool(item["should_trigger"])) for item in queries for _ in range(args.runs)]
+        queries = [(item["query"], bool(item["should_trigger"])) for item in json.loads(set_path.read_text(encoding="utf-8"))]
+        if existing and args.rerun_failed:
+            failed = {row["query"] for row in evaluate(existing, args.threshold)["rows"] if row["status"] != "пройден"}
+            jobs = [job for job in queries if job[0] in failed]
+            rows = {row["query"]: row for row in existing["rows"]}
+        else:
+            jobs = [job for job in queries for _ in range(args.runs)]
+            rows = {query: {"query": query, "should_trigger": flag, "runs": []} for query, flag in queries}
+        if not jobs:
+            print(f"{skill_id}: запросов для повтора нет", flush=True)
+            continue
         with ThreadPoolExecutor(max_workers=max(1, args.jobs)) as pool:
             outcomes = list(pool.map(lambda job: run_query(job[0], name, path, description, args.timeout, args.model,
-                                                           workdir, args.retries), jobs))
-        grouped: dict[str, list[dict]] = {}
-        should: dict[str, bool] = {}
-        for (query, flag), outcome in zip(jobs, outcomes):
-            grouped.setdefault(query, []).append(outcome)
-            should[query] = flag
-        rows: list[dict] = []
-        infra = 0
-        for query, runs in grouped.items():
-            clean = [run for run in runs if not is_infra(run.get("error"))]
-            infra += len(runs) - len(clean)
-            if not clean:
-                rows.append({"query": query, "should_trigger": should[query], "status": "не измерено",
-                             "rate": None, "runs": 0})
-                continue
-            rate = sum(1 for run in clean if run["triggered"]) / len(clean)
-            passed = rate >= args.threshold if should[query] else rate < args.threshold
-            rows.append({"query": query, "should_trigger": should[query], "status": "пройден" if passed else "провален",
-                         "rate": round(rate, 3), "runs": len(clean)})
-        details[skill_id] = rows
-        failed = sum(1 for row in rows if row["status"] == "провален")
-        unmeasured = sum(1 for row in rows if row["status"] == "не измерено")
-        status = "пройден" if not failed and not unmeasured else ("не измерено" if not failed else "провален")
-        table.append({"id": skill_id, "queries": len(rows), "passed": len(rows) - failed - unmeasured,
-                      "failed": failed, "unmeasured": unmeasured, "infra": infra, "status": status})
-        print(f"{skill_id}: {status}; запросов {len(rows)}, провалено {failed}, не измерено {unmeasured}, инфра-сбоев {infra}",
-              flush=True)
+                                                           workdir, args.attempts), jobs))
+        for (query, _), outcome in zip(jobs, outcomes):
+            rows[query]["runs"].append(outcome)
+        data = {"id": skill_id, "model": args.model, "description": description, "rows": list(rows.values())}
+        write_json(result_file, data)
+        summary = evaluate(data, args.threshold)["summary"]
+        print(f"{skill_id}: {summary['status']}; запросов {summary['queries']}, провалено {summary['failed']}, "
+              f"не измерено {summary['unmeasured']}, инфра-сбоев {summary['infra']}", flush=True)
 
+    table: list[dict] = []
+    details: dict[str, list[dict]] = {}
+    for set_path in sorted((ROOT / "tests" / "skills").glob("*/trigger-set.json")):
+        result_file = sets_dir / f"{set_path.parent.name}.json"
+        if not result_file.exists():
+            continue
+        evaluated = evaluate(json.loads(result_file.read_text(encoding="utf-8")), args.threshold)
+        table.append(evaluated["summary"])
+        details[set_path.parent.name] = evaluated["rows"]
+    runs = sum(len(row["runs"]) for data in (json.loads(path.read_text(encoding="utf-8")) for path in sets_dir.glob("*.json"))
+               for row in data["rows"])
     summary = {
-        "model": args.model, "jobs": args.jobs, "runs_per_query": args.runs,
-        "sets": len(table), "queries": sum(row["queries"] for row in table),
-        "runs": sum(row["queries"] for row in table) * args.runs,
-        "failed": sum(row["failed"] for row in table), "unmeasured": sum(row["unmeasured"] for row in table),
-        "infra_failures": sum(row["infra"] for row in table),
-        "duration_seconds": round(time.time() - started, 1),
-        "table": table, "details": details,
+        "model": args.model, "jobs": args.jobs, "sets": len(table), "queries": sum(row["queries"] for row in table),
+        "runs": runs, "failed": sum(row["failed"] for row in table),
+        "unmeasured": sum(row["unmeasured"] for row in table), "infra_failures": sum(row["infra"] for row in table),
+        "duration_seconds": round(time.time() - started, 1), "table": table, "details": details,
     }
-    (args.out / "report.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
+    write_json(args.out / "report.json", summary)
     lines = ["# Триггерные наборы скиллов", "",
              f"Модель: {args.model or 'модель сессии'}; наборов: {summary['sets']}; запросов: {summary['queries']}; "
              f"прогонов: {summary['runs']}; провалено: {summary['failed']}; не измерено: {summary['unmeasured']}; "

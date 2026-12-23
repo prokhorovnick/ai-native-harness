@@ -67,7 +67,7 @@ class Fake:
             self.servers.append(server)
             return {"server": server}, {}
         if method == "GET" and "/servers/" in url:
-            return {"server": self.servers[0]}, {}
+            return {"server": self.servers[-1]}, {}
         if method == "DELETE":
             self.servers.clear()
             return {}, {}
@@ -138,6 +138,14 @@ class Create(unittest.TestCase):
         self.assertNotIn("p-secret", out + err)
         self.assertNotIn("t-secret", out + err)
 
+    def test_deleted_server_does_not_block_same_name(self):
+        # Удалённый сервер остаётся в списке Nova со статусом DELETED: имя можно использовать снова.
+        fake = Fake(servers=[{"id": "s0", "name": "demo-tools", "status": "DELETED", "addresses": {}}])
+        code, out, err = self._run_with_creds(fake, ["--json", "create", "--name", "demo-tools", "--flavor", "skyhost.vds-2",
+                                                    "--image", "Debian-12-amd64", "--network", "Internet-01", "--prefix", "demo-"])
+        self.assertEqual(code, cc.EXIT_OK)
+        self.assertTrue([call for call in fake.calls if call[0] == "POST" and call[1].endswith("/servers")])
+
     def test_unknown_flavor_is_refused(self):
         fake = Fake()
         code, out, err = self._run_with_creds(fake, ["create", "--name", "demo-tools", "--flavor", "нет-такого", "--image", "Debian-12-amd64",
@@ -194,6 +202,7 @@ class Access(unittest.TestCase):
     def test_keypair_is_created_once(self):
         fake = Fake()
         key = Path("/tmp/opencode/w3/tests/_key.pub")
+        key.parent.mkdir(parents=True, exist_ok=True)  # каталог мог быть очищен
         key.write_text("ssh-ed25519 AAAA test\n", encoding="utf-8")
         code, out, err = self._run(fake, ["--json", "keypair-ensure", "--name", "demo", "--public-key-file", str(key)])
         self.assertEqual(code, cc.EXIT_OK)

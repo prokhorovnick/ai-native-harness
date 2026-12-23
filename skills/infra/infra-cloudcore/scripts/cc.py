@@ -167,7 +167,10 @@ class Client:
         return self.call("GET", "compute", f"/servers/{server_id}")["server"]
 
     def find_by_name(self, name: str) -> dict | None:
-        return next((item for item in self.servers() if item.get("name") == name), None)
+        """Живой сервер с таким именем. Удалённый (DELETED) дублем не считается:
+        Nova ещё какое-то время отдаёт его в списке, и имя можно использовать снова."""
+        return next((item for item in self.servers()
+                     if item.get("name") == name and item.get("status") != "DELETED"), None)
 
     def flavors(self) -> list[dict]:
         return self.call("GET", "compute", "/flavors/detail").get("flavors", [])

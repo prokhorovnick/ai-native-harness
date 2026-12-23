@@ -1,0 +1,26 @@
+#cloud-config
+# Стенд aidi-vm-linux: SSH только по ключу, MTU 1400 и IPv4-only (в сети Internet-18 MTU 1500 не проходит).
+ssh_pwauth: false
+write_files:
+  - path: /etc/systemd/system/manage-mtu.service
+    permissions: '0644'
+    content: |
+      [Unit]
+      Description=stand: MTU 1400 and IPv4-only
+      After=network-online.target
+      Wants=network-online.target
+      [Service]
+      Type=oneshot
+      RemainAfterExit=yes
+      ExecStart=/bin/sh -c 'for i in /sys/class/net/*; do n=$(basename $i); [ $n = lo ] && continue; ip link set dev $n mtu 1400; echo 1 > /proc/sys/net/ipv6/conf/$n/disable_ipv6; done'
+      [Install]
+      WantedBy=multi-user.target
+  - path: /etc/sysctl.d/99-stand-ipv4-only.conf
+    permissions: '0644'
+    content: |
+      net.ipv6.conf.all.disable_ipv6 = 1
+      net.ipv6.conf.default.disable_ipv6 = 1
+runcmd:
+  - systemctl daemon-reload
+  - systemctl enable --now manage-mtu.service
+  - sysctl -p /etc/sysctl.d/99-stand-ipv4-only.conf
