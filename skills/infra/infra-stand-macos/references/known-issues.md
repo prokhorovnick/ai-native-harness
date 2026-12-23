@@ -1,0 +1,69 @@
+# Известные проблемы
+
+**Клавиатурный ввод через консоль CloudCore (PS/2) в установленной macOS не работает (проверялось до A8; в отчёте A8–A9 перепроверка не зафиксирована); причина не установлена. Экран и ввод — через Screen Sharing/VNC (порт 5900) после однократного переключения Screen Sharing в System Settings. SSH и автологин — пакет 1.2 и firstboot-демон.**
+
+Обозначения статуса: ✅ — проверено на этой платформе (отчёты 04–20); 📄 — взято из спецификации, не проверялось; 📚 — взято из внешних источников, не проверялось.
+
+## 1. Что проверено до A8 ✅
+
+- В меню OpenCore клавиатура работает всегда.
+- В recovery 15.6.1 **до установки** клавиатура работает: открывается Terminal (`Ctrl+F2` и стрелки), набираются команды. Проверено в двух конфигурациях: все плагины VoodooPS2 и только клавиатура (DEBUG-сборка 2.3.7).
+- После установки клавиатура не работает ни в Setup Assistant, ни в том же recovery 15.6.1 — в обеих конфигурациях.
+- Мышь при этом работает (с `VoodooPS2Mouse`).
+- В подробном журнале загрузки (`-v`) видны `ApplePS2Controller::start entered…` и `initial commandByte = 47`; строка `Timed out on keyboard input stream` в 81 записанном кадре не найдена.
+- В recovery 15.6.1 **после установки** (до первого запуска установленной системы) Terminal открывается мышью, но ввод с клавиатуры не отображается: создать пользователя из recovery нельзя.
+- В Setup Assistant меню ввода содержит только `U.S.`, `Other Input Sources` и `Remove Current Input Source`; пункта `Show Keyboard Viewer` нет. В `Other Input Sources` — только раскладки (от `ABC` до `Yoruba`), `Keyboard Viewer` и `Emoji & Symbols` отсутствуют.
+- Ввод с клавиатуры в Setup Assistant не доходит: набранный текст на экране выбора страны не меняет выделение. Подсказка «Press Command-Option-F5 to view accessibility options» не кликабельна, сочетание недоступно по той же причине.
+
+## 2. Что проверено и не помогло ✅
+
+- Все плагины VoodooPS2 (Input, Keyboard, Mouse, Trackpad).
+- Только `VoodooPS2Keyboard` с DEBUG-сборкой VoodooPS2 2.3.7 (SHA-256 бинарников: контроллер `43c96921…`, клавиатура `b23cc5f4…`).
+- `ProvideCurrentCpuInfo=true`.
+- Сброс NVRAM через OpenCore.
+- Холодный старт (полный `os-stop` / `os-start`).
+- Обход Setup Assistant без клавиатуры: оба пути недоступны — ввод в Terminal recovery после установки и экранная клавиатура в Setup Assistant.
+- Установка с пакетом 1.1 (A4, A5): Setup Assistant пропускается, пользователь создаётся, но `ShadowHashData` и `disabled.plist` не записываются (`Operation not permitted`, `eDSPermissionError`), SSH закрыт, на экране входа пароль ввести нельзя.
+
+Версии, которые в пилоте не подтвердились: конфликт плагинов VoodooPS2 ([bugtracker #965](https://github.com/acidanthera/bugtracker/issues/965)) и сброшенные биты прерываний контроллера ([VoodooPS2 PR #69](https://github.com/acidanthera/VoodooPS2/pull/69)) — с конфигурацией «только клавиатура» результат тот же.
+
+## 3. Состояние после A8–A9 ✅
+
+- Пакет 1.2: `dscl -passwd` задаёт пароль (`ShadowHashData` читается), `launchctl enable system/com.openssh.sshd` и firstboot-демон `/Library/LaunchDaemons/com.infra-stand-macos.firstboot.plist` включают SSH; SSH по ключу отвечает, `sw_vers` → macOS 15.8.4 (24H326). Подробности — `references/deploy.md`.
+- Автологин: запись `autoLoginUser` из `postinstall` после первой загрузки может отсутствовать; после `sudo defaults write /Library/Preferences/com.apple.loginwindow autoLoginUser -string tester` и перезагрузки работает (`who`: `tester console`).
+- Screen Sharing: `kickstart`/`launchctl` поднимают порт 5900, но без TCC Screen Recording кадр чёрный и ввод не идёт. После переключения Screen Sharing в System Settings → General → Sharing (выключить → включить) VNC-кадр и ввод клавиш и кликов работают.
+- Ввод через VNC проверен: TextEdit (набран текст), Hello.app (клик по кнопке), прокрутка. Мышь через консоль CloudCore работает.
+- SSH-клиент: очистить `known_hosts` (хешированные записи `ssh-keygen -R` не удаляет) и использовать `-o KexAlgorithms=ecdh-sha2-nistp256` — без этой опции клиент выбирает `mlkem768x25519-sha256` и зависает на `SSH2_MSG_KEX_ECDH_REPLY`.
+- Динамическая видеозаставка macOS 15 грузит машину на ~220 % CPU (`WallpaperVideoExtension` + `VTDecoderXPCService`, loadavg 6,5–7); замена обоев на Solid Colors → Black снижает loadavg до ~2–3.
+- Авто-выключение: рабочий конфиг `idle_minutes: 30`, `cpu_threshold_percent: 70`, `grace_seconds: 60`; простой → `SHUTOFF` проверен сокращённо (`idle_minutes: 1`, `grace_seconds: 30`). Подробности — `references/management.md`, раздел 4.
+- `vm_stop` возвращает `status: SHUTOFF, graceful: false` (fallback на `os-stop`, ~14 с); `run` сразу после `vm_stop` может упасть с таймаутом ожидания `ACTIVE` — выдержать паузу больше 10 с или поднимать через `vm_start` (88–91 с).
+- Экран блокируется: `idleTime = 0` и `askForPassword = 0` записаны, но `sysadminctl -screenLock off` даёт `MKBDeviceSetGracePeriod error -2`; блокировка наступает через ~1–40 минут и после разрыва VNC. Разблокировка — вводом значения поля `tester_password` через VNC.
+- `screensharingd` один раз остановился после долгого простоя (порт 5900 закрыт); `sudo launchctl load -w /System/Library/LaunchDaemons/com.apple.screensharing.plist` вернул порт, TCC-разрешение сохранилось.
+
+## 4. Устаревший маркер активности держит стенд включённым (✅)
+
+**Симптом.** Стенд не гаснет часами, хотя заданий нет и «сердцебиение» не работает.
+
+**Причина.** Сторож авто-выключения macOS считает активностью любой файл в `/var/tmp/infra-stand-macos/active/`. После убитого запуска там остаётся маркер без процесса — и стенд не выключается.
+
+**Что делать.** Удалить устаревший файл из `/var/tmp/infra-stand-macos/active/`. Конфигурацию авто-выключения менять не нужно.
+
+**Чего не делать.** Не отключать и не ослаблять авто-выключение, не поднимать пороги: это маскирует симптом, а не устраняет его.
+
+## 5. Чего не делали и не перепроверяли
+
+- Клавиатуру через консоль CloudCore после A8 не перепроверяли: в отчёте A8–A9 перепроверка не зафиксирована.
+- Причину `Operation not permitted` и `eDSPermissionError` при прямой записи `ShadowHashData` и `disabled.plist` из `postinstall` не устраняли — обошли через `dscl -passwd` и firstboot-демон.
+- Полную проверку авто-выключения по спецификации не выполняли — `references/management.md`, раздел 4.
+- Пересоздание стенда из образа `macos-opencore-boot-pkg-a8` целиком не выполняли: образ A8 получен из A5 заменой пакета.
+- Удаление файла в операции `files` не проверяли; причину `graceful: false` в `vm_stop` не разбирали.
+- 📄 «Мост держит VNC-соединение 5900 после первого `screenshot`/`click`» и «`vm_status` открывает SSH-сессии и сам является активностью» — следует из устройства моста, но не измерено.
+
+## 6. Что делать, если стенд не подходит 📚
+
+Из исследования, на этой платформе не проверялось:
+
+- выделенный сервер с KVM (от 14 900 ₽/мес) с QEMU/Proxmox и OSX-KVM: ввод делать через XHCI и эмулированные USB-клавиатуру и указатель, не через PS/2;
+- облачный Mac (AWS EC2 Mac, от $15,6 за сутки, минимум 24 часа).
+
+Гипотезы без проверки сюда не записывать.

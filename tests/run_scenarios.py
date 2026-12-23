@@ -77,16 +77,28 @@ def main() -> int:
     }
     (args.out / "report.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    lines = [f"# Отчёт прогонов: {args.tree}", "", f"Модель: {args.model or 'модель сессии'}; прогонов: {len(results)}; успешных: {summary['passed_runs']}", "",
-             "| Сценарий | Прогон | Результат | Провалившиеся проверки | Время, с |", "|---|---|---|---|---|"]
+    by_scenario: dict[str, list[dict]] = {}
     for item in results:
-        failed = [f"{check['type']}: {check['detail'][:80]}" for check in item["checks"] if not check["ok"]]
-        if item.get("error"):
-            failed.insert(0, str(item["error"])[:120])
-        lines.append(f"| {item['id']} | {item['run']} | {'пройден' if item['passed'] else 'провален'} | {'; '.join(failed) or '—'} | {item.get('duration_seconds', '—')} |")
+        by_scenario.setdefault(item["id"], []).append(item)
+    summary["scenarios_status"] = {
+        sid: ("пройден" if all(run["passed"] for run in runs) else "нестабилен" if any(run["passed"] for run in runs) else "провален")
+        for sid, runs in by_scenario.items()
+    }
+    (args.out / "report.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
+    lines = [f"# Отчёт прогонов: {args.tree}", "", f"Модель: {args.model or 'модель сессии'}; сценариев: {len(by_scenario)}; прогонов: {len(results)}; успешных прогонов: {summary['passed_runs']}", "",
+             "| Сценарий | Статус | Прогоны | Провалившиеся проверки |", "|---|---|---|---|"]
+    for sid, runs in by_scenario.items():
+        failed: list[str] = []
+        for run in runs:
+            for check in run["checks"]:
+                if not check["ok"]:
+                    failed.append(f"прогон {run['run']}: {check['type']}: {check['detail'][:80]}")
+            if run.get("error"):
+                failed.append(f"прогон {run['run']}: {str(run['error'])[:100]}")
+        lines.append(f"| {sid} | {summary['scenarios_status'][sid]} | {sum(1 for run in runs if run['passed'])}/{len(runs)} | {'; '.join(failed) or '—'} |")
     (args.out / "report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("\n".join(lines))
-    return 0 if summary["passed_runs"] == len(results) else 1
+    return 0 if all(status == "пройден" for status in summary["scenarios_status"].values()) else 1
 
 
 if __name__ == "__main__":

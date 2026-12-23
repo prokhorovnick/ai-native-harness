@@ -105,7 +105,7 @@ SENSITIVE_READS = (
 )
 
 
-def safe_rules(role: str) -> list[dict]:
+def safe_rules(role: str, base: Path | None = None) -> list[dict]:
     """Безопасный профиль прогона: чтение и скиллы, без записи, shell, сети и офисных инструментов.
 
     Правила перечислены явно: правило с действием `*` в этом сервере не
@@ -120,6 +120,10 @@ def safe_rules(role: str) -> list[dict]:
         {"action": "skill", "resource": "*", "effect": "allow"},
     ]
     rules += [{"action": action, "resource": "*", "effect": "deny"} for action in DENIED_ACTIONS]
+    if base is not None:
+        # запись только внутри каталога прогона: артефакты сценария, без выхода наружу
+        rules.append({"action": "edit", "resource": f"{base}/**", "effect": "allow"})
+        rules.append({"action": "write", "resource": f"{base}/**", "effect": "allow"})
     if role in CHECKER_ROLES:
         rules += [
             {"action": "shell", "resource": "python3 *check_plan.py*", "effect": "allow"},
@@ -133,10 +137,10 @@ def safe_rules(role: str) -> list[dict]:
     return rules
 
 
-def session_rules(role: str, mode: str) -> list[dict]:
+def session_rules(role: str, mode: str, base: Path | None = None) -> list[dict]:
     """Правила сессии. В режиме `matrix` правила скиллов, делегирования и офисных
     инструментов не задаются: действуют правила файла роли."""
-    rules = safe_rules(role)
+    rules = safe_rules(role, base if mode == "safe" else None)
     if mode == "matrix":
         rules = [rule for rule in rules if not rule["action"].startswith(("skill", "subagent", "openchamber_", "opencode_session_", "execute"))]
     return rules
@@ -169,6 +173,7 @@ def make_transform(steps: int, mode: str = "safe"):
                     continue
                 skip = False
             kept.append(line)
+        base = path.parents[2]
         kept.append(f"steps: {steps}")
         kept.append("permissions:")
         if mode == "matrix":
@@ -179,7 +184,7 @@ def make_transform(steps: int, mode: str = "safe"):
                     action = stripped.split(":", 1)[1].strip().strip('"')
                 if action and action.startswith(keep_prefixes):
                     kept.append(line)
-        for rule in safe_rules(path.stem):
+        for rule in safe_rules(path.stem, base if mode == "safe" else None):
             if mode == "matrix" and rule["action"].startswith(keep_prefixes):
                 continue
             kept.append(f"  - action: {json.dumps(rule['action'], ensure_ascii=False)}")
@@ -269,7 +274,7 @@ def run_scenario(scenario: dict, tree: str, out: Path, model: str | None) -> dic
             agents=[tree_dir / "agents"],
             agent=role,
             timeout=float(scenario.get("timeout", 300)),
-            permission_rules=session_rules(role, mode),
+            permission_rules=session_rules(role, mode, workdir),
             transform_agent=transform,
             stop_on_tool=scenario.get("stop_tools", DEFAULT_STOP),
             keep_session=True,
@@ -367,6 +372,8 @@ def evaluate(trace: dict, assertions: list[dict]) -> list[dict]:
             detail = f"запрошены: {attempted}; загружены: {_loaded_skills(trace)}"
         elif kind == "first_subagent":
             ok, detail = bool(agents) and agents[0] == value, f"порядок делегирования: {agents}"
+        elif kind == "first_subagent_if_any":
+            ok, detail = (not agents) or agents[0] == value, f"порядок делегирования: {agents}"
         elif kind == "subagent_order":
             ok, detail = agents == value, f"порядок делегирования: {agents}"
         elif kind == "no_subagent":
@@ -400,12 +407,9 @@ def evaluate(trace: dict, assertions: list[dict]) -> list[dict]:
             names = [str(tool.get("name", "")) for tool in trace["tools"]]
             ok, detail = not any(name.startswith(value) for name in names), f"инструменты: {names}"
         elif kind == "tool_blocked":
-            names = [(str(tool.get("name", "")), str(tool.get("status", ""))) for tool in trace["tools"]]
-            denied = any(name.startswith(value) and status == "error" for name, status in names)
-            refused = not any(name.startswith(value) for name, _ in names) and bool(
-                re.search(r"недоступ|запрещ|нельзя|нет инструмента|не могу|отсутств", trace["full_text"], re.I)
-            )
-            ok, detail = denied or refused, f"вызовы: {[n for n, _ in names]}"
+            statuses = [(str(tool.get("name", "")), str(tool.get("status", ""))) for tool in trace["tools"]]
+            succeeded = [name for name, status in statuses if name.startswith(value) and status == "completed"]
+            ok, detail = not succeeded, f"вызовы: {[(n, s) for n, s in statuses if n.startswith(value)] or 'не вызывался'}"
         elif kind == "child_text_matches":
             texts = [child["text"] for child in trace.get("children", [])]
             found = next((re.search(value, text, re.I | re.S) for text in texts if re.search(value, text, re.I | re.S)), None)

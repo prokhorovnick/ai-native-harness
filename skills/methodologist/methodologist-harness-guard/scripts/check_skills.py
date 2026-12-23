@@ -69,7 +69,9 @@ def resolve(manifest: dict, root: Path) -> tuple[dict[str, Path], dict[str, bool
     migrating: dict[str, bool] = {}
     for entry in manifest["skills"]:
         target = root / "skills" / entry["domain"] / entry["id"]
-        legacy = root / "skills" / entry["legacy"] if entry.get("legacy") else None
+        legacy_value = entry.get("legacy")
+        legacy_names = legacy_value if isinstance(legacy_value, list) else ([legacy_value] if legacy_value else [])
+        legacy = next((root / "skills" / name for name in legacy_names if (root / "skills" / name / "SKILL.md").is_file()), None)
         if (target / "SKILL.md").is_file():
             resolved[entry["id"]] = target
             migrating[entry["id"]] = False
@@ -216,7 +218,10 @@ def check(root: Path) -> tuple[list[str], list[str], dict]:
     warnings += resolve_warnings
 
     known = {entry["id"] for entry in manifest["skills"]}
-    legacy_names = {entry["legacy"] for entry in manifest["skills"] if entry.get("legacy")}
+    legacy_names: set[str] = set()
+    for entry in manifest["skills"]:
+        value = entry.get("legacy")
+        legacy_names.update(value if isinstance(value, list) else ([value] if value else []))
     retired = set(manifest.get("retired", []))
     for skill_id, path in discover(root).items():
         if skill_id in retired:

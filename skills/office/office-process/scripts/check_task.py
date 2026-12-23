@@ -28,8 +28,25 @@ REQUIRED = [
     "Ожидаемый результат",
     "Срок и лимит",
 ]
-LABELS = sorted(REQUIRED + ["Решение designer", "Основание", "План"], key=len, reverse=True)
-LABEL = re.compile(r"(?:^|(?<=[\s.;)]))(" + "|".join(re.escape(name) for name in LABELS) + r")\s*:\s*")
+# Поле → шаблон метки. Допустимы уточнения «этапа», «задачи», «поручения».
+FIELD_PATTERNS = {
+    "ID": r"ID",
+    "Маршрут": r"Маршрут",
+    "Исполнитель": r"Исполнитель",
+    "Цель": r"Цель",
+    "Границы": r"Границы",
+    "Критерии приёмки": r"Критерии приёмки(?:\s+(?:этапа|задачи|поручения))?",
+    "Входы": r"Входы",
+    "Ожидаемый результат": r"Ожидаемый результат(?:\s+(?:этапа|задачи|поручения))?",
+    "Срок и лимит": r"Срок и лимит",
+    "Решение designer": r"Решение designer",
+    "Основание": r"Основание",
+    "План": r"План",
+}
+_LABEL_TO_FIELD = {pattern: field for field, pattern in FIELD_PATTERNS.items()}
+LABEL = re.compile(
+    r"(?:^|(?<=[\s.;)]))(" + "|".join(sorted(_LABEL_TO_FIELD, key=len, reverse=True)) + r")\s*:\s*"
+)
 EMPTY = {"", "-", "—", "нет", "не требуется", "n/a", "none"}
 SECRET = re.compile(
     r"(ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY|"
@@ -45,9 +62,9 @@ def parse(text: str) -> dict[str, str]:
     for index, match in enumerate(matches):
         end = matches[index + 1].start() if index + 1 < len(matches) else len(text)
         value = text[match.end():end].strip()
-        name = match.group(1)
-        if name not in fields or len(value) > len(fields[name]):
-            fields[name] = value
+        matched = match.group(1)
+        name = next(field for pattern, field in _LABEL_TO_FIELD.items() if re.fullmatch(pattern, matched))
+        fields.setdefault(name, value)
     return fields
 
 
