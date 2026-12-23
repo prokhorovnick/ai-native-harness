@@ -8,12 +8,13 @@ GET /api/health    — JSON: статус сервиса, хост, время.
 from __future__ import annotations
 
 import json
+import os
 import socket
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HOST = "0.0.0.0"
-PORT = 80
+PORT = int(os.environ.get("AIDI_PORT", "80"))
 
 PAGE = """<!doctype html>
 <html lang="ru">

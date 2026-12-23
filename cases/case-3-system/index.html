@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Информационная система aidi</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 760px; margin: 2rem auto; padding: 0 1rem; background: #f5f7fb; color: #1b2430; }
+    .card { background: #fff; border-radius: 12px; padding: 1.2rem; margin: 1rem 0; box-shadow: 0 4px 18px rgba(20,30,60,.08); }
+    input, button { font-size: 1rem; padding: .6rem .8rem; border-radius: 8px; border: 1px solid #cbd5e1; }
+    button { background: #2457d6; color: #fff; border: 0; cursor: pointer; }
+    pre { background: #0f172a; color: #d7e3ff; padding: 1rem; border-radius: 8px; overflow: auto; }
+  </style>
+</head>
+<body>
+  <h1>Информационная система aidi</h1>
+  <div class="card">
+    <h2>Новый заказ</h2>
+    <input id="item" placeholder="Название заказа" value="Тестовый заказ">
+    <button id="add">Создать заказ</button>
+    <p id="msg"></p>
+  </div>
+  <div class="card">
+    <h2>Заказы (orders)</h2>
+    <pre id="orders">—</pre>
+  </div>
+  <div class="card">
+    <h2>Уведомления из брокера (notifications)</h2>
+    <pre id="notifications">—</pre>
+  </div>
+  <script>
+    const base = '/system/api';
+    async function refresh() {
+      const orders = await (await fetch(base + '/orders/orders', {cache: 'no-store'})).json();
+      const notifications = await (await fetch(base + '/notifications/notifications', {cache: 'no-store'})).json();
+      document.getElementById('orders').textContent = JSON.stringify(orders, null, 2);
+      document.getElementById('notifications').textContent = JSON.stringify(notifications, null, 2);
+    }
+    document.getElementById('add').addEventListener('click', async () => {
+      const item = document.getElementById('item').value;
+      const r = await fetch(base + '/orders/orders', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({item})});
+      document.getElementById('msg').textContent = 'HTTP ' + r.status + ': ' + await r.text();
+      setTimeout(refresh, 600);
+    });
+    refresh();
+    setInterval(refresh, 5000);
+  </script>
+</body>
+</html>
