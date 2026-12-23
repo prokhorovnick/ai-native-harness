@@ -7,7 +7,7 @@
 - Домен: `http://aidi.prokhorovnick.ru/` (зона `prokhorovnick.ru`, Timeweb Cloud).
 - DNS: A-запись `aidi.prokhorovnick.ru → 93.183.72.184`, id 100104365, TTL 600; API Timeweb подтверждает `a_record_ok: true` (`docs/processes/state/timeweb-dns.json`). Это IP отдельной ВМ `aidi-ss-01` (Serverspace, Ubuntu 24.04.4, 1 vCPU / 1 ГБ / 25 ГБ / 50 Мбит/с, 630,17 ₽/мес). Запись изначально указывала на Linux-стенд 31.57.19.251; Linux-стенд после временной остановки застрял в CloudCore `SHUTOFF/powering-on`, поэтому приложение развёрнуто на `aidi-ss-01`.
 - Приложение: `cases/case-1-web/server.py` — Python stdlib HTTP-сервер на порту 80, systemd-юнит `aidi-web.service` на ВМ. Маршруты: `GET /` — HTML-страница с кнопкой «Проверить бэкенд»; `GET /api/health` — JSON со статусом, именем хоста и временем UTC.
-- Проверка: `curl http://93.183.72.184/api/health` → `{"status":"ok","service":"aidi-web","host":"aidi-ss-01",...}`; `curl --resolve aidi.prokhorovnick.ru:80:93.183.72.184 http://aidi.prokhorovnick.ru/` отдаёт страницу с заголовком «Стенд aidi»; `--resolve ... /api/health` возвращает 200 и JSON. Публичные DoH-кэши на момент проверки ещё отдавали прежний IP 31.57.19.251 (TTL 600), повторная проверка после истечения TTL.
+- Проверка: `curl http://93.183.72.184/api/health` → `{"status":"ok",...}`; `GET http://aidi.prokhorovnick.ru/` → страница «Стенд aidi»; `GET http://aidi.prokhorovnick.ru/api/health` → 200 (после кейса 4 обслуживает `aidi-health-cpp`); публичные DoH Google/Cloudflare на 22:44 UTC отдают 93.183.72.184. Внешняя проверка надзора также подтвердила 200 с 93.183.72.184.
 
 ## Что осталось
 

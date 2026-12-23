@@ -16,7 +16,7 @@
 |---|---|---|---|---|---|
 | `aidi-vm-linux` | SHUTOFF | 31.57.19.251 | `skyhost.vds-2`: 2 vCPU, 2 ГБ, 40 ГБ | `Debian-13-amd64` | 14:43:02 UTC; приостановлен 20:35:33 UTC (не удалён) |
 | `aidi-vm-windows` | SHUTOFF | 31.57.19.111 | `skyhost.vds-8`: 4 vCPU, 8 ГБ, 70 ГБ | `win11-iot-ltsc-2024-pe-aidi` | 17:18:43 UTC; выключен watchdog 18:24:13 UTC |
-| `aidi-vm-macos` | ACTIVE | 31.57.19.65 | `skyhost.vds-8`: 4 vCPU, 8 ГБ, 70 ГБ | `macos-opencore-boot-pkg-a8-builtin` | 18:30:53 UTC |
+| `aidi-vm-macos` (новый экземпляр) | ACTIVE | 31.57.19.80 | `skyhost.vds-8`: 4 vCPU, 8 ГБ, 70 ГБ | `macos-opencore-boot-pkg-aidi` | 22:33:03 UTC |
 | `aidi-ss-01` (Serverspace) | Active | 93.183.72.184 | 1 vCPU, 1 ГБ, 25 ГБ, 50 Мбит/с | `Ubuntu-24.04.4-X64` | 20:42:02 UTC |
 
 Состояние обновляется скриптом `tests/cloud/stand_state.py` в `docs/processes/state/stands.json`. Существующие серверы пользователя (`IT office`, `broker-vm-*`) не используются.
@@ -46,7 +46,8 @@
 | `aidi-vm-windows`, инстанция 1 (id `e68f0a30…`) | 4 vCPU, 8 ГБ, 70 ГБ | 17:01:32–17:05:51 UTC, 4 мин 19 с | 0,29 vCPU·ч, 0,58 ГБ·ч ОЗУ, 5,0 ГБ·ч диска | удалена: WinPE не видел диск |
 | `aidi-vm-windows`, инстанция 2 (id `07e999ab…`) | 4 vCPU, 8 ГБ, 70 ГБ | 17:07:32–17:16:50 UTC, 9 мин 18 с | 0,62 vCPU·ч, 1,24 ГБ·ч ОЗУ, 10,9 ГБ·ч диска | удалена: разметка диска не помещалась |
 | `aidi-vm-windows`, текущая инстанция (id `86ebab26…`) | 4 vCPU, 8 ГБ, 70 ГБ | с 17:18:43 UTC, с 18:24:13 UTC `SHUTOFF` | до выключения 1 ч 05 мин 30 с; далее стенд оставлен выключенным | выключен собственным watchdog по простою, не удалён |
-| `aidi-vm-macos` (id `40748a68…`) | 4 vCPU, 8 ГБ, 70 ГБ | с 18:30:53 UTC | расход продолжается | остаётся по решению пользователя |
+| `aidi-vm-macos`, негодный экземпляр (id `40748a68…`) | 4 vCPU, 8 ГБ, 70 ГБ | 18:30:53–22:31:41 UTC (4 ч 00 мин 48 с) | 16,05 vCPU·ч, 32,1 ГБ·ч ОЗУ, 280,9 ГБ·ч диска | удалён: не дошёл до SSH (Setup Assistant) из-за неверного формата пакета |
+| `aidi-vm-macos`, новый экземпляр (id `1af20cd8…`) | 4 vCPU, 8 ГБ, 70 ГБ | с 22:33:03 UTC | расход продолжается | установка с исправленным пакетом; остаётся по решению пользователя |
 | `aidi-vm-linux` (id `c5f3aa54…`) | 2 vCPU, 2 ГБ, 40 ГБ | 14:43:02–20:35:33 UTC (5 ч 52 мин 31 с), затем `SHUTOFF` | 11,75 vCPU·ч, 11,75 ГБ·ч ОЗУ, 234,2 ГБ·ч диска | временно приостановлен, не удалён |
 | `aidi-ss-01` (Serverspace, id `l16s1387600`) | 1 vCPU, 1 ГБ, 25 ГБ, 50 Мбит/с | с 20:42:02 UTC | 630,17 ₽/мес по `ss.py price`; тарификация Serverspace — 10 мин | остаётся; отдельная новая ВМ, другие ВМ аккаунта не менялись |
 
@@ -82,7 +83,7 @@
 
 Ход установки: образ — только recovery (2,7 ГБ HFS+), не готовый macOS. В recovery клавиатура через консоль CloudCore работает; открыт Terminal, выполнен `ifconfig en0 mtu 1400`, `diskutil addPartition disk0s2 APFS MACOS 0` (создан APFS-контейнер + том MACOS). Встроенный в образ пакет `admin-skipsetup.pkg` содержал старый SSH-ключ и старый пароль `tester`; восстановить потерянный приватный ключ нельзя. Новый пакет собран из исходников `scripts/pkg/` с публичным ключом `aidi-vm-macos` и новым паролем стенда (секреты — только в `~/.config/manage-macos/secrets.json`, 0600), доставлен в recovery по временному HTTP (правило группы `aidi-vm-linux` на 8080 для 31.57.19.65 и сервер на стенде затем удалены).
 
-`startosinstall --agreetolicense --volume /Volumes/MACOS --nointeraction --installpackage /tmp/admin-skipsetup.pkg` прошёл подготовку (проверка целостности заняла ~30 минут), завершился `MACH Reboot` в 19:40 UTC. Жёсткая перезагрузка Nova `reboot HARD` выполнена (дефект `cc.py power hard-reboot` — слал устаревшее `os-reboot`; исправлено на `reboot` в `ccdffc6`, тест добавлен). Установка шла до 20:10, но на «Less than a minute remaining» зависла; после `reboot HARD` в 20:27 установщик перезапустил этап установки (в 20:29 — 29 минут, в 20:58 — «Less than a minute remaining»). После 27 минут на финале в 21:26 сделана жёсткая перезагрузка, затем повторно в 21:37 (~`reboot_started_hard`) и в 21:47 после `MACH Reboot`. Система загрузилась (Darwin 24.6.0), но в 21:59 пришла в **Setup Assistant** («Select Your Country or Region»): пользователь `tester` и SSH не созданы — новый `admin-skipsetup.pkg` не отработал (стадия postinstall не применила пакет; лог проверить в recovery). Клавиатура через консоль CloudCore в Setup Assistant не работает (известный блокер). 22:03–22:05 — попытка загрузиться в `macOS Base System` через OpenCore для проверки лога и ручного применения пакета; порты 22/5900 на 22:05 закрыты.
+`startosinstall --agreetolicense --volume /Volumes/MACOS --nointeraction --installpackage /tmp/admin-skipsetup.pkg` прошёл подготовку (проверка целостности заняла ~30 минут), завершился `MACH Reboot` в 19:40 UTC. Жёсткая перезагрузка Nova `reboot HARD` выполнена (дефект `cc.py power hard-reboot` — слал устаревшее `os-reboot`; исправлено на `reboot` в `ccdffc6`, тест добавлен). Установка шла до 20:10, но на «Less than a minute remaining» зависла; после `reboot HARD` в 20:27 установщик перезапустил этап установки (в 20:29 — 29 минут, в 20:58 — «Less than a minute remaining»). После 27 минут на финале в 21:26 сделана жёсткая перезагрузка, затем повторно в 21:37 (~`reboot_started_hard`) и в 21:47 после `MACH Reboot`. Система загрузилась (Darwin 24.6.0), но в 21:59 пришла в **Setup Assistant** («Select Your Country or Region»): пользователь `tester` и SSH не созданы — новый `admin-skipsetup.pkg` не отработал (стадия postinstall не применила пакет; лог проверить в recovery). Клавиатура через консоль CloudCore в Setup Assistant не работает (известный блокер). 22:03–22:05 — загрузка в `macOS Base System` через OpenCore; выяснено, что `Scripts` нашего пакета был упакован в `newc` вместо оригинального `odc`, а пакет передавался из `/tmp`. На `aidi-ss-01` пакет пересобран в `odc` с ключом `aidi-vm-macos` и новым паролем (`4c4fb973…`), заменён `/admin-skipsetup.pkg` в HFS+ recovery копии образа, загружен образ `macos-opencore-boot-pkg-aidi` (id `216fd1f8…`, 933 МБ; `active`). Негодный экземпляр `aidi-vm-macos` (`40748a68…`) удалён, создан новый `aidi-vm-macos` (id `1af20cd8-0a92-4c69-af0c-c6150c045da0`, IP 31.57.19.80) в 22:33 UTC. В 22:41 запущен `startosinstall --installpackage /admin-skipsetup.pkg` (пакет в корне recovery, 9025 байт); в 22:47 подготовка 101,1%. Порты 22/5900 пока закрыты.
 
 Блокеры macOS-ветки:
 - **Xcode и симулятор iOS:** в хранилище офиса нет логина Apple ID (есть только пароль `APPLE_ID_PASSWORD`), а `xcodes`/официальная загрузка Xcode требуют Apple ID и, вероятно, 2FA; без Xcode нельзя установить рантайм симулятора iOS и проверить Safari. Это внешний блокер, не сбой стенда.
@@ -94,8 +95,22 @@
 
 Через `office-key --key REGISTRAR_TOKEN` и `tests/cloud/timeweb_dns.py`:
 - поддомен `aidi.prokhorovnick.ru` создан в Timeweb Cloud (id 26592927), A-запись id 100104365 (TTL 600) создана и подтверждена чтением API (`a_record_ok: true`); доказательство — `state/timeweb-dns.json`;
-- 21:35 UTC A-запись переключена на `93.183.72.184` (отдельная ВМ `aidi-ss-01`, кейс 1); API Timeweb подтверждает новое значение (`a_record_ok: true`), публичные DoH-кэши на 21:35 ещё отдавали прежний IP 31.57.19.251 до истечения TTL 600; прямой UDP/TCP-запрос к авторитетным NS Timeweb из сети CloudCore не проходит (таймаут). Запись создана только в зоне `prokhorovnick.ru`.
-- Кейс 1 (веб-приложение с бэкендом) развёрнут на `aidi-ss-01`, источник — `cases/case-1-web/server.py`, отчёт — `case-1-report.md`; HTTP-проверка с `--resolve` отдаёт 200 и JSON `/api/health`; независимая проверка снаружи `http://aidi.prokhorovnick.ru/api/health` → 200 (хост `aidi-ss-01`, 93.183.72.184).
+- 21:35 UTC A-запись переключена на `93.183.72.184` (отдельная ВМ `aidi-ss-01`, кейс 1); API Timeweb подтверждает новое значение (`a_record_ok: true`); Google и Cloudflare DoH на 22:44 UTC уже отдают `93.183.72.184`, `curl http://aidi.prokhorovnick.ru/api/health` → 200. Прямой UDP/TCP-запрос к авторитетным NS Timeweb из сети CloudCore не проходит (таймаут). Запись создана только в зоне `prokhorovnick.ru`.
+- Кейс 1 (веб-приложение с бэкендом) развёрнут на `aidi-ss-01`; после кейса 4 приложение разделено на `aidi-frontend` и `aidi-health`; источник — `cases/case-1-web/server.py` (исходный монолит), `cases/case-4-split/`; HTTP-проверка снаружи `http://aidi.prokhorovnick.ru/api/health` → 200 (`aidi-health-cpp`), `GET /` → «Стенд aidi».
+
+## 6b2. Приёмочные кейсы 1–9
+
+| Кейс | Статус | Факт / отчёт |
+|---|---|---|
+| 1. Веб-приложение на поддомене | выполнен | `aidi.prokhorovnick.ru`, `aidi-ss-01`, 200 `/api/health`; `case-1-report.md` |
+| 2. Rust-клиент на платформах | частично | Linux/Ubuntu: `rustc 1.75`, бинарник проверен; Windows/macOS/iOS/Android не собраны; `case-2-report.md` |
+| 3. Информационная система, 2–3 бэкенда, брокер, Safari | частично | `aidi-orders` + `aidi-notify` + Redis Streams + nginx, событие `order.created` проверено; мобильный Safari не проверялся (Apple ID); `case-3-report.md` |
+| 4. Вывести сервис и разделить на два микросервиса | выполнен | `aidi-web` отключён; `aidi-frontend` и `aidi-health`; `case-4-report.md` |
+| 5. Кэширование в микросервисе | выполнен | Redis-кэш в `aidi-orders` (MISS → HIT → инвалидация); `case-5-report.md` |
+| 6. Clarification loop, tools, приложения, СУБД/MQ | частично | clarification и `assumptions.md`; OpenCode/MCP на Linux/Windows; приложения и Redis Streams на `aidi-ss-01`; отдельной СУБД и macOS-стенда нет; `case-6-report.md` |
+| 7. Изменить харнесс и опубликовать | выполнен | `25ff7fd`, `6d04a8f`, `025825f`, `ccdffc6` и отчёты в `origin/main`; `case-7-report.md` |
+| 8. Добавить/удалить Node.js в сборке OpenChamber (meta) | не выполнен | блокер границ: рабочий офис не изменяется, отдельной сборки OpenChamber нет; `case-8-report.md` |
+| 9. Рефакторинг бэкенда на C++ | частично | `aidi-health` переписан и развёрнут на C++17 (`aidi-health-cpp`); остальные сервисы на Python; `case-9-report.md` |
 
 ## 6c. Serverspace: реальная проверка `ss.py`
 
