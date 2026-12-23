@@ -113,6 +113,7 @@ def main() -> int:
     parser.add_argument("--threshold", type=float, default=0.5)
     parser.add_argument("--attempts", type=int, default=5, help="попыток на прогон при инфраструктурном сбое")
     parser.add_argument("--only", default=None, help="префиксы идентификаторов через запятую")
+    parser.add_argument("--exact", action="store_true", help="--only трактуется как точные идентификаторы")
     parser.add_argument("--rerun-failed", action="store_true", help="добавить по прогону проваленным запросам")
     parser.add_argument("--force", action="store_true", help="перезапустить наборы, у которых уже есть файл")
     args = parser.parse_args()
@@ -120,7 +121,7 @@ def main() -> int:
     sets = sorted((ROOT / "tests" / "skills").glob("*/trigger-set.json"))
     if args.only:
         prefixes = tuple(item.strip() for item in args.only.split(",") if item.strip())
-        sets = [path for path in sets if path.parent.name.startswith(prefixes)]
+        sets = [path for path in sets if (path.parent.name in prefixes if args.exact else path.parent.name.startswith(prefixes))]
     sets_dir = args.out / "sets"
     sets_dir.mkdir(parents=True, exist_ok=True)
     workdir = args.workdir or args.out / "work"

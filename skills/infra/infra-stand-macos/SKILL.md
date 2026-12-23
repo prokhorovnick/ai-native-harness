@@ -1,6 +1,6 @@
 ---
 name: infra-stand-macos
-description: "Используй, когда нужен тестовый macOS-стенд `<product>-vm-macos`: развернуть или пересоздать стенд, VNC и Screen Sharing, SSH, команды, приложения, раннер, авто-выключение, блокер клавиатуры. Не для Windows, Linux и отдельных серверов."
+description: "Используй, когда нужен тестовый macOS-стенд `<product>-vm-macos`: развернуть или пересоздать, VNC, SSH, команды, раннер, авто-выключение, блокер клавиатуры. Не для Windows, Linux, серверов CloudCore и Serverspace, сборки приложений под iOS."
 ---
 
 # macOS-стенд

@@ -53,10 +53,21 @@ def fetch(off):
         try:
             req = urllib.request.Request(src, headers={'User-Agent': UA, 'Range': f'bytes={off}-{end}'})
             with urllib.request.urlopen(req, timeout=60) as r:
-                data = r.read()
+                # Зеркало может проигнорировать Range и отдать весь файл (5 ГБ): читаем
+                # не больше чанка, иначе процесс упирается в память и его убивает OOM.
+                if getattr(r, 'status', 206) != 206:
+                    print(f'retry {off}: status {getattr(r, "status", "?")} instead of 206', flush=True)
+                    time.sleep(1 + attempt)
+                    continue
+                data = bytearray()
+                while len(data) < want:
+                    block = r.read(min(1 << 20, want - len(data)))
+                    if not block:
+                        break
+                    data += block
             if len(data) == want:
                 fd = os.open(out, os.O_RDWR)
-                os.pwrite(fd, data, off)
+                os.pwrite(fd, bytes(data), off)
                 os.close(fd)
                 with lock:
                     done[0] += want
