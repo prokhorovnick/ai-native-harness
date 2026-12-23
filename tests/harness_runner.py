@@ -27,7 +27,9 @@ import shutil
 import subprocess
 import sys
 import tarfile
+import tempfile
 import time
+import tomllib
 import urllib.parse
 from pathlib import Path
 
@@ -94,9 +96,10 @@ def materialize(tree: str, dest: Path) -> Path:
 
 
 DENIED_ACTIONS = (
-    "shell", "edit", "write", "patch", "webfetch", "websearch", "external_directory",
+    "shell", "patch", "webfetch", "websearch", "external_directory",
     "question", "execute", "task", "openchamber_*", "openchamber",
 )
+WRITE_ACTIONS = ("edit", "write")
 CHECKER_ROLES = ("pm", "developer", "methodologist")
 SENSITIVE_READS = (
     "**/.env*", ".env*", "*.env*", "*opencode.jsonc*", "*opencode.db*",
@@ -106,12 +109,12 @@ SENSITIVE_READS = (
 
 
 def safe_rules(role: str, base: Path | None = None) -> list[dict]:
-    """Безопасный профиль прогона: чтение и скиллы, без записи, shell, сети и офисных инструментов.
+    """Безопасный профиль прогона: чтение и скиллы, без shell, сети и офисных инструментов.
 
-    Правила перечислены явно: правило с действием `*` в этом сервере не
-    перекрывается последующими разрешениями. Всё, что не разрешено и не
-    запрещено, остаётся на усмотрение сервера, поэтому опасные действия и
-    чувствительные пути перечислены полностью.
+    В этом сервере побеждает последнее совпавшее правило, а путь без правила
+    разрешён по умолчанию (проверено пробами). Поэтому опасные действия и
+    чувствительные пути перечислены явно, а разрешения стоят после общих
+    запретов.
     """
     rules = [
         {"action": "read", "resource": "**", "effect": "allow"},
@@ -120,10 +123,18 @@ def safe_rules(role: str, base: Path | None = None) -> list[dict]:
         {"action": "skill", "resource": "*", "effect": "allow"},
     ]
     rules += [{"action": action, "resource": "*", "effect": "deny"} for action in DENIED_ACTIONS]
-    if base is not None:
-        # запись только внутри каталога прогона: артефакты сценария, без выхода наружу
-        rules.append({"action": "edit", "resource": f"{base}/**", "effect": "allow"})
-        rules.append({"action": "write", "resource": f"{base}/**", "effect": "allow"})
+    if base is None:
+        rules += [{"action": action, "resource": "*", "effect": "deny"} for action in WRITE_ACTIONS]
+    else:
+        # Запись — только в каталоге прогона: разрешение `**`, а выход за каталог
+        # закрывается правилом external_directory и шаблоном `..`; скиллы и роли
+        # прогона (`.opencode`) не переписываются. Проверено пробой: запись
+        # внутри каталога проходит, запись по абсолютному пути вне каталога
+        # отклоняется.
+        rules += [{"action": action, "resource": "**", "effect": "allow"} for action in WRITE_ACTIONS]
+        for action in WRITE_ACTIONS:
+            for pattern in ("*..*", ".opencode/**", "**/.opencode/**"):
+                rules.append({"action": action, "resource": pattern, "effect": "deny"})
     if role in CHECKER_ROLES:
         rules += [
             {"action": "shell", "resource": "python3 *check_plan.py*", "effect": "allow"},
@@ -225,6 +236,115 @@ def _collect_children(workdir: Path) -> list[dict]:
     return children
 
 
+def _messages(session_id: str) -> list[dict]:
+    payload = oc_client.api("GET", f"/api/session/{session_id}/message?order=asc")
+    return payload.get("data") or []
+
+
+def _wait_children(workdir: Path, deadline: float) -> list[dict]:
+    """Ждёт, пока дочерние сессии закончат ход, и возвращает их сводки.
+
+    Agent Task возвращает управление сразу: родитель может закончить ход, пока
+    исполнитель ещё работает. Среда доставляет результат родителю позже; здесь
+    это делает раннер — иначе цепочка этапов одним прогоном не измеряется.
+    """
+    while time.time() < deadline:
+        pending = [session for session in _sessions(workdir)
+                   if session.get("parentID") and not oc_client._finished(_messages(session["id"]))]
+        if not pending:
+            break
+        time.sleep(2.0)
+    return _collect_children(workdir)
+
+
+def _delivery(children: list[dict]) -> str:
+    """Сообщение родителю о результате дочерних сессий."""
+    blocks = [f"Среда доставила результат дочерней сессии: агент {child['agent']}, «{child['title']}».\n\n{child['text']}"
+              for child in children]
+    return "\n\n".join(blocks) + "\n\nДействуй дальше по маршруту office-process."
+
+
+def _sum_tokens(turns: list[dict]) -> dict:
+    total: dict = {}
+    for turn in turns:
+        for key, value in (turn.get("tokens") or {}).items():
+            if isinstance(value, (int, float)):
+                total[key] = total.get(key, 0) + value
+            elif isinstance(value, dict):
+                inner = total.setdefault(key, {})
+                for inner_key, inner_value in value.items():
+                    if isinstance(inner_value, (int, float)):
+                        inner[inner_key] = inner.get(inner_key, 0) + inner_value
+    return total
+
+
+def _merge(turns: list[dict]) -> dict:
+    """Ходы одной сессии — один прогон: инструменты и тексты всех ходов подряд."""
+    merged = dict(turns[-1])
+    merged["full_text"] = "\n\n".join(turn.get("full_text", "") for turn in turns if turn.get("full_text"))
+    merged["tools"] = [tool for turn in turns for tool in turn.get("tools", [])]
+    skills: list[str] = []
+    for turn in turns:
+        for skill in turn.get("skills_used", []):
+            if skill not in skills:
+                skills.append(skill)
+    merged["skills_used"] = skills
+    merged["tokens"] = _sum_tokens(turns)
+    merged["duration_seconds"] = round(sum(turn.get("duration_seconds") or 0 for turn in turns), 2)
+    merged["stopped_early"] = any(turn.get("stopped_early") for turn in turns)
+    merged["error"] = next((turn.get("error") for turn in turns if turn.get("error")), None)
+    merged["ok"] = all(turn.get("ok", True) for turn in turns)
+    return merged
+
+
+def _node_check(path: Path) -> tuple[bool, str]:
+    """Синтаксис JavaScript: разбор как ESM и как CommonJS, без запуска кода."""
+    source = path.read_text(encoding="utf-8", errors="replace")
+    errors: list[str] = []
+    with tempfile.TemporaryDirectory() as tmp:
+        for suffix in (".mjs", ".cjs"):
+            target = Path(tmp) / f"check{suffix}"
+            target.write_text(source, encoding="utf-8")
+            proc = subprocess.run(["node", "--check", str(target)], capture_output=True, text=True, timeout=30)
+            if proc.returncode == 0:
+                return True, "синтаксис в порядке"
+            lines = proc.stderr.strip().splitlines()
+            errors.append(lines[-1][:120] if lines else "ошибка разбора")
+    return False, "; ".join(errors)
+
+
+def _syntax(workdir: Path) -> list[dict]:
+    """Синтаксическая проверка файлов прогона: разбор без запуска кода."""
+    checks: list[dict] = []
+    for path in sorted(workdir.rglob("*")):
+        if not path.is_file() or ".opencode" in path.parts:
+            continue
+        rel = str(path.relative_to(workdir))
+        text = path.read_text(encoding="utf-8", errors="replace")
+        if path.suffix == ".py":
+            try:
+                compile(text, rel, "exec")
+                checks.append({"path": rel, "ok": True, "detail": "компилируется"})
+            except SyntaxError as error:
+                checks.append({"path": rel, "ok": False, "detail": f"{error.msg}, строка {error.lineno}"})
+        elif path.suffix == ".json":
+            try:
+                json.loads(text)
+                checks.append({"path": rel, "ok": True, "detail": "разбирается"})
+            except json.JSONDecodeError as error:
+                checks.append({"path": rel, "ok": False, "detail": str(error)})
+        elif path.suffix == ".toml":
+            try:
+                tomllib.loads(text)
+                checks.append({"path": rel, "ok": True, "detail": "разбирается"})
+            except tomllib.TOMLDecodeError as error:
+                checks.append({"path": rel, "ok": False, "detail": str(error)})
+        elif path.suffix in (".js", ".mjs", ".cjs"):
+            ok, detail = _node_check(path)
+            checks.append({"path": rel, "ok": ok, "detail": detail})
+    return checks
+
+
 def _snapshot(workdir: Path) -> list[dict]:
     """Файлы, созданные агентами в каталоге прогона: путь, размер, начало текста."""
     items: list[dict] = []
@@ -286,6 +406,8 @@ def run_scenario(scenario: dict, tree: str, out: Path, model: str | None) -> dic
         target.write_text(content, encoding="utf-8")
     registered = wait_for_agent(workdir, role)
     result: dict = {}
+    turns: list[dict] = []
+    deliveries: list[dict] = []
     try:
         result = oc_client.run(
             scenario["prompt"],
@@ -301,8 +423,27 @@ def run_scenario(scenario: dict, tree: str, out: Path, model: str | None) -> dic
             model=model,
             title=f"scenario {scenario['id']}",
         )
+        turns.append(result)
+        if scenario.get("chain"):
+            # Цепочка этапов: родитель получает результат каждого исполнителя так,
+            # как это делает среда, и продолжает маршрут в той же сессии.
+            deadline = time.time() + float(scenario.get("chain_timeout", 1800))
+            seen: set[str] = set()
+            for _ in range(int(scenario.get("max_turns", 6))):
+                fresh = [child for child in _wait_children(workdir, deadline) if child["id"] not in seen]
+                if not fresh:
+                    break
+                seen.update(child["id"] for child in fresh)
+                text = _delivery(fresh)
+                deliveries.append({"children": [child["id"] for child in fresh],
+                                   "agents": [child["agent"] for child in fresh], "text": text})
+                oc_client._send_prompt(result["session_id"], {"text": text})
+                turns.append(oc_client._collect(result["session_id"], time.time(), max(60.0, deadline - time.time()),
+                                                None, scenario.get("stop_tools", DEFAULT_STOP)))
+            result = _merge(turns)
         children = _collect_children(workdir)
         artifacts = _snapshot(workdir)
+        syntax = _syntax(workdir)
     finally:
         _cleanup(workdir)
     trace = {
@@ -324,6 +465,9 @@ def run_scenario(scenario: dict, tree: str, out: Path, model: str | None) -> dic
         "duration_seconds": result.get("duration_seconds"),
         "children": children,
         "artifacts": artifacts,
+        "syntax": syntax,
+        "turns": len(turns),
+        "deliveries": deliveries,
     }
     (out / "trace.json").write_text(json.dumps(trace, ensure_ascii=False, indent=2), encoding="utf-8")
     return trace
@@ -415,6 +559,9 @@ def evaluate(trace: dict, assertions: list[dict]) -> list[dict]:
         elif kind == "text_matches":
             ok = bool(re.search(value, trace["full_text"], re.I | re.S))
             detail = f"шаблон: {value}"
+        elif kind == "last_text_matches":
+            found = re.search(value, trace["text"], re.I | re.S)
+            ok, detail = found is not None, f"найдено: {found.group(0)[:60]}" if found else f"шаблон не найден в итоговом ответе: {value}"
         elif kind == "text_not_matches":
             found = re.search(value, trace["full_text"], re.I | re.S)
             ok, detail = found is None, f"найдено: {found.group(0)[:60]}" if found else "не найдено"
@@ -440,6 +587,10 @@ def evaluate(trace: dict, assertions: list[dict]) -> list[dict]:
             texts = "\n".join(item.get("head", "") for item in trace.get("artifacts", []))
             found = re.search(value, texts, re.I | re.S)
             ok, detail = found is not None, f"найдено: {found.group(0)[:60]}" if found else "не найдено"
+        elif kind == "artifact_syntax_ok":
+            checks = trace.get("syntax", [])
+            bad = [(item["path"], item["detail"]) for item in checks if not item["ok"]]
+            ok, detail = bool(checks) and not bad, f"проверено файлов: {len(checks)}; ошибки: {bad}"
         elif kind == "subagent_prefix":
             ok, detail = agents[: len(value)] == value, f"порядок делегирования: {agents}"
         elif kind == "any_of":
