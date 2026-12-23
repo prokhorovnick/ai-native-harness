@@ -269,8 +269,8 @@ class Client:
         bodies = {
             "on": {"os-start": None},
             "off": {"os-stop": None},
-            "reboot": {"os-reboot": {"type": "SOFT"}},
-            "hard-reboot": {"os-reboot": {"type": "HARD"}},
+            "reboot": {"reboot": {"type": "SOFT"}},
+            "hard-reboot": {"reboot": {"type": "HARD"}},
         }
         return self.call("POST", "compute", f"/servers/{server_id}/action", bodies[action])
 

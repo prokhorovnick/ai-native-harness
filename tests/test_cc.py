@@ -245,6 +245,20 @@ class Access(unittest.TestCase):
         self.assertEqual(rule["port_range_max"], 22)
 
 
+class Power(unittest.TestCase):
+    def test_reboot_uses_standard_nova_action(self):
+        fake = Fake()
+        original = cc.load_credentials
+        cc.load_credentials = lambda args: dict(CREDS)
+        try:
+            code, out, err = run(["--json", "power", "--id", "s0", "hard-reboot"], fake)
+        finally:
+            cc.load_credentials = original
+        self.assertEqual(code, cc.EXIT_OK, err)
+        action = [call for call in fake.calls if call[1].endswith("/servers/s0/action")]
+        self.assertEqual(action[0][2], {"reboot": {"type": "HARD"}})
+
+
 class Console(unittest.TestCase):
     def test_console_token_is_hidden(self):
         fake = Fake(servers=[{"id": "s0", "name": "demo-tools", "status": "ACTIVE", "addresses": {}}])
