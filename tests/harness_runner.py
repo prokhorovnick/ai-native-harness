@@ -398,6 +398,7 @@ def run_scenario(scenario: dict, tree: str, out: Path, model: str | None) -> dic
     result: dict = {}
     turns: list[dict] = []
     deliveries: list[dict] = []
+    chain_state: dict = {}
     started = time.time()
     try:
         result = oc_client.run(
@@ -424,20 +425,38 @@ def run_scenario(scenario: dict, tree: str, out: Path, model: str | None) -> dic
             session_id = result["session_id"]
             deadline = started + float(scenario.get("chain_timeout", 1800))
             grace = float(scenario.get("chain_grace", 20))
+            wake_timeout = float(scenario.get("chain_wake_timeout", 180))
             baseline = _assistant_count(_messages(session_id))
+            delivered = len(_deliveries(_messages(session_id)))
+            pending_wake = False
             idle_since = time.time()
-            while time.time() < deadline and len(turns) <= int(scenario.get("max_turns", 6)):
+            ended = "deadline"
+            while time.time() < deadline:
                 messages = _messages(session_id)
-                if _assistant_count(messages) > baseline and oc_client._finished(messages):
+                if len(_deliveries(messages)) > delivered:
+                    # Среда доставила результат исполнителя и разбудила родителя:
+                    # ждём его ход, даже если первый ответ модели придёт не сразу.
+                    delivered = len(_deliveries(messages))
+                    pending_wake = True
+                    idle_since = time.time()
+                in_turn = _assistant_count(messages) > baseline
+                if in_turn and oc_client._finished(messages):
                     baseline = _assistant_count(messages)
                     turns.append({"turn": len(turns) + 1})
+                    pending_wake = False
                     idle_since = time.time()
+                    if len(turns) > int(scenario.get("max_turns", 6)):
+                        ended = "max_turns"
+                        break
                     continue
-                if not _running_children(workdir) and time.time() - idle_since > grace:
+                limit = wake_timeout if pending_wake else grace
+                if not in_turn and not _running_children(workdir) and time.time() - idle_since > limit:
+                    ended = "woken_but_silent" if pending_wake else "idle"
                     break
                 time.sleep(2.0)
             messages = _messages(session_id)
             deliveries = _deliveries(messages)
+            chain_state = {"ended": ended, "deliveries": len(deliveries), "assistant_messages": _assistant_count(messages)}
             result = {**result, **_transcript(session_id, started)}
         children = _collect_children(workdir)
         artifacts = _snapshot(workdir)
@@ -466,6 +485,7 @@ def run_scenario(scenario: dict, tree: str, out: Path, model: str | None) -> dic
         "syntax": syntax,
         "turns": len(turns),
         "deliveries": deliveries,
+        "chain": chain_state if scenario.get("chain") else None,
     }
     (out / "trace.json").write_text(json.dumps(trace, ensure_ascii=False, indent=2), encoding="utf-8")
     return trace
