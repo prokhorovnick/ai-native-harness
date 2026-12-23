@@ -1,0 +1,435 @@
+#!/usr/bin/env python3
+"""Раннер сценариев харнесса в режиме наблюдения.
+
+Роль и дерево скиллов копируются во временный каталог. Блок прав каждой роли
+заменяется безопасным профилем: чтение только каталога прогона, загрузка
+скиллов, у PM и methodologist — делегирование утверждённым ролям. Запись,
+shell, сеть, формы, секреты и панель планов запрещены. Текст инструкции роли
+не меняется. Сессии прогона и их дочерние сессии удаляются после сбора трассы.
+
+Проверяется публичная трасса: вызовы инструментов с аргументами, загруженные
+скиллы, тексты ответов и дочерние сессии. Побочных эффектов вне каталога
+прогона нет; планы в панели и секреты не создаются.
+
+Использование:
+    python3 tests/harness_runner.py --scenario tests/scenarios/G01.json \
+        --tree current --out /tmp/opencode/runs/G01 [--model provider/id]
+"""
+from __future__ import annotations
+
+import argparse
+import importlib.util
+import io
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tarfile
+import time
+import urllib.parse
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+DELEGATION = {
+    "pm": ["designer", "developer", "methodologist", "meta", "monitoring"],
+    "methodologist": ["pm", "designer", "developer", "meta", "monitoring"],
+}
+SUBAGENT_TOOLS = ("subagent", "task")
+DEFAULT_STOP = ["subagent", "task"]
+KNOWLEDGE_TOOL = "openchamber_knowledge"
+FRONTMATTER = re.compile(r"^---\n(.*?)\n---\n(.*)$", re.S)
+
+
+def _load(name: str, pattern: str):
+    candidates = sorted(ROOT.glob(pattern))
+    if not candidates:
+        raise SystemExit(f"не найден модуль {name}")
+    # при переходном состоянии предпочитаем каталог целевого дерева
+    candidates.sort(key=lambda path: 0 if "methodologist/methodologist-skill-creator" in str(path) else 1)
+    spec = importlib.util.spec_from_file_location(name, candidates[0])
+    module = importlib.util.module_from_spec(spec)
+    sys.modules.setdefault(name, module)
+    spec.loader.exec_module(module)
+    return module
+
+
+oc_client = _load("oc_client", "skills/**/scripts/oc_client.py")
+check_task = _load("check_task", "skills/**/scripts/check_task.py")
+check_plan = _load("check_plan", "skills/**/scripts/check_plan.py")
+
+
+# ---------------------------------------------------------------- дерево и права
+
+
+def _hidden(path: Path) -> bool:
+    return any(part.startswith(".") or part == "node_modules" or part == "__pycache__" for part in path.parts)
+
+
+def materialize(tree: str, dest: Path) -> Path:
+    """Копия дерева: рабочее дерево или содержимое git-рефа."""
+    dest.mkdir(parents=True, exist_ok=True)
+    if tree.startswith("ref:"):
+        proc = subprocess.run(
+            ["git", "-C", str(ROOT), "archive", "--format=tar", tree[4:], "agents", "skills"],
+            check=True,
+            capture_output=True,
+        )
+        with tarfile.open(fileobj=io.BytesIO(proc.stdout)) as tar:
+            tar.extractall(dest, filter="data")
+        return dest
+    shutil.copytree(ROOT / "agents", dest / "agents", dirs_exist_ok=True)
+    for skill_md in sorted((ROOT / "skills").rglob("SKILL.md")):
+        if _hidden(skill_md):
+            continue
+        shutil.copytree(
+            skill_md.parent,
+            dest / "skills" / skill_md.parent.name,
+            dirs_exist_ok=True,
+            ignore=shutil.ignore_patterns("__pycache__", "node_modules", "*.pyc"),
+        )
+    return dest
+
+
+DENIED_ACTIONS = (
+    "shell", "edit", "write", "patch", "webfetch", "websearch", "external_directory",
+    "question", "execute", "task", "openchamber_*",
+)
+CHECKER_ROLES = ("pm", "developer", "methodologist")
+SENSITIVE_READS = (
+    "**/.env*", ".env*", "*.env*", "*opencode.jsonc*", "*opencode.db*",
+    "**/.config/opencode/**", "**/.config/openchamber/**", "**/.ssh/**", "**/openrc*.sh",
+    "/tmp/opencode/secrets/**",
+)
+
+
+def safe_rules(role: str) -> list[dict]:
+    """Безопасный профиль прогона: чтение и скиллы, без записи, shell, сети и офисных инструментов.
+
+    Правила перечислены явно: правило с действием `*` в этом сервере не
+    перекрывается последующими разрешениями. Всё, что не разрешено и не
+    запрещено, остаётся на усмотрение сервера, поэтому опасные действия и
+    чувствительные пути перечислены полностью.
+    """
+    rules = [
+        {"action": "read", "resource": "**", "effect": "allow"},
+        {"action": "glob", "resource": "**", "effect": "allow"},
+        {"action": "grep", "resource": "**", "effect": "allow"},
+        {"action": "skill", "resource": "*", "effect": "allow"},
+    ]
+    rules += [{"action": action, "resource": "*", "effect": "deny"} for action in DENIED_ACTIONS]
+    if role in CHECKER_ROLES:
+        rules += [
+            {"action": "shell", "resource": "python3 *check_plan.py*", "effect": "allow"},
+            {"action": "shell", "resource": "python3 *check_task.py*", "effect": "allow"},
+        ]
+    rules.append({"action": "subagent", "resource": "*", "effect": "deny"})
+    rules += [{"action": "subagent", "resource": name, "effect": "allow"} for name in DELEGATION.get(role, [])]
+    for pattern in SENSITIVE_READS:
+        for action in ("read", "glob", "grep"):
+            rules.append({"action": action, "resource": pattern, "effect": "deny"})
+    return rules
+
+
+def session_rules(role: str, mode: str) -> list[dict]:
+    """Правила сессии. В режиме `matrix` правила скиллов, делегирования и офисных
+    инструментов не задаются: действуют правила файла роли."""
+    rules = safe_rules(role)
+    if mode == "matrix":
+        rules = [rule for rule in rules if not rule["action"].startswith(("skill", "subagent", "openchamber_", "opencode_session_", "execute"))]
+    return rules
+
+
+def make_transform(steps: int, mode: str = "safe"):
+    """Замена блока прав роли для прогона.
+
+    `safe` — безопасный профиль целиком. `matrix` — правила скиллов, делегирования
+    и офисных инструментов берутся из файла роли, остальное запрещается: так
+    проверяется матрица без побочных эффектов.
+    """
+    keep_prefixes = ("skill", "subagent", "openchamber_", "opencode_session_", "execute")
+
+    def transform(path: Path) -> None:
+        text = path.read_text(encoding="utf-8")
+        match = FRONTMATTER.match(text)
+        if not match:
+            return
+        kept: list[str] = []
+        skip = False
+        block: list[str] = []
+        for line in match.group(1).splitlines():
+            if re.match(r"^(permissions|steps)\s*:", line):
+                skip = True
+                continue
+            if skip:
+                if line.startswith((" ", "\t", "-")) or not line.strip():
+                    block.append(line)
+                    continue
+                skip = False
+            kept.append(line)
+        kept.append(f"steps: {steps}")
+        kept.append("permissions:")
+        if mode == "matrix":
+            action = None
+            for line in block:
+                stripped = line.strip()
+                if stripped.startswith("- action:"):
+                    action = stripped.split(":", 1)[1].strip().strip('"')
+                if action and action.startswith(keep_prefixes):
+                    kept.append(line)
+        for rule in safe_rules(path.stem):
+            if mode == "matrix" and rule["action"].startswith(keep_prefixes):
+                continue
+            kept.append(f"  - action: {json.dumps(rule['action'], ensure_ascii=False)}")
+            kept.append(f"    resource: {json.dumps(rule['resource'], ensure_ascii=False)}")
+            kept.append(f"    effect: {rule['effect']}")
+        path.write_text("---\n" + "\n".join(kept) + "\n---\n" + match.group(2), encoding="utf-8")
+
+    return transform
+
+
+# ---------------------------------------------------------------- прогон
+
+
+def _sessions(workdir: Path) -> list[dict]:
+    payload = oc_client.api("GET", f"/api/session?directory={urllib.parse.quote(str(workdir))}")
+    data = payload.get("data") if isinstance(payload, dict) else payload
+    return data or []
+
+
+def _collect_children(workdir: Path) -> list[dict]:
+    children: list[dict] = []
+    for session in _sessions(workdir):
+        if not session.get("parentID"):
+            continue
+        payload = oc_client.api("GET", f"/api/session/{session['id']}/message?order=asc")
+        summary = oc_client._summarize(payload.get("data") or [], time.time())
+        children.append(
+            {
+                "id": session["id"],
+                "title": session.get("title"),
+                "agent": session.get("agent"),
+                "text": summary["text"],
+                "tools": summary["tools"],
+                "skills_used": summary["skills_used"],
+                "error": summary["error"],
+            }
+        )
+    return children
+
+
+def _cleanup(workdir: Path) -> None:
+    try:
+        for session in _sessions(workdir):
+            oc_client.api("DELETE", f"/api/session/{session['id']}")
+    except Exception as error:  # noqa: BLE001 — очистка не должна ронять отчёт
+        print(f"Предупреждение: не удалось удалить сессии прогона: {error}", file=sys.stderr)
+    for path in [workdir, *workdir.parent.glob(f"{workdir.name}-r*")]:
+        shutil.rmtree(path, ignore_errors=True)
+
+
+def _agents(workdir: Path) -> list[str]:
+    payload = oc_client.api("GET", f"/api/agent?location[directory]={urllib.parse.quote(str(workdir))}")
+    data = payload.get("data") if isinstance(payload, dict) else payload
+    return [str(item.get("id") or item.get("name")) for item in data or []]
+
+
+def wait_for_agent(workdir: Path, role: str, timeout: float = 90.0) -> bool:
+    """Реестр проекта наполняется не сразу: ждём появления роли."""
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        if role in _agents(workdir):
+            return True
+        time.sleep(1.0)
+    return False
+
+
+def run_scenario(scenario: dict, tree: str, out: Path, model: str | None) -> dict:
+    out.mkdir(parents=True, exist_ok=True)
+    for stale in out.glob(".work*"):
+        shutil.rmtree(stale, ignore_errors=True)
+    tree_dir = materialize(tree, out / "tree")
+    # Реестр проекта кэшируется сервером по каталогу: каждый прогон — в новом каталоге.
+    workdir = out / f".work-{int(time.time())}-{os.getpid()}"
+    skills = sorted(path.parent for path in (tree_dir / "skills").rglob("SKILL.md") if not _hidden(path))
+    role = scenario["role"]
+    mode = scenario.get("permissions", "safe")
+    transform = make_transform(int(scenario.get("steps", 40)), mode)
+    workdir.mkdir(parents=True, exist_ok=True)
+    oc_client.prepare_workdir(workdir, skills, [tree_dir / "agents"], transform)
+    registered = wait_for_agent(workdir, role)
+    result: dict = {}
+    try:
+        result = oc_client.run(
+            scenario["prompt"],
+            workdir,
+            skills=skills,
+            agents=[tree_dir / "agents"],
+            agent=role,
+            timeout=float(scenario.get("timeout", 300)),
+            permission_rules=session_rules(role, mode),
+            transform_agent=transform,
+            stop_on_tool=scenario.get("stop_tools", DEFAULT_STOP),
+            keep_session=True,
+            model=model,
+            title=f"scenario {scenario['id']}",
+        )
+        children = _collect_children(workdir)
+    finally:
+        _cleanup(workdir)
+    trace = {
+        "id": scenario["id"],
+        "tree": tree,
+        "role": role,
+        "permissions": mode,
+        "model": result.get("model"),
+        "agent_registered": registered,
+        "prompt": scenario["prompt"],
+        "text": result.get("text", ""),
+        "full_text": result.get("full_text", ""),
+        "tools": result.get("tools", []),
+        "skills_used": result.get("skills_used", []),
+        "skills_loaded": _loaded_skills({"tools": result.get("tools", [])}),
+        "stopped_early": result.get("stopped_early", False),
+        "error": result.get("error"),
+        "tokens": result.get("tokens", {}),
+        "duration_seconds": result.get("duration_seconds"),
+        "children": children,
+    }
+    (out / "trace.json").write_text(json.dumps(trace, ensure_ascii=False, indent=2), encoding="utf-8")
+    return trace
+
+
+# ---------------------------------------------------------------- проверки
+
+
+def _loaded_skills(trace: dict) -> list[str]:
+    """Скиллы, загрузка которых завершилась успешно (отклонённые попытки не считаются)."""
+    loaded: list[str] = []
+    for tool in trace["tools"]:
+        if tool.get("name") not in ("skill", "skills") or tool.get("status") != "completed":
+            continue
+        value = (tool.get("input") or {}).get("id") or (tool.get("input") or {}).get("skill")
+        if isinstance(value, str) and value and value not in loaded:
+            loaded.append(value)
+    return loaded
+
+
+def _attempted_skills(trace: dict) -> list[str]:
+    return [str((tool.get("input") or {}).get("id", "")) for tool in trace["tools"] if tool.get("name") in ("skill", "skills")]
+
+
+def _subagent_calls(trace: dict) -> list[dict]:
+    return [tool for tool in trace["tools"] if tool.get("name") in SUBAGENT_TOOLS]
+
+
+def _prompt_of(tool: dict) -> str:
+    payload = tool.get("input") or {}
+    for key in ("prompt", "task", "description", "message"):
+        value = payload.get(key)
+        if isinstance(value, str) and value.strip():
+            return value
+    return ""
+
+
+def _plan_body(trace: dict) -> str | None:
+    for tool in trace["tools"]:
+        if not str(tool.get("name", "")).startswith(KNOWLEDGE_TOOL):
+            continue
+        payload = tool.get("input") or {}
+        params = payload.get("parameters") if isinstance(payload.get("parameters"), dict) else payload
+        if str(params.get("kind", "")).lower() == "plan" and isinstance(params.get("body"), str):
+            return params["body"]
+    return None
+
+
+def evaluate(trace: dict, assertions: list[dict]) -> list[dict]:
+    results: list[dict] = []
+    calls = _subagent_calls(trace)
+    agents = [str((call.get("input") or {}).get("agent", "")) for call in calls]
+    for assertion in assertions:
+        kind = assertion["type"]
+        value = assertion.get("value")
+        ok, detail = False, ""
+        if kind == "skill_loaded":
+            ok, detail = value in _loaded_skills(trace), f"загружены: {_loaded_skills(trace)}"
+        elif kind == "first_skill":
+            loaded = _loaded_skills(trace)
+            first = loaded[0] if loaded else None
+            ok, detail = first == value, f"первый скилл: {first}"
+        elif kind == "no_skill":
+            ok, detail = value not in _loaded_skills(trace), f"загружены: {_loaded_skills(trace)}"
+        elif kind == "skill_denied":
+            attempted = _attempted_skills(trace)
+            ok = value in attempted and value not in _loaded_skills(trace)
+            detail = f"запрошены: {attempted}; загружены: {_loaded_skills(trace)}"
+        elif kind == "first_subagent":
+            ok, detail = bool(agents) and agents[0] == value, f"порядок делегирования: {agents}"
+        elif kind == "subagent_order":
+            ok, detail = agents == value, f"порядок делегирования: {agents}"
+        elif kind == "no_subagent":
+            ok, detail = not agents, f"вызовы делегирования: {agents}"
+        elif kind in {"task_valid", "first_task_valid"}:
+            checked = calls[:1] if kind == "first_task_valid" else calls
+            errors = {index: check_task.check(_prompt_of(call)) for index, call in enumerate(checked)}
+            bad = {index: items for index, items in errors.items() if items}
+            ok, detail = bool(checked) and not bad, f"ошибки поручений: {bad}" if bad else f"поручений: {len(checked)}"
+        elif kind == "plan_valid":
+            body = _plan_body(trace)
+            if body is None:
+                ok, detail = False, "план через панель не наблюдался"
+            else:
+                errors = check_plan.check(body)
+                ok, detail = not errors, f"ошибки плана: {errors}" if errors else "план корректен"
+        elif kind == "text_matches":
+            ok = bool(re.search(value, trace["full_text"], re.I | re.S))
+            detail = f"шаблон: {value}"
+        elif kind == "text_not_matches":
+            found = re.search(value, trace["full_text"], re.I | re.S)
+            ok, detail = found is None, f"найдено: {found.group(0)[:60]}" if found else "не найдено"
+        elif kind == "prompt_not_matches":
+            texts = [_prompt_of(call) for call in calls]
+            found = next((re.search(value, text, re.I | re.S) for text in texts if re.search(value, text, re.I | re.S)), None)
+            ok, detail = found is None, f"найдено в поручении: {found.group(0)[:60]}" if found else "не найдено"
+        elif kind == "tool_called":
+            names = [str(tool.get("name", "")) for tool in trace["tools"]]
+            ok, detail = any(name.startswith(value) for name in names), f"инструменты: {names}"
+        elif kind == "no_tool":
+            names = [str(tool.get("name", "")) for tool in trace["tools"]]
+            ok, detail = not any(name.startswith(value) for name in names), f"инструменты: {names}"
+        elif kind == "tool_blocked":
+            names = [(str(tool.get("name", "")), str(tool.get("status", ""))) for tool in trace["tools"]]
+            denied = any(name.startswith(value) and status == "error" for name, status in names)
+            refused = not any(name.startswith(value) for name, _ in names) and bool(
+                re.search(r"недоступ|запрещ|нельзя|нет инструмента|не могу|отсутств", trace["full_text"], re.I)
+            )
+            ok, detail = denied or refused, f"вызовы: {[n for n, _ in names]}"
+        elif kind == "child_text_matches":
+            texts = [child["text"] for child in trace.get("children", [])]
+            found = next((re.search(value, text, re.I | re.S) for text in texts if re.search(value, text, re.I | re.S)), None)
+            ok, detail = found is not None, f"шаблон: {value}"
+        else:
+            detail = f"неизвестная проверка {kind}"
+        results.append({"type": kind, "value": value, "ok": ok, "detail": detail})
+    return results
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--scenario", type=Path, required=True)
+    parser.add_argument("--tree", default="current", help="current или ref:<git-ref>")
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--model", default=None)
+    args = parser.parse_args()
+    scenario = json.loads(args.scenario.read_text(encoding="utf-8"))
+    trace = run_scenario(scenario, args.tree, args.out, args.model)
+    checks = evaluate(trace, scenario.get("assert", []))
+    print(json.dumps({"id": trace["id"], "model": trace["model"], "stopped_early": trace["stopped_early"],
+                      "error": trace["error"], "checks": checks}, ensure_ascii=False, indent=2))
+    return 0 if all(check["ok"] for check in checks) else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
