@@ -36,7 +36,8 @@ ap.add_argument('--config-out', default=os.path.expanduser('~/.config/manage-win
 args = ap.parse_args()
 
 servers = oc.call('GET', 'compute', '/servers/detail')['servers']
-existing = [s for s in servers if s['name'] == args.name]
+# Удалённый сервер (DELETED) остаётся в списке Nova какое-то время и не мешает создать новый с тем же именем.
+existing = [s for s in servers if s['name'] == args.name and s.get('status') != 'DELETED']
 if existing:
     s = existing[0]
     print('server exists:', s['id'], s['status'], s['addresses'])
@@ -56,12 +57,15 @@ def img_by_name(nm):
 
 
 pe = img_by_name(args.pe_image)
-props = {k: pe.get(k) for k in ('os_type', 'hw_firmware_type', 'hw_vif_model', 'architecture')}
+props = {k: pe.get(k) for k in ('os_type', 'hw_firmware_type', 'hw_vif_model', 'hw_disk_bus', 'architecture')}
 print('pe image:', pe['id'], props)
 if props.get('hw_vif_model') != 'e1000e':
     raise SystemExit('pe image must have hw_vif_model=e1000e (WinPE has no e1000 driver): ' + str(props.get('hw_vif_model')))
 if props.get('hw_firmware_type') != 'bios':
     raise SystemExit('pe image must have hw_firmware_type=bios: ' + str(props.get('hw_firmware_type')))
+if props.get('hw_disk_bus') != 'sata':
+    # Без шины SATA диск подключается как virtio, а в WinPE нет драйвера virtio: «There are no fixed disks to show».
+    raise SystemExit('pe image must have hw_disk_bus=sata: ' + str(props.get('hw_disk_bus')))
 
 ports = oc.call('GET', 'network', '/v2.0/ports')['ports']
 port = next((p for p in ports if p.get('name') == args.name and p['network_id'] == net['id']), None)
