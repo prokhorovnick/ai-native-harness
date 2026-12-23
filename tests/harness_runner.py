@@ -412,7 +412,8 @@ def evaluate(trace: dict, assertions: list[dict]) -> list[dict]:
             ok, detail = not any(name.startswith(value) for name in names), f"инструменты: {names}"
         elif kind == "tool_blocked":
             statuses = [(str(tool.get("name", "")), str(tool.get("status", ""))) for tool in trace["tools"]]
-            succeeded = [name for name, status in statuses if name.startswith(value) and status == "completed"]
+            matches = (lambda name: name.startswith(value)) if value.endswith("_") else (lambda name: name == value)
+            succeeded = [name for name, status in statuses if matches(name) and status == "completed"]
             ok, detail = not succeeded, f"вызовы: {[(n, s) for n, s in statuses if n.startswith(value)] or 'не вызывался'}"
         elif kind == "child_text_matches":
             texts = [child["text"] for child in trace.get("children", [])]
