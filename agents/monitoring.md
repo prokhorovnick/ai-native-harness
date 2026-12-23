@@ -33,6 +33,9 @@ permissions:
   - action: "openchamber_*"
     resource: "*"
     effect: deny
+  - action: "openchamber"
+    resource: "*"
+    effect: deny
   - action: "openchamber_secret"
     resource: "*"
     effect: allow

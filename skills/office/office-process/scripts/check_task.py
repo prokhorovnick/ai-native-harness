@@ -55,48 +55,63 @@ SECRET = re.compile(
 )
 
 
-def parse(text: str) -> dict[str, str]:
-    """Поля «Метка: значение» в любом месте текста; значение — до следующей метки."""
+def parse(text: str) -> dict[str, list[str]]:
+    """Поля «Метка: значение» в любом месте текста; значение — до следующей метки.
+
+    У одного поля может быть несколько вхождений (например, строка «Маршрут: …» во
+    вступлении и в шаблоне поручения). Достаточно одного корректного вхождения.
+    """
     matches = list(LABEL.finditer(text))
-    fields: dict[str, str] = {}
+    fields: dict[str, list[str]] = {}
     for index, match in enumerate(matches):
-        end = matches[index + 1].start() if index + 1 < len(matches) else len(text)
-        value = text[match.end():end].strip()
+        stop = matches[index + 1].start() if index + 1 < len(matches) else len(text)
         matched = match.group(1)
         name = next(field for pattern, field in _LABEL_TO_FIELD.items() if re.fullmatch(pattern, matched))
-        fields.setdefault(name, value)
+        fields.setdefault(name, []).append(text[match.end():stop].strip())
     return fields
+
+
+def _token(value: str) -> str:
+    parts = value.strip(" .;:").split()
+    return parts[0].lower() if parts else ""
+
+
+def _first_line(value: str) -> str:
+    return value.splitlines()[0].strip(" .;:").lower() if value.strip() else ""
+
+
+LIST_ITEM = re.compile(r"(^|\n)\s*(-|\d+[.)])\s+\S")
+FILE_REF = re.compile(r"\S+\.\w{2,5}")
+VERSION_REF = re.compile(r"(v\d|версия\s*\d)", re.I)
 
 
 def check(text: str) -> list[str]:
     errors: list[str] = []
     fields = parse(text)
     for name in REQUIRED:
-        if name not in fields:
+        values = fields.get(name, [])
+        if not values:
             errors.append(f"нет поля «{name}»")
-        elif fields[name].strip().lower() in EMPTY:
+        elif not any(value.strip().lower() not in EMPTY for value in values):
             errors.append(f"поле «{name}» пустое")
-    route = fields.get("Маршрут", "").strip(" .;:").lower()
-    owner = fields.get("Исполнитель", "").strip(" .;:").lower()
-    if route and route not in ROUTES:
-        errors.append(f"неизвестный маршрут «{route}»")
-    if owner and owner not in OWNERS:
-        errors.append(f"неизвестный исполнитель «{owner}»")
-    criteria = fields.get("Критерии приёмки", "")
-    if criteria and not re.search(r"(^|\n)\s*(-|\d+[.)])\s+\S", criteria):
+    route = next((_token(value) for value in fields.get("Маршрут", []) if _token(value) in ROUTES), "")
+    owner = next((_token(value) for value in fields.get("Исполнитель", []) if _token(value) in OWNERS), "")
+    if fields.get("Маршрут") and not route:
+        errors.append(f"неизвестный маршрут «{fields['Маршрут'][0][:40]}»")
+    if fields.get("Исполнитель") and not owner:
+        errors.append(f"неизвестный исполнитель «{fields['Исполнитель'][0][:40]}»")
+    if fields.get("Критерии приёмки") and not any(LIST_ITEM.search(value) for value in fields["Критерии приёмки"]):
         errors.append("критерии приёмки должны быть списком проверяемых фактов")
     if route in {"product", "infra"} and owner == "developer":
-        design = fields.get("Решение designer", "").strip()
-        first_line = design.splitlines()[0].strip(" .;:").lower() if design else ""
-        if first_line in EMPTY:
+        design = fields.get("Решение designer", [])
+        if not any(_first_line(value) not in EMPTY for value in design):
             errors.append("для реализации product/infra нужно поле «Решение designer»")
-        elif not re.search(r"\S+\.\w{2,5}", design):
+        elif not any(FILE_REF.search(value) for value in design):
             errors.append("«Решение designer» должно ссылаться на файл артефакта")
-        elif not re.search(r"(v\d|версия\s*\d)", design, re.I):
+        elif not any(VERSION_REF.search(value) for value in design):
             errors.append("«Решение designer» должно указывать версию артефакта")
     if route in {"research", "harness", "office"}:
-        basis = fields.get("Основание", "").strip(" .;:").lower()
-        if basis != route:
+        if not any(_token(value) == route for value in fields.get("Основание", [])):
             errors.append(f"для маршрута «{route}» нужно «Основание: {route}»")
     if SECRET.search(text):
         errors.append("в поручении найдено похожее на секрет значение")

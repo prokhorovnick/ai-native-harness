@@ -354,6 +354,9 @@ def check(root: Path) -> tuple[list[str], list[str], dict]:
             session_expected = "allow" if name in tools.get("session_allowed", []) else "deny"
             if effective_effect(rules, "opencode_session_create", "x") != session_expected:
                 errors.append(f"{path}: opencode_session_* должен быть {session_expected}")
+            for generic in tools.get("generic_office_tools", []):
+                if effective_effect(rules, generic, "x") != "deny":
+                    errors.append(f"{path}: общий инструмент {generic} должен быть deny")
             office_allowed = set(tools.get("office_allowed", {}).get(name, []))
             for tool in tools.get("office_known", []):
                 expected = "allow" if tool in office_allowed else "deny"

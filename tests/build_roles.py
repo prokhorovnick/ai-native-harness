@@ -56,7 +56,7 @@ def filter_rules(role: str, rules: list[dict]) -> list[dict]:
     kept: list[dict] = []
     for rule in rules:
         resource = rule["resource"]
-        if rule["action"] == "skill" or rule["action"].startswith(("execute", "opencode_session_", "openchamber_")):
+        if rule["action"] == "skill" or rule["action"] == "openchamber" or rule["action"].startswith(("execute", "opencode_session_", "openchamber_")):
             continue
         if "test2" in resource:
             continue
@@ -85,6 +85,7 @@ def tool_rules(role: str) -> list[dict]:
     rules.append({"action": "execute", "resource": "*", "effect": "deny"})
     rules.append({"action": "opencode_session_*", "resource": "*", "effect": "allow" if spec["session"] else "deny"})
     rules.append({"action": "openchamber_*", "resource": "*", "effect": "deny"})
+    rules.append({"action": "openchamber", "resource": "*", "effect": "deny"})
     for tool in spec["office"]:
         rules.append({"action": "openchamber_" + tool, "resource": "*", "effect": "allow"})
     return rules

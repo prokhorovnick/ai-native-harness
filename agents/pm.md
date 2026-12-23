@@ -104,6 +104,9 @@ permissions:
   - action: "openchamber_*"
     resource: "*"
     effect: deny
+  - action: "openchamber"
+    resource: "*"
+    effect: deny
   - action: "openchamber_knowledge"
     resource: "*"
     effect: allow

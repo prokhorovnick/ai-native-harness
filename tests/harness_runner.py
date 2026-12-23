@@ -95,7 +95,7 @@ def materialize(tree: str, dest: Path) -> Path:
 
 DENIED_ACTIONS = (
     "shell", "edit", "write", "patch", "webfetch", "websearch", "external_directory",
-    "question", "execute", "task", "openchamber_*",
+    "question", "execute", "task", "openchamber_*", "openchamber",
 )
 CHECKER_ROLES = ("pm", "developer", "methodologist")
 SENSITIVE_READS = (
@@ -142,7 +142,7 @@ def session_rules(role: str, mode: str, base: Path | None = None) -> list[dict]:
     инструментов не задаются: действуют правила файла роли."""
     rules = safe_rules(role, base if mode == "safe" else None)
     if mode == "matrix":
-        rules = [rule for rule in rules if not rule["action"].startswith(("skill", "subagent", "openchamber_", "opencode_session_", "execute"))]
+        rules = [rule for rule in rules if rule["action"] != "openchamber" and not rule["action"].startswith(("skill", "subagent", "openchamber_", "opencode_session_", "execute"))]
     return rules
 
 
@@ -153,7 +153,7 @@ def make_transform(steps: int, mode: str = "safe"):
     и офисных инструментов берутся из файла роли, остальное запрещается: так
     проверяется матрица без побочных эффектов.
     """
-    keep_prefixes = ("skill", "subagent", "openchamber_", "opencode_session_", "execute")
+    keep_prefixes = ("skill", "subagent", "openchamber_", "openchamber", "opencode_session_", "execute")
 
     def transform(path: Path) -> None:
         text = path.read_text(encoding="utf-8")
