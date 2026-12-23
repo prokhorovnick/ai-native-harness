@@ -123,7 +123,7 @@ auth_key = "$mcpKey"
 language = "en"
 
 [security]
-ip_allowlist = ["$officeIp/32"]
+ip_allowlist = ["$officeIp/32", "127.0.0.1/32"]
 
 [control]
 enabled = true
