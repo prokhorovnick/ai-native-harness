@@ -118,3 +118,11 @@
 - Отчёты волн: `w1-report.md`, `w2-report.md`, этот файл.
 - Таблицы и отчёты прогонов: `baseline-80eab79-report.*`, `w1-accept-report.json`, `w1-accept-rerun-report.json`, `w1-clean-table.md`, `w2-clean-table.md`, `w4-sweep-report.*`, `w4-confirm-report.json`, `w4-confirm2-report.json`.
 - Проверки: `tests/README.md`, `tests/scenarios/`.
+
+## 10. Облачная фаза и приёмочные кейсы (2026-12-23)
+
+- **Стенды CloudCore:** `aidi-vm-linux` (31.57.19.251, `SHUTOFF`, не удалён; MCP openstack/gitea/ssh проверены), `aidi-vm-windows` (31.57.19.111, `SHUTOFF`, не удалён; Windows-MCP 21 инструмент, 10/10, OpenCode 2.6.6), `aidi-vm-macos` (новый экземпляр `1af20cd8…`, 31.57.19.80, идёт установка с исправленным пакетом `admin-skipsetup.pkg`). Негодный экземпляр macOS `40748a68…` заменён после установления причины: `Scripts` пакета был в `newc`, а не в оригинальном `odc`.
+- **Serverspace:** `aidi-ss-01` (93.183.72.184, ds1, 1 vCPU/1 ГБ/25 ГБ/50 Мбит/с, 630,17 ₽/мес) — создана, SSH и питание проверены; `ss.py` исправлен (том `boot`, обёртки `{server}`/`{task}`). Чужие ВМ не изменялись.
+- **DNS и секреты:** `aidi.prokhorovnick.ru → 93.183.72.184` создана через Timeweb API и подтверждена Google/Cloudflare DoH; глобальные ключи (`REGISTRAR_TOKEN`, `GIT_TOKEN`, `OS_PASSWORD`, `SERVERSPACE_TOKEN`) сохранены в `~/.config/openchamber/environment.json` (0600) через `save-env-secret.mjs`; скиллы обновлены.
+- **Кейсы:** 1 — выполнен (веб-приложение на поддомене, 200 снаружи); 2 — частично (Rust-клиент собран на Linux; Windows/macOS/iOS/Android нет); 3 — частично (2 бэкенда + Redis Streams + nginx; мобильный Safari не проверялся); 4 — выполнен (`aidi-web` отключён, `aidi-frontend` + `aidi-health`); 5 — выполнен (Redis-кэш MISS/HIT/инвалидация); 6 — частично; 7 — выполнен (изменения харнесса опубликованы); 8 — не выполнен (границы рабочего офиса); 9 — частично (C++17 `aidi-health-cpp`).
+- **Блокеры:** Xcode/симулятор iOS/Safari требуют Apple ID (логина в хранилище нет); полная матрица платформ кейса 2 не собрана; macOS-установка ещё идёт. Подробно — `cloud-phase-report.md` и `case-*-report.md`.
