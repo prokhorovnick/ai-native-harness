@@ -18,8 +18,8 @@ Windows 11 IoT Enterprise LTSC 2024 build 26100.1742, декабрь 2026.
   и 21 инструмент Windows-MCP; любой инструмент Windows-MCP сам включает машину. Таймаут вызова моста — 3 минуты
   (`tool_timeout_ms` = 180000, жёсткий предел), подключения — 8 секунд (`connect_timeout_ms` = 8000); список
   инструментов — из кэша `tools-cache.json`.
-- Конфиг и секреты: `~/.config/infra-stand-windows/` (`secrets.json` 0600, `config.json` 0600, `id_ed25519`),
-  мост: `~/.local/share/infra-stand-windows/bridge/`. Всё это на томе `/data` офиса и переживает пересоздание контейнера.
+- Конфиг и секреты: `~/.config/manage-windows/` (`secrets.json` 0600, `config.json` 0600, `id_ed25519`),
+  мост: `~/.local/share/manage-windows/bridge/`. Всё это на томе `/data` офиса и переживает пересоздание контейнера.
 
 ## Почему так
 
@@ -51,7 +51,7 @@ Windows 11 IoT Enterprise LTSC 2024 build 26100.1742, декабрь 2026.
   `shutdown /s /t 60` (активность вернулась — `shutdown /a`). В OpenStack машина становится SHUTOFF
   и не тарифицируется; будит её мост через Nova `os-start`.
 - Мост (а не прямой remote-MCP) нужен потому, что машина чаще выключена: он всегда доступен OpenCode,
-  сам включает машину и ждёт Windows-MCP, а список инструментов держит в кэше (`~/.config/infra-stand-windows/tools-cache.json`,
+  сам включает машину и ждёт Windows-MCP, а список инструментов держит в кэше (`~/.config/manage-windows/tools-cache.json`,
   при отсутствии — минимальный fallback-список). Фактическое поведение моста:
   - **3 минуты на вызов** (`tool_timeout_ms` по умолчанию 180000; значение больше 180000 обрезается до 3 минут),
     подключение — 8 секунд (`connect_timeout_ms` = 8000, старый `connect_timeout_seconds` тоже понимается).
@@ -59,7 +59,7 @@ Windows 11 IoT Enterprise LTSC 2024 build 26100.1742, декабрь 2026.
     к порту 8000 нет, поэтому watchdog авто-выключения не считает простой активным. Готовность проверяется
     по TCP, список инструментов отдаётся из кэша без открытия MCP-сессии.
   - **Длинные команды PowerShell** (длиннее `long_command_threshold` = 800 символов) пишутся чанками во временный
-    файл `C:\ProgramData\infra-stand-windows\bridge-tmp-*.ps1` через `FileSystem`, выполняются через обёртку и всегда
+    файл `C:\ProgramData\manage-windows\bridge-tmp-*.ps1` через `FileSystem`, выполняются через обёртку и всегда
     удаляются после вызова.
   - **Лог моста** (stderr): начало/конец вызова, имя инструмента, длина команды (`cmd_len`), состояние машины
     до/после (`vm_before`/`vm_after`) и длительность (`duration_ms`), а также длинные команды и ошибки.
@@ -76,13 +76,13 @@ Windows 11 IoT Enterprise LTSC 2024 build 26100.1742, декабрь 2026.
 0. **Условия.** Проект CloudCore с квотой на 4+ vCPU и 8 ГБ RAM. Сеть с публичным IPv4. IP сервера офиса.
    Секрет OpenStack (`os_username` вида `rcloud-<uuid>`, `os_password`, `os_project_id`, `os_auth_url`,
    `os_region`) есть в офисе без вопросов заказчику: пароль — в хранилище офиса механизмом `office-key`
-   (скилл `office-secrets`, ключ `OS_PASSWORD`) и в служебном хранилище `~/.config/infra-stand-windows/secrets.json` (0600).
-   Нет нигде: в интерактивной сессии — запросить карточкой `openchamber_secret` (`office-secrets`) и записать
-   в файл внутри команды `secret.run` (значение не печатать); в автономной без карточек — зафиксировать блокер
+   (скилл `office-secrets`, ключ `OS_PASSWORD`) и в служебном хранилище `~/.config/manage-windows/secrets.json` (0600).
+   Нет нигде: в интерактивной сессии — запросить приватной карточкой (`office-secrets`) и записать
+   в файл внутри команды механизм `office-secrets` (значение не печатать); в автономной без карточек — зафиксировать блокер
    в отчёте. Напрямую из `~/.config/openchamber/**` и `opencode.db` секреты не читать.
-1. **Секреты и ключ.** В `~/.config/infra-stand-windows/secrets.json`: `os_auth_url`, `os_username`,
+1. **Секреты и ключ.** В `~/.config/manage-windows/secrets.json`: `os_auth_url`, `os_username`,
    `os_password`, `os_project_id`, `os_region`, `tester_password` (≥ 20 символов), `mcp_auth_key`
-   (48 hex). Ключ SSH: `ssh-keygen -t ed25519 -N '' -f ~/.config/infra-stand-windows/id_ed25519`.
+   (48 hex). Ключ SSH: `ssh-keygen -t ed25519 -N '' -f ~/.config/manage-windows/id_ed25519`.
 2. **Скачать установочный ISO** Windows 11 IoT Enterprise LTSC 2024 x64 (build 26100.1742, 5 144 817 664 байт,
    SHA-256 `4f59662a96fc1da48c1b415d6c369d08af55ddd64e8f1c84e0166d9e50405d7a`):
    - `https://archive.org/download/windows-11-iot-enterprise-ltsc-2024/en-us_windows_11_iot_enterprise_ltsc_2024_x64_dvd_f6b14814.iso`
@@ -137,10 +137,10 @@ Windows 11 IoT Enterprise LTSC 2024 build 26100.1742, декабрь 2026.
    ```
    python3 scripts/create_server.py --name <product>-vm-windows --network Internet-18 \
        --flavor skyhost.vds-8 --pe-image win11-iot-ltsc-2024-pe \
-       --sg windows-vm --keypair windows-vm --config-out ~/.config/infra-stand-windows/config.json
+       --sg windows-vm --keypair windows-vm --config-out ~/.config/manage-windows/config.json
    ```
    Создаёт порт с SG (IP известен сразу), затем сервер с `imageRef` = PE-образ; никаких Cinder-томов и
-   CD-ROM в BDM нет. После готовности пишет `~/.config/infra-stand-windows/config.json` (0600) с полями
+   CD-ROM в BDM нет. После готовности пишет `~/.config/manage-windows/config.json` (0600) с полями
    `server_id`, `name`, `ip`, `mcp_url`, `os_region`, `idle_minutes`, `start_timeout_seconds`,
    `tool_timeout_ms`, `connect_timeout_ms`, `long_command_threshold`, `ssh`. `tool_timeout_ms` — 180000 (3 минуты),
    `connect_timeout_ms` — 8000, `long_command_threshold` — 800; новые ключи имеют дефолты, старый конфиг совместим.
@@ -161,12 +161,12 @@ Windows 11 IoT Enterprise LTSC 2024 build 26100.1742, декабрь 2026.
     `WINDOWS_MCP_DISABLE_FLASH=1`; фактический backend скриншотов в логе — `pillow`) и задача `windows-mcp-server`
     при входе; автологин в реестре (`AutoAdminLogon`, `DefaultPassword`, `ForceAutoLogon=1`); `powercfg` без
     сна/гибернации; `NoAutoUpdate=1`; снята блокировка экрана (`ScreenSaveActive=0`, `DisableLockWorkstation=1`,
-    `InactivityTimeoutSecs=0`); служба watchdog `C:\ProgramData\infra-stand-windows\idle-shutdown.ps1` +
+    `InactivityTimeoutSecs=0`); служба watchdog `C:\ProgramData\manage-windows\idle-shutdown.ps1` +
     `idle-shutdown.json` и задача `IdleShutdown` раз в минуту (`schtasks /SC MINUTE /MO 1 /RU tester /IT /RL HIGHEST`);
     правило фаервола на 8000 только с `<office_ip>`.
 11. **Мост в офисе.**
     ```
-    mkdir -p ~/.local/share/infra-stand-windows/bridge && cd ~/.local/share/infra-stand-windows/bridge
+    mkdir -p ~/.local/share/manage-windows/bridge && cd ~/.local/share/manage-windows/bridge
     cp .../scripts/bridge/{server.mjs,package.json} . && npm i --no-audit --no-fund
     # config.json уже записан шагом 8
     ```
@@ -187,7 +187,7 @@ Windows 11 IoT Enterprise LTSC 2024 build 26100.1742, декабрь 2026.
       }
     }
     ```
-    OpenCode перечитывает конфиг сам (или `/reload`). Мост читает `~/.config/infra-stand-windows/{config,secrets}.json`;
+    OpenCode перечитывает конфиг сам (или `/reload`). Мост читает `~/.config/manage-windows/{config,secrets}.json`;
     `config.example.json` в скилле содержит `tool_timeout_ms: 180000`, `connect_timeout_ms: 8000`,
     `long_command_threshold: 800`. Внутренний таймаут вызова моста — 3 минуты (большее `tool_timeout_ms`, например
     старое значение 3600000, обрезается до 180000); `timeout.execution` у OpenCode — внешний предел с запасом.
@@ -203,8 +203,8 @@ Windows 11 IoT Enterprise LTSC 2024 build 26100.1742, декабрь 2026.
     - `windows_PowerShell`: `[Environment]::OSVersion.VersionString` → `10.0.26100`;
       `hostname` → `<product>-vm-win`.
     - `windows_App({"mode": "launch", "name": "notepad"})` и снять экран — окно на скриншоте.
-    - SSH: `ssh -i ~/.config/infra-stand-windows/id_ed25519 tester@<ip> hostname`.
-    - Авто-выключение: на машине в `C:\ProgramData\infra-stand-windows\idle-shutdown.json` поставить
+    - SSH: `ssh -i ~/.config/manage-windows/id_ed25519 tester@<ip> hostname`.
+    - Авто-выключение: на машине в `C:\ProgramData\manage-windows\idle-shutdown.json` поставить
       `idle_minutes: 2`, ничего не делать ~2,5–3 минуты → `windows_vm_status` → `SHUTOFF` (на практике ~145 с);
       вернуть `idle_minutes: 30`, разбудить `windows_vm_start` (~90 с) и убедиться, что `mcp_ready: true`
       (обычный вызов Windows-MCP тоже будит машину за ~85 с).

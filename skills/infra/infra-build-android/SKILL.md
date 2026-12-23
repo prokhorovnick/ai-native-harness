@@ -1,6 +1,6 @@
 ---
 name: infra-build-android
-description: "Используй, когда задача про сборку и проверку Android-приложения на стенде *-vm-linux: собрать APK (JDK, SDK, NDK, cargo-apk2, цели Rust, фича Slint), запустить и проверить приложение в redroid-контейнере (binder, adb connect/install/launch, тап, скриншот), разобраться с граблями libc++_shared.so. Не используй для iOS — это infra-build-ios; для кода и тестов продукта — это developer; для настройки, развёртывания и пересоздания Linux-стенда, раннера и «сердцебиения» — это infra-stand-linux; для автосборки по MR и тегу, workflow и артефактов конвейера — developer-ci"
+description: "Используй для сборки и проверки Android-приложения на стенде `<product>-vm-linux`: APK, запуск в redroid, снимок экрана, грабли libc++_shared.so."
 ---
 
 ## Когда использовать

@@ -29,7 +29,7 @@
 
 ## 3. Состояние после A8–A9 ✅
 
-- Пакет 1.2: `dscl -passwd` задаёт пароль (`ShadowHashData` читается), `launchctl enable system/com.openssh.sshd` и firstboot-демон `/Library/LaunchDaemons/com.infra-stand-macos.firstboot.plist` включают SSH; SSH по ключу отвечает, `sw_vers` → macOS 15.8.4 (24H326). Подробности — `references/deploy.md`.
+- Пакет 1.2: `dscl -passwd` задаёт пароль (`ShadowHashData` читается), `launchctl enable system/com.openssh.sshd` и firstboot-демон `/Library/LaunchDaemons/com.manage-macos.firstboot.plist` включают SSH; SSH по ключу отвечает, `sw_vers` → macOS 15.8.4 (24H326). Подробности — `references/deploy.md`.
 - Автологин: запись `autoLoginUser` из `postinstall` после первой загрузки может отсутствовать; после `sudo defaults write /Library/Preferences/com.apple.loginwindow autoLoginUser -string tester` и перезагрузки работает (`who`: `tester console`).
 - Screen Sharing: `kickstart`/`launchctl` поднимают порт 5900, но без TCC Screen Recording кадр чёрный и ввод не идёт. После переключения Screen Sharing в System Settings → General → Sharing (выключить → включить) VNC-кадр и ввод клавиш и кликов работают.
 - Ввод через VNC проверен: TextEdit (набран текст), Hello.app (клик по кнопке), прокрутка. Мышь через консоль CloudCore работает.
@@ -38,15 +38,14 @@
 - Авто-выключение: рабочий конфиг `idle_minutes: 30`, `cpu_threshold_percent: 70`, `grace_seconds: 60`; простой → `SHUTOFF` проверен сокращённо (`idle_minutes: 1`, `grace_seconds: 30`). Подробности — `references/management.md`, раздел 4.
 - `vm_stop` возвращает `status: SHUTOFF, graceful: false` (fallback на `os-stop`, ~14 с); `run` сразу после `vm_stop` может упасть с таймаутом ожидания `ACTIVE` — выдержать паузу больше 10 с или поднимать через `vm_start` (88–91 с).
 - Экран блокируется: `idleTime = 0` и `askForPassword = 0` записаны, но `sysadminctl -screenLock off` даёт `MKBDeviceSetGracePeriod error -2`; блокировка наступает через ~1–40 минут и после разрыва VNC. Разблокировка — вводом значения поля `tester_password` через VNC.
-- `screensharingd` один раз остановился после долгого простоя (порт 5900 закрыт); `sudo launchctl load -w /System/Library/LaunchDaemons/com.apple.screensharing.plist` вернул порт, TCC-разрешение сохранилось.
 
 ## 4. Устаревший маркер активности держит стенд включённым (✅)
 
 **Симптом.** Стенд не гаснет часами, хотя заданий нет и «сердцебиение» не работает.
 
-**Причина.** Сторож авто-выключения macOS считает активностью любой файл в `/var/tmp/infra-stand-macos/active/`. После убитого запуска там остаётся маркер без процесса — и стенд не выключается.
+**Причина.** Сторож авто-выключения macOS считает активностью любой файл в `/var/tmp/manage-macos/active/`. После убитого запуска там остаётся маркер без процесса — и стенд не выключается.
 
-**Что делать.** Удалить устаревший файл из `/var/tmp/infra-stand-macos/active/`. Конфигурацию авто-выключения менять не нужно.
+**Что делать.** Удалить устаревший файл из `/var/tmp/manage-macos/active/`. Конфигурацию авто-выключения менять не нужно.
 
 **Чего не делать.** Не отключать и не ослаблять авто-выключение, не поднимать пороги: это маскирует симптом, а не устраняет его.
 

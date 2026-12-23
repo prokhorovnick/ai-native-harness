@@ -29,6 +29,12 @@ description: "Используй для создания и переписыва
 6. Правка по фактам провалов: обобщать, а не подгонять под кейс.
 7. Отчёт: доля срабатываний, время, токены, что не проверено.
 
+## Вспомогательные скрипты
+
+В каталоге скилла: `scripts/run_task.py` (прогон задачи), `scripts/run_eval.py` (замер триггеров), `scripts/run_loop.py` и `scripts/improve_description.py` (подбор описания), `scripts/aggregate_benchmark.py` (сводка), `scripts/quick_validate.py` (формат скилла), `scripts/utils.py`; `eval-viewer/generate_review.py` (страница просмотра). Оценка прогона — `references/grader.md`. Артефакты прогона: `run.json`, `eval_metadata.json`, `grading.json`, `benchmark.json`, `benchmark.md`, `feedback.json`, `trigger.json`.
+
+Основной прогон сценариев харнесса — `tests/harness_runner.py` и `tests/run_scenarios.py` (`methodologist-process-tests`).
+
 ## Правила
 
 - `description` — единственное, по чему модель решает, открывать скилл: конкретные слова запроса, без перечисления частных случаев.
@@ -37,6 +43,7 @@ description: "Используй для создания и переписыва
 - Критерий — проверяемый факт.
 - Действия, повторяющиеся в каждом прогоне, — в скрипт скилла, а не в текст.
 - Писать по-русски.
+- Скрипты запускать как `python3 <путь> <аргументы>`.
 
 ## Ограничения
 

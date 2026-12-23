@@ -22,9 +22,9 @@
 ## Шаги развёртывания (✅, скриптами)
 
 1. `ensure_access.py` — группа безопасности `linux-vm`, ключевая пара `linux-vm`, порт `broker-vm-linux` в `Internet-18` (IP известен сразу).
-2. `create_server.py` — сервер из образа `Debian-13-amd64` на `skyhost.vds-4` с `user_data` (пользователь `tester`, `manage-mtu.service`), запись `~/.config/infra-stand-linux/config.json`.
+2. `create_server.py` — сервер из образа `Debian-13-amd64` на `skyhost.vds-4` с `user_data` (пользователь `tester`, `manage-mtu.service`), запись `~/.config/manage-linux/config.json`.
 3. `deploy_guest.sh` — заливка `guest/` по SSH и запуск `install.sh` от root: пакеты, файлы гостя, `sudoers`, SSH только по ключу, linger и X-сессия, таймер авто-выключения.
-4. Установка моста из `bridge/` в `~/.local/share/infra-stand-linux/bridge/` и `npm ci` в этом каталоге.
+4. Установка моста из `bridge/` в `~/.local/share/manage-linux/bridge/` и `npm ci` в этом каталоге.
 
 Проверка полного пересоздания стенда с нуля этими скриптами **не выполнялась** (📄): первое развёртывание шло ими же, с одним пересозданием после обнаружения проблемы MTU. Запуск скриптов из копии в скилле тоже не выполнялся (📄) — копия сверена с исходниками по sha256 (см. `scripts/README.md`).
 
@@ -38,7 +38,7 @@
 ## Графическая сессия (✅)
 
 - Служба пользователя `manage-linux-session.service` (linger включён), скрипт `/usr/local/bin/manage-linux-session.sh`: `Xvfb :99 -screen 0 1280x800x24 -nolisten tcp`, затем `openbox`.
-- **Порядок запуска важен:** `openbox` стартует сразу после готовности X (цикл ожидания `timeout 1 xdpyinfo`); до старта `openbox` счётчик простоя X-сессии вёл себя нестабильно. Журнал сессии — `/home/tester/.infra-stand-linux/session.log` (там же `xvfb.log` и `openbox.log`).
+- **Порядок запуска важен:** `openbox` стартует сразу после готовности X (цикл ожидания `timeout 1 xdpyinfo`); до старта `openbox` счётчик простоя X-сессии вёл себя нестабильно. Журнал сессии — `/home/tester/.manage-linux/session.log` (там же `xvfb.log` и `openbox.log`).
 - Сессионная шина D-Bus: системная шина пользователя, при её отсутствии скрипт поднимает `dbus-daemon --session`.
 - Обёртки: `/usr/local/bin/manage-linux-x` (окружение X-сессии), `/usr/local/bin/manage-linux-run` (активность на время команды).
 
@@ -51,7 +51,7 @@
 | Сеть | `linux_run "ip link show eth0"`, `linux_run "ip -6 addr show dev eth0"` | `mtu 1400`; IPv6-адресов нет |
 | Графическая сессия | `linux_screen_info` | `:99`, 1280×800, глубина 24, `wm: Openbox` |
 | Приложение | `linux_app {"action":"launch","command":"xterm","wait_for_title":"xterm"}`, затем `linux_screenshot` | окно xterm на снимке |
-| Авто-выключение | `linux_run "systemctl is-active manage-linux-idle-shutdown.timer"`, `linux_run "cat /etc/infra-stand-linux/idle-shutdown.json"` | таймер `active`; `idle_minutes: 30` |
+| Авто-выключение | `linux_run "systemctl is-active manage-linux-idle-shutdown.timer"`, `linux_run "cat /etc/manage-linux/idle-shutdown.json"` | таймер `active`; `idle_minutes: 30` |
 
 Проверка авто-выключения перед сдачей — `references/management.md`.
 

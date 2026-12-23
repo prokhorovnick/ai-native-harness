@@ -4,9 +4,9 @@
 
 ## MCP-сервер `linux` (✅)
 
-- Расположение: `~/.local/share/infra-stand-linux/bridge/` — `server.mjs`, `lib/{openstack,ssh,x11,guard,limits}.mjs`, `package.json`, `package-lock.json`; зависимость `@modelcontextprotocol/sdk@1.32.2`.
-- Конфигурация: `~/.config/infra-stand-linux/config.json` (0600) — `name`, `server_id`, `ip`, `os_region`, `idle_minutes`, `start_timeout_seconds` (300), `tool_timeout_ms` (180000), `call_deadline_ms` (540000), `ssh` (`host`, `port`, `user`, `key`, `known_hosts`), `display` (`:99`), `paths` (`work_dir`, `keepalive`, `active_dir`).
-- Секреты: `~/.config/infra-stand-linux/secrets.json` (0600) — `os_auth_url`, `os_username`, `os_password`, `os_project_id`, `os_region`. Приватный ключ — `~/.config/infra-stand-linux/id_ed25519` (0600).
+- Расположение: `~/.local/share/manage-linux/bridge/` — `server.mjs`, `lib/{openstack,ssh,x11,guard,limits}.mjs`, `package.json`, `package-lock.json`; зависимость `@modelcontextprotocol/sdk@1.32.2`.
+- Конфигурация: `~/.config/manage-linux/config.json` (0600) — `name`, `server_id`, `ip`, `os_region`, `idle_minutes`, `start_timeout_seconds` (300), `tool_timeout_ms` (180000), `call_deadline_ms` (540000), `ssh` (`host`, `port`, `user`, `key`, `known_hosts`), `display` (`:99`), `paths` (`work_dir`, `keepalive`, `active_dir`).
+- Секреты: `~/.config/manage-linux/secrets.json` (0600) — `os_auth_url`, `os_username`, `os_password`, `os_project_id`, `os_region`. Приватный ключ — `~/.config/manage-linux/id_ed25519` (0600).
 - 19 инструментов, все проверены на стенде.
 
 | Инструмент | Что делает |
@@ -14,7 +14,7 @@
 | `vm_status` | Состояние: `status`, `ip`, `ssh_ready`, `x_ready`, `idle_shutdown_minutes`, `uptime_seconds`. Машину **не включает** |
 | `vm_start` | Включить машину и дождаться `ACTIVE` + SSH + X |
 | `vm_stop` | Выключить: штатное выключение по SSH, при неудаче — `os-stop` через API |
-| `vm_keepalive` | Обновить `/run/infra-stand-linux/keepalive` на `idle_minutes` |
+| `vm_keepalive` | Обновить `/run/manage-linux/keepalive` на `idle_minutes` |
 | `run` | Команда от `tester` (`as_root: true` — от root); `timeout_seconds` 1–900 (по умолчанию 120), `keepalive` по умолчанию `true`; возвращает `exit_code`, `stdout`, `stderr` (до 64 КБ каждый), `duration_ms`, `timed_out` |
 | `files` | `list`/`read`/`write`/`mkdir`/`remove`/`search` по текстовым файлам |
 | `upload`, `download` | Копирование файла между офисом и машиной по scp |
@@ -30,7 +30,7 @@
 
 - Только `vm_status` не будит машину; любой другой инструмент сам включает выключенную машину и ждёт готовности.
 - Операции экрана и ввода выполняются последовательно.
-- `run` с `keepalive: true` держит файл активности (`flock`) на время команды; короткий вызов моста после `ensureReady` обновляет `/run/infra-stand-linux/keepalive` (кроме `run` с `keepalive: false`).
+- `run` с `keepalive: true` держит файл активности (`flock`) на время команды; короткий вызов моста после `ensureReady` обновляет `/run/manage-linux/keepalive` (кроме `run` с `keepalive: false`).
 
 ## Пробуждение по требованию (✅)
 
@@ -65,13 +65,13 @@
 
 ## Авто-выключение (✅)
 
-Механизм на машине: `/usr/local/sbin/manage-linux-idle-shutdown.sh`, служба и таймер `manage-linux-idle-shutdown` (раз в минуту, `OnCalendar=*-*-* *:*:00`), настройки `/etc/infra-stand-linux/idle-shutdown.json` (`idle_minutes: 30`, `cpu_threshold_percent: 15`, `grace_seconds: 60`, `check_x_idle: true`).
+Механизм на машине: `/usr/local/sbin/manage-linux-idle-shutdown.sh`, служба и таймер `manage-linux-idle-shutdown` (раз в минуту, `OnCalendar=*-*-* *:*:00`), настройки `/etc/manage-linux/idle-shutdown.json` (`idle_minutes: 30`, `cpu_threshold_percent: 15`, `grace_seconds: 60`, `check_x_idle: true`).
 
 Признаки активности (любой из них держит машину включённой):
 
 - установленное TCP-соединение к порту 22;
-- файлы в `/run/infra-stand-linux/active/` с живой блокировкой `flock` (файлы без блокировки удаляются);
-- файл `/run/infra-stand-linux/keepalive` моложе `idle_minutes`;
+- файлы в `/run/manage-linux/active/` с живой блокировкой `flock` (файлы без блокировки удаляются);
+- файл `/run/manage-linux/keepalive` моложе `idle_minutes`;
 - простой X-сессии меньше 60 с по `xprintidle`;
 - средняя загрузка за минуту ≥ 15 % от числа ядер.
 
@@ -81,7 +81,7 @@
 
 При достижении `idle_minutes` на тике таймера:
 
-- в `/run/infra-stand-linux/shutdown-pending` пишется `date +%s`;
+- в `/run/manage-linux/shutdown-pending` пишется `date +%s`;
 - в журнал — `idle threshold reached: shutdown in <grace_seconds> s unless activity appears`;
 - `wall` предупреждает о выключении через `<grace_seconds>`.
 
@@ -93,7 +93,7 @@
 
 `grace_seconds` из конфигурации задаёт окно отмены; при `grace_seconds: 60` выключение происходит на первом тике после истечения 60 с.
 
-Короткий вызов моста (`linux_run "true"`, `linux_screenshot` и другие) после `ensureReady` обновляет `/run/infra-stand-linux/keepalive`, поэтому активность в окне отмены видна сторожу на следующем тике, даже если вызов завершился между тиками. Открытая SSH-сессия и свежий `vm_keepalive` видны сторожу напрямую.
+Короткий вызов моста (`linux_run "true"`, `linux_screenshot` и другие) после `ensureReady` обновляет `/run/manage-linux/keepalive`, поэтому активность в окне отмены видна сторожу на следующем тике, даже если вызов завершился между тиками. Открытая SSH-сессия и свежий `vm_keepalive` видны сторожу напрямую.
 
 ### Измеренные времена (✅)
 
@@ -111,7 +111,7 @@
 
 Правило: **машина без настроенного и проверенного авто-выключения через 30 минут простоя не считается развёрнутой.** Проверяются все пункты:
 
-1. Механизм настроен: `linux_run "systemctl is-active manage-linux-idle-shutdown.timer"` → `active`; `linux_run "cat /etc/infra-stand-linux/idle-shutdown.json"` → `idle_minutes: 30`.
+1. Механизм настроен: `linux_run "systemctl is-active manage-linux-idle-shutdown.timer"` → `active`; `linux_run "cat /etc/manage-linux/idle-shutdown.json"` → `idle_minutes: 30`.
 2. Быстрая проверка порога: выставить `idle_minutes: 2`, перезапустить таймер, машину не трогать, статус смотреть только через API. Ожидание — `SHUTOFF` примерно через 3,5–3,7 минуты.
 3. Активность удерживает машину (при пороге 2 минуты): `linux_run "sleep 420"`, открытая SSH-сессия, клики раз в 90 секунд, нагрузка CPU, `linux_vm_keepalive` — во всех случаях `ACTIVE`.
 4. Новый вход в окно отмены: дождаться в журнале `idle threshold reached`, в эту минуту вызвать `linux_run "true"` (или `linux_screenshot`), затем `linux_run "ls -l /run/nologin"`. Ожидание — вызов без ошибки, файла `/run/nologin` нет, машина `ACTIVE`, в журнале `activity detected … cancelling`.
@@ -119,7 +119,7 @@
 6. Полный цикл: вернуть `idle_minutes: 30`, перезапустить таймер, машину не трогать. Ожидание — `SHUTOFF` через 31–33 минуты.
 7. Журнал сторожа: `linux_logs unit=idle-shutdown` — только записи о проверках, окне отмены и выключении, без ошибок.
 
-Порог возвращать на 30 после быстрых проверок; файлы `/run/infra-stand-linux/shutdown-pending` и `/run/infra-stand-linux/keepalive` на стенде после проверок не остаются.
+Порог возвращать на 30 после быстрых проверок; файлы `/run/manage-linux/shutdown-pending` и `/run/manage-linux/keepalive` на стенде после проверок не остаются.
 
 ## Регистрация в OpenCode
 

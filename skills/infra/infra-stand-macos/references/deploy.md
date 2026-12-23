@@ -60,7 +60,7 @@
 - Пользователь `tester` (uid 501) через `dscl -f "$DS" localonly -create …` с атрибутами `UserShell`, `RealName`, `UniqueID`, `PrimaryGroupID`, `NFSHomeDirectory`.
 - Пароль: `kcpassword` расшифровывается в памяти и задаётся через `dscl -f "$DS" localonly -passwd /Local/Default/Users/tester …`; `ShadowHashData` читается обратно.
 - Группы `admin` и `com.apple.access_ssh`, `Users/tester/.ssh/authorized_keys`, `.skipbuddy`, `autoLoginUser`, `kcpassword`, `.AppleSetupDone`.
-- `launchctl enable system/com.openssh.sshd` и firstboot-демон `/Library/LaunchDaemons/com.infra-stand-macos.firstboot.plist` + `/usr/local/sbin/manage-macos-firstboot.sh` (пароль, Remote Login, `kickstart` Screen Sharing).
+- `launchctl enable system/com.openssh.sshd` и firstboot-демон `/Library/LaunchDaemons/com.manage-macos.firstboot.plist` + `/usr/local/sbin/manage-macos-firstboot.sh` (пароль, Remote Login, `kickstart` Screen Sharing).
 
 ### 4.3. Что пакет не закрывает
 
@@ -96,7 +96,7 @@
 
 ### 4.7. Исходники пакета
 
-Несекретные исходники пакета лежат в `scripts/pkg/`: `Distribution`, `PackageInfo`, `postinstall`, `manage-macos-firstboot.sh`, `com.infra-stand-macos.firstboot.plist`, `meta.json`, `README.md`. Секретные файлы пакета (`tester.plist`, `shadowhash.b64`, `kcpassword`, `authorized_keys`) в репозиторий не попадают. Сам пакет собирается на сборщике через `xar` и `bomutils`. Рекомендация для следующей версии пакета — повторять `defaults write autoLoginUser` в firstboot.
+Несекретные исходники пакета лежат в `scripts/pkg/`: `Distribution`, `PackageInfo`, `postinstall`, `manage-macos-firstboot.sh`, `com.manage-macos.firstboot.plist`, `meta.json`, `README.md`. Секретные файлы пакета (`tester.plist`, `shadowhash.b64`, `kcpassword`, `authorized_keys`) в репозиторий не попадают. Сам пакет собирается на сборщике через `xar` и `bomutils`. Рекомендация для следующей версии пакета — повторять `defaults write autoLoginUser` в firstboot.
 
 ## 5. Чего нет в репозитории
 

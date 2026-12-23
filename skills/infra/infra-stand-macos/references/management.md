@@ -6,14 +6,14 @@
 
 ## 1. MCP-сервер `macos`
 
-Мост лежит в офисе: `~/.local/share/infra-stand-macos/bridge/` — `server.mjs` (stdio, 14 инструментов), `lib/openstack.mjs`, `lib/ssh.mjs`, `lib/vnc.mjs`, `lib/guard.mjs`; зависимости `@modelcontextprotocol/sdk` 1.32.2, `rfb2` 1.1.0, `pngjs` 7.0.0. Исходники установленного моста лежат в репозитории: `scripts/bridge/` (включая правку `lib/ssh.mjs` с `KexAlgorithms`). Конфигурация — `~/.config/infra-stand-macos/config.json`, секреты — `~/.config/infra-stand-macos/secrets.json` (0600).
+Мост лежит в офисе: `~/.local/share/manage-macos/bridge/` — `server.mjs` (stdio, 14 инструментов), `lib/openstack.mjs`, `lib/ssh.mjs`, `lib/vnc.mjs`, `lib/guard.mjs`; зависимости `@modelcontextprotocol/sdk` 1.32.2, `rfb2` 1.1.0, `pngjs` 7.0.0. Исходники установленного моста лежат в репозитории: `scripts/bridge/` (включая правку `lib/ssh.mjs` с `KexAlgorithms`). Конфигурация — `~/.config/manage-macos/config.json`, секреты — `~/.config/manage-macos/secrets.json` (0600).
 
 ### Что проверено на живой macOS ✅
 
 - `vm_status`: `ACTIVE`, `ssh_ready: true`, `vnc_ready: true`, `console_user: "tester"`, `idle_shutdown_minutes: 30`; на выключенной машине — `SHUTOFF`, `ssh_ready: false`, машина не включается.
 - `vm_start`: включает машину, ждёт SSH/VNC, при необходимости входит `tester` на консоли; 88,7 с и 90,8 с. Клиентский таймаут для `vm_start`/`vm_stop` — не меньше 300 с: вызов с таймаутом 60 с оборвался и машину не поднял.
 - `vm_stop`: `sudo /sbin/shutdown -h now` либо fallback `os-stop`; оба проверенных вызова вернули `status: SHUTOFF, graceful: false` (~14 с).
-- `vm_keepalive`: обновляет `/var/tmp/infra-stand-macos/keepalive`.
+- `vm_keepalive`: обновляет `/var/tmp/manage-macos/keepalive`.
 - `run`: `sw_vers` → macOS 15.8.4 (24H326); `exit 3` → `exit_code: 3`; длительные команды (`sleep …`, `yes > /dev/null`) держат машину включённой через active-файл обёртки `/usr/local/bin/manage-macos-run`.
 - `files`: `list`/`mkdir`/`write`/`read`/`search` — проверены; удаление файла не проверялось.
 - `upload`/`download`: `Hello.swift` и `Info.plist` — размеры совпали.
@@ -23,7 +23,7 @@
 ### Обязательные исправления и грабли
 
 - **KexAlgorithms**: без `-o KexAlgorithms=ecdh-sha2-nistp256` SSH-клиент выбирает `mlkem768x25519-sha256` и зависает на `SSH2_MSG_KEX_ECDH_REPLY`; с опцией handshake проходит сразу. Опция добавлена в `lib/ssh.mjs` для `ssh` и `scp`.
-- **known_hosts**: после пересоздания стенда старые хешированные записи `ssh-keygen -R` не удаляет — очистить `~/.config/infra-stand-macos/known_hosts`. Если процесс моста держит старую конфигурацию — перезапустить мост.
+- **known_hosts**: после пересоздания стенда старые хешированные записи `ssh-keygen -R` не удаляет — очистить `~/.config/manage-macos/known_hosts`. Если процесс моста держит старую конфигурацию — перезапустить мост.
 - **MTU 1400**: после установки macOS MTU 1500; `scp` файлов больше MTU зависает, оставляя 0-байтовые файлы и `sftp-server`-сессии. Выполнить на macOS `sudo ifconfig en0 mtu 1400` и `sudo networksetup -setMTU Ethernet 1400`; проверить `networksetup -getMTU Ethernet`.
 - **TCC Screen Sharing**: `kickstart` и `launchctl enable`/`bootstrap` открывают 5900, но VNC-кадр чёрный и ввод не идёт (нет TCC Screen Recording). Один раз переключить Screen Sharing в System Settings → General → Sharing (выключить → включить) мышью через консоль CloudCore — после этого кадр и ввод работают.
 - **Осиротевшие сессии**: если `scp`/ssh зависали, проверить `ps -axo pid,ppid,etime,command | grep sftp-server` и завершить осиротевшие `sshd-session`/`sftp-server` — иначе `ESTABLISHED` на 22 считается активностью и мешает авто-выключению.
@@ -33,7 +33,7 @@
 
 ## 2. Постустановка (шаг 3 спецификации) ✅
 
-1. **SSH**: `/etc/ssh/sshd_config.d/100-manage-macos.conf` с `PasswordAuthentication no`, `PubkeyAuthentication yes`, `KbdInteractiveAuthentication no`, `ChallengeResponseAuthentication no`; в `/etc/ssh/sshd_config` — `Include /etc/ssh/sshd_config.d/*.conf`, `PasswordAuthentication no`, `PubkeyAuthentication yes`; `sshd -t`; `sshd -T` → `passwordauthentication no`, `pubkeyauthentication yes`, `kbdinteractiveauthentication no`; sshd перезапущен. Ключ `id_ed25519.pub` в `/Users/tester/.ssh/authorized_keys` (600, `tester:staff`). Проверка: `ssh -i ~/.config/infra-stand-macos/id_ed25519 -o KexAlgorithms=ecdh-sha2-nistp256 tester@<ip> sw_vers` → `15.8.4`, `24H326`.
+1. **SSH**: `/etc/ssh/sshd_config.d/100-manage-macos.conf` с `PasswordAuthentication no`, `PubkeyAuthentication yes`, `KbdInteractiveAuthentication no`, `ChallengeResponseAuthentication no`; в `/etc/ssh/sshd_config` — `Include /etc/ssh/sshd_config.d/*.conf`, `PasswordAuthentication no`, `PubkeyAuthentication yes`; `sshd -t`; `sshd -T` → `passwordauthentication no`, `pubkeyauthentication yes`, `kbdinteractiveauthentication no`; sshd перезапущен. Ключ `id_ed25519.pub` в `/Users/tester/.ssh/authorized_keys` (600, `tester:staff`). Проверка: `ssh -i ~/.config/manage-macos/id_ed25519 -o KexAlgorithms=ecdh-sha2-nistp256 tester@<ip> sw_vers` → `15.8.4`, `24H326`.
 2. **Screen Sharing**: см. раздел 1; `launchctl print system/com.apple.screensharing` → `state = running`; VNC-ввод проверен (TextEdit, кнопка Hello.app, прокрутка).
 3. **Автологин**: `/Library/Preferences/com.apple.loginwindow autoLoginUser = tester`; `/etc/kcpassword` (root:wheel 600, 36 B, XOR-обфускация). Запись из `postinstall` после первой загрузки может отсутствовать — проверить и повторить `sudo defaults write /Library/Preferences/com.apple.loginwindow autoLoginUser -string tester`, перезагрузить, проверить `who` (`tester console`).
 4. **Имена и время**: `sudo scutil --set ComputerName/HostName/LocalHostName broker-vm-mac`; `sudo systemsetup -settimezone Europe/Moscow`; `systemsetup -gettimezone` → Europe/Moscow; `getusingnetworktime` → On.
@@ -57,12 +57,12 @@
 
 ### 4.1. Механизм и файлы
 
-- `/Library/LaunchDaemons/com.infra-stand-macos.idle-shutdown.plist` (`RunAtLoad=true`, `StartInterval=60`, лог `/var/log/manage-macos-idle-shutdown.log`; `launchctl bootstrap system`, `enable`);
-- `/Library/Application Support/infra-stand-macos/idle-shutdown.json`: `idle_minutes: 30`, `cpu_threshold_percent: 70`, `grace_seconds: 60`;
-- `/usr/local/sbin/manage-macos-idle-shutdown.sh` (755, root:wheel): активность — `HIDIdleTime < 60 s`, `ESTABLISHED` на портах 22 и 5900, файлы в `/var/tmp/infra-stand-macos/active/`, свежий keepalive (mtime меньше `idle_minutes`), `loadavg` не ниже порога × числа ядер; при `idle_minutes` простоя — pending и `wall`, через `grace_seconds` — `shutdown -h now`;
+- `/Library/LaunchDaemons/com.manage-macos.idle-shutdown.plist` (`RunAtLoad=true`, `StartInterval=60`, лог `/var/log/manage-macos-idle-shutdown.log`; `launchctl bootstrap system`, `enable`);
+- `/Library/Application Support/manage-macos/idle-shutdown.json`: `idle_minutes: 30`, `cpu_threshold_percent: 70`, `grace_seconds: 60`;
+- `/usr/local/sbin/manage-macos-idle-shutdown.sh` (755, root:wheel): активность — `HIDIdleTime < 60 s`, `ESTABLISHED` на портах 22 и 5900, файлы в `/var/tmp/manage-macos/active/`, свежий keepalive (mtime меньше `idle_minutes`), `loadavg` не ниже порога × числа ядер; при `idle_minutes` простоя — pending и `wall`, через `grace_seconds` — `shutdown -h now`;
 - `/usr/local/bin/manage-macos-run` (755) — обёртка active-файлов для `run` с `keepalive=true`;
 - `/etc/sudoers.d/infra-stand-macos`: `tester ALL=(root) NOPASSWD: /sbin/shutdown` (440);
-- `/var/tmp/infra-stand-macos` и `/var/tmp/infra-stand-macos/active` — 1777 (иначе `vm_keepalive` получает `permission denied`).
+- `/var/tmp/manage-macos` и `/var/tmp/manage-macos/active` — 1777 (иначе `vm_keepalive` получает `permission denied`).
 
 ### 4.2. Что проверено в A9
 
@@ -97,6 +97,6 @@
 ## 5. Управление по SSH/VNC и ограничения
 
 - Ввод через консоль CloudCore (PS/2) в установленной macOS не работает (проверялось до A8); мышь работает. Управление — по SSH (ключ) и Screen Sharing/VNC (порт 5900).
-- Пароль для входа и разблокировки — значение поля `tester_password` из `~/.config/infra-stand-macos/secrets.json`: вводить через драйвер консоли (`type-secret tester_password`) или мост, само значение не печатать и в репозиторий не записывать.
+- Пароль для входа и разблокировки — значение поля `tester_password` из `~/.config/manage-macos/secrets.json`: вводить через драйвер консоли (`type-secret tester_password`) или мост, само значение не печатать и в репозиторий не записывать.
 - Регистрация для `meta`: сервер `macos`, команда `["/usr/local/bin/node", "/home/openchamber/.local/share/infra-stand-macos/bridge/server.mjs"]`, `cwd` — каталог моста, `pool: true`, `timeout.execution: 3600000`.
 - Штатное выключение — `vm_stop` (graceful) или `os-stop`; в проверенных вызовах `vm_stop` завершался fallback-ом `os-stop`.

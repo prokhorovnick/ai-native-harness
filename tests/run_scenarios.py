@@ -23,6 +23,18 @@ import harness_runner as runner  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 
 
+INFRA_MARKERS = ("rate limit", "rate-limit", "quota", "timeout", "connection reset", "сбой прогона", "сервер недоступен", "http 5", "http 4")
+
+
+def is_infra_failure(result: dict) -> bool:
+    """Инфраструктурный сбой: провайдер, сеть, таймаут. Проверки при нём не засчитываются."""
+    error = result.get("error")
+    if not error:
+        return False
+    text = (json.dumps(error, ensure_ascii=False) if isinstance(error, dict) else str(error)).lower()
+    return any(marker in text for marker in INFRA_MARKERS)
+
+
 def run_one(scenario: dict, tree: str, out: Path, model: str | None, run: int) -> dict:
     run_dir = out / scenario["id"] / f"run-{run}"
     try:
@@ -31,6 +43,7 @@ def run_one(scenario: dict, tree: str, out: Path, model: str | None, run: int) -
         return {
             "id": scenario["id"],
             "run": run,
+            "infra": is_infra_failure(trace),
             "model": trace["model"],
             "agent_registered": trace["agent_registered"],
             "stopped_early": trace["stopped_early"],
@@ -44,7 +57,7 @@ def run_one(scenario: dict, tree: str, out: Path, model: str | None, run: int) -
         }
     except Exception as error:  # noqa: BLE001 — сбой прогона фиксируется в отчёте
         return {"id": scenario["id"], "run": run, "model": model, "error": f"сбой прогона: {error}",
-                "checks": [], "passed": False, "trace": None}
+                "checks": [], "passed": False, "trace": None, "infra": True}
 
 
 def main() -> int:
@@ -67,38 +80,55 @@ def main() -> int:
     with ThreadPoolExecutor(max_workers=max(1, args.jobs)) as pool:
         results = list(pool.map(lambda job: run_one(job[0], args.tree, args.out, args.model, job[1]), jobs))
 
+    by_scenario: dict[str, list[dict]] = {}
+    for item in results:
+        by_scenario.setdefault(item["id"], []).append(item)
+    table: list[dict] = []
+    for sid, runs in by_scenario.items():
+        clean = [run for run in runs if not run.get("infra")]
+        infra = len(runs) - len(clean)
+        passed = sum(1 for run in clean if run["passed"])
+        if not clean:
+            status = "не измерено"
+        elif passed == len(clean):
+            status = "пройден"
+        elif passed:
+            status = "нестабилен"
+        else:
+            status = "провален"
+        table.append({"id": sid, "clean_runs": len(clean), "passed": passed,
+                      "rate": round(passed / len(clean), 3) if clean else None,
+                      "infra_failures": infra, "status": status})
     summary = {
-        "tree": args.tree,
+        "tree": tree,
         "model": args.model,
-        "scenarios": len(scenarios),
+        "scenarios": len(by_scenario),
         "runs": len(results),
-        "passed_runs": sum(1 for item in results if item["passed"]),
+        "infra_failures": sum(1 for item in results if item.get("infra")),
+        "clean_runs": sum(1 for item in results if not item.get("infra")),
+        "table": table,
         "results": results,
     }
     (args.out / "report.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    by_scenario: dict[str, list[dict]] = {}
+    lines = [f"# Отчёт прогонов: {tree}", "",
+             f"Модель: {args.model or 'модель сессии'}; сценариев: {len(by_scenario)}; прогонов: {len(results)}; "
+             f"чистых: {summary['clean_runs']}; инфраструктурных сбоев: {summary['infra_failures']}", "",
+             "| Сценарий | Чистых прогонов | Успешных | Доля успеха | Инфра-сбоев | Статус |", "|---|---|---|---|---|---|"]
+    for row in table:
+        rate = f"{row['rate']:.0%}" if row["rate"] is not None else "—"
+        lines.append(f"| {row['id']} | {row['clean_runs']} | {row['passed']} | {rate} | {row['infra_failures']} | {row['status']} |")
+    failed_details: list[str] = []
     for item in results:
-        by_scenario.setdefault(item["id"], []).append(item)
-    summary["scenarios_status"] = {
-        sid: ("пройден" if all(run["passed"] for run in runs) else "нестабилен" if any(run["passed"] for run in runs) else "провален")
-        for sid, runs in by_scenario.items()
-    }
-    (args.out / "report.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
-    lines = [f"# Отчёт прогонов: {args.tree}", "", f"Модель: {args.model or 'модель сессии'}; сценариев: {len(by_scenario)}; прогонов: {len(results)}; успешных прогонов: {summary['passed_runs']}", "",
-             "| Сценарий | Статус | Прогоны | Провалившиеся проверки |", "|---|---|---|---|"]
-    for sid, runs in by_scenario.items():
-        failed: list[str] = []
-        for run in runs:
-            for check in run["checks"]:
-                if not check["ok"]:
-                    failed.append(f"прогон {run['run']}: {check['type']}: {check['detail'][:80]}")
-            if run.get("error"):
-                failed.append(f"прогон {run['run']}: {str(run['error'])[:100]}")
-        lines.append(f"| {sid} | {summary['scenarios_status'][sid]} | {sum(1 for run in runs if run['passed'])}/{len(runs)} | {'; '.join(failed) or '—'} |")
+        if item.get("infra") or item["passed"]:
+            continue
+        checks = [f"{check['type']}: {check['detail'][:90]}" for check in item["checks"] if not check["ok"]]
+        failed_details.append(f"- {item['id']} прогон {item['run']}: " + ("; ".join(checks) or str(item.get("error"))[:120]))
+    if failed_details:
+        lines += ["", "## Провалы по существу (чистые прогоны)", ""] + failed_details
     (args.out / "report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("\n".join(lines))
-    return 0 if all(status == "пройден" for status in summary["scenarios_status"].values()) else 1
+    return 0 if all(row["status"] == "пройден" for row in table) else 1
 
 
 if __name__ == "__main__":

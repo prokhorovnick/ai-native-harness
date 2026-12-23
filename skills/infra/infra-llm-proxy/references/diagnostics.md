@@ -1,0 +1,14 @@
+# Диагностика «доступ к моделям пропал»
+
+Порядок — от клиента к провайдеру: DNS → фронт TCP/TLS → SOCKS5 → primary → авторизация → токены. Не спускаться ниже зелёной ступени; по красной ступени — вердикт («DNS ок; фронт ок; primary 8317 drop → правило файрвола устарело после переезда») и план из последнего столбца. Токены в командах — из переменных; вывод логов чистить от значений.
+
+| # | Ступень | Команда (с машины админа) | Зелёный критерий | Красный — вердикт и план |
+|---|---|---|---|---|
+| 1 | DNS | `dig +short claude.prokhorovnick.ru @dns.google` | IP текущего фронта из `knowledge.md` | IP не тот — сверить записи Timeweb (GET v2, `front-bootstrap.md` шаг 6); IP заблокирован при живом сервере — `front-migration.md` |
+| 2 | Фронт TCP/TLS | `curl -sS -o /dev/null -w '%{http_code}\n' https://claude.prokhorovnick.ru/v1/models` | любой HTTP-код (401/403/404/200) — TLS и релей живы | timeout/refused — ssh на фронт: `nginx -t`, `systemctl status nginx`, `journalctl -u nginx -n 50`; сервер жив, IP в блок-листе — `front-migration.md` |
+| 3 | SOCKS5 | `curl -x socks5h://<user>:<pass>@socks5.prokhorovnick.ru:1080 https://example.com -sS -o /dev/null -w '%{http_code}\n'` | 200 (exit — IP primary `78.140.245.159`) | 401 — креды dante: пароль у заказчика (`KZPROXY_PASS` в хранилище устарел — не применять), применить `chpasswd` на primary по его значению (значения не печатать); timeout — `ss -tlnp \| grep 1080` на фронте, `nc -vz 78.140.245.159 1080` с фронта (1080 на primary открыт только с IP фронта) |
+| 4 | Primary: сервис/файрвол/пиннинг | с фронта: `curl -k https://<PRIMARY_IP>:8317/v1/models -H "Authorization: Bearer <CLIENT_KEY>" -o /dev/null -w '%{http_code}\n'` | 200 | refused/timeout — ssh primary: `systemctl status cli-proxy-api`, `journalctl -u cli-proxy-api -n 50`; локально на primary `curl -sk https://127.0.0.1:8317/...`: локально 200, с фронта нет → правило nftables primary устарело после переезда (`front-migration.md`, шаг 4) или сменился `primary.crt` (скопировать новый на фронт) |
+| 5 | Авторизация клиента | ступень 4 без ключа → ожидаем 401; с ключом → 200 | 200 с ключом, 401 без | 401 с «правильным» ключом — ключ не из `access.api-keys`: добавить в конфиг, `systemctl restart cli-proxy-api` |
+| 6 | Токены провайдеров | запрос модели через фронт с реальным телом (`.../v1/chat/completions`) | ответ модели / стрим | 401/403 от провайдера — токен протух/исчерпан: заменить в конфиге primary (`tokens.md`); 429 — квоты провайдера; ошибок нет, но модели нет в `/v1/models` — группу не заполнили (`tokens.md`); модель в каталоге есть, но upstream отклоняет — «мёртвая» модель-плейсхолдер или невалидный токен группы (см. `models.md`) |
+
+Два самых частых исхода: «IP фронта в блок-листе» → `front-migration.md`; «с локального primary 200, с фронта timeout» → правило nftables primary или сменившийся `primary.crt`.
