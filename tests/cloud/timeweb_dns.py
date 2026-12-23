@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Создать поддомен и A-запись в Timeweb Cloud и проверить чтением через API.
 
-Токен берётся только из переменной окружения TIMEWEB_TOKEN и не печатается.
+Токен берётся только из переменной окружения TIMEWEB_TOKEN или REGISTRAR_TOKEN и не печатается.
 При --save-token первым действием сохраняется в ~/.config/ai-native-secrets/timeweb.token (0600).
 """
 from __future__ import annotations
@@ -60,7 +60,7 @@ def main() -> int:
         print(json.dumps({"dry_run": True, "domain": args.domain, "subdomain": args.subdomain,
                           "fqdn": fqdn, "ip": args.ip, "token_path": str(TOKEN_PATH)}, ensure_ascii=False))
         return 0
-    token = os.environ.get("TIMEWEB_TOKEN", "").strip()
+    token = (os.environ.get("TIMEWEB_TOKEN") or os.environ.get("REGISTRAR_TOKEN") or "").strip()
     if not token:
         print("TIMEWEB_TOKEN не задан", file=sys.stderr)
         return 2
@@ -96,8 +96,17 @@ def main() -> int:
         return 1
     records = payload.get("dns_records") or payload.get("records") or []
 
+    def record_value(record: dict) -> str:
+        data = record.get("data") or {}
+        if isinstance(data, dict) and data.get("value") is not None:
+            return str(data.get("value"))
+        value = record.get("value")
+        if isinstance(value, dict):
+            return str(value.get("value", ""))
+        return str(value or "")
+
     def matches(record: dict) -> bool:
-        return record.get("type") == "A" and str(record.get("value")) == args.ip
+        return record.get("type") == "A" and record_value(record) == args.ip
 
     if not any(matches(record) for record in records):
         status, payload = call("POST", f"/api/v2/domains/{fqdn}/dns-records",
@@ -117,7 +126,9 @@ def main() -> int:
         print(json.dumps(report, ensure_ascii=False, indent=2))
         return 1
     final = payload.get("dns_records") or payload.get("records") or []
-    report["records"] = [{"id": r.get("id"), "type": r.get("type"), "value": r.get("value")} for r in final]
+    report["records"] = [{"id": r.get("id"), "type": r.get("type"), "value": record_value(r),
+                          "subdomain": (r.get("data") or {}).get("subdomain") if isinstance(r.get("data"), dict) else r.get("subdomain")}
+                         for r in final]
     report["a_record_ok"] = any(matches(record) for record in final)
     print(json.dumps(report, ensure_ascii=False, indent=2))
     return 0 if report["a_record_ok"] else 1

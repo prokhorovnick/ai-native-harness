@@ -77,12 +77,21 @@
 
 Создан `aidi-vm-macos` (id `40748a68-6375-46fe-a0ef-f9579a7724a4`, IP 31.57.19.65) с образом `macos-opencore-boot-pkg-a8-builtin` (в образе текстовый пикер OpenCore `PickerMode=Builtin`; `a8` собран с `PickerMode=External` и для установки через консоль CloudCore не подходит). Ключевая пара и группа безопасности `aidi-vm-macos`: порты 22, 2222, 5900, 5901 и ICMP только с 31.57.19.243/32.
 
-Ход установки: образ — только recovery (2,7 ГБ HFS+), не готовый macOS. В recovery клавиатура через консоль CloudCore работает; открыт Terminal, выполнен `ifconfig en0 mtu 1400`, `diskutil addPartition disk0s2 APFS MACOS 0` (создан APFS-контейнер + том MACOS). Встроенный в образ пакет `admin-skipsetup.pkg` содержал старый SSH-ключ и старый пароль `tester`; восстановить потерянный приватный ключ нельзя. Новый пакет собран из исходников `scripts/pkg/` с публичным ключом `aidi-vm-macos` и новым паролем стенда (секреты — только в `~/.config/manage-macos/secrets.json`, 0600), доставлен в recovery по временному HTTP (правило группы `aidi-vm-linux` на 8080 для 31.57.19.65 и сервер на стенде затем удалены). Запущен `startosinstall --agreetolicense --volume /Volumes/MACOS --nointeraction --installpackage /tmp/admin-skipsetup.pkg`; на момент отчёта идёт этап подготовки (90,7% в 18:48 UTC). После каждого `MACH Reboot` нужна жёсткая перезагрузка Nova (`reboot HARD`) — см. `infra-stand-macos`.
+Ход установки: образ — только recovery (2,7 ГБ HFS+), не готовый macOS. В recovery клавиатура через консоль CloudCore работает; открыт Terminal, выполнен `ifconfig en0 mtu 1400`, `diskutil addPartition disk0s2 APFS MACOS 0` (создан APFS-контейнер + том MACOS). Встроенный в образ пакет `admin-skipsetup.pkg` содержал старый SSH-ключ и старый пароль `tester`; восстановить потерянный приватный ключ нельзя. Новый пакет собран из исходников `scripts/pkg/` с публичным ключом `aidi-vm-macos` и новым паролем стенда (секреты — только в `~/.config/manage-macos/secrets.json`, 0600), доставлен в recovery по временному HTTP (правило группы `aidi-vm-linux` на 8080 для 31.57.19.65 и сервер на стенде затем удалены).
+
+`startosinstall --agreetolicense --volume /Volumes/MACOS --nointeraction --installpackage /tmp/admin-skipsetup.pkg` прошёл подготовку (проверка целостности заняла ~30 минут), завершился `MACH Reboot` в 19:40 UTC. Жёсткая перезагрузка Nova `reboot HARD` выполнена (дефект `cc.py power hard-reboot` — слал устаревшее `os-reboot`; исправлено на `reboot` в `ccdffc6`, тест добавлен); сейчас идёт установка: на консоли «About 16 minutes remaining» в 19:55 UTC. После следующего `MACH Reboot` снова нужен `reboot HARD`.
 
 Блокеры macOS-ветки:
 - **Xcode и симулятор iOS:** в хранилище офиса нет логина Apple ID (есть только пароль `APPLE_ID_PASSWORD`), а `xcodes`/официальная загрузка Xcode требуют Apple ID и, вероятно, 2FA; без Xcode нельзя установить рантайм симулятора iOS и проверить Safari. Это внешний блокер, не сбой стенда.
-- **Timeweb DNS:** токен Timeweb отсутствует в `~/.config/ai-native-secrets` (проверено 18:31 UTC: в каталоге только ключи стендов и `openstack.json`; `office-key` — ключа `REGISTRAR_TOKEN` нет; оба ключа в `~/.config/openchamber/secrets` дают HTTP 401 на `api.timeweb.cloud`). Без ключа запись в зоне `prokhorovnick.ru` не создана, DNS не проверен.
 - **SSH-ключ и пароль в образе:** старые секреты встроенного пакета непригодны; использован новый пакет. Это задокументировано выше.
+
+## 6b. DNS: `aidi.prokhorovnick.ru`
+
+Токен Timeweb Cloud (728 байт) и GitHub (93 байта) после инцидента с `/tmp` восстановлены: сохранены в постоянное хранилище `~/.config/openchamber/environment.json` (`user.secrets`, 0600) новым скриптом `skills/office/office-secrets/scripts/save-env-secret.mjs`; чтение — `office-key.mjs` (ключ `REGISTRAR_TOKEN`, `GIT_TOKEN`). Скрипт делает атомарную запись с fsync, сохраняет остальные ключи, проверяет обратное чтение и не печатает значение; тесты `tests/test_save_env_secret.py`, `tests/test_timeweb_dns.py`. Скиллы `office-secrets`, `infra-domains`, `infra-cloudcore`, `infra-serverspace` обновлены правилом: глобальные секреты — только в `environment.json`, не в `/tmp`. Коммит `25ff7fd`, тег `v2026-12-23-env-secrets`.
+
+Через `office-key --key REGISTRAR_TOKEN` и `tests/cloud/timeweb_dns.py`:
+- поддомен `aidi.prokhorovnick.ru` создан в Timeweb Cloud (id 26592927), A-запись `31.57.19.251` (id 100104365, TTL 600) создана и подтверждена чтением API (`a_record_ok: true`); доказательство — `state/timeweb-dns.json`;
+- Google DoH (19:55 UTC) уже отдаёт `aidi.prokhorovnick.ru → 31.57.19.251`; Cloudflare DoH ещё держит отрицательный кэш NXDOMAIN; прямой UDP/TCP-запрос к авторитетным NS Timeweb из сети CloudCore не проходит (таймаут); повторная проверка DoH — после истечения TTL. Запись создана только в зоне `prokhorovnick.ru`.
 
 ## 7. Инцидент 14:20: очистка `/tmp`
 
@@ -99,9 +108,11 @@
 
 При восстановлении найден и исправлен дефект `cc.py`: удалённый сервер (статус `DELETED`) остаётся в списке Nova и блокирует повторное создание сервера с тем же именем. Теперь `find_by_name` игнорирует удалённые; проверено на CloudCore.
 
+Правило после инцидента: глобальные секреты хранятся только в `~/.config/openchamber/environment.json` (0600) через `save-env-secret.mjs`; `/tmp` для секретов не используется; чтение — через `office-key.mjs` с маскированием. Скиллы закрепляют это правило (`25ff7fd`).
+
 ## 8. Дальше
 
-1. Завершить проверки доступа и питания Windows по ранбуку `infra-stand-windows`.
-2. Развернуть `aidi-vm-macos` по ранбуку `infra-stand-macos`; затем Xcode и проверка Safari в симуляторе iOS.
-3. Создать DNS-запись в зоне `prokhorovnick.ru` через Timeweb Cloud и проверить её через API и авторитетный NS.
+1. Дождаться завершения установки `aidi-vm-macos`, проверить SSH по ключу, постустановку, VNC и авто-выключение; проверить `aidi.prokhorovnick.ru` через публичные DoH после истечения TTL.
+2. Проверить Windows RDP-вход и цикл авто-выключения/включения по ранбуку `infra-stand-windows`.
+3. Xcode/симулятор iOS — нужен Apple ID по решению пользователя; без него Safari в симуляторе остаётся внешним блокером.
 4. Выполнить оставшиеся серверные кейсы Serverspace.
