@@ -241,27 +241,27 @@ def _messages(session_id: str) -> list[dict]:
     return payload.get("data") or []
 
 
-def _wait_children(workdir: Path, deadline: float) -> list[dict]:
-    """Ждёт, пока дочерние сессии закончат ход, и возвращает их сводки.
-
-    Agent Task возвращает управление сразу: родитель может закончить ход, пока
-    исполнитель ещё работает. Среда доставляет результат родителю позже; здесь
-    это делает раннер — иначе цепочка этапов одним прогоном не измеряется.
-    """
-    while time.time() < deadline:
-        pending = [session for session in _sessions(workdir)
-                   if session.get("parentID") and not oc_client._finished(_messages(session["id"]))]
-        if not pending:
-            break
-        time.sleep(2.0)
-    return _collect_children(workdir)
+def _assistant_count(messages: list[dict]) -> int:
+    return sum(1 for message in messages if message.get("type") == "assistant")
 
 
-def _delivery(children: list[dict]) -> str:
-    """Сообщение родителю о результате дочерних сессий."""
-    blocks = [f"Среда доставила результат дочерней сессии: агент {child['agent']}, «{child['title']}».\n\n{child['text']}"
-              for child in children]
-    return "\n\n".join(blocks) + "\n\nДействуй дальше по маршруту office-process."
+def _running_children(workdir: Path) -> list[dict]:
+    return [session for session in _sessions(workdir)
+            if session.get("parentID") and not oc_client._finished(_messages(session["id"]))]
+
+
+def _deliveries(messages: list[dict]) -> list[dict]:
+    """Фоновые результаты, которые среда доставила родителю."""
+    items: list[dict] = []
+    for message in messages:
+        meta = message.get("metadata") or {}
+        if message.get("type") != "synthetic" or meta.get("source") != "subagent":
+            continue
+        text = message.get("text") or "\n".join(
+            part.get("text") or "" for part in (message.get("content") or []) if part.get("type") == "text")
+        items.append({"agent": meta.get("agent"), "child": meta.get("childID"), "state": meta.get("state"),
+                      "text": text[:2000]})
+    return items
 
 
 def _sum_tokens(turns: list[dict]) -> dict:
@@ -278,23 +278,13 @@ def _sum_tokens(turns: list[dict]) -> dict:
     return total
 
 
-def _merge(turns: list[dict]) -> dict:
-    """Ходы одной сессии — один прогон: инструменты и тексты всех ходов подряд."""
-    merged = dict(turns[-1])
-    merged["full_text"] = "\n\n".join(turn.get("full_text", "") for turn in turns if turn.get("full_text"))
-    merged["tools"] = [tool for turn in turns for tool in turn.get("tools", [])]
-    skills: list[str] = []
-    for turn in turns:
-        for skill in turn.get("skills_used", []):
-            if skill not in skills:
-                skills.append(skill)
-    merged["skills_used"] = skills
-    merged["tokens"] = _sum_tokens(turns)
-    merged["duration_seconds"] = round(sum(turn.get("duration_seconds") or 0 for turn in turns), 2)
-    merged["stopped_early"] = any(turn.get("stopped_early") for turn in turns)
-    merged["error"] = next((turn.get("error") for turn in turns if turn.get("error")), None)
-    merged["ok"] = all(turn.get("ok", True) for turn in turns)
-    return merged
+def _transcript(session_id: str, started: float) -> dict:
+    """Свод по всей транскрипции сессии: все ходы подряд."""
+    messages = _messages(session_id)
+    summary = oc_client._summarize(messages, started)
+    summary["tokens"] = _sum_tokens([{"tokens": message.get("tokens") or {}}
+                                     for message in messages if message.get("type") == "assistant"])
+    return summary
 
 
 def _node_check(path: Path) -> tuple[bool, str]:
@@ -408,6 +398,7 @@ def run_scenario(scenario: dict, tree: str, out: Path, model: str | None) -> dic
     result: dict = {}
     turns: list[dict] = []
     deliveries: list[dict] = []
+    started = time.time()
     try:
         result = oc_client.run(
             scenario["prompt"],
@@ -425,22 +416,29 @@ def run_scenario(scenario: dict, tree: str, out: Path, model: str | None) -> dic
         )
         turns.append(result)
         if scenario.get("chain"):
-            # Цепочка этапов: родитель получает результат каждого исполнителя так,
-            # как это делает среда, и продолжает маршрут в той же сессии.
-            deadline = time.time() + float(scenario.get("chain_timeout", 1800))
-            seen: set[str] = set()
-            for _ in range(int(scenario.get("max_turns", 6))):
-                fresh = [child for child in _wait_children(workdir, deadline) if child["id"] not in seen]
-                if not fresh:
+            # Цепочка этапов. Agent Task возвращает управление сразу; когда
+            # исполнитель заканчивает ход, среда сама доставляет родителю
+            # `<background-result kind="subagent">` и будит его. Раннер ничего не
+            # досылает — он ждёт следующего хода родителя и собирает всю
+            # транскрипцию сессии.
+            session_id = result["session_id"]
+            deadline = started + float(scenario.get("chain_timeout", 1800))
+            grace = float(scenario.get("chain_grace", 20))
+            baseline = _assistant_count(_messages(session_id))
+            idle_since = time.time()
+            while time.time() < deadline and len(turns) <= int(scenario.get("max_turns", 6)):
+                messages = _messages(session_id)
+                if _assistant_count(messages) > baseline and oc_client._finished(messages):
+                    baseline = _assistant_count(messages)
+                    turns.append({"turn": len(turns) + 1})
+                    idle_since = time.time()
+                    continue
+                if not _running_children(workdir) and time.time() - idle_since > grace:
                     break
-                seen.update(child["id"] for child in fresh)
-                text = _delivery(fresh)
-                deliveries.append({"children": [child["id"] for child in fresh],
-                                   "agents": [child["agent"] for child in fresh], "text": text})
-                oc_client._send_prompt(result["session_id"], {"text": text})
-                turns.append(oc_client._collect(result["session_id"], time.time(), max(60.0, deadline - time.time()),
-                                                None, scenario.get("stop_tools", DEFAULT_STOP)))
-            result = _merge(turns)
+                time.sleep(2.0)
+            messages = _messages(session_id)
+            deliveries = _deliveries(messages)
+            result = {**result, **_transcript(session_id, started)}
         children = _collect_children(workdir)
         artifacts = _snapshot(workdir)
         syntax = _syntax(workdir)
