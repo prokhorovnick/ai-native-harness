@@ -39,6 +39,12 @@ def main() -> int:
             "keypair": server.get("key_name"), "security_groups": [g.get("name") for g in server.get("security_groups") or []],
         })
     data = {"updated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "prefix": args.prefix, "stands": stands}
+    try:
+        previous = json.loads(args.out.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        previous = {}
+    if previous.get("serverspace"):
+        data["serverspace"] = previous["serverspace"]
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"стендов: {len(stands)}; записано в {args.out}")

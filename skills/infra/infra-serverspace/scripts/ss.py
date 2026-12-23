@@ -91,7 +91,8 @@ class Client:
         return self.call("GET", "/servers").get("servers", [])
 
     def server(self, server_id: str) -> dict:
-        return self.call("GET", f"/servers/{server_id}")
+        payload = self.call("GET", f"/servers/{server_id}")
+        return payload.get("server", payload) if isinstance(payload, dict) else payload
 
     def locations(self) -> list[dict]:
         return self.call("GET", "/locations").get("locations", [])
@@ -103,7 +104,8 @@ class Client:
         return float(self.call("POST", "/servers/price", body).get("price", 0))
 
     def task(self, task_id: str) -> dict:
-        return self.call("GET", f"/tasks/{task_id}")
+        payload = self.call("GET", f"/tasks/{task_id}")
+        return payload.get("task", payload) if isinstance(payload, dict) else payload
 
     def wait_task(self, task_id: str, timeout: float, interval: float = 5.0) -> dict:
         deadline = time.time() + timeout
@@ -151,7 +153,7 @@ def create_body(name: str, location_id: str, image_id: str, cpu: int, ram_mb: in
         "image_id": image_id,
         "cpu": cpu,
         "ram_mb": ram_mb,
-        "volumes": [{"size_mb": disk_mb}],
+        "volumes": [{"name": "boot", "size_mb": disk_mb}],
         "networks": [{"bandwidth_mbps": bandwidth}],
         "applications": [],
         "tags": tags,

@@ -51,11 +51,11 @@ class Fake:
         if path.startswith("/tasks/"):
             state = self.task_states[min(self.task_calls, len(self.task_states) - 1)]
             self.task_calls += 1
-            return {"id": 77, "is_completed": state}, {}
+            return {"task": {"id": 77, "is_completed": state}}, {}
         if path.startswith("/servers/") and method == "GET":
             server = dict(self.servers[0])
             server.update({"state": "Active", "nics": [{"ip_address": "203.0.113.10"}], "password": "root-secret"})
-            return server, {}
+            return {"server": server}, {}
         if method == "DELETE":
             self.servers.clear()
             return {"task_id": 78}, {}
@@ -98,7 +98,7 @@ class Create(unittest.TestCase):
         body = post[2]
         self.assertEqual(body["backup"], None)
         self.assertEqual(body["ssh_key_ids"], [5])
-        self.assertEqual(body["volumes"], [{"size_mb": 25600}])
+        self.assertEqual(body["volumes"], [{"name": "boot", "size_mb": 25600}])
         self.assertEqual(body["networks"], [{"bandwidth_mbps": 30}])
         self.assertEqual(body["applications"], [])
         self.assertIn('"ipv4": "203.0.113.10"', out)
