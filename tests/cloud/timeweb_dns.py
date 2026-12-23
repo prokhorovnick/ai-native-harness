@@ -109,15 +109,21 @@ def main() -> int:
         return record.get("type") == "A" and record_value(record) == args.ip
 
     if not any(matches(record) for record in records):
-        status, payload = call("POST", f"/api/v2/domains/{fqdn}/dns-records",
-                               token, {"type": "A", "value": args.ip})
-        report["steps"].append({"step": "создать A-запись", "http": status, "response": payload})
+        other_a = next((record for record in records if record.get("type") == "A"), None)
+        if other_a and other_a.get("id") is not None:
+            status, payload = call("PATCH", f"/api/v2/domains/{fqdn}/dns-records/{other_a['id']}",
+                                   token, {"type": "A", "value": args.ip, "ttl": 600})
+            report["steps"].append({"step": "обновить A-запись", "http": status, "id": other_a.get("id"), "response": payload})
+        else:
+            status, payload = call("POST", f"/api/v2/domains/{fqdn}/dns-records",
+                                   token, {"type": "A", "value": args.ip})
+            report["steps"].append({"step": "создать A-запись", "http": status, "response": payload})
         if status not in (200, 201, 204):
             report["error"] = payload
             print(json.dumps(report, ensure_ascii=False, indent=2))
             return 1
     else:
-        report["steps"].append({"step": "создать A-запись", "http": 0, "skipped": True})
+        report["steps"].append({"step": "A-запись уже совпадает", "http": 0, "skipped": True})
 
     status, payload = call("GET", f"/api/v2/domains/{fqdn}/dns-records", token)
     report["steps"].append({"step": "проверить чтением", "http": status})
