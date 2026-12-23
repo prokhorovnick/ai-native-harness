@@ -583,7 +583,7 @@ def _tool_in_messages(messages: list[dict], names: list[str]) -> bool:
                 continue
             state = part.get("state") or {}
             status = (state.get("status") or "").lower()
-            if status in ("streaming", "pending", ""):
+            if status not in ("completed", "error", "success"):
                 continue
             return True
     return False

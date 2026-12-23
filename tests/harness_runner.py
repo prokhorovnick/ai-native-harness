@@ -264,6 +264,10 @@ def run_scenario(scenario: dict, tree: str, out: Path, model: str | None) -> dic
     transform = make_transform(int(scenario.get("steps", 40)), mode)
     workdir.mkdir(parents=True, exist_ok=True)
     oc_client.prepare_workdir(workdir, skills, [tree_dir / "agents"], transform)
+    for name, content in (scenario.get("files") or {}).items():
+        target = workdir / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(content, encoding="utf-8")
     registered = wait_for_agent(workdir, role)
     result: dict = {}
     try:
