@@ -17,6 +17,7 @@ description: "Используй, когда нужен тестовый Windows
 - `references/deploy.md` — развёртывание и пересоздание по PE-схеме.
 - `references/runbooks/deploy.md` — ранбук развёртывания и пересоздания в контракте шага.
 - `references/build-env.md` — тулчейн и `runner.envs`.
+- `references/rdp.md` — проверка RDP-входа внешним клиентом, NLA, `fSingleSessionPerUser`/автологин.
 - Общий раннер и жизненный цикл — `infra-stand`.
 
 ## Действия
@@ -24,7 +25,7 @@ description: "Используй, когда нужен тестовый Windows
 1. Открыть `office-process`; проверить решение designer и поручение.
 2. Сверить стенд с `knowledge.md`: имя, id, IP, флейвор, образ, порты.
 3. Управление — MCP-сервер `windows`: 25 инструментов, из них 21 — Windows-MCP 0.9.1; любой инструмент Windows-MCP сам включает машину и ждёт готовности ~85–90 с. Таймаут вызова — 3 минуты. Подробности — `references/operate.md`.
-4. Вручную: `ssh -i ~/.config/manage-windows/id_ed25519 tester@<ip>` (пользователь `tester` — администратор, вход по ключу), файлы — `scp`. RDP: `tester@<ip>:3389`.
+4. Вручную: `ssh -i ~/.config/manage-windows/id_ed25519 tester@<ip>` (пользователь `tester` — администратор, вход по ключу), файлы — `scp`. Встроенный RDP-сервер: `tester@<ip>:3389`; проверка входа внешним клиентом — `references/rdp.md` (MCP/SSH остаются основным каналом агента).
 5. Развёртывание и пересоздание — ранбук `references/runbooks/deploy.md`; подробности и грабли — `references/deploy.md`.
 6. Тулчейн MSVC — `references/build-env.md`; раннер и «сердцебиение» — `infra-stand/references/runner.md`.
 7. Проверить результат; обновить знание; отметить шаг плана; сдать отчёт.
