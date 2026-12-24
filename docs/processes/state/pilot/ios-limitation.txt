@@ -1,0 +1,15 @@
+iOS CI job limitation (pilot 2026-12-24)
+=========================================
+Run 6/7/8/9/11/12: job ios
+- Build targets x86_64-apple-ios and aarch64-apple-ios: compiled successfully on aidi-vm-macos (Rust 1.100.1).
+- Smoke in iOS Simulator from runner user `ci`: did not complete.
+  Script waited on `simctl bootstatus <UDID> -b` for the copied device set:
+  "Monitoring boot status for AIDI iPhone 16 (3CEF...). Waiting on BackBoard".
+  Device processes appeared (launchd_sim / SpringBoard), but bootstatus did not finish in the pilot timebox.
+- Workaround attempted: copied initialized device set from tester to /Users/ci/Library/Developer/CoreSimulator/Devices
+  (simctl list worked), but first boot of AIDI iPhone 16 still stopped at BackBoard; CoreSimulator for a fresh user
+  also hung on default device creation while the global runtime/dyld cache was updating.
+- Result: iOS excluded from RELEASE_PLATFORMS; job `ios` = skipped and NOT counted as passed in all MR/release runs.
+- What is verified separately (not CI job): under user `tester`, Xcode 16.4 / iOS 18.6 simulator Safari and
+  `xcrun simctl spawn booted` Rust x86_64-apple-ios HTTP 200 were verified earlier (state/ios-safari.json).
+- Follow-up required: dedicated preinitialized simulator/agent for CI user or separate iOS track.

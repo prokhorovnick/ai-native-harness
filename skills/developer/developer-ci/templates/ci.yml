@@ -14,7 +14,7 @@ concurrency:
 jobs:
   guard:
     name: guard
-    runs-on: ci-linux:host
+    runs-on: ci-linux
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -39,7 +39,7 @@ jobs:
     name: linux
     if: contains(fromJSON(vars.RELEASE_PLATFORMS || '[]'), 'linux')
     needs: guard
-    runs-on: ci-linux:host
+    runs-on: ci-linux
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
@@ -51,7 +51,7 @@ jobs:
     name: android
     if: contains(fromJSON(vars.RELEASE_PLATFORMS || '[]'), 'android')
     needs: guard
-    runs-on: ci-linux:host
+    runs-on: ci-linux
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
@@ -64,7 +64,7 @@ jobs:
     name: ios
     if: contains(fromJSON(vars.RELEASE_PLATFORMS || '[]'), 'ios')
     needs: guard
-    runs-on: ci-macos:host
+    runs-on: ci-macos
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
@@ -77,7 +77,7 @@ jobs:
     name: macos
     if: contains(fromJSON(vars.RELEASE_PLATFORMS || '[]'), 'macos')
     needs: guard
-    runs-on: ci-macos:host
+    runs-on: ci-macos
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
@@ -89,7 +89,7 @@ jobs:
     name: windows
     if: contains(fromJSON(vars.RELEASE_PLATFORMS || '[]'), 'windows')
     needs: guard
-    runs-on: ci-windows:host
+    runs-on: ci-windows
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4

@@ -2,7 +2,7 @@
 
 Процедура применяется в MR- и релизном пайплайнах. Проверяется только платформа, включённая в матрицу проекта из `knowledge`/notes. Платформа вне матрицы не собирается и в отчёте указывается как «не запускалась», а не «успешна».
 
-Обозначения статуса: ✅ — проверено на стенде; 📄 — правило/процедура, подлежит проверке на пилотном проекте; 📚 — внешний источник.
+Обозначения статуса: ✅ — проверено на пилотном проекте `aidi-ci-pilot` (Gitea 28.5.0, runner 6.2.1, декабрь 2026); 📄 — правило/процедура, требует проверки; 📚 — внешний источник.
 
 ## 1. Общие ворота
 
@@ -18,13 +18,14 @@
 
 **MR и тег:**
 
-1. Собрать `.app` симулятора `x86_64` (для релиза — также arm64-сборку без подписи). Проверка: артефакт `.app` и `manifest.json` с `signed: false`.
-2. Проверить/поднять симулятор (`xcrun simctl boot "iPhone 16 Plus"`, `bootstatus`); первая загрузка после установки рантайма может занимать до ~100 минут — джоб использует увеличенный таймаут и не перезапускает симулятор.
-3. Установить и запустить: `xcrun simctl install booted <app>`, `xcrun simctl launch booted <bundle id>`.
-4. Smoke: HTTP health (`xcrun simctl spawn booted <binary> <host>:<port> /api/health` → HTTP 200) или проверка ответа приложения; снимок `xcrun simctl io booted screenshot` и проверка, что экран не пустой/не чёрный.
-5. Для веб-части — открыть URL в Safari (`simctl openurl`, при таймауте `simctl launch booted com.apple.mobilesafari`) и проверить отрисовку.
+1. Собрать `.app` симулятора `x86_64` и arm64-сборку без подписи. На пилоте обе цели (`x86_64-apple-ios`, `aarch64-apple-ios`) собраны ✅; `.app` с `Info.plist`, `manifest.json` и `SHA256SUMS` формируется скриптом.
+2. Поднять симулятор **прямым бинарником** CoreSimulator, а не через `xcrun`:
+   `/Library/Developer/PrivateFrameworks/CoreSimulator.framework/Versions/A/Resources/bin/simctl boot <UDID>`. Шим `/usr/bin/xcrun` (и `/usr/bin/git`, `/usr/bin/xcodebuild`) на macOS-стенде может зависать на `xcodebuild -license check` / XProtect-скане; реальный `xcodebuild` — `/Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild`, реальный `git` — там же. В PATH демона раннера ставить `/Applications/Xcode.app/Contents/Developer/usr/bin` перед `/usr/bin`, а `DEVELOPER_DIR` в окружение job не задавать.
+3. Для пользователя `ci` нужен готовый device set: скопировать инициализированный `~/Library/Developer/CoreSimulator/Devices` пользователя `tester` в `/Users/ci/Library/Developer/CoreSimulator/Devices` (владелец `ci`). Без этого `CoreSimulatorService` нового пользователя зависает на `updateDefaultDevicesAndPairingsForDeveloperDir`/создании устройств ✅ (обход проверен).
+4. Установить/запустить: `simctl install <UDID> <app>`, `simctl launch <UDID> <bundle id>`; smoke: `simctl spawn <UDID> <binary> <host>:<port> /api/health` → HTTP 200, скриншот `simctl io <UDID> screenshot`. `bootstatus -b` на первом boot скопированного устройства может долго ждать BackBoard; для CI надёжнее выбирать уже booted-устройство и проверять `spawn`, не блокируясь на `bootstatus` ✅/📄.
+5. Для веб-части — открыть URL в Safari (`simctl openurl`, при таймауте `simctl launch <UDID> com.apple.mobilesafari`) и проверить отрисовку.
 
-**Ограничения:** реальное iOS-устройство, подпись IPA, App Store и arm64-симулятор на Intel-хосте не проверяются; arm64-бинарь на Intel не исполняется (`bad CPU type`).
+**Ограничения и факт пилота:** реальное iOS-устройство, подпись IPA, App Store и arm64-симулятор на Intel-хосте не проверяются; arm64-бинарь на Intel не исполняется (`bad CPU type`). В пилоте iOS-джоба собирала обе цели, но smoke в симуляторе от пользователя `ci` не завершился: `bootstatus` завис на `Waiting on BackBoard` (первый boot/инициализация скопированного устройства); платформа исключена из `RELEASE_PLATFORMS` и не считается проверенной — ограничение зафиксировано в отчёте.
 
 ## 3. Android — раннер `ci-linux`
 
@@ -32,12 +33,11 @@
 
 **MR и тег:**
 
-1. Собрать APK arm64 (релиз) и APK/бинарник x86_64 для redroid; проверить `libc++_shared.so` от того же clang.
-2. Убедиться, что контейнер запущен: `systemctl is-active redroid.service`, `docker ps`; при необходимости `systemctl start redroid.service`.
-3. `adb connect localhost:5555` → `adb wait-for-device` → `adb shell getprop sys.boot_completed` = `1`.
-4. `adb install` APK или `adb push` x86_64-бинарника с `chmod 755`; запустить приложение (`am start`) или бинарник с `/api/health` → HTTP 200.
-5. Снимок `adb exec-out screencap -p` и проверка, что интерфейс отрисован; тап `adb shell input tap` при необходимости.
-6. После джобы остановить контейнер (`docker stop redroid`), не оставлять его работать.
+1. Собрать APK/бинарники arm64 (релиз) и x86_64 (redroid); проверить `libc++_shared.so` от того же clang. На пилоте собирались оба бинарника (`aarch64-linux-android`, `x86_64-linux-android`) ✅.
+2. Убедиться, что контейнер запущен: `systemctl is-active redroid.service`, `docker ps`; при необходимости `systemctl start redroid.service`. После холодной загрузки стенда binder/udev/tmpfiles + `redroid.service` поднимают redroid автоматически ✅.
+3. `adb connect localhost:5555`; выбрать устройство (`adb devices`, взять `emulator-5554`/первое `device`) и далее передавать `-s <serial>`: в redroid одновременно видны `emulator-5554` и `localhost:5555`, без `-s` команда падает `more than one device/emulator` ✅. Проверить `getprop sys.boot_completed` = `1`.
+4. `adb install` APK или `adb push` x86_64-бинарника с `chmod 755`; запустить приложение (`am start`) или бинарник с `/api/health` → HTTP 200. На пилоте `aidi-client` x86_64 в redroid вернул HTTP 200 OK ✅.
+5. Снимок `adb exec-out screencap -p` (проверка размера > 1 КБ); тап `adb shell input tap` при необходимости. Контейнер после джобы не оставлять работающим на стенде, который не используется; при следующем boot его поднимет `redroid.service`.
 
 **Ограничения:** redroid x86_64 исполняет только x86_64-сборки; arm64-APK, реальное Android-устройство и Google Play в текущем CI не проверяются; KVM отсутствует.
 
@@ -52,17 +52,17 @@
 
 ## 5. Windows — раннер `ci-windows` (только если проект требует Windows)
 
-**Среда:** проектный Windows-стенд, отдельный пользователь `ci` без прав администратора, задача планировщика `AtStartup`, тулчейн по матрице (Rust MSVC/MinGW, Node, VS Build Tools — по `infra-stand-windows/references/build-env.md`). На `aidi-vm-windows` проверены Rust, MinGW-w64, OpenCode и Windows-MCP; раннер `ci-windows` на нём не разворачивался 📄.
+**Среда:** проектный Windows-стенд, отдельный пользователь `ci` без прав администратора, задача планировщика `AtStartup`, тулчейн по матрице (Rust MSVC/MinGW, Node, VS Build Tools — по `infra-stand-windows/references/build-env.md`). На пилоте `aidi-vm-windows` раннер `ci-windows` развёрнут и smoke прошёл ✅: сборка `x86_64-pc-windows-gnu` через MinGW, HTTP 200 OK, артефакт `windows-check` загружен. Особенности установки: нужен MinGit (`C:\ci\git\cmd` в PATH раннера и job), Node для JS-actions (`C:\ci\node`, `node_download: false`), PowerShell в PATH (`C:\Windows\System32\WindowsPowerShell\v1.0`), `runner.file` абсолютным путём, `SeBatchLogonRight` пользователю `ci`, `Set-ExecutionPolicy LocalMachine Bypass` (или `shell: cmd` + `-ExecutionPolicy Bypass`), раннер-демон запускается обёрткой `start-runner.cmd` с PATH.
 
-1. Сборка и unit-тесты: `cargo build --release`, `cargo test` (или эквивалент стека).
+1. Сборка и unit-тесты: `cargo build --release`, `cargo test` (или эквивалент стека). На пилоте `cargo build --release --target x86_64-pc-windows-gnu` ✅.
 2. Smoke: запуск CLI/приложения, проверка здоровья/вывода/кода возврата; для GUI — запуск окна и снимок экрана штатным средством Windows; убедиться, что процесс не падает.
-3. Артефакт: `.exe`/архив с `manifest.json` и `SHA256SUMS`.
+3. Артефакт: `.exe`/архив с `manifest.json` и `SHA256SUMS`. На пилоте — `.zip` с `manifest.json`, `SHA256SUMS`, `health.txt`.
 
 **Ограничения:** RDP-вход и Windows-MCP — каналы доступа/ручной проверки, а не замена CI-джобе; подпись, установщик и реальные редакции Windows вне этапа. RDP-тест оставляет консоль разлогиненной, если не восстановить автологин; после RDP-проверки восстанавливать `AutoAdminLogon`/`ForceAutoLogon`/`DefaultPassword` и перезагружать стенд.
 
 ## 6. macOS desktop — раннер `ci-macos`
 
-**Среда:** macOS-стенд (Intel x86_64), CLT/Xcode, Rust `x86_64-apple-darwin`.
+**Среда:** macOS-стенд (Intel x86_64), CLT/Xcode, Rust `x86_64-apple-darwin`; на пилоте `aidi-vm-macos` раннер `ci-macos` прошёл сборку и smoke `aidi-client` (HTTP 200 OK, артефакт `macos-check`) ✅. После каждой загрузки macOS XProtect ~8–10 минут сканирует Xcode/бинарники: джобы, запущенные раньше, ждут на `Prepare all required actions`/`xcodebuild -license check` — это инфраструктурный сбой, не провал теста.
 
 1. Сборка `cargo build --release`; упаковка `.app`/`tar.gz` по матрице.
 2. Smoke: запуск CLI/приложения, health/вывод и код возврата; для GUI — запуск и проверка окна/скриншота, если проект требует UI-smoke.
