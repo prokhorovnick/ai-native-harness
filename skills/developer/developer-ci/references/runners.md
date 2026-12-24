@@ -124,6 +124,8 @@ Vault и Gitea живут на tools-сервере проекта; раннер
 
 ## 9. Пилот 2026-12-24: проверенные факты (Gitea 28.5.0, runner 6.2.1)
 
+> **Статус окружения:** 2026-12-24 23:10-23:12 UTC тестовые серверы удалены по решению пользователя без переноса (`aidi-vm-linux`, `aidi-vm-macos`, `aidi-vm-windows` в CloudCore; `aidi-ss-01` в Serverspace вместе с Gitea/Vault/`ci-wake`), удалены ключевые пары, группы безопасности, сеть `aidi-net` и DNS A-запись `aidi.prokhorovnick.ru`. Факты ниже — проверенная процедура, а не наличие стендов: для новых прогонов инфраструктуру нужно развернуть заново.
+
 - ✅ Gitea 28.5.0 на `aidi-ss-01:3000` (SQLite, systemd), Vault 2.2.3 (file storage, KV `secret/ci/pilot`), `ci-wake` на `aidi-ss-01`; раннеры на стендах, пользователь `ci` без sudo/admin.
 - ✅ Метка в конфиге раннера — `ci-linux:host`/`ci-macos:host`/`ci-windows:host`, но в `runs-on` workflow пишется **без суффикса**: `ci-linux`, `ci-macos`, `ci-windows` (Gitea API показывает метку `ci-linux`; шаблоны `templates/*.yml` исправлены).
 - ✅ Linux/Android: `/opt/ci/{cargo,rustup,target,node}`, `CARGO_TARGET_DIR=/opt/ci/target`; сборочные скрипты обязаны использовать `$CARGO_TARGET_DIR`, а не `./target`; Android `adb` без `-s` падает при двух алиасах redroid (`emulator-5554` и `localhost:5555`); в `pipefail`-скриптах не использовать `printf | grep -q` (SIGPIPE), только `grep -q <<< "$RESP"`.

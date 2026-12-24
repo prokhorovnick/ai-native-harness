@@ -107,4 +107,4 @@
 
 ## 8. Пилот CI/CD (2026-12-24)
 
-Пилот выполнен на существующих `aidi-ss-01` и стендах `aidi-vm-linux`/`macos`/`windows` (Gitea 28.5.0, Vault 2.2.3, `ci-wake`, раннеры 6.2.1): MR #1/#2, теги `v0.1.0`/`v0.1.1`, автоматические Gitea Releases, hotfix и откат на `v0.1.0`; новых ВМ и расходов нет. iOS-симулятор под пользователем `ci` завис на BackBoard — iOS исключён из `RELEASE_PLATFORMS` и не считается проверенным. Подробности — `pilot-ci-report.md`.
+Пилот выполнен на существующих `aidi-ss-01` и стендах `aidi-vm-linux`/`macos`/`windows` (Gitea 28.5.0, Vault 2.2.3, `ci-wake`, раннеры 6.2.1): MR #1/#2, теги `v0.1.0`/`v0.1.1`, автоматические Gitea Releases, hotfix и откат на `v0.1.0`; новых ВМ и расходов нет. iOS-симулятор под пользователем `ci` завис на BackBoard — iOS исключён из `RELEASE_PLATFORMS` и не считается проверенным. Подробности — `pilot-ci-report.md`. После проверки пользователь распорядился удалить всё тестовое окружение без переноса (CloudCore `aidi-vm-linux`/`macos`/`windows`, Serverspace `aidi-ss-01`, ключи, группы безопасности, сеть `aidi-net`, DNS A-запись `aidi.prokhorovnick.ru`) — выполнено 2026-12-24 23:10–23:12 UTC.

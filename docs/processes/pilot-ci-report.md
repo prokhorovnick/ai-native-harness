@@ -61,7 +61,28 @@
 - **MR #3 / Release v0.1.2:** merge commit `ba13b84b55770464fcaad368c948cc27865982c5`, тег `v0.1.2`, Gitea Release `id=3` (`published_at=2026-12-24T22:25:13Z`): 4 архива linux/android/macos/windows + один `SHA256SUMS`, release notes (`Производительность`: `86f8833`; `Документация`: `1c15b88`). Доказательства — `run-13*.json`, `run-14*.json`, `run-15*.json`, `release-v0.1.2.json`, `optimization.json`.
 - **Стоимость:** новых ВМ нет; изменился только флейвор `aidi-vm-linux` на 4 vCPU/8 ГБ (тариф CloudCore API не отдаёт — зафиксировать по счёту/панели); `aidi-ss-01` — 630,17 ₽/мес; все стенды после пилота `SHUTOFF`.
 
-## 7. Ссылки
+## 7. Завершение: тестовое окружение удалено (2026-12-24, 23:10-23:12 UTC)
+
+По решению пользователя перенос **не выполнялся**, тестовые серверы удалены вместе с данными.
+
+| Ресурс | Провайдер | ID | Действие |
+|---|---|---|---|
+| `aidi-vm-linux` | CloudCore | `c5f3aa54-05f6-4872-bc03-d579133b9a56` | удалён (после resize до 4 vCPU/8 ГБ) |
+| `aidi-vm-macos` | CloudCore | `c58a5826-c7b6-4aa8-a52d-f3333629ee1d` | удалён |
+| `aidi-vm-windows` | CloudCore | `86ebab26-2ed7-4c94-8f25-e353e278166c` | удалён |
+| `aidi-ss-01` | Serverspace | `l16s1387600` (93.183.72.184, 630,17 ₽/мес) | удалён вместе с Gitea/Vault/`ci-wake`/nginx/PostgreSQL/Redis/приложениями |
+
+Очистка связанных ресурсов (после проверки, что они не использовались другими ВМ):
+
+- CloudCore keypairs: `aidi-key`, `aidi-vm-linux`, `aidi-vm-macos`, `aidi-vm-windows`;
+- группы безопасности: `aidi-vm-linux`, `aidi-vm-macos`, `aidi-vm-windows`, `aidi-sg-web` (перед удалением сняты осиротевшие порты `aidi-vm-windows`, `aidi-port-public`, `aidi-port-private`);
+- приватная сеть `aidi-net` и осиротевший том `fe6a789d…` (без сервера, статус `error`);
+- Serverspace SSH-ключ `aidi-vm-serverspace` (id 59073);
+- DNS A-запись `aidi.prokhorovnick.ru → 93.183.72.184` (id 100104365) — удалена; Google DoH и Cloudflare DoH не возвращают A-ответов; TXT-запись SPF домена оставлена.
+
+Итог: активных тестовых ВМ не осталось, новых ресурсов не создано, чужие серверы и `IT office` не тронуты. Локальные файлы секретов/ключей (`~/.config/ai-native-secrets/aidi-*`) оставлены на месте, но токены Gitea/Vault и ключи стендов больше не действительны.
+
+## 8. Ссылки
 
 - Gitea: `http://93.183.72.184:3000/ciadmin/aidi-ci-pilot` (MR #1/#2, runs 8/9/11/12, Releases `v0.1.0`, `v0.1.1`).
 - Доказательства: `docs/processes/state/pilot/` (`mr-1.json`, `mr-2.json`, `run-8.json`, `run-9*.json`, `run-11.json`, `run-12*.json`, `release-v0.1.0.json`, `release-v0.1.1.json`, `release-v0.1.0-rollback-check.json`, `runners.json`, `tags.json`, `dispatcher-log.txt`, `ios-limitation.txt`, `optimization.json`, `run-13*.json`, `run-14*.json`, `run-15*.json`, `release-v0.1.2.json`); исходники пилота — в Gitea-репозитории `ciadmin/aidi-ci-pilot` (ветки `feat/pilot-check`, `hotfix/0.1.1`, теги `v0.1.0`, `v0.1.1`).

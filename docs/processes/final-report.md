@@ -139,6 +139,13 @@
 - **Проверки:** `test_release_notes.py`, `check_skills.py` (29 скиллов), `build_docs.py --check`, `check_harness.py`, полный набор unit-тестов — см. `release-ci-report.md`.
 - **Ограничения:** живой пилот CI/CD на стендах `aidi-*` не выполнялся (tools-сервер Gitea/Vault/диспетчер и раннеры ещё не развёрнуты); новых ВМ и расходов нет, стенды `SHUTOFF`.
 
+### Завершение тестового окружения (удаление 2026-12-24)
+
+- По решению пользователя тестовые серверы удалены **без переноса**: CloudCore `aidi-vm-linux` (`c5f3aa54…`), `aidi-vm-macos` (`c58a5826…`), `aidi-vm-windows` (`86ebab26…`) и Serverspace `aidi-ss-01` (`l16s1387600`, 630,17 ₽/мес).
+- Удалены также: ключевые пары `aidi-key`, `aidi-vm-linux`, `aidi-vm-macos`, `aidi-vm-windows`; группы безопасности `aidi-vm-linux`, `aidi-vm-macos`, `aidi-vm-windows`, `aidi-sg-web`; сеть `aidi-net`; осиротевший том; SSH-ключ `aidi-vm-serverspace`; DNS A-запись `aidi.prokhorovnick.ru → 93.183.72.184` (Google/Cloudflare DoH A-ответов не дают).
+- Данные Gitea (репозиторий, MR, теги, Releases, артефакты), Vault, PostgreSQL, Redis и тестового сайта утеряны без переноса; локальные токены недействительны.
+- Активных тестовых ВМ не осталось, новых ресурсов не создано, чужие серверы и офис не изменены. Состояние — `docs/processes/state/stands.json`.
+
 ### Оптимизация параллельной сборки (v0.1.2)
 
 - Разрешён параллельный подъём всех стендов; `aidi-vm-linux` увеличен до 4 vCPU/8 ГБ/70 ГБ, `capacity: 2`; `ci-macos` capacity 2; `ci-windows` capacity 1; `ci-wake` `max_active_stands=3`.

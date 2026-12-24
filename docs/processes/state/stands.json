@@ -1,80 +1,65 @@
 {
-  "updated": "2026-12-24T22:27:11Z",
+  "updated": "2026-12-24T23:23:32Z",
   "prefix": "aidi-",
-  "stands": [
+  "stands": [],
+  "serverspace": [],
+  "deleted": [
+    {
+      "name": "aidi-vm-linux",
+      "provider": "CloudCore",
+      "id": "c5f3aa54-05f6-4872-bc03-d579133b9a56",
+      "flavor": "skyhost.vds-8 (4 vCPU, 8 GB, 70 GB)",
+      "deleted": "2026-12-24T23:10Z",
+      "note": "resize до 4 vCPU/8 ГБ выполнен перед удалением"
+    },
     {
       "name": "aidi-vm-macos",
+      "provider": "CloudCore",
       "id": "c58a5826-c7b6-4aa8-a52d-f3333629ee1d",
-      "status": "SHUTOFF",
-      "ipv4": [
-        "31.57.19.118"
-      ],
-      "created": "2026-12-23T23:44:51Z",
-      "launched_at": "2026-12-23T23:46:10.000000",
-      "flavor": "skyhost.vds-8",
-      "vcpus": 4,
-      "ram_mb": 8192,
-      "disk_gb": 70,
-      "image": "macos-opencore-boot-pkg-aidi2",
-      "keypair": "aidi-vm-macos",
-      "security_groups": [
-        "aidi-vm-macos"
-      ]
+      "flavor": "skyhost.vds-8 (4 vCPU, 8 GB, 70 GB)",
+      "deleted": "2026-12-24T23:10Z"
     },
     {
       "name": "aidi-vm-windows",
+      "provider": "CloudCore",
       "id": "86ebab26-2ed7-4c94-8f25-e353e278166c",
-      "status": "SHUTOFF",
-      "ipv4": [
-        "31.57.19.111"
-      ],
-      "created": "2026-12-23T17:16:58Z",
-      "launched_at": "2026-12-23T17:18:43.000000",
-      "flavor": "skyhost.vds-8",
-      "vcpus": 4,
-      "ram_mb": 8192,
-      "disk_gb": 70,
-      "image": "win11-iot-ltsc-2024-pe-aidi",
-      "keypair": "aidi-vm-windows",
-      "security_groups": [
-        "aidi-vm-windows"
-      ]
+      "flavor": "skyhost.vds-8 (4 vCPU, 8 GB, 70 GB)",
+      "deleted": "2026-12-24T23:10Z"
     },
     {
-      "name": "aidi-vm-linux",
-      "id": "c5f3aa54-05f6-4872-bc03-d579133b9a56",
-      "status": "SHUTOFF",
-      "ipv4": [
-        "31.57.19.251"
-      ],
-      "created": "2026-12-23T14:41:59Z",
-      "launched_at": "2026-12-24T22:08:36.000000",
-      "flavor": "skyhost.vds-8",
-      "vcpus": 4,
-      "ram_mb": 8192,
-      "disk_gb": 70,
-      "image": "Debian-13-amd64",
-      "keypair": "aidi-vm-linux",
-      "security_groups": [
-        "aidi-vm-linux"
-      ]
+      "name": "aidi-ss-01",
+      "provider": "Serverspace",
+      "id": "l16s1387600",
+      "ipv4": "93.183.72.184",
+      "price_rub_month": 630.17,
+      "deleted": "2026-12-24T23:11Z",
+      "note": "Gitea 28.5.0, Vault 2.2.3, ci-wake, nginx, PostgreSQL, Redis, приложения aidi-* — удалены без переноса"
     }
   ],
-  "serverspace": [
-    {
-      "name": "aidi-ss-01",
-      "id": "l16s1387600",
-      "state": "Active",
-      "location": "ds1",
-      "ipv4": "93.183.72.184",
-      "image": "Ubuntu-24.04.4-X64",
-      "vcpus": 1,
-      "ram_mb": 1024,
-      "disk_gb": 25,
-      "bandwidth_mbps": 50,
-      "price_rub_month": 630.17,
-      "created": "2026-12-23T20:42:02Z",
-      "ssh_key": "aidi-vm-serverspace"
+  "cleanup": {
+    "cloudcore_keypairs_deleted": [
+      "aidi-key",
+      "aidi-vm-linux",
+      "aidi-vm-macos",
+      "aidi-vm-windows"
+    ],
+    "cloudcore_secgroups_deleted": [
+      "aidi-vm-linux",
+      "aidi-vm-macos",
+      "aidi-vm-windows",
+      "aidi-sg-web"
+    ],
+    "cloudcore_network_deleted": "aidi-net",
+    "cloudcore_orphan_volume_deleted": "fe6a789d-1357-44c6-a206-469022054e04",
+    "serverspace_ssh_key_deleted": "aidi-vm-serverspace (id 59073)",
+    "dns_record_deleted": {
+      "fqdn": "aidi.prokhorovnick.ru",
+      "type": "A",
+      "value": "93.183.72.184",
+      "record_id": 100104365,
+      "deleted": "2026-12-24T23:12Z",
+      "verify": "Google DoH и Cloudflare DoH: ответов A нет"
     }
-  ]
+  },
+  "notes": "Тестовое окружение удалено по решению пользователя 2026-12-24: перенос не выполнялся, данные Gitea/Vault/PostgreSQL/Redis и сайта утеряны. Ключи и группы безопасности удалены после проверки, что они не использовались другими ВМ. Новых ресурсов не создано."
 }
