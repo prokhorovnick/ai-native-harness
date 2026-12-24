@@ -54,6 +54,7 @@ Xcode ставится на чистый стенд самостоятельно
    - проверка: `xcodebuild -version` → 16.4 (16F6); `xcodebuild -showsdks` содержит `iphonesimulator`; `xcrun --show-sdk-path`.
 4. Рантайм симулятора: `xcodebuild -downloadPlatform iOS` — доступ к CDN Apple; в приватном контуре — схема из п. 3.5 📄. Проверка: `xcrun simctl list runtimes` содержит установленный рантайм iOS, `xcrun simctl list devices` показывает доступный симулятор.
 5. Сессия Apple ID на стенде остаётся (решение 2026-12-24); в отчёте фиксируется факт входа и проверка Xcode/симулятора.
+6. **Проверенный путь на `aidi-vm-macos` (2026-12-24):** CLI `xcodes` 2.2.1 (`xcodes install 16.4 --directory ~/XcodeDownloads --select --experimental-unxip`) запрашивает `Apple ID:` и `Apple ID Password:`, затем одноразовый код 2FA с доверенного устройства; после входа скачивает Xcode и распаковывает `Xcode-16.4.0.app` в `~/XcodeDownloads` (вход и 2FA выполняются без GUI). Затем `mv ~/XcodeDownloads/Xcode-16.4.0.app /Applications/Xcode.app`, `xcode-select -s /Applications/Xcode.app/Contents/Developer`, `xcodebuild -license accept`, `xcodebuild -runFirstLaunch`; проверка: `xcodebuild -version` → 16.4 (16F6), `xcodebuild -showsdks` содержит `iphoneos18.5` и `iphonesimulator18.5`. Рантайм: `xcodebuild -downloadPlatform iOS` (8,86 ГБ, ~11 мин) → `xcrun simctl list runtimes` показывает `iOS 18.6 (22G86)`.
 
 ### 4.2. Запасной путь — копирование с офисного стенда (зависит от другого стенда)
 

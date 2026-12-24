@@ -39,6 +39,14 @@
 - `vm_stop` возвращает `status: SHUTOFF, graceful: false` (fallback на `os-stop`, ~14 с); `run` сразу после `vm_stop` может упасть с таймаутом ожидания `ACTIVE` — выдержать паузу больше 10 с или поднимать через `vm_start` (88–91 с).
 - Экран блокируется: `idleTime = 0` и `askForPassword = 0` записаны, но `sysadminctl -screenLock off` даёт `MKBDeviceSetGracePeriod error -2`; блокировка наступает через ~1–40 минут и после разрыва VNC. Разблокировка — вводом значения поля `tester_password` через VNC.
 
+## 4a. После автологина экран заблокирован, VNC-кадр чёрный (✅ 2026-12-24)
+
+**Симптом.** `who` показывает `tester console`, но VNC-кадр чёрный, VNC-ввод не доходит, `CGSSessionScreenIsLocked` = true; `screencapture` от SSH отдаёт только меню/обои.
+
+**Причина.** В `/Library/Preferences/com.apple.loginwindow` стоит `autoLoginUserScreenLocked = 1`; `sysadminctl -screenLock status` при этом сообщает `screenLock delay is immediate`.
+
+**Что делать.** `sudo defaults write /Library/Preferences/com.apple.loginwindow autoLoginUserScreenLocked -bool false`, перезагрузить (на i440fx — Nova `reboot HARD`), проверить `CGSSessionScreenIsLocked` и `screencapture`. Screen Sharing TCC при этом может оставаться не выданным: VNC-кадр чёрный и ввод не идёт, пока Screen Recording не разрешён; не путать с блокировкой экрана.
+
 ## 4. Устаревший маркер активности держит стенд включённым (✅)
 
 **Симптом.** Стенд не гаснет часами, хотя заданий нет и «сердцебиение» не работает.

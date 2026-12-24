@@ -12,6 +12,7 @@
 | Node.js | v26.15.1, `/opt/ci/node` — нужен раннеру для JS-действий | ✅ |
 | git | 2.39.5 (Apple) | ✅ |
 | Компилятор | Command Line Tools 16.4 (clang 17); что десктопной сборке macOS хватает одних CLT — не проверено | 📄 |
+| Xcode | 16.4 (16F6), SDK iphoneos18.5/iphonesimulator18.5, рантайм iOS 18.6 (22G86) — установлено и проверено на `aidi-vm-macos` 2026-12-24 | ✅ |
 
 ### iOS-цель — скилл `infra-build-ios`
 
