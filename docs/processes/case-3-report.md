@@ -11,7 +11,7 @@
 ## Что не сделано и почему
 
 - **Safari на macOS:** проверен 2026-12-24 в Safari 18.6 на macOS-стенде `aidi-vm-macos` через `safaridriver` (WebDriver): `http://aidi.prokhorovnick.ru/` открыт, title «Стенд aidi», DOM содержит «Стенд aidi»; это **Safari на macOS, а не мобильный Safari в симуляторе iOS** (`state/macos-safari.json`).
-- **Мобильный Safari (симулятор iOS):** Xcode и симулятор iOS требуют Apple ID (внешний блокер); установка Xcode и проверка в симуляторе iOS не выполнены.
+- **Мобильный Safari (симулятор iOS):** 2026-12-24 Apple ID вход через `xcodes` + 2FA выполнен, Xcode 16.4 (16F6) и рантайм iOS 18.6 (22G86) установлены, но первая загрузка симулятора на `aidi-vm-macos` зависла на Apple logo ~95% (>24 мин; попытки erase/reboot/новый девайс не помогли), `simctl openurl`/`spawn` не отработали. Мобильный Safari в симуляторе **не проверен**; факты и скриншот — [`state/ios-simulator-blocker.json`](state/ios-simulator-blocker.json), [`state/ios-simulator-stuck.png`](state/ios-simulator-stuck.png).
 - **Платформы из кейса 2:** клиентские сборки выполнены и проверены для Linux/Ubuntu, macOS и Windows; iOS и Android не собраны/не проверены (iOS — нет Xcode/iOS SDK, Android — нет SDK/NDK/эмулятора; см. `case-2-report.md`).
 - Это частичный результат: серверная часть с брокером и доменными событиями подтверждена, мобильная проверка — нет.
 

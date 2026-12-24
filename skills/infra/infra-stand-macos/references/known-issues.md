@@ -47,6 +47,18 @@
 
 **Что делать.** `sudo defaults write /Library/Preferences/com.apple.loginwindow autoLoginUserScreenLocked -bool false`, перезагрузить (на i440fx — Nova `reboot HARD`), проверить `CGSSessionScreenIsLocked` и `screencapture`. Screen Sharing TCC при этом может оставаться не выданным: VNC-кадр чёрный и ввод не идёт, пока Screen Recording не разрешён; не путать с блокировкой экрана.
 
+## 4b. iOS Simulator зависает на первой загрузке после установки Xcode (📄 2026-12-24)
+
+**Симптом.** После `xcodebuild -downloadPlatform iOS` и `xcrun simctl boot <UDID>` симулятор (iPhone 16, iOS 18.6) показывает Apple logo с прогресс-баром и зависает около 95%; `simctl spawn booted launchctl print system`, `simctl listapps booted`, `simctl openurl` висят; `backboardd` занимает ~85–95% CPU, `SpringBoard` не отдаёт приложения. В журнале нет явной ошибки; `XprotectService` после установки Xcode/рантайма может сканировать 15+ ГБ (нагрузка >100).
+
+**Что проверено и не помогло (2026-12-24, `aidi-vm-macos`).** `simctl shutdown all`, `simctl erase`, `simctl create` нового устройства, жёсткая перезагрузка macOS, отключение Spotlight (`mdutil -i off -a`), автообновлений, убийство `WallpaperVideoExtension`/`VTDecoderXPCService`, `pmset sleep 0`, открытие `Simulator.app`. Прогресс доходил до ~95% за 20–24 мин и останавливался. На `broker-vm-macos` ранее iOS 18.6 работал; различие не установлено.
+
+**Что делать.**
+- До установки Xcode/рантайма и до запуска симулятора выполнить «лёгкость»: `mdutil -i off -a`, отключить автообновления, обои Black, `pmset -a sleep 0 displaysleep 0 disksleep 0`, `autoLoginUserScreenLocked=false`.
+- После установки Xcode/рантайма дождаться окончания `XprotectService` (CPU → 0) и спада `loadavg`; не запускать симулятор во время сканирования.
+- Не вызывать `simctl openurl/listapps/spawn` до готовности SpringBoard; для команд использовать `perl -e 'alarm 30; exec @ARGV' xcrun simctl ...` и явный UDID; зависшие `simctl` убивать.
+- При зависании на ~95%: `simctl shutdown all`, перезагрузка macOS (Nova `hard-reboot`), новый девайс; если не помогло — зафиксировать блокер с скриншотом/JSON и не выдавать Safari в симуляторе за проверенный.
+
 ## 4. Устаревший маркер активности держит стенд включённым (✅)
 
 **Симптом.** Стенд не гаснет часами, хотя заданий нет и «сердцебиение» не работает.

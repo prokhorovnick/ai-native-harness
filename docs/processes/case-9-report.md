@@ -11,7 +11,7 @@
 
 ## Ограничения
 
-- Покрыт только бэкенд `aidi-health`; `aidi-orders`/`aidi-notify` остаются на Python. Мобильный Safari не проверялся (Xcode/Apple ID).
+- Покрыт только бэкенд `aidi-health`; `aidi-orders`/`aidi-notify` остаются на Python. Мобильный Safari в симуляторе iOS не проверен: Xcode 16.4 и рантайм iOS 18.6 установлены, но первая загрузка симулятора зависла на ~95% (`state/ios-simulator-blocker.json`).
 
 ## Стоимость
 
