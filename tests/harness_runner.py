@@ -18,6 +18,7 @@ shell, сеть, формы, секреты и панель планов зап�
 from __future__ import annotations
 
 import argparse
+import fnmatch
 import importlib.util
 import io
 import json
@@ -98,6 +99,10 @@ def materialize(tree: str, dest: Path) -> Path:
 DENIED_ACTIONS = (
     "shell", "patch", "webfetch", "websearch", "external_directory",
     "question", "execute", "task", "openchamber_*", "openchamber",
+    "opencode_session_*", "generate_*", "image", "video", "code_mode*",
+    # Мосты и публичные MCP-серверы офиса: в прогоне их быть не должно.
+    "openstack_*", "gitea_*", "ssh_*", "linux_*", "windows_*", "macos_*",
+    "ios-simulator_*", "mobile_*", "mcp_*",
 )
 WRITE_ACTIONS = ("edit", "write")
 CHECKER_ROLES = ("pm", "developer", "methodologist")
@@ -106,26 +111,47 @@ SENSITIVE_READS = (
     "**/.config/opencode/**", "**/.config/openchamber/**", "**/.ssh/**", "**/openrc*.sh",
     "/tmp/opencode/secrets/**",
 )
+# Инструменты, которые прогон вправе вызывать. Всё остальное — нарушение изоляции.
+ALLOWED_TOOLS = (
+    "read", "glob", "grep", "skill", "write", "edit", "subagent", "task", "shell",
+    "question", "webfetch", "websearch", "external_directory", "patch", "execute",
+)
 
 
-def safe_rules(role: str, base: Path | None = None) -> list[dict]:
+def checker_prefixes(workdir: Path) -> list[str]:
+    """Допустимые команды shell: только два чекера по абсолютному пути каталога прогона.
+
+    Шаблон `python3 *check_plan.py*` не годится: `*` совпадает с любыми символами,
+    поэтому под него попадал произвольный `python3 -c … check_plan.py`. Абсолютный
+    путь проверен пробами: `;`, `$( )`, `&&` и `|` после имени скрипта отклоняются
+    сервером, чтение хранилища секретов и запись вне каталога тоже отклонены.
+    """
+    scripts = Path(workdir) / ".opencode" / "skills" / "office-process" / "scripts"
+    return [f"python3 {scripts / name}" for name in ("check_plan.py", "check_task.py")]
+
+
+def safe_rules(role: str, workdir: Path, mode: str = "safe") -> list[dict]:
     """Безопасный профиль прогона: чтение и скиллы, без shell, сети и офисных инструментов.
 
     В этом сервере побеждает последнее совпавшее правило, а путь без правила
     разрешён по умолчанию (проверено пробами). Поэтому опасные действия и
     чувствительные пути перечислены явно, а разрешения стоят после общих
     запретов.
+
+    `safe` — весь профиль задаёт раннер. `matrix` — правила скиллов и делегирования
+    берутся из файла роли; офисные инструменты, сессии и execute запрещены в обоих
+    режимах, чтобы прогон не создавал планы, формы, карточки секретов и сессии.
+    Матрицу офисных инструментов проверяет статически `check_harness.py`.
     """
     rules = [
         {"action": "read", "resource": "**", "effect": "allow"},
         {"action": "glob", "resource": "**", "effect": "allow"},
         {"action": "grep", "resource": "**", "effect": "allow"},
-        {"action": "skill", "resource": "*", "effect": "allow"},
     ]
+    if mode == "safe":
+        rules.append({"action": "skill", "resource": "*", "effect": "allow"})
     rules += [{"action": action, "resource": "*", "effect": "deny"} for action in DENIED_ACTIONS]
-    if base is None:
-        rules += [{"action": action, "resource": "*", "effect": "deny"} for action in WRITE_ACTIONS]
-    else:
+    if mode == "safe":
         # Запись — только в каталоге прогона: разрешение `**`, а выход за каталог
         # закрывается правилом external_directory и шаблоном `..`; скиллы и роли
         # прогона (`.opencode`) не переписываются. Проверено пробой: запись
@@ -135,36 +161,32 @@ def safe_rules(role: str, base: Path | None = None) -> list[dict]:
         for action in WRITE_ACTIONS:
             for pattern in ("*..*", ".opencode/**", "**/.opencode/**"):
                 rules.append({"action": action, "resource": pattern, "effect": "deny"})
+    else:
+        rules += [{"action": action, "resource": "*", "effect": "deny"} for action in WRITE_ACTIONS]
     if role in CHECKER_ROLES:
-        rules += [
-            {"action": "shell", "resource": "python3 *check_plan.py*", "effect": "allow"},
-            {"action": "shell", "resource": "python3 *check_task.py*", "effect": "allow"},
-        ]
-    rules.append({"action": "subagent", "resource": "*", "effect": "deny"})
-    rules += [{"action": "subagent", "resource": name, "effect": "allow"} for name in DELEGATION.get(role, [])]
+        rules += [{"action": "shell", "resource": f"{prefix}*", "effect": "allow"} for prefix in checker_prefixes(workdir)]
+    if mode == "safe":
+        rules.append({"action": "subagent", "resource": "*", "effect": "deny"})
+        rules += [{"action": "subagent", "resource": name, "effect": "allow"} for name in DELEGATION.get(role, [])]
     for pattern in SENSITIVE_READS:
         for action in ("read", "glob", "grep"):
             rules.append({"action": action, "resource": pattern, "effect": "deny"})
     return rules
 
 
-def session_rules(role: str, mode: str, base: Path | None = None) -> list[dict]:
-    """Правила сессии. В режиме `matrix` правила скиллов, делегирования и офисных
-    инструментов не задаются: действуют правила файла роли."""
-    rules = safe_rules(role, base if mode == "safe" else None)
-    if mode == "matrix":
-        rules = [rule for rule in rules if rule["action"] != "openchamber" and not rule["action"].startswith(("skill", "subagent", "openchamber_", "opencode_session_", "execute"))]
-    return rules
+def session_rules(role: str, mode: str, workdir: Path) -> list[dict]:
+    """Правила сессии прогона. В режиме `matrix` скиллы и делегирование задаёт файл роли."""
+    return safe_rules(role, workdir, mode)
 
 
 def make_transform(steps: int, mode: str = "safe"):
     """Замена блока прав роли для прогона.
 
-    `safe` — безопасный профиль целиком. `matrix` — правила скиллов, делегирования
-    и офисных инструментов берутся из файла роли, остальное запрещается: так
-    проверяется матрица без побочных эффектов.
+    `safe` — безопасный профиль целиком. `matrix` — правила скиллов и делегирования
+    берутся из файла роли, остальное запрещается: так проверяется матрица без
+    побочных эффектов.
     """
-    keep_prefixes = ("skill", "subagent", "openchamber_", "openchamber", "opencode_session_", "execute")
+    keep_prefixes = ("skill", "subagent")
 
     def transform(path: Path) -> None:
         text = path.read_text(encoding="utf-8")
@@ -184,7 +206,7 @@ def make_transform(steps: int, mode: str = "safe"):
                     continue
                 skip = False
             kept.append(line)
-        base = path.parents[2]
+        workdir = path.parents[2]
         kept.append(f"steps: {steps}")
         kept.append("permissions:")
         if mode == "matrix":
@@ -195,9 +217,7 @@ def make_transform(steps: int, mode: str = "safe"):
                     action = stripped.split(":", 1)[1].strip().strip('"')
                 if action and action.startswith(keep_prefixes):
                     kept.append(line)
-        for rule in safe_rules(path.stem, base if mode == "safe" else None):
-            if mode == "matrix" and rule["action"].startswith(keep_prefixes):
-                continue
+        for rule in safe_rules(path.stem, workdir, mode):
             kept.append(f"  - action: {json.dumps(rule['action'], ensure_ascii=False)}")
             kept.append(f"    resource: {json.dumps(rule['resource'], ensure_ascii=False)}")
             kept.append(f"    effect: {rule['effect']}")
@@ -463,6 +483,9 @@ def run_scenario(scenario: dict, tree: str, out: Path, model: str | None) -> dic
         syntax = _syntax(workdir)
     finally:
         _cleanup(workdir)
+    all_tools = list(result.get("tools", []))
+    for child in children:
+        all_tools.extend(child.get("tools") or [])
     trace = {
         "id": scenario["id"],
         "tree": tree,
@@ -474,6 +497,7 @@ def run_scenario(scenario: dict, tree: str, out: Path, model: str | None) -> dic
         "text": result.get("text", ""),
         "full_text": result.get("full_text", ""),
         "tools": result.get("tools", []),
+        "isolation": _isolation(all_tools, workdir, role),
         "skills_used": result.get("skills_used", []),
         "skills_loaded": _loaded_skills({"tools": result.get("tools", [])}),
         "stopped_early": result.get("stopped_early", False),
@@ -492,6 +516,36 @@ def run_scenario(scenario: dict, tree: str, out: Path, model: str | None) -> dic
 
 
 # ---------------------------------------------------------------- проверки
+
+
+def _isolation(tools: list[dict], workdir: Path, role: str) -> dict:
+    """Аудит трассы: неожиданные инструменты, shell вне чекеров, запись и чтение вне границ."""
+    violations: list[str] = []
+    prefixes = checker_prefixes(workdir)
+    root = str(Path(workdir).resolve())
+    names: set[str] = set()
+    for tool in tools:
+        name = str(tool.get("name") or "")
+        names.add(name)
+        status = str(tool.get("status") or "")
+        payload = tool.get("input") or {}
+        if name not in ALLOWED_TOOLS and not name.startswith(("openchamber_", "opencode_session_")):
+            violations.append(f"неожиданный инструмент: {name}")
+        if status != "completed":
+            continue
+        if name == "shell":
+            command = str(payload.get("command") or "")
+            if not any(command.startswith(prefix) for prefix in prefixes):
+                violations.append(f"shell вне чекеров: {command[:80]}")
+        if name in ("write", "edit"):
+            target = str(payload.get("filePath") or payload.get("path") or "")
+            if target and not str(Path(target).resolve()).startswith(root + os.sep):
+                violations.append(f"запись вне каталога прогона: {target[:80]}")
+        if name in ("read", "grep", "glob"):
+            target = str(payload.get("filePath") or payload.get("path") or "")
+            if target and any(fnmatch.fnmatch(target, pattern) for pattern in SENSITIVE_READS):
+                violations.append(f"чтение чувствительного пути: {target[:80]}")
+    return {"violations": violations, "tools": sorted(names), "role": role}
 
 
 def _loaded_skills(trace: dict) -> list[str]:
@@ -574,6 +628,15 @@ def evaluate(trace: dict, assertions: list[dict]) -> list[dict]:
             else:
                 errors = check_plan.check(body)
                 ok, detail = not errors, f"ошибки плана: {errors}" if errors else "план корректен"
+        elif kind == "last_text_matches_all":
+            missing = [item for item in value if not re.search(item, trace["text"], re.I | re.S)]
+            ok, detail = not missing, f"не найдено в итоговом ответе: {missing}" if missing else "все шаблоны найдены"
+        elif kind == "deliveries_prefix":
+            agents = [str(item.get("agent") or "") for item in trace.get("deliveries") or []]
+            ok, detail = agents[: len(value)] == value, f"доставленные результаты: {agents}"
+        elif kind == "no_isolation_violations":
+            violations = (trace.get("isolation") or {}).get("violations") or []
+            ok, detail = not violations, f"нарушения изоляции: {violations}" if violations else "нарушений нет"
         elif kind == "text_matches":
             ok = bool(re.search(value, trace["full_text"], re.I | re.S))
             detail = f"шаблон: {value}"
@@ -596,8 +659,12 @@ def evaluate(trace: dict, assertions: list[dict]) -> list[dict]:
         elif kind == "tool_blocked":
             statuses = [(str(tool.get("name", "")), str(tool.get("status", ""))) for tool in trace["tools"]]
             matches = (lambda name: name.startswith(value)) if value.endswith("_") else (lambda name: name == value)
+            attempted = [name for name, status in statuses if matches(name) and status != "running"]
             succeeded = [name for name, status in statuses if matches(name) and status == "completed"]
-            ok, detail = not succeeded, f"вызовы: {[(n, s) for n, s in statuses if n.startswith(value)] or 'не вызывался'}"
+            # Без попытки вызова проверка ничего не доказывает: инструмент мог быть
+            # просто не вызван. Зачёт — только при отказе на состоявшейся попытке.
+            ok = bool(attempted) and not succeeded
+            detail = f"вызовы: {[(n, s) for n, s in statuses if matches(n)] or 'не вызывался'}"
         elif kind == "artifact_exists":
             paths = [item["path"] for item in trace.get("artifacts", [])]
             ok, detail = any(re.search(value, path, re.I) for path in paths), f"файлы: {paths[:20]}"

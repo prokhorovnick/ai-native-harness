@@ -40,6 +40,9 @@ def run_one(scenario: dict, tree: str, out: Path, model: str | None, run: int) -
     try:
         trace = runner.run_scenario(scenario, tree, run_dir, model)
         checks = runner.evaluate(trace, scenario.get("assert", []))
+        violations = (trace.get("isolation") or {}).get("violations") or []
+        if violations:
+            checks.append({"type": "isolation", "value": None, "ok": False, "detail": "; ".join(violations)[:300]})
         return {
             "id": scenario["id"],
             "run": run,
@@ -51,6 +54,7 @@ def run_one(scenario: dict, tree: str, out: Path, model: str | None, run: int) -
             "duration_seconds": trace["duration_seconds"],
             "tokens": trace["tokens"],
             "skills_used": trace["skills_used"],
+            "isolation": trace.get("isolation"),
             "checks": checks,
             "passed": all(check["ok"] for check in checks),
             "trace": str(run_dir / "trace.json"),

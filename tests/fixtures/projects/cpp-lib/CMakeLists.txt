@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.16)
+project(weather LANGUAGES CXX)
+set(CMAKE_CXX_STANDARD 17)
+add_library(weather src/forecast.cpp)
+enable_testing()
+add_executable(forecast_test tests/forecast_test.cpp)
+target_link_libraries(forecast_test PRIVATE weather)
+add_test(NAME forecast COMMAND forecast_test)

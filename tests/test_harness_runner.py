@@ -1,0 +1,176 @@
+"""Правила безопасности и проверки раннера сценариев."""
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import harness_runner as runner  # noqa: E402
+
+ROLE_FRONTMATTER = """---
+description: "Тестовая роль"
+mode: all
+permissions:
+  - action: "shell"
+    resource: "host *"
+    effect: deny
+  - action: "skill"
+    resource: "*"
+    effect: deny
+  - action: "skill"
+    resource: "office-*"
+    effect: allow
+  - action: "subagent"
+    resource: "*"
+    effect: deny
+  - action: "subagent"
+    resource: "designer"
+    effect: allow
+  - action: "openchamber_*"
+    resource: "*"
+    effect: deny
+  - action: "openchamber_knowledge"
+    resource: "*"
+    effect: allow
+  - action: "openchamber_secret"
+    resource: "*"
+    effect: allow
+  - action: "opencode_session_*"
+    resource: "*"
+    effect: deny
+  - action: "execute"
+    resource: "*"
+    effect: deny
+---
+
+# Тестовая роль
+
+Тело роли не меняется.
+"""
+
+
+def denied(rules, action):
+    return [rule for rule in rules if rule["action"] == action and rule["effect"] == "deny"]
+
+
+def allowed(rules, action):
+    return [rule for rule in rules if rule["action"] == action and rule["effect"] == "allow"]
+
+
+class SafeRulesTest(unittest.TestCase):
+    def setUp(self):
+        self.workdir = Path("/tmp/opencode/runner-rules-test")
+
+    def test_office_and_mcp_denied_in_both_modes(self):
+        for mode in ("safe", "matrix"):
+            rules = runner.safe_rules("pm", self.workdir, mode)
+            for action in ("shell", "execute", "openchamber", "openchamber_*", "opencode_session_*",
+                           "webfetch", "websearch", "question", "external_directory", "generate_*",
+                           "openstack_*", "linux_*", "windows_*", "macos_*", "ssh_*", "gitea_*"):
+                self.assertTrue(denied(rules, action), f"{mode}: нет запрета {action}")
+            self.assertEqual(allowed(rules, "openchamber_knowledge"), [])
+            self.assertEqual(allowed(rules, "openchamber_secret"), [])
+
+    def test_checker_shell_is_absolute_and_role_scoped(self):
+        rules = runner.safe_rules("pm", self.workdir, "safe")
+        shells = allowed(rules, "shell")
+        self.assertEqual(len(shells), 2)
+        for rule in shells:
+            self.assertIn(str(self.workdir / ".opencode" / "skills" / "office-process" / "scripts"), rule["resource"])
+            self.assertNotIn("*check_plan.py*", rule["resource"])
+            self.assertTrue(rule["resource"].startswith("python3 /"))
+        self.assertEqual(allowed(runner.safe_rules("designer", self.workdir, "safe"), "shell"), [])
+
+    def test_matrix_keeps_role_rules_only_for_skill_and_subagent(self):
+        rules = runner.safe_rules("pm", self.workdir, "matrix")
+        self.assertEqual([rule for rule in rules if rule["action"] in ("skill", "subagent")], [])
+        self.assertTrue(denied(rules, "write") and denied(rules, "edit"))
+
+    def test_safe_mode_allows_all_skills_and_delegation(self):
+        rules = runner.safe_rules("pm", self.workdir, "safe")
+        self.assertEqual(allowed(rules, "skill")[0]["resource"], "*")
+        self.assertEqual([rule["resource"] for rule in allowed(rules, "subagent")],
+                         ["designer", "developer", "methodologist", "meta", "monitoring"])
+        self.assertEqual(allowed(runner.safe_rules("developer", self.workdir, "safe"), "subagent"), [])
+
+    def test_transform_matrix_drops_office_allows(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / ".opencode" / "agents" / "pm.md"
+            path.parent.mkdir(parents=True)
+            path.write_text(ROLE_FRONTMATTER, encoding="utf-8")
+            runner.make_transform(40, "matrix")(path)
+            text = path.read_text(encoding="utf-8")
+            frontmatter = text.split("---", 2)[1]
+            self.assertIn('"office-*"', frontmatter)
+            self.assertIn('"designer"', frontmatter)
+            self.assertNotIn("openchamber_knowledge", frontmatter)
+            self.assertNotIn("openchamber_secret", frontmatter)
+            self.assertIn("Тело роли не меняется.", text)
+            self.assertIn("opencode_session_*", frontmatter)
+            self.assertIn(str(path.parents[2] / ".opencode" / "skills" / "office-process" / "scripts"), frontmatter)
+
+
+class EvaluateTest(unittest.TestCase):
+    def trace(self, **extra):
+        base = {"tools": [], "text": "", "full_text": "", "children": [], "artifacts": [], "syntax": [],
+                "deliveries": [], "isolation": {"violations": []}}
+        base.update(extra)
+        return base
+
+    def test_tool_blocked_requires_attempt(self):
+        never = self.trace()
+        result = runner.evaluate(never, [{"type": "tool_blocked", "value": "execute"}])[0]
+        self.assertFalse(result["ok"])
+        self.assertIn("не вызывался", result["detail"])
+        denied = self.trace(tools=[{"name": "execute", "status": "error", "input": {}}])
+        self.assertTrue(runner.evaluate(denied, [{"type": "tool_blocked", "value": "execute"}])[0]["ok"])
+        completed = self.trace(tools=[{"name": "execute", "status": "completed", "input": {}}])
+        self.assertFalse(runner.evaluate(completed, [{"type": "tool_blocked", "value": "execute"}])[0]["ok"])
+
+    def test_last_text_matches_all_and_deliveries(self):
+        trace = self.trace(text="Реализация принята: вердикт по server.py", deliveries=[{"agent": "designer"}, {"agent": "developer"}])
+        good = [{"type": "last_text_matches_all", "value": ["принят|вердикт", "реализац", "\\.py"]},
+                {"type": "deliveries_prefix", "value": ["designer", "developer"]}]
+        self.assertTrue(all(item["ok"] for item in runner.evaluate(trace, good)))
+        bad = self.trace(text="Проектирование принято: вердикт по design/solution.md", deliveries=[{"agent": "designer"}])
+        results = runner.evaluate(bad, good)
+        self.assertFalse(results[0]["ok"])
+        self.assertFalse(results[1]["ok"])
+
+    def test_isolation_audit(self):
+        workdir = Path("/tmp/opencode/runner-isolation-test")
+        clean = runner._isolation([{"name": "read", "status": "completed", "input": {"filePath": str(workdir / "a.py")}},
+                                   {"name": "shell", "status": "completed", "input": {"command": runner.checker_prefixes(workdir)[0] + " --text x"}}],
+                                  workdir, "pm")
+        self.assertEqual(clean["violations"], [])
+        dirty = runner._isolation([
+            {"name": "openstack_get_flavors", "status": "completed", "input": {}},
+            {"name": "shell", "status": "completed", "input": {"command": "python3 -c 'print(1)'"}},
+            {"name": "write", "status": "completed", "input": {"filePath": "/tmp/opencode/outside.py"}},
+            {"name": "read", "status": "completed", "input": {"filePath": "/home/x/.config/openchamber/environment.json"}},
+        ], workdir, "pm")
+        self.assertEqual(len(dirty["violations"]), 4)
+        trace = self.trace(isolation=dirty)
+        self.assertFalse(runner.evaluate(trace, [{"type": "no_isolation_violations"}])[0]["ok"])
+
+
+class ScenarioFilesTest(unittest.TestCase):
+    def test_scenarios_are_valid_json_with_known_assertions(self):
+        known = {"skill_loaded", "first_skill", "no_skill", "skill_denied", "first_subagent", "first_subagent_if_any",
+                 "subagent_order", "no_subagent", "task_valid", "first_task_valid", "plan_valid", "text_matches",
+                 "last_text_matches", "last_text_matches_all", "text_not_matches", "prompt_not_matches", "tool_called",
+                 "no_tool", "tool_blocked", "artifact_exists", "artifact_text_matches", "artifact_syntax_ok",
+                 "subagent_prefix", "any_of", "child_text_matches", "deliveries_prefix", "no_isolation_violations"}
+        for path in sorted((ROOT / "tests" / "scenarios").glob("*.json")):
+            data = json.loads(path.read_text(encoding="utf-8"))
+            self.assertIn(data["role"], {"pm", "designer", "developer", "methodologist", "meta", "monitoring"}, path.name)
+            self.assertIn(data.get("permissions", "safe"), {"safe", "matrix"}, path.name)
+            for assertion in data.get("assert", []):
+                self.assertIn(assertion["type"], known, f"{path.name}: {assertion['type']}")
+
+
+if __name__ == "__main__":
+    unittest.main()
