@@ -12,7 +12,7 @@
 
 - **Safari на macOS:** проверен 2026-12-24 в Safari 18.6 на macOS-стенде `aidi-vm-macos` через `safaridriver` (WebDriver): `http://aidi.prokhorovnick.ru/` открыт, title «Стенд aidi», DOM содержит «Стенд aidi»; это **Safari на macOS, а не мобильный Safari в симуляторе iOS** (`state/macos-safari.json`).
 - **Мобильный Safari (симулятор iOS):** Xcode и симулятор iOS требуют Apple ID (внешний блокер); установка Xcode и проверка в симуляторе iOS не выполнены.
-- **Платформы из кейса 2:** клиентские сборки Windows/macOS/iOS/Android не выполнены (см. `case-2-report.md`).
+- **Платформы из кейса 2:** клиентские сборки выполнены и проверены для Linux/Ubuntu, macOS и Windows; iOS и Android не собраны/не проверены (iOS — нет Xcode/iOS SDK, Android — нет SDK/NDK/эмулятора; см. `case-2-report.md`).
 - Это частичный результат: серверная часть с брокером и доменными событиями подтверждена, мобильная проверка — нет.
 
 ## Стоимость
