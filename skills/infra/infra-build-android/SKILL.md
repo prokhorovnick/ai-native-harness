@@ -22,8 +22,8 @@ description: "Используй для сборки и проверки Android
 1. Проверить или поднять стенд — скилл `infra-stand-linux`: диспетчер `ci-wake` поднимает машину под задание сам; вручную `linux_vm_start` — только если диспетчер не сработал.
 2. Состав среды — `references/build-env.md`: версии инструментов, цели Rust, фича Slint, команды сборки и redroid, грабли.
 3. Сборка APK через `cargo-apk2` 1.6.0; цель под задачу: `aarch64-linux-android` — артефакт релиза, `x86_64-linux-android` — живой запуск в redroid x86_64; фича Slint `backend-android-activity-06`.
-4. Живой запуск: redroid 13 x86_64 — `docker run -d --privileged -p 5555:5555 redroid/redroid:13.0.0-latest` (память контейнера 1–2 ГБ); binder-модуль, устройства `/dev/binder*` и udev-правило на стенде уже настроены; `adb connect localhost:5555` → `adb install` → запуск `android.app.NativeActivity`.
-5. Проверка: тап в приложении — `adb shell input tap`, скриншот — `adb exec-out screencap -p`.
+4. Живой запуск: redroid 13 x86_64 — `docker run -d --privileged -p 5555:5555 redroid/redroid:13.0.0-latest` (память контейнера 1–2 ГБ); binder-модуль и устройства `/dev/binder`, `/dev/hwbinder`, `/dev/vndbinder` (0666) должны быть загружены/созданы — порядок для нового стенда в `references/build-env.md` §4; `adb connect localhost:5555` → `adb install` (или `adb push` + `adb shell` для нативного Rust-бинарника `x86_64-linux-android`) → запуск.
+5. Проверка: тап в приложении — `adb shell input tap`, скриншот — `adb exec-out screencap -p`; для CLI-бинарника — `adb -s emulator-5554 shell /data/local/tmp/aidi-client aidi.prokhorovnick.ru:80 /api/health` (проверено на `aidi-vm-linux`).
 6. После проверки остановить контейнер: `docker stop redroid`.
 7. Сдавать результат: что сделано, что проверено, что осталось непроверенным — с пометкой статуса.
 

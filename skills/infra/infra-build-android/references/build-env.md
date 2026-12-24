@@ -55,6 +55,7 @@ Android-джоба конвейера идёт на том же раннере `
 | Сборка APK x86_64 (`x86_64-linux-android`) | ✅ живой запуск |
 | Binder: модуль, устройства, udev, автозагрузка | ✅ настроены на стенде |
 | redroid 13 x86_64: запуск контейнера, `adb connect/install/launch`, тап, скриншот, `docker stop` | ✅ живой запуск |
+| redroid на `aidi-vm-linux` без KVM: binder `devices=binder,hwbinder,vndbinder`, Rust `x86_64-linux-android` через `adb push/shell` → HTTP 200 OK, Settings-скриншот | ✅ 2026-12-24 |
 | Грабли `libc++_shared.so`: симптом, причина, правильный путь | ✅ |
 | Временный обход (`patchelf --add-needed`, переподпись) | ✅ работает, в репо не тиражировать |
 | Исполнение arm64-бинарей контейнером x86_64 | 📄 не проверено — при нужде отдельная задача на стенд |

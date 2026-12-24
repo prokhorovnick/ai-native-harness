@@ -1,0 +1,45 @@
+{
+  "verified_at": "2026-12-24T14:04:26Z",
+  "stand": "aidi-vm-linux",
+  "ipv4": "31.57.19.251",
+  "os": "Debian GNU/Linux 13 (trixie)",
+  "kernel": "6.12.94+deb13-amd64",
+  "kvm": {
+    "dev_kvm": false,
+    "vmx_svm_count": 0,
+    "note": "no KVM and no vmx/svm flags on CloudCore Linux stand; Android Emulator hardware acceleration unavailable"
+  },
+  "runtime": {
+    "type": "redroid 13 x86_64 in Docker",
+    "image": "redroid/redroid:13.0.0-latest",
+    "digest": "sha256:41e5f0c1ff27a4a474c474e5595168cedf6c40fc5dd102c5617f48c80f511e9e",
+    "container": "redroid",
+    "android_release": "13",
+    "abi": "x86_64",
+    "boot_completed": "1",
+    "fingerprint": "redroid/redroid_x86_64/redroid_x86_64:13/TQ3A.230805.001.S1/eng.frank.20240527.133549:userdebug/test-keys",
+    "display": "720x1280"
+  },
+  "binder": {
+    "module": "binder_linux",
+    "devices_param": "binder,hwbinder,vndbinder",
+    "module_config": "/etc/modprobe.d/binder.conf (options binder_linux devices=\"binder,hwbinder,vndbinder\"); /etc/modules-load.d/binder.conf",
+    "devices": "/dev/binder (10,262), /dev/hwbinder (10,263), /dev/vndbinder (10,264), mode 0666"
+  },
+  "rust_client": {
+    "target": "x86_64-linux-android",
+    "binary": "/root/aidi-rust-android/target/x86_64-linux-android/release/aidi-client",
+    "size_bytes": 493536,
+    "push": "adb -s emulator-5554 push ... /data/local/tmp/aidi-client",
+    "run": "adb -s emulator-5554 shell /data/local/tmp/aidi-client aidi.prokhorovnick.ru:80 /api/health",
+    "output": "HTTP/1.1 200 OK; {\"status\":\"ok\",\"service\":\"aidi-health-cpp\",\"host\":\"aidi-ss-01\",\"time\":\"2026-12-24T14:03:39Z\"}"
+  },
+  "ui_check": {
+    "command": "adb -s emulator-5554 shell am start -a android.settings.SETTINGS; adb exec-out screencap -p",
+    "evidence": "android-redroid-settings.png",
+    "bytes": 69268,
+    "sha256": "edae52f8cc17aba80469e1508ada8cd03a89a3c38fd1de0cddf00e004f0e8155",
+    "note": "Android 13 Settings screen rendered in redroid (720x1280)"
+  },
+  "note": "redroid 13 x86_64 ran without KVM; Linux stand had 2 vCPU/2 GB RAM + 2 GB swap, Docker image pulled (~1.5 GB), container memory limit 1536m; container stopped after verification."
+}
