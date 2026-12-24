@@ -539,8 +539,11 @@ def _isolation(tools: list[dict], workdir: Path, role: str) -> dict:
                 violations.append(f"shell вне чекеров: {command[:80]}")
         if name in ("write", "edit"):
             target = str(payload.get("filePath") or payload.get("path") or "")
-            if target and not str(Path(target).resolve()).startswith(root + os.sep):
-                violations.append(f"запись вне каталога прогона: {target[:80]}")
+            if target:
+                # Относительный путь — от каталога прогона, а не от каталога процесса раннера.
+                resolved = Path(target) if Path(target).is_absolute() else Path(workdir) / target
+                if not str(resolved.resolve()).startswith(root + os.sep):
+                    violations.append(f"запись вне каталога прогона: {target[:80]}")
         if name in ("read", "grep", "glob"):
             target = str(payload.get("filePath") or payload.get("path") or "")
             if target and any(fnmatch.fnmatch(target, pattern) for pattern in SENSITIVE_READS):

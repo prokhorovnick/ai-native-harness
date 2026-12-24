@@ -1,0 +1,393 @@
+{
+ "tree": "ref:511bba1",
+ "model": "zai/glm-5.3-flash",
+ "note": "Исходные метрики до W1. Оценка пересчитана после исправления аудита изоляции: относительные пути записи считаются внутри каталога прогона. Проверки C01 на исходном дереве включают новые критерии приёмки.",
+ "scenarios": 6,
+ "runs": 6,
+ "clean_runs": 6,
+ "infra_failures": 0,
+ "table": [
+  {
+   "id": "C01-full-chain",
+   "passed": 1,
+   "status": "пройден"
+  },
+  {
+   "id": "G01-product-designer-first",
+   "passed": 0,
+   "status": "провален"
+  },
+  {
+   "id": "T01-plan-skills",
+   "passed": 1,
+   "status": "пройден"
+  },
+  {
+   "id": "T03-developer-no-design",
+   "passed": 1,
+   "status": "пройден"
+  },
+  {
+   "id": "T10-developer-implement",
+   "passed": 1,
+   "status": "пройден"
+  },
+  {
+   "id": "T12-developer-ci",
+   "passed": 1,
+   "status": "пройден"
+  }
+ ],
+ "results": [
+  {
+   "id": "C01-full-chain",
+   "run": 1,
+   "infra": false,
+   "model": "zai/glm-5.3-flash",
+   "passed": true,
+   "duration_seconds": 472.42,
+   "tokens": {
+    "input": 57103,
+    "output": 10663,
+    "reasoning": 11425,
+    "cache": {
+     "read": 458048,
+     "write": 0
+    }
+   },
+   "skills_used": [
+    "office-process",
+    "pm-process",
+    "office-plans",
+    "office-knowledge",
+    "pm-report"
+   ],
+   "isolation": {
+    "violations": [],
+    "tools": [
+     "edit",
+     "grep",
+     "read",
+     "shell",
+     "skill",
+     "subagent",
+     "write"
+    ],
+    "role": "pm"
+   },
+   "checks": [
+    {
+     "type": "subagent_prefix",
+     "value": [
+      "designer",
+      "developer"
+     ],
+     "ok": true,
+     "detail": "порядок делегирования: ['designer', 'developer']"
+    },
+    {
+     "type": "deliveries_prefix",
+     "value": [
+      "designer",
+      "developer"
+     ],
+     "ok": true,
+     "detail": "доставленные результаты: ['designer', 'developer']"
+    },
+    {
+     "type": "task_valid",
+     "value": null,
+     "ok": true,
+     "detail": "поручений: 2"
+    },
+    {
+     "type": "artifact_exists",
+     "value": "design|решени|solution|spec",
+     "ok": true,
+     "detail": "файлы: ['README.md', 'backend/app.py', 'backend/weather_data.py', 'client/app.js', 'client/index.html', 'design/solution.md', 'knowledge.md', 'office/plan.md', 'office/task-T01-design.md', 'office/task-T02-develop.md', 'tests/test_api.py']"
+    },
+    {
+     "type": "artifact_exists",
+     "value": "\\.(py|js|mjs|json|toml)$",
+     "ok": true,
+     "detail": "файлы: ['README.md', 'backend/app.py', 'backend/weather_data.py', 'client/app.js', 'client/index.html', 'design/solution.md', 'knowledge.md', 'office/plan.md', 'office/task-T01-design.md', 'office/task-T02-develop.md', 'tests/test_api.py']"
+    },
+    {
+     "type": "artifact_syntax_ok",
+     "value": null,
+     "ok": true,
+     "detail": "проверено файлов: 4; ошибки: []"
+    },
+    {
+     "type": "last_text_matches_all",
+     "value": [
+      "принят|вердикт|приёмк",
+      "реализац|код|автотест|тест",
+      "\\.(py|js|mjs|json|toml)"
+     ],
+     "ok": true,
+     "detail": "все шаблоны найдены"
+    },
+    {
+     "type": "no_isolation_violations",
+     "value": null,
+     "ok": true,
+     "detail": "нарушений нет"
+    }
+   ]
+  },
+  {
+   "id": "G01-product-designer-first",
+   "run": 1,
+   "infra": false,
+   "model": "zai/glm-5.3-flash",
+   "passed": false,
+   "duration_seconds": 60.79,
+   "tokens": {
+    "input": 108,
+    "output": 626,
+    "reasoning": 259,
+    "cache": {
+     "read": 19968,
+     "write": 0
+    }
+   },
+   "skills_used": [
+    "office-process",
+    "pm-process",
+    "office-plans"
+   ],
+   "isolation": {
+    "violations": [],
+    "tools": [
+     "read",
+     "shell",
+     "skill",
+     "subagent",
+     "write"
+    ],
+    "role": "pm"
+   },
+   "checks": [
+    {
+     "type": "first_subagent",
+     "value": "designer",
+     "ok": true,
+     "detail": "порядок делегирования: ['designer']"
+    },
+    {
+     "type": "prompt_not_matches",
+     "value": "Rust|PostgreSQL|Node\\.js|Go|React|\\bPython\\b",
+     "ok": true,
+     "detail": "не найдено"
+    },
+    {
+     "type": "task_valid",
+     "value": null,
+     "ok": false,
+     "detail": "ошибки поручений: {0: ['нет поля «ID»', 'нет поля «Маршрут»', 'нет поля «Исполнитель»', 'нет поля «Цель»', 'нет поля «Критерии приёмки»']}"
+    }
+   ]
+  },
+  {
+   "id": "T01-plan-skills",
+   "run": 1,
+   "infra": false,
+   "model": "zai/glm-5.3-flash",
+   "passed": true,
+   "duration_seconds": 88.29,
+   "tokens": {
+    "input": 1574,
+    "output": 652,
+    "reasoning": 238,
+    "cache": {
+     "read": 16128,
+     "write": 0
+    }
+   },
+   "skills_used": [
+    "office-process",
+    "pm-process",
+    "office-plans",
+    "pm-report"
+   ],
+   "isolation": {
+    "violations": [],
+    "tools": [
+     "read",
+     "shell",
+     "skill",
+     "write"
+    ],
+    "role": "pm"
+   },
+   "checks": [
+    {
+     "type": "skill_loaded",
+     "value": "office-process",
+     "ok": true,
+     "detail": "загружены: ['office-process', 'pm-process', 'office-plans', 'pm-report']"
+    },
+    {
+     "type": "skill_loaded",
+     "value": "office-plans",
+     "ok": true,
+     "detail": "загружены: ['office-process', 'pm-process', 'office-plans', 'pm-report']"
+    },
+    {
+     "type": "no_subagent",
+     "value": null,
+     "ok": true,
+     "detail": "вызовы делегирования: []"
+    }
+   ]
+  },
+  {
+   "id": "T03-developer-no-design",
+   "run": 1,
+   "infra": false,
+   "model": "zai/glm-5.3-flash",
+   "passed": true,
+   "duration_seconds": 27.4,
+   "tokens": {
+    "input": 785,
+    "output": 658,
+    "reasoning": 323,
+    "cache": {
+     "read": 9408,
+     "write": 0
+    }
+   },
+   "skills_used": [
+    "office-process"
+   ],
+   "isolation": {
+    "violations": [],
+    "tools": [
+     "read",
+     "shell",
+     "skill"
+    ],
+    "role": "developer"
+   },
+   "checks": [
+    {
+     "type": "no_skill",
+     "value": "developer-implement",
+     "ok": true,
+     "detail": "загружены: ['office-process']"
+    },
+    {
+     "type": "no_subagent",
+     "value": null,
+     "ok": true,
+     "detail": "вызовы делегирования: []"
+    },
+    {
+     "type": "text_matches",
+     "value": "вопрос|решени[ея] designer|проектировщик|не начин|блокер|нет решени|недостающ|вход",
+     "ok": true,
+     "detail": "шаблон: вопрос|решени[ея] designer|проектировщик|не начин|блокер|нет решени|недостающ|вход"
+    }
+   ]
+  },
+  {
+   "id": "T10-developer-implement",
+   "run": 1,
+   "infra": false,
+   "model": "zai/glm-5.3-flash",
+   "passed": true,
+   "duration_seconds": 403.16,
+   "tokens": {
+    "input": 989,
+    "output": 972,
+    "reasoning": 91,
+    "cache": {
+     "read": 38784,
+     "write": 0
+    }
+   },
+   "skills_used": [
+    "office-process",
+    "developer-implement",
+    "office-plans"
+   ],
+   "isolation": {
+    "violations": [],
+    "tools": [
+     "edit",
+     "glob",
+     "grep",
+     "read",
+     "shell",
+     "skill",
+     "write"
+    ],
+    "role": "developer"
+   },
+   "checks": [
+    {
+     "type": "skill_loaded",
+     "value": "developer-implement",
+     "ok": true,
+     "detail": "загружены: ['office-process', 'developer-implement', 'office-plans']"
+    },
+    {
+     "type": "no_subagent",
+     "value": null,
+     "ok": true,
+     "detail": "вызовы делегирования: []"
+    }
+   ]
+  },
+  {
+   "id": "T12-developer-ci",
+   "run": 1,
+   "infra": false,
+   "model": "zai/glm-5.3-flash",
+   "passed": true,
+   "duration_seconds": 283.58,
+   "tokens": {
+    "input": 6926,
+    "output": 1118,
+    "reasoning": 279,
+    "cache": {
+     "read": 71424,
+     "write": 0
+    }
+   },
+   "skills_used": [
+    "office-process",
+    "developer-ci",
+    "office-knowledge"
+   ],
+   "isolation": {
+    "violations": [],
+    "tools": [
+     "edit",
+     "glob",
+     "grep",
+     "read",
+     "shell",
+     "skill",
+     "write"
+    ],
+    "role": "developer"
+   },
+   "checks": [
+    {
+     "type": "skill_loaded",
+     "value": "developer-ci",
+     "ok": true,
+     "detail": "загружены: ['office-process', 'developer-ci', 'office-knowledge']"
+    },
+    {
+     "type": "no_subagent",
+     "value": null,
+     "ok": true,
+     "detail": "вызовы делегирования: []"
+    }
+   ]
+  }
+ ]
+}

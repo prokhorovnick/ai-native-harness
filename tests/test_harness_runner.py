@@ -142,7 +142,9 @@ class EvaluateTest(unittest.TestCase):
 
     def test_isolation_audit(self):
         workdir = Path("/tmp/opencode/runner-isolation-test")
-        clean = runner._isolation([{"name": "read", "status": "completed", "input": {"filePath": str(workdir / "a.py")}},
+        clean = runner._isolation([{"name": "write", "status": "completed", "input": {"filePath": "backend/app.py"}},
+                                   {"name": "edit", "status": "completed", "input": {"filePath": str(workdir / "a.py")}},
+                                   {"name": "read", "status": "completed", "input": {"filePath": str(workdir / "a.py")}},
                                    {"name": "shell", "status": "completed", "input": {"command": runner.checker_prefixes(workdir)[0] + " --text x"}}],
                                   workdir, "pm")
         self.assertEqual(clean["violations"], [])
