@@ -110,7 +110,7 @@
 | 5. Кэширование в микросервисе | выполнен | Redis-кэш в `aidi-orders` (MISS → HIT → инвалидация); `case-5-report.md` |
 | 6. Clarification loop, tools, приложения, СУБД/MQ | выполнен (кроме iOS-симулятора) | clarification и `assumptions.md`; OpenCode/MCP на Linux/Windows, OpenCode на macOS; приложения на `aidi-ss-01`, PostgreSQL 16 как СУБД и Redis Streams как MQ проверены; Xcode/симулятор iOS остаётся внешним блокером; `case-6-report.md` |
 | 7. Изменить харнесс и опубликовать | выполнен | `25ff7fd`, `6d04a8f`, `025825f`, `ccdffc6` и отчёты в `origin/main`; `case-7-report.md` |
-| 8. Добавить/удалить Node.js в сборке OpenChamber (meta) | не выполнен | блокер границ: рабочий офис не изменяется, отдельной сборки OpenChamber нет; `case-8-report.md` |
+| 8. Добавить/удалить Node.js в сборке OpenChamber (meta) | выполнен (с оговоркой) | на `aidi-vm-linux` установлен Docker, склонирован `ai-native-deploy`, собран образ с добавленным Node v22.24.0 (`/opt/case8-node`), затем Dockerfile возвращён и образ пересобран: добавленный слой удалён; базовый образ OpenChamber уже содержит Node v26.15.1, поэтому `node` остаётся базовым — зафиксировано в `case-8-report.md` |
 | 9. Рефакторинг бэкенда на C++ | частично | `aidi-health` переписан и развёрнут на C++17 (`aidi-health-cpp`); остальные сервисы на Python; `case-9-report.md` |
 
 ## 6c. Serverspace: реальная проверка `ss.py`
