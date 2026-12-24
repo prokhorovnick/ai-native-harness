@@ -11,6 +11,8 @@ jobs:
   guard:
     name: guard
     runs-on: ci-linux
+    env:
+      CARGO_TARGET_DIR: "/opt/ci/target/guard"
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -29,8 +31,9 @@ jobs:
   build-android:
     name: android
     if: contains(fromJSON(vars.RELEASE_PLATFORMS || '[]'), 'android')
-    needs: guard
     runs-on: ci-linux
+    env:
+      CARGO_TARGET_DIR: "/opt/ci/target/android"
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
@@ -41,8 +44,9 @@ jobs:
   build-ios:
     name: ios
     if: contains(fromJSON(vars.RELEASE_PLATFORMS || '[]'), 'ios')
-    needs: guard
     runs-on: ci-macos
+    env:
+      CARGO_TARGET_DIR: "/opt/ci/target/ios"
     timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4
@@ -53,8 +57,9 @@ jobs:
   build-linux:
     name: linux
     if: contains(fromJSON(vars.RELEASE_PLATFORMS || '[]'), 'linux')
-    needs: guard
     runs-on: ci-linux
+    env:
+      CARGO_TARGET_DIR: "/opt/ci/target/linux"
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
@@ -65,8 +70,9 @@ jobs:
   build-windows:
     name: windows
     if: contains(fromJSON(vars.RELEASE_PLATFORMS || '[]'), 'windows')
-    needs: guard
     runs-on: ci-windows
+    env:
+      CARGO_TARGET_DIR: "C:/ci/target/windows"
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
@@ -77,8 +83,9 @@ jobs:
   build-macos:
     name: macos
     if: contains(fromJSON(vars.RELEASE_PLATFORMS || '[]'), 'macos')
-    needs: guard
     runs-on: ci-macos
+    env:
+      CARGO_TARGET_DIR: "/opt/ci/target/macos"
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4

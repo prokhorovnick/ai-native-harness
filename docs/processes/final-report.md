@@ -139,6 +139,13 @@
 - **Проверки:** `test_release_notes.py`, `check_skills.py` (29 скиллов), `build_docs.py --check`, `check_harness.py`, полный набор unit-тестов — см. `release-ci-report.md`.
 - **Ограничения:** живой пилот CI/CD на стендах `aidi-*` не выполнялся (tools-сервер Gitea/Vault/диспетчер и раннеры ещё не развёрнуты); новых ВМ и расходов нет, стенды `SHUTOFF`.
 
+### Оптимизация параллельной сборки (v0.1.2)
+
+- Разрешён параллельный подъём всех стендов; `aidi-vm-linux` увеличен до 4 vCPU/8 ГБ/70 ГБ, `capacity: 2`; `ci-macos` capacity 2; `ci-windows` capacity 1; `ci-wake` `max_active_stands=3`.
+- Workflow: `guard` и платформы стартуют параллельно (убраны `needs: guard`), у каждой джобы свой `CARGO_TARGET_DIR`; установлен `sccache 0.23.0` на Linux/macOS/Windows; добавлены Defender-исключения на Windows.
+- Замеры после оптимизаций: холодный MR run 13 — 10 мин 19 с (macOS XProtect 8 мин 37 с после boot); тёплый MR run 14 — 1 мин 42 с; тёплый релиз v0.1.2 run 15 — 1 мин 06 с; все платформы стартуют одновременно (22:21:56–57 / 22:24:09–11). Узкое место тёплого прогона — Windows (checkout/cargo startup ~60–100 с).
+- MR #3 merge commit `ba13b84b55770464fcaad368c948cc27865982c5`, тег `v0.1.2`, Gitea Release `id=3` (4 архива + один `SHA256SUMS`, release notes `Производительность`/`Документация`). iOS по-прежнему skipped/не проверен. Стенды `SHUTOFF`, `aidi-ss-01` Active.
+
 ### Пилот CI/CD 2026-12-24
 
 - **Инфраструктура:** Gitea 28.5.0 + Vault 2.2.3 + диспетчер `ci-wake` на `aidi-ss-01`; раннеры 6.2.1: `ci-linux` на `aidi-vm-linux`, `ci-macos` на `aidi-vm-macos`, `ci-windows` на `aidi-vm-windows` (пользователь `ci` без прав администратора, автозапуск). Новых ВМ/расходов нет; стенды после пилота `SHUTOFF`, `aidi-ss-01` Active.

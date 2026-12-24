@@ -29,7 +29,7 @@
 
 ## 3. Android — раннер `ci-linux`
 
-**Среда:** Linux-стенд с Android SDK/NDK, Rust `aarch64-linux-android` (релиз) и `x86_64-linux-android` (redroid), Docker и redroid 13 x86_64 без KVM. Binder и `redroid.service` поднимаются автоматически после загрузки (udev/tmpfiles + oneshot systemd). Проверенная среда — `aidi-vm-linux` ✅.
+**Среда:** Linux-стенд с Android SDK/NDK, Rust `aarch64-linux-android` (релиз) и `x86_64-linux-android` (redroid), Docker и redroid 13 x86_64 без KVM; для параллельной сборки Linux+Android — 4 vCPU/8 ГБ и `capacity: 2`, отдельные `CARGO_TARGET_DIR` на джобу. Проверено на пилоте v0.1.2: `linux` и `android` стартуют одновременно на одном стенде. Binder и `redroid.service` поднимаются автоматически после загрузки (udev/tmpfiles + oneshot systemd). Проверенная среда — `aidi-vm-linux` ✅.
 
 **MR и тег:**
 

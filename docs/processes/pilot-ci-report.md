@@ -48,7 +48,20 @@
 4. **Windows:** раннеру нужен MinGit (иначе не скачиваются actions), Node для JS-actions, PowerShell в PATH, абсолютный `runner.file`, `SeBatchLogonRight` для `ci`, ExecutionPolicy Bypass; первые сборки медленнее из-за Defender/сканирования.
 5. **Android:** redroid после cold boot поднимается `redroid.service`; `adb` видит два алиаса (`emulator-5554`, `localhost:5555`) — в скриптах обязателен `-s <serial>`; время ожидания boot_completed до ~60 с.
 
-## 6. Ссылки
+## 6. Оптимизация параллельной сборки (v0.1.2)
+
+- **Linux-стенд:** флейвор изменён с `skyhost.vds-2` (2 vCPU/2 ГБ/40 ГБ) на `skyhost.vds-8` (4 vCPU/8 ГБ/70 ГБ; диск вырос до 66 ГБ) через Nova `resize` + `confirmResize`; раннер `ci-linux` — `capacity: 2`.
+- **Workflow:** у платформенных джоб удалён `needs: guard`; `guard`, `linux`, `android`, `macos`, `windows` стартуют параллельно, `publish` ждёт все сборки. Введены отдельные `CARGO_TARGET_DIR` на джобу (`/opt/ci/target/{guard,linux,android,macos,ios}`, `C:/ci/target/windows`); глобальный `CARGO_TARGET_DIR` из конфигов раннеров убран, чтобы job env реально применялся.
+- **Кэши/ускорение:** `sccache 0.23.0` установлен на Linux/macOS/Windows (`RUSTC_WRAPPER`, `SCCACHE_DIR`); macOS runner `capacity: 2`; Windows Defender исключения `C:\ci`, `C:\ci\git`, `C:\ci\target`, `C:\ci\work`.
+- **Диспетчер:** `max_active_stands: 3`; на MR #3 одновременно подняты/активны все три стенда (Linux уже активен, macOS и Windows подняты 22:11 UTC).
+- **Замеры (после оптимизаций):**
+  - холодный MR run 13: `22:11:08 → 22:21:27` (10 мин 19 с; macOS 8 мин 37 с — XProtect-скан после boot; Windows 1 мин 39 с; Linux/Android/guard 4–6 с);
+  - тёплый MR run 14: `22:21:56 → 22:23:38` (**1 мин 42 с**; все платформы стартовали в 22:21:56–57; macOS 11 с, Linux/guard 4 с, Android 6 с, Windows 1 мин 42 с — узкое место);
+  - тёплый релиз run 15 (`v0.1.2`): `22:24:09 → 22:25:15` (**1 мин 06 с**; все платформы стартовали параллельно; Windows 60 с, macOS 9 с, publish 4 с).
+- **MR #3 / Release v0.1.2:** merge commit `ba13b84b55770464fcaad368c948cc27865982c5`, тег `v0.1.2`, Gitea Release `id=3` (`published_at=2026-12-24T22:25:13Z`): 4 архива linux/android/macos/windows + один `SHA256SUMS`, release notes (`Производительность`: `86f8833`; `Документация`: `1c15b88`). Доказательства — `run-13*.json`, `run-14*.json`, `run-15*.json`, `release-v0.1.2.json`, `optimization.json`.
+- **Стоимость:** новых ВМ нет; изменился только флейвор `aidi-vm-linux` на 4 vCPU/8 ГБ (тариф CloudCore API не отдаёт — зафиксировать по счёту/панели); `aidi-ss-01` — 630,17 ₽/мес; все стенды после пилота `SHUTOFF`.
+
+## 7. Ссылки
 
 - Gitea: `http://93.183.72.184:3000/ciadmin/aidi-ci-pilot` (MR #1/#2, runs 8/9/11/12, Releases `v0.1.0`, `v0.1.1`).
-- Доказательства: `docs/processes/state/pilot/` (`mr-1.json`, `mr-2.json`, `run-8.json`, `run-9*.json`, `run-11.json`, `run-12*.json`, `release-v0.1.0.json`, `release-v0.1.1.json`, `release-v0.1.0-rollback-check.json`, `runners.json`, `tags.json`, `dispatcher-log.txt`, `ios-limitation.txt`); исходники пилота — в Gitea-репозитории `ciadmin/aidi-ci-pilot` (ветки `feat/pilot-check`, `hotfix/0.1.1`, теги `v0.1.0`, `v0.1.1`).
+- Доказательства: `docs/processes/state/pilot/` (`mr-1.json`, `mr-2.json`, `run-8.json`, `run-9*.json`, `run-11.json`, `run-12*.json`, `release-v0.1.0.json`, `release-v0.1.1.json`, `release-v0.1.0-rollback-check.json`, `runners.json`, `tags.json`, `dispatcher-log.txt`, `ios-limitation.txt`, `optimization.json`, `run-13*.json`, `run-14*.json`, `run-15*.json`, `release-v0.1.2.json`); исходники пилота — в Gitea-репозитории `ciadmin/aidi-ci-pilot` (ветки `feat/pilot-check`, `hotfix/0.1.1`, теги `v0.1.0`, `v0.1.1`).

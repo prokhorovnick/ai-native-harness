@@ -1,0 +1,21 @@
+{
+  "date": "2026-12-24",
+  "changes": {
+    "linux_flavor": "skyhost.vds-2 -> skyhost.vds-8 (4 vCPU, 8 GB, 70 GB disk)",
+    "linux_runner_capacity": 2,
+    "macos_runner_capacity": 2,
+    "windows_runner_capacity": 1,
+    "dispatcher_max_active_stands": 3,
+    "workflow": "removed needs: guard from platform jobs; per-job CARGO_TARGET_DIR; guard and platforms start in parallel",
+    "sccache": "0.23.0 on Linux/macOS/Windows, RUSTC_WRAPPER + SCCACHE_DIR",
+    "windows": "Defender exclusions C:\\ci, C:\\ci\\git, C:\\ci\\target, C:\\ci\\work",
+    "templates_updated": "skills/developer/developer-ci/templates/{ci,release}.yml"
+  },
+  "timings": {
+    "run_13_cold_mr": {"total": "10m19s", "macos": "8m37s (XProtect scan after boot)", "windows": "1m39s", "linux_guard_android": "4-6s"},
+    "run_14_warm_mr": {"total": "1m42s", "windows": "1m42s", "macos": "11s", "linux": "4s", "guard": "4s", "android": "6s", "all_started": "22:21:56-57"},
+    "run_15_warm_release": {"total": "1m06s", "windows": "60s", "macos": "9s", "publish": "4s", "all_started": "22:24:09-11"}
+  },
+  "release": {"tag": "v0.1.2", "release_id": 3, "mr": 3, "merge_commit": "ba13b84b55770464fcaad368c948cc27865982c5"},
+  "notes": "macOS XProtect after cold boot remains ~8-10 min; warm macOS is fast. Windows is the warm bottleneck (~60-102s) due checkout/cargo startup."
+}
