@@ -50,6 +50,7 @@
 | `aidi-vm-macos`, экземпляр 2 (id `1af20cd8…`) | 4 vCPU, 8 ГБ, 70 ГБ | 22:33:03–23:44:42 UTC (1 ч 11 мин 39 с) | 4,78 vCPU·ч, 9,56 ГБ·ч ОЗУ, 83,6 ГБ·ч диска | удалён: пакет xar с gzip-сжатием не применился |
 | `aidi-vm-macos`, рабочий экземпляр (id `c58a5826…`) | 4 vCPU, 8 ГБ, 70 ГБ | 23:46:14 UTC–07:39 UTC и 07:47–07:59 UTC 2026-12-24 (≈8 ч 05 мин), далее `SHUTOFF` | ≈32,3 vCPU·ч, ≈64,6 ГБ·ч ОЗУ, ≈565,6 ГБ·ч диска | SSH, автологин, OpenCode CLI 2.6.6, VNC, Safari 18.6, CLT + Rust 1.100.1 работают; авто-выключение подтверждено; Xcode/симулятор iOS заблокированы Apple ID |
 | `aidi-vm-linux` (id `c5f3aa54…`) | 2 vCPU, 2 ГБ, 40 ГБ | 14:43:02–20:35:33 UTC (5 ч 52 мин 31 с), затем `SHUTOFF` | 11,75 vCPU·ч, 11,75 ГБ·ч ОЗУ, 234,2 ГБ·ч диска | временно приостановлен, не удалён |
+| `aidi-vm-linux` (id `c5f3aa54…`), сессия кейса 8 и Android | 2 vCPU, 2 ГБ, 40 ГБ | 2026-12-24 08:42–08:59 UTC (≈17 мин), затем `SHUTOFF` | ≈0,57 vCPU·ч, ≈0,57 ГБ·ч ОЗУ, ≈11,3 ГБ·ч диска | Docker + образы OpenChamber, Android SDK/NDK, Rust Android-сборка; не удалён |
 | `aidi-ss-01` (Serverspace, id `l16s1387600`) | 1 vCPU, 1 ГБ, 25 ГБ, 50 Мбит/с | с 20:42:02 UTC | 630,17 ₽/мес по `ss.py price`; тарификация Serverspace — 10 мин | остаётся; отдельная новая ВМ, другие ВМ аккаунта не менялись |
 
 `aidi-vm-windows` выключился сам в 18:24:13 UTC: сработал watchdog простоя (`idle_minutes: 30`; точное время последней активности по журналу на стенде проверить после следующего включения). Это подтверждает штатное авто-выключение по ранбуку без ручной остановки. Стенд не удалялся и остаётся в облаке в состоянии `SHUTOFF`. `aidi-vm-linux` приостановлен 20:35:33 UTC (не удалён) после завершения проверок MCP, чтобы одновременно активными были не больше двух ВМ; активны `aidi-vm-macos` и `aidi-ss-01`. Сборщик `aidi-build-win` был временным и удалён после загрузки образа.
@@ -104,7 +105,7 @@
 | Кейс | Статус | Факт / отчёт |
 |---|---|---|
 | 1. Веб-приложение на поддомене | выполнен | `aidi.prokhorovnick.ru`, `aidi-ss-01`, 200 `/api/health`; `case-1-report.md` |
-| 2. Rust-клиент на платформах | частично (3 из 5) | Linux/Ubuntu (`rustc 1.75`), macOS 15.8.5 (`rustc 1.100.1`, CLT, `Mach-O x86_64`) и Windows 11 (`rustc 1.100.1`, MinGW-w64, `aidi-client.exe`) собраны и вернули 200 OK; iOS заблокирован отсутствием Xcode/iOS SDK, Android — отсутствием SDK/NDK/эмулятора; `case-2-report.md` |
+| 2. Rust-клиент на платформах | частично (сборка 4 из 5) | Linux/Ubuntu, macOS 15.8.5 (`rustc 1.100.1`, CLT, `Mach-O x86_64`) и Windows 11 (`rustc 1.100.1`, MinGW-w64, `aidi-client.exe`) собраны и вернули 200 OK; Android `aarch64-linux-android` собран с NDK r27c (`ELF aarch64`, Android 24), но запуск не проверен (нет KVM/эмулятора/устройства); iOS не собран (нет Xcode/iOS SDK и Apple ID); `case-2-report.md` |
 | 3. Информационная система, 2–3 бэкенда, брокер, Safari | частично | `aidi-orders` (PostgreSQL + Redis-кэш) + `aidi-notify` + Redis Streams + nginx, событие `order.created` проверено; Safari 18.6 на macOS проверен (не симулятор iOS); мобильный Safari в симуляторе iOS не проверялся (Apple ID); `case-3-report.md` |
 | 4. Вывести сервис и разделить на два микросервиса | выполнен | `aidi-web` отключён; `aidi-frontend` и `aidi-health`; `case-4-report.md` |
 | 5. Кэширование в микросервисе | выполнен | Redis-кэш в `aidi-orders` (MISS → HIT → инвалидация); `case-5-report.md` |
@@ -141,4 +142,4 @@
 1. `aidi.prokhorovnick.ru` подтверждён Google и Cloudflare DoH (прямой UDP/TCP-запрос к NS Timeweb из сети CloudCore не проходит).
 2. Windows RDP-вход остаётся непроверенным (подтверждён только TLS/NLA); цикл включения/выключения для сборки Rust выполнен 2026-12-24.
 3. Xcode/симулятор iOS — нужен Apple ID по решению пользователя; без него Safari в симуляторе iOS и iOS-сборка остаются внешним блокером. Safari на macOS проверен отдельно.
-4. Android SDK/NDK/эмулятор отсутствуют; для Android-сборки нужно решение пользователя о стенде/установке SDK.
+4. Android SDK/NDK установлены на `aidi-vm-linux`, Rust-клиент под `aarch64-linux-android` собран; запуск на Android/эмуляторе не проверен — нужен KVM-стенд или физическое Android-устройство (на текущем стенде `/dev/kvm` и `vmx/svm` отсутствуют).

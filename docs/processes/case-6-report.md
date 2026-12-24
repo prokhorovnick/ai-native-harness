@@ -12,4 +12,4 @@
 ## Ограничения
 
 - macOS-стенд с OpenCode CLI работает и проверен по SSH; MCP на macOS не настраивался. Мобильный Safari в симуляторе iOS не проверялся (Xcode/Apple ID); Safari на macOS проверен отдельно (`state/macos-safari.json`).
-- Платформенные клиенты: Linux/Ubuntu, macOS и Windows собраны и проверены (кейс 2); iOS и Android отсутствуют (нет Xcode/iOS SDK и Android SDK/NDK/эмулятора).
+- Платформенные клиенты: Linux/Ubuntu, macOS и Windows собраны и проверены; Android (aarch64) собран под NDK r27c (запуск не проверен — нет KVM/эмулятора/устройства); iOS не собран (нет Xcode/iOS SDK и Apple ID). См. кейс 2.
