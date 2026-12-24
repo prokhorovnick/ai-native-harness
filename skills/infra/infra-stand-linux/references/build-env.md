@@ -20,9 +20,16 @@
 PATH=/opt/ci/cargo/bin:/opt/ci/node/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 RUSTUP_HOME=/opt/ci/rustup
 CARGO_HOME=/opt/ci/cargo
-CARGO_TARGET_DIR=/opt/ci/target
-CARGO_BUILD_JOBS=3
+CARGO_BUILD_JOBS=2
+RUSTC_WRAPPER=/opt/ci/bin/sccache
+SCCACHE_DIR=/opt/ci/sccache
 ```
+
+## Параллельная сборка (✅ v0.1.2)
+
+- Флейвор стенда для параллельной сборки Linux+Android — `skyhost.vds-8` (4 vCPU/8 ГБ/70 ГБ), `capacity: 2`; на `aidi-vm-linux` проверено 2026-12-24.
+- `CARGO_TARGET_DIR` задаётся на джобу в workflow (`/opt/ci/target/{guard,linux,android}`), а не в `runner.envs`: иначе он перекрывает job env и джобы мешают друг другу.
+- Установлен `sccache 0.23.0` (`RUSTC_WRAPPER=/opt/ci/bin/sccache`, `SCCACHE_DIR=/opt/ci/sccache`).
 
 ## Сборка и артефакты (✅)
 

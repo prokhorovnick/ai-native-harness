@@ -35,7 +35,7 @@
 
 Исторический пилот Slint — 6 джоб (meta, linux, windows, macos, android, ios) на MR #1 и релизе `v0.1.0` ✅. В новом цикле джобы определяются матрицей проекта: `guard` + включённые платформы; Android собирается и проходит smoke в redroid на Linux, iOS — в симуляторе на macOS.
 
-Vault и Gitea живут на tools-сервере проекта; раннеры — на проектных стендах. Кэши: отдельный cache-сервер не нужен. Стенды не эфемерные, кэши сборки лежат в `CARGO_TARGET_DIR` (`/opt/ci/target` на Linux и macOS, `C:\ci\target` на Windows) и переживают выключение ✅. Порог свободного места и правила чистки кэшей — не определены (📄): замеры на большом проекте не делались.
+Vault и Gitea живут на tools-сервере проекта; раннеры — на проектных стендах. Кэши: отдельный cache-сервер не нужен. Стенды не эфемерные, кэши сборки лежат в `CARGO_TARGET_DIR`, который задаётся **на джобу в workflow** (`/opt/ci/target/<job>` на Linux/macOS, `C:/ci/target/windows` на Windows) и переживают выключение ✅; глобальный `CARGO_TARGET_DIR` в `runner.envs` не задаётся, иначе перекрывает job env и параллельные джобы конфликтуют. Порог свободного места и правила чистки кэшей — не определены (📄): замеры на большом проекте не делались.
 
 ## 3. Установка и регистрация (✅ выполнено на трёх стендах)
 
@@ -83,7 +83,7 @@ Vault и Gitea живут на tools-сервере проекта; раннер
 | Права для `ci` | правило tmpfiles `f /run/infra-stand-linux/keepalive 0664 tester ci -` | точечный `icacls` только на файл | права на файл |
 | Стек | Rust 1.100.1, Node v26.15.1, git 2.47.3 | Rust 1.100.1 MSVC, Node v26.15.1, VS Build Tools 14.44 | Rust 1.100.1, Node v26.15.1, CLT 16.4 |
 
-`runner.envs` заполнены и проверены ✅. Общее: `PATH` (с системными каталогами — act заменяет его целиком), `RUSTUP_HOME`, `CARGO_HOME`, `CARGO_TARGET_DIR`. Отличия: Linux — `CARGO_BUILD_JOBS=3`; Windows — `RUSTUP_TOOLCHAIN=1.100.1-x86_64-pc-windows-msvc` и `MSVC_VCVARS=…\vcvars64.bat`. Полные значения — `references/build-env.md` соответствующего скилла `infra-stand-*`.
+`runner.envs` заполнены и проверены ✅. Общее: `PATH` (с системными каталогами — act заменяет его целиком), `RUSTUP_HOME`, `CARGO_HOME`; `CARGO_TARGET_DIR` задаётся на джобу в workflow (не в `runner.envs`). В параллельном режиме добавлены `RUSTC_WRAPPER`/`SCCACHE_DIR` (sccache). Отличия: Linux — `CARGO_BUILD_JOBS=2`; Windows — `RUSTUP_TOOLCHAIN=1.100.1-x86_64-pc-windows-msvc` и `MSVC_VCVARS=…\vcvars64.bat`. Полные значения — `references/build-env.md` соответствующего скилла `infra-stand-*`.
 
 ## 5. «Сердцебиение» (✅)
 
