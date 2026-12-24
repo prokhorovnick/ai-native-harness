@@ -1,0 +1,79 @@
+{
+  "verified_at": "2026-12-24T15:11:46Z",
+  "stand": "aidi-vm-windows",
+  "ipv4": "31.57.19.111",
+  "os": "Windows 11 IoT Enterprise LTSC Evaluation 10.0.26100",
+  "finding": "After RDP test/reboot the Winlogon values were AutoAdminLogon=0, DefaultPassword missing; fixed by setting AutoAdminLogon=1, ForceAutoLogon=1, DefaultUserName=tester, DefaultDomainName=AIDI-VM-WIN, DefaultPassword=<secret> (using manage-windows secrets, not logged).",
+  "winlogon_after_fix": {
+    "AutoAdminLogon": "1",
+    "ForceAutoLogon": "1",
+    "DefaultUserName": "tester",
+    "DefaultDomainName": "AIDI-VM-WIN",
+    "DefaultPasswordSet": true
+  },
+  "after_reboot": {
+    "console_session": "console tester ID 1 Active (qwinsta)",
+    "task": {
+      "name": "windows-mcp-server",
+      "state": "Running",
+      "last_run": "2026-12-24 15:09:48",
+      "schedule": "At logon time",
+      "run_as": "tester",
+      "last_result": 267009
+    },
+    "port": {
+      "listen": "0.0.0.0:8000",
+      "process": 6856,
+      "python_processes_session1": [
+        6840,
+        6856
+      ],
+      "started": "2026-12-24 15:10:07"
+    },
+    "server_log_tail": "Starting MCP server windows-mcp transport streamable-http (stateless) on http://0.0.0.0:8000/mcp; Uvicorn running"
+  },
+  "mcp": {
+    "url": "http://31.57.19.111:8000/mcp",
+    "initialize": {
+      "http": 200,
+      "serverInfo": {
+        "name": "windows-mcp",
+        "version": "4.2.11"
+      },
+      "protocolVersion": "2025-06-18"
+    },
+    "tools_list": {
+      "http": 200,
+      "count": 21,
+      "names": [
+        "ControlStatus",
+        "App",
+        "DisplayInventory",
+        "PowerShell",
+        "FileSystem",
+        "Snapshot",
+        "Screenshot",
+        "Click",
+        "Type",
+        "Scroll",
+        "Move",
+        "Shortcut",
+        "Wait",
+        "WaitFor",
+        "Scrape",
+        "MultiSelect",
+        "MultiEdit",
+        "Clipboard",
+        "Process",
+        "Notification",
+        "Registry"
+      ]
+    },
+    "powershell_call": {
+      "http": 200,
+      "isError": false,
+      "text": "Response: Microsoft Windows NT 10.0.26100.0\r\n\r\nThursday, December 24, 2026 3:11:27 PM\r\n\r\n\r\n\nStatus Code: 0"
+    }
+  },
+  "note": "MCP Windows-MCP serves over HTTP 8000; RDP/SG temporary rule was removed earlier; Windows stand powered on only for this check and shut down afterwards; no new paid resources."
+}

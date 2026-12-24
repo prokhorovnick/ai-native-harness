@@ -24,7 +24,7 @@
 1. Временно: `HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon` → `AutoAdminLogon=0`, `ForceAutoLogon=0`.
 2. `logoff <ID консольной сессии tester>`; `qwinsta` — активной консольной сессии `tester` нет.
 3. Запустить внешний RDP-сеанс; проверить `qwinsta` (`rdp-tcp#0 tester ... Active`), событие 4624 LogonType=10, `explorer`/`rdpclip` в RDP-сессии, снять скриншот.
-4. Завершить RDP-клиент; восстановить `AutoAdminLogon=1`, `ForceAutoLogon=1`; перезагрузить Windows (`shutdown /r /t 2 /f`), проверить `qwinsta` — консоль `tester` снова Active; после проверки выключить стенд (`SHUTOFF`, не удалять).
+4. Завершить RDP-клиент; восстановить **все** параметры автологина: `AutoAdminLogon=1`, `ForceAutoLogon=1`, `DefaultUserName=tester`, `DefaultDomainName=AIDI-VM-WIN` **и `DefaultPassword`** (иначе после перезагрузки консоль остаётся на экране входа, `windows-mcp-server` не стартует и порт 8000 не слушается); перезагрузить Windows (`shutdown /r /t 2 /f`), проверить `qwinsta` — консоль `tester` снова Active, `windows-mcp-server` Running, порт 8000 Listen, MCP `initialize`/`tools/list`/PowerShell отвечает; после проверки выключить стенд (`SHUTOFF`, не удалять). Доказательство — `state/windows-mcp-after-rdp.json`.
 5. Удалить временные правила SG и временные пакеты/скрипты на тестовом клиенте.
 
 Доказательство проверки: [`state/windows-rdp.json`](../../../../../docs/processes/state/windows-rdp.json), скриншот [`state/windows-rdp-desktop.png`](../../../../../docs/processes/state/windows-rdp-desktop.png).
