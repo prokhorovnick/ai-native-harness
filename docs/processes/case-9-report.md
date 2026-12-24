@@ -11,7 +11,7 @@
 
 ## Ограничения
 
-- Покрыт только бэкенд `aidi-health`; `aidi-orders`/`aidi-notify` остаются на Python. Мобильный Safari в симуляторе iOS не проверен: Xcode 16.4 и рантайм iOS 18.6 установлены, но первая загрузка симулятора зависла на ~95% (`state/ios-simulator-blocker.json`).
+- Покрыт только бэкенд `aidi-health`; `aidi-orders`/`aidi-notify` остаются на Python. Мобильный Safari в симуляторе iOS 18.6 проверен: `http://aidi.prokhorovnick.ru/` и `/system/` отрисованы (`state/ios-safari.json`); первая загрузка симулятора заняла ~100 мин.
 
 ## Стоимость
 

@@ -47,19 +47,20 @@
 
 **Что делать.** `sudo defaults write /Library/Preferences/com.apple.loginwindow autoLoginUserScreenLocked -bool false`, перезагрузить (на i440fx — Nova `reboot HARD`), проверить `CGSSessionScreenIsLocked` и `screencapture`. Screen Sharing TCC при этом может оставаться не выданным: VNC-кадр чёрный и ввод не идёт, пока Screen Recording не разрешён; не путать с блокировкой экрана.
 
-## 4b. iOS Simulator зависает на первой загрузке после установки Xcode (📄 2026-12-24)
+## 4b. Первая загрузка iOS Simulator очень долгая (~100 минут) — не прерывать (✅ 2026-12-24)
 
-**Симптом.** После `xcodebuild -downloadPlatform iOS` и `xcrun simctl boot <UDID>` симулятор (iPhone 16, iOS 18.6) показывает Apple logo с прогресс-баром и зависает около 95%; `simctl spawn booted launchctl print system`, `simctl listapps booted`, `simctl openurl` висят; `backboardd` занимает ~85–95% CPU, `SpringBoard` не отдаёт приложения. В журнале нет явной ошибки; `XprotectService` после установки Xcode/рантайма может сканировать 15+ ГБ (нагрузка >100).
+**Симптом.** После установки Xcode 16.4 и рантайма iOS 18.6 (22G86) первый `xcrun simctl boot` / запуск в `Simulator.app` показывает Apple logo с прогресс-баром; прогресс идёт медленно, подолгу стоит около 95–99%, затем прогресс-бар исчезает и остаётся чёрный экран с логотипом Apple. `simctl spawn booted launchctl print system` может работать, `simctl listapps booted` отдаёт список приложений, но `simctl openurl`/`launch` могут завершаться таймаутом, а `simctl io booted screenshot` — оставаться чёрным. На `aidi-vm-macos` первая загрузка заняла ~100 минут (старт ~11:25 UTC, Safari открылся в 13:08 UTC).
 
-**Что проверено и не помогло (2026-12-24, `aidi-vm-macos`).** `simctl shutdown all`, `simctl erase`, `simctl create` нового устройства, жёсткая перезагрузка macOS, отключение Spotlight (`mdutil -i off -a`), автообновлений, убийство `WallpaperVideoExtension`/`VTDecoderXPCService`, `pmset sleep 0`, открытие `Simulator.app`. Прогресс доходил до ~95% за 20–24 мин и останавливался. На `broker-vm-macos` ранее iOS 18.6 работал; различие не установлено.
+**Причина/наблюдения.** Первый сеанс строит окружение симулятора; в процессах долго виден `update_dyld_sim_shared_cache` (в состоянии `U`), `XprotectService` после установки Xcode/рантайма может сканировать 15+ ГБ, `CoreSimulator.log` пишет `Unable to use dyld shared cache…`. Это не повод убивать процесс: после завершения первой загрузки симулятор работает, Safari открывает страницы, `simctl spawn` запускает бинарники.
 
 **Что делать.**
-- До установки Xcode/рантайма и до запуска симулятора выполнить «лёгкость»: `mdutil -i off -a`, отключить автообновления, обои Black, `pmset -a sleep 0 displaysleep 0 disksleep 0`, `autoLoginUserScreenLocked=false`.
-- После установки Xcode/рантайма дождаться окончания `XprotectService` (CPU → 0) и спада `loadavg`; не запускать симулятор во время сканирования.
-- Не вызывать `simctl openurl/listapps/spawn` до готовности SpringBoard; для команд использовать `perl -e 'alarm 30; exec @ARGV' xcrun simctl ...` и явный UDID; зависшие `simctl` убивать.
-- При зависании на ~95%: `simctl shutdown all`, перезагрузка macOS (Nova `hard-reboot`), новый девайс; если не помогло — зафиксировать блокер с скриншотом/JSON и не выдавать Safari в симуляторе за проверенный.
+- До установки Xcode/рантайма выполнить «лёгкость» (`management.md` §3), выставить `autoLoginUserScreenLocked=false`.
+- После установки Xcode/рантайма дождаться окончания `XprotectService`; затем запустить `Simulator.app`/`xcrun simctl boot <UDID>` и **не прерывать первую загрузку** — ждать до ~100 минут (проверять скриншот/процессы, но не делать `shutdown`/`erase`/`reboot`).
+- Не вызывать `simctl openurl/listapps/spawn` массово до готовности SpringBoard; для команд использовать `perl -e 'alarm 30; exec @ARGV' xcrun simctl …` и явный UDID.
+- Если после загрузки Safari не открылся сразу: `xcrun simctl launch booted com.apple.mobilesafari` (таймаут допустим — приложение может уже запуститься), затем повторить `xcrun simctl openurl booted http://…`; скриншот проверять через `xcrun simctl io booted screenshot`.
+- Повторные запуски симулятора после первого сеанса должны быть быстрее (отдельно не замерялось); при простое macOS экран хоста может заблокироваться, на `simctl`-скриншоты это не влияет.
 
-## 4. Устаревший маркер активности держит стенд включённым (✅)
+## 4. Устаревший маркер активности держит стенд включённым (✅)## 4. Устаревший маркер активности держит стенд включённым (✅)
 
 **Симптом.** Стенд не гаснет часами, хотя заданий нет и «сердцебиение» не работает.
 
