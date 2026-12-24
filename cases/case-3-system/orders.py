@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Кейс 3: бэкенд заказов. Создаёт заказ и публикует доменное событие в Redis Streams."""
+"""Кейс 3/6: бэкенд заказов. Хранит заказы в PostgreSQL, публикует доменное событие в Redis Streams, кэширует GET в Redis."""
 from __future__ import annotations
 
 import json
@@ -7,12 +7,37 @@ import os
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+import psycopg2
+import psycopg2.extras
 import redis
 
 PORT = int(os.environ.get("ORDERS_PORT", "8001"))
 STREAM = os.environ.get("ORDERS_STREAM", "aidi.orders")
+DATABASE_URL = os.environ.get("DATABASE_URL", "")
 r = redis.Redis(host="127.0.0.1", port=6379, decode_responses=True)
-orders: list[dict] = []
+
+
+def db():
+    if not DATABASE_URL:
+        raise RuntimeError("DATABASE_URL is not set")
+    return psycopg2.connect(DATABASE_URL)
+
+
+def init_schema() -> None:
+    with db() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "CREATE TABLE IF NOT EXISTS orders ("
+                "id serial PRIMARY KEY, item text NOT NULL, created timestamptz NOT NULL DEFAULT now())"
+            )
+        conn.commit()
+
+
+def row_to_dict(row: dict) -> dict:
+    created = row["created"]
+    if isinstance(created, datetime):
+        created = created.astimezone(timezone.utc).isoformat()
+    return {"id": row["id"], "item": row["item"], "created": str(created)}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -28,14 +53,18 @@ class Handler(BaseHTTPRequestHandler):
         if self.path.startswith("/orders"):
             cached = r.get("aidi.orders.cache")
             if cached is not None:
-                self.send_response(200)
                 body = cached.encode("utf-8")
+                self.send_response(200)
                 self.send_header("Content-Type", "application/json; charset=utf-8")
                 self.send_header("Content-Length", str(len(body)))
                 self.send_header("X-Cache", "HIT")
                 self.end_headers()
                 self.wfile.write(body)
                 return
+            with db() as conn:
+                with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
+                    cur.execute("SELECT id, item, created FROM orders ORDER BY id")
+                    orders = [row_to_dict(dict(row)) for row in cur.fetchall()]
             payload = json.dumps(orders, ensure_ascii=False).encode("utf-8")
             r.setex("aidi.orders.cache", 30, payload.decode("utf-8"))
             self.send_response(200)
@@ -61,8 +90,11 @@ class Handler(BaseHTTPRequestHandler):
         if not item:
             self._json(400, {"error": "item is required"})
             return
-        order = {"id": len(orders) + 1, "item": item, "created": datetime.now(timezone.utc).isoformat()}
-        orders.append(order)
+        with db() as conn:
+            with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
+                cur.execute("INSERT INTO orders (item) VALUES (%s) RETURNING id, item, created", (item,))
+                order = row_to_dict(dict(cur.fetchone()))
+            conn.commit()
         r.delete("aidi.orders.cache")
         r.xadd(STREAM, {"event": "order.created", "order": json.dumps(order, ensure_ascii=False), "at": order["created"]})
         self._json(201, order)
@@ -72,4 +104,5 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
+    init_schema()
     ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()

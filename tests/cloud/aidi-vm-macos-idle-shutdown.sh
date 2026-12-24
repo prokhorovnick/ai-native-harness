@@ -29,15 +29,23 @@ is_idle=$(/usr/bin/awk -v now="$now" -v a="$activity" -v m="$idle_minutes" 'BEGI
 
 if [ "$is_idle" = "0" ]; then
   if [ -f "$state" ]; then
-    pid=$(cat "$state" 2>/dev/null)
-    [ -n "$pid" ] && kill "$pid" 2>/dev/null
     rm -f "$state"
     logf "activity resumed; shutdown cancelled"
   fi
   exit 0
 fi
-if [ -f "$state" ]; then exit 0; fi
+if [ -f "$state" ]; then
+  started=$(cat "$state" 2>/dev/null)
+  [ -n "$started" ] || started=$now
+  elapsed=$((now - started))
+  if [ "$elapsed" -ge "$grace" ]; then
+    logf "idle grace elapsed (${elapsed}s >= ${grace}s); Shutdown NOW!"
+    rm -f "$state"
+    /sbin/shutdown -h now
+    exit 0
+  fi
+  exit 0
+fi
 logf "idle $(awk -v n="$now" -v a="$activity" 'BEGIN{printf "%.1f", (n-a)/60}') min >= $idle_minutes min; scheduling shutdown in ${grace}s"
-nohup /bin/sh -c "sleep $grace; /sbin/shutdown -h now" >/dev/null 2>&1 &
-echo $! > "$state"
+echo "$now" > "$state"
 exit 0
