@@ -1,0 +1,51 @@
+{
+  "verified_at": "2026-12-24T14:52:40Z",
+  "stand": "aidi-vm-linux",
+  "ipv4": "31.57.19.251",
+  "os": "Debian GNU/Linux 13 (trixie)",
+  "kernel": "6.12.94+deb13-amd64",
+  "reboot_test": {
+    "method": "cold reboot via /sbin/reboot; no manual mknod/chmod/modprobe/start commands after boot",
+    "result": "pass"
+  },
+  "binder": {
+    "module": "binder_linux",
+    "param": "devices=binder,hwbinder,vndbinder",
+    "config": [
+      "/etc/modprobe.d/binder.conf",
+      "/etc/modules-load.d/binder.conf",
+      "/etc/udev/rules.d/99-binder.rules (KERNEL==binder/hwbinder/vndbinder MODE 0666)",
+      "/etc/tmpfiles.d/binder.conf (c /dev/binder|hwbinder|vndbinder 0666 ... 10:262/263/264)"
+    ],
+    "after_reboot": {
+      "/dev/binder": "0666 10,262",
+      "/dev/hwbinder": "0666 10,263",
+      "/dev/vndbinder": "0666 10,264",
+      "lsmod": "binder_linux loaded"
+    }
+  },
+  "swap": {
+    "file": "/swapfile 2G",
+    "fstab": true,
+    "after_reboot": "active 2G"
+  },
+  "services": {
+    "docker": "active/enabled",
+    "redroid.service": "active/enabled",
+    "start_script": "/usr/local/sbin/redroid-start.sh (docker start redroid or docker run -d --privileged --name redroid -p 5555:5555 --memory=1536m redroid/redroid:13.0.0-latest)",
+    "after_reboot": "redroid Up (memory=1610612736, privileged=true)"
+  },
+  "android": {
+    "adb": "connected localhost:5555",
+    "boot_completed": "1",
+    "rust_client": "adb -s emulator-5554 shell /data/local/tmp/aidi-client aidi.prokhorovnick.ru:80 /api/health",
+    "client_output": "HTTP/1.1 200 OK; {\"status\":\"ok\",\"service\":\"aidi-health-cpp\",\"host\":\"aidi-ss-01\",\"time\":\"2026-12-24T14:52:19Z\"}"
+  },
+  "ui": {
+    "command": "adb -s emulator-5554 shell am start -a android.settings.SETTINGS; adb exec-out screencap -p",
+    "evidence": "android-redroid-reboot.png",
+    "bytes": 65587,
+    "sha256": "8b6f825650541aa9cce40d425a67827666ccf365f5b722cc55d0df7a9946784c"
+  },
+  "note": "After verification redroid service/container stopped and Linux stand shut down (SHUTOFF); next boot systemd starts redroid automatically."
+}
