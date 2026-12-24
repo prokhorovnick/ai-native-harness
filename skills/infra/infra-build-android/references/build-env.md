@@ -29,8 +29,14 @@ Android-среда и живой запуск в redroid проверены на
 
 Контейнер вместо эмулятора: redroid 13 x86_64 в Docker, без эмуляции и KVM ✅.
 
-- Binder на стенде уже настроен: модуль `binder_linux` (`CONFIG_ANDROID_BINDER_IPC=m`), устройства `/dev/binder`, `/dev/hwbinder`, `/dev/vndbinder` с правами 0666, udev-правило и автозагрузка модуля ✅. При пересоздании стенда — `infra-stand-linux`.
-- Запуск контейнера: `docker run -d --privileged -p 5555:5555 redroid/redroid:13.0.0-latest`, память контейнера 1–2 ГБ ✅.
+- **Binder и автозапуск после холодной перезагрузки (проверено на `aidi-vm-linux` 2026-12-24):**
+  - `/etc/modprobe.d/binder.conf`: `options binder_linux devices="binder,hwbinder,vndbinder"`; `/etc/modules-load.d/binder.conf`: `binder_linux`.
+  - `/etc/udev/rules.d/99-binder.rules`: `KERNEL=="binder", MODE="0666"`, `KERNEL=="hwbinder", MODE="0666"`, `KERNEL=="vndbinder", MODE="0666"`; дополнительно `/etc/tmpfiles.d/binder.conf`: `c /dev/binder 0666 root root - 10:262`, `c /dev/hwbinder 0666 root root - 10:263`, `c /dev/vndbinder 0666 root root - 10:264`.
+  - `/usr/local/sbin/redroid-start.sh` (755): если контейнер `redroid` есть — `docker start redroid`, иначе `docker run -d --privileged --name redroid -p 5555:5555 --memory=1536m redroid/redroid:13.0.0-latest`.
+  - `/etc/systemd/system/redroid.service`: oneshot, `RemainAfterExit=yes`, `After=docker.service systemd-tmpfiles-setup.service`, `Requires=docker.service`, `ExecStartPre` проверяет `/dev/binder|hwbinder|vndbinder`, `ExecStart=/usr/local/sbin/redroid-start.sh`, `ExecStop=/usr/bin/docker stop redroid`; `systemctl enable redroid.service`.
+  - Swap: `/swapfile` 2 ГБ + строка `/swapfile none swap sw 0 0` в `/etc/fstab`.
+  - Проверка cold reboot без ручных команд: модуль `binder_linux` загружен, `/dev/binder` 0666 10,262, `/dev/hwbinder` 0666 10,263, `/dev/vndbinder` 0666 10,264, `docker`/`redroid.service` active/enabled, `redroid Up`, `adb connect localhost:5555` → `emulator-5554`, `sys.boot_completed=1`, Rust-клиент → HTTP 200 OK (`state/android-redroid-reboot.json`, `state/android-redroid-reboot.png`).
+- Запуск контейнера вручную: `docker run -d --privileged --name redroid -p 5555:5555 --memory=1536m redroid/redroid:13.0.0-latest`, память контейнера 1–2 ГБ ✅.
 - Подключение и установка: `adb connect localhost:5555` → `adb install <файл>.apk` ✅.
 - Запуск приложения: `adb shell am start -n <пакет>/android.app.NativeActivity` ✅.
 - Проверка: тап — `adb shell input tap <x> <y>`, скриншот — `adb exec-out screencap -p` ✅.
@@ -54,6 +60,7 @@ Android-джоба конвейера идёт на том же раннере `
 | Сборка APK arm64 (JDK 17, SDK 35, NDK 27.3, `cargo-apk2` 1.6.0, фича `backend-android-activity-06`) | ✅ конвейер (релиз `v0.1.0`) |
 | Сборка APK x86_64 (`x86_64-linux-android`) | ✅ живой запуск |
 | Binder: модуль, устройства, udev, автозагрузка | ✅ настроены на стенде |
+| Автозапуск Android после холодной перезагрузки: binder/udev/tmpfiles + `redroid.service`, `sys.boot_completed=1`, Rust-клиент HTTP 200 OK без ручных команд | ✅ 2026-12-24 |
 | redroid 13 x86_64: запуск контейнера, `adb connect/install/launch`, тап, скриншот, `docker stop` | ✅ живой запуск |
 | redroid на `aidi-vm-linux` без KVM: binder `devices=binder,hwbinder,vndbinder`, Rust `x86_64-linux-android` через `adb push/shell` → HTTP 200 OK, Settings-скриншот | ✅ 2026-12-24 |
 | Грабли `libc++_shared.so`: симптом, причина, правильный путь | ✅ |

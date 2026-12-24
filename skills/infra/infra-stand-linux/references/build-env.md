@@ -12,7 +12,7 @@
 | Node.js | v26.15.1, `/opt/ci/node` — нужен раннеру для JS-действий | ✅ |
 | git | 2.47.3 системный | ✅ |
 | Графика для Slint | apt: `libxkbcommon-x11-dev`, `libxcb-*`, `libfontconfig1-dev`, `libgl1-mesa-dev` (X11/Wayland dev-библиотеки) | ✅ |
-| Android | среда сборки и живой запуск: скилл `infra-build-android` (JDK 17, SDK/build-tools 35, NDK 27.3, `cargo-apk2` 1.6.0; APK arm64 — релиз `v0.1.0` ✅) | ✅ |
+| Android | среда сборки и живой запуск: скилл `infra-build-android` (JDK 17, SDK/build-tools 35, NDK 27.3, `cargo-apk2` 1.6.0; APK arm64 — релиз `v0.1.0` ✅); на `aidi-vm-linux` redroid 13 x86_64 и автозапуск `redroid.service` после холодной перезагрузки проверены 2026-12-24 ✅ | ✅ |
 
 ## `runner.envs` (✅)
 
