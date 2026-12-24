@@ -7,7 +7,7 @@ Working CloudCore path (see references/deploy.md):
   The PE image downloads install.wim from a temporary HTTP server, partitions the local disk and applies it.
 
 Usage:
-  create_server.py --name broker-vm-windows --network Internet-18 --flavor skyhost.vds-8 \
+  create_server.py --name <product>-vm-windows --network Internet-18 --flavor skyhost.vds-8 \
       --pe-image win11-iot-ltsc-2024-pe --sg windows-vm --keypair windows-vm \
       --config-out ~/.config/manage-windows/config.json
 
@@ -26,11 +26,11 @@ import os_cloud as oc  # noqa: E402
 ap = argparse.ArgumentParser()
 ap.add_argument('--name', required=True)
 ap.add_argument('--network', required=True)
-ap.add_argument('--flavor', default='skyhost.vds-8')
-ap.add_argument('--pe-image', default='win11-iot-ltsc-2024-pe',
+ap.add_argument('--flavor', required=True)
+ap.add_argument('--pe-image', required=True,
                 help='Glance image with the WinPE boot image (qcow2), used as imageRef')
-ap.add_argument('--sg', default='windows-vm')
-ap.add_argument('--keypair', default='windows-vm')
+ap.add_argument('--sg', required=True)
+ap.add_argument('--keypair', required=True)
 ap.add_argument('--idle-minutes', type=int, default=30)
 ap.add_argument('--config-out', default=os.path.expanduser('~/.config/manage-windows/config.json'))
 args = ap.parse_args()

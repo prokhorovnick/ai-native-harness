@@ -98,3 +98,35 @@
 - `benchmark.json` — сводка теперь в отчётах волн в `docs/processes/`.
 - `benchmark.md` — то же.
 - `bash -c` — запуск скриптов только как `python3 <путь>`.
+
+## Рефакторинг переносимости W1 (2026-12-24)
+
+Факты прежних инструкций, убранные из поставки вместе с проектными данными. Причина у каждого факта обязательна.
+
+- `infra-llm-proxy`: `GET /api/v2/domains/prokhorovnick.ru/dns-records` — домен или адрес конкретного развёртывания: перенесён в профиль проекта и знание; скилл хранит только метод.
+- `infra-llm-proxy`: `POST /api/v1/domains/prokhorovnick.ru/dns-records` — домен или адрес конкретного развёртывания: перенесён в профиль проекта и знание; скилл хранит только метод.
+- `infra-llm-proxy`: `POST /api/v1/servers` — эндпоинт и база API описаны в `infra-serverspace/references/api.md`; скилл LLM-прокси не дублирует справочник API.
+- `infra-llm-proxy`: `POST /api/v1/servers/price` — эндпоинт и база API описаны в `infra-serverspace/references/api.md`; скилл LLM-прокси не дублирует справочник API.
+- `infra-llm-proxy`: `certbot certonly --webroot -w /var/www/html -d claude.prokhorovnick.ru -d openai.prokhorovnick.ru -d googleai.prokhorovnick.ru --cert-name llm-proxy` — домен или адрес конкретного развёртывания: перенесён в профиль проекта и знание; скилл хранит только метод.
+- `infra-llm-proxy`: `curl -sS -o /dev/null -w '%{http_code}\n' https://claude.prokhorovnick.ru/v1/models` — домен или адрес конкретного развёртывания: перенесён в профиль проекта и знание; скилл хранит только метод.
+- `infra-llm-proxy`: `curl -x socks5h://<user>:<pass>@socks5.prokhorovnick.ru:1080 https://example.com -sS -o /dev/null -w '%{http_code}\n'` — домен или адрес конкретного развёртывания: перенесён в профиль проекта и знание; скилл хранит только метод.
+- `infra-llm-proxy`: `dig +short claude.prokhorovnick.ru @dns.google` — домен или адрес конкретного развёртывания: перенесён в профиль проекта и знание; скилл хранит только метод.
+- `infra-llm-proxy`: `etc/danted.conf` — путь конфига конкретного развёртывания: фиксируется в профиле и знании проекта.
+- `infra-llm-proxy`: `etc/nginx/conf.d/llm-443.conf` — путь конфига конкретного развёртывания: фиксируется в профиле и знании проекта.
+- `infra-llm-proxy`: `etc/nginx/conf.d/llm-http.conf` — путь конфига конкретного развёртывания: фиксируется в профиле и знании проекта.
+- `infra-llm-proxy`: `etc/nginx/nginx.conf` — путь конфига конкретного развёртывания: фиксируется в профиле и знании проекта.
+- `infra-llm-proxy`: `https://api.serverspace.ru` — эндпоинт и база API описаны в `infra-serverspace/references/api.md`; скилл LLM-прокси не дублирует справочник API.
+- `infra-llm-proxy`: `https://api.timeweb.cloud` — база API доменов описана в `infra-domains/references/api.md`.
+- `infra-llm-proxy`: `https://claude.prokhorovnick.ru/v1/models` — домен или адрес конкретного развёртывания: перенесён в профиль проекта и знание; скилл хранит только метод.
+- `infra-llm-proxy`: `nc -vz 78.140.245.159 1080` — домен или адрес конкретного развёртывания: перенесён в профиль проекта и знание; скилл хранит только метод.
+- `infra-stand-macos`: `9b80fa5d983589814b1f93cbfc5f8cf179bfbd08518f8a20cc37b40aa6bac3e4` — контрольная сумма образа конкретной сборки: файл `build_meta.json` удалён, сборщик создаёт метаданные заново.
+- `infra-stand-macos`: `System/Volumes/Data/Library/LaunchDaemons/com.manage-macos.firstboot.plist` — путь или перечень файлов тома Data конкретного прогона установки: образец отчёта удалён, состав описан словами в `references/deploy.md`.
+- `infra-stand-macos`: `System/Volumes/Data/private/var/db/com.apple.xpc.launchd/disabled.plist` — путь или перечень файлов тома Data конкретного прогона установки: образец отчёта удалён, состав описан словами в `references/deploy.md`.
+- `infra-stand-macos`: `System/Volumes/Data/private/var/db/dslocal/nodes/Default/users/tester.plist` — путь или перечень файлов тома Data конкретного прогона установки: образец отчёта удалён, состав описан словами в `references/deploy.md`.
+- `infra-stand-macos`: `System/Volumes/Data/usr/local/sbin/manage-macos-firstboot.sh` — путь или перечень файлов тома Data конкретного прогона установки: образец отчёта удалён, состав описан словами в `references/deploy.md`.
+- `infra-stand-macos`: `python3 patch_opencore_i440.py /root/macos/boottree/EFI/OC/OpenCore.efi /root/macos/OpenCore-release-patched.efi` — каталог сборщика заменён параметром `MACOS_BUILDER_ROOT`; команда приведена к новому виду в `scripts/README.md`.
+- `infra-stand-macos`: `references/a8-postinstall-report.txt` — образец отчёта конкретного прогона удалён.
+- `infra-stand-macos`: `root.plist/_securityagent.plist` — путь или перечень файлов тома Data конкретного прогона установки: образец отчёта удалён, состав описан словами в `references/deploy.md`.
+- `infra-stand-macos`: `root/macos/OSX-KVM/fetch-macOS-v2.py` — каталог сборщика заменён параметром `MACOS_BUILDER_ROOT`; команда приведена к новому виду в `scripts/README.md`.
+- `infra-stand-macos`: `root/macos/os/os_cloud.py` — каталог сборщика заменён параметром `MACOS_BUILDER_ROOT`; команда приведена к новому виду в `scripts/README.md`.
+- `infra-stand-macos`: `sudo scutil --set ComputerName/HostName/LocalHostName broker-vm-mac` — имя компьютера конкретного стенда: берётся из профиля проекта.

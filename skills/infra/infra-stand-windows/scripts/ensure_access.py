@@ -2,7 +2,7 @@
 """Create (idempotently) the security group with restricted ports and the SSH keypair for a Windows VM.
 
 Usage:
-  ensure_access.py --sg windows-vm --office-ip 31.57.19.181 --keypair windows-vm \
+  ensure_access.py --sg windows-vm --office-ip <IP офиса> --keypair windows-vm \
       --key-file ~/.config/manage-windows/id_ed25519.pub [--open-rdp-from <ip/cidr> ...]
 
 Rules created in the SG:
@@ -17,9 +17,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import os_cloud as oc  # noqa: E402
 
 ap = argparse.ArgumentParser()
-ap.add_argument('--sg', default='windows-vm')
+ap.add_argument('--sg', required=True)
 ap.add_argument('--office-ip', required=True, help='office server public IP (single address)')
-ap.add_argument('--keypair', default='windows-vm')
+ap.add_argument('--keypair', required=True)
 ap.add_argument('--key-file', default=os.path.expanduser('~/.config/manage-windows/id_ed25519.pub'))
 ap.add_argument('--open-rdp-from', action='append', default=[])
 args = ap.parse_args()

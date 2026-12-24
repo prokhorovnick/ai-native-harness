@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// MCP bridge for the Windows test VM (e.g. broker-vm-windows in CloudCore/OpenStack).
+// MCP bridge for the Windows test VM (e.g. <product>-vm-windows in CloudCore/OpenStack).
 //
 // OpenCode starts this process over stdio. It exposes:
 //   - vm_status / vm_start / vm_stop / vm_keepalive  — power and state of the VM via OpenStack

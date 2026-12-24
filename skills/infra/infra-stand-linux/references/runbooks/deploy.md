@@ -22,7 +22,7 @@
 - Предусловие: шаг 1 прошёл; порт с именем стенда существует.
 - Команда: `python3 scripts/create_server.py --name <имя стенда> --network <сеть> --flavor <флейвор> --image <образ> --sg <группа> --keypair <ключевая пара> --idle-minutes 30 --config-dir ~/.config/manage-linux`
 - Ожидается: `server created <id>`, затем `status ACTIVE`, затем `config written <путь>`; код 0.
-- Проверка: `python3 skills/infra/infra-cloudcore/scripts/cc.py server --id <id>` возвращает `status=ACTIVE`; в `~/.config/manage-linux/config.json` есть `ip`.
+- Проверка: `python3 infra-cloudcore/scripts/cc.py server --id <id>` возвращает `status=ACTIVE`; в `~/.config/manage-linux/config.json` есть `ip`.
 - Если не так: `server exists` — сервер уже есть, дубль не создаётся, взять его id; статус `ERROR` — прочитать `fault`; таймаут — проверить статус, не создавать повторно.
 - Повторный запуск: при существующем сервере скрипт печатает `server exists` и не создаёт дубль.
 
@@ -31,7 +31,7 @@
 - Предусловие: сервер ACTIVE; SSH по ключу отвечает.
 - Команда: `MANAGE_LINUX_HOST=<ip> bash scripts/deploy_guest.sh`
 - Ожидается: `guest/install.sh` отрабатывает без ошибок; код 0.
-- Проверка: `ssh -i ~/.config/manage-linux/id_ed25519 tester@<ip> 'systemctl is-active manage-linux-session.service'` возвращает `active`.
+- Проверка: `ssh -i ~/.config/manage-linux/id_ed25519 tester@<ip> 'XDG_RUNTIME_DIR=/run/user/$(id -u) systemctl --user is-active manage-linux-session.service'` возвращает `active`: служба пользовательская.
 - Если не так: SSH не отвечает — проверить группу безопасности и ключ (шаг 1); ошибка установки — вывод скрипта.
 - Повторный запуск: повторная заливка перезаписывает файлы гостя.
 

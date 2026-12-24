@@ -11,7 +11,7 @@
 ### Шаг 1. Проверить образ и доступ
 
 - Предусловие: профиль и ключ пароля доступны.
-- Команда: `python3 skills/infra/infra-cloudcore/scripts/cc.py auth`; `python3 skills/infra/infra-cloudcore/scripts/cc.py images`
+- Команда: `python3 infra-cloudcore/scripts/cc.py auth`; `python3 infra-cloudcore/scripts/cc.py images`
 - Ожидается: доступ есть; образ `macos-opencore-boot-pkg-a8` со статусом `active`.
 - Проверка: образ присутствует в списке.
 - Если не так: образ отсутствует — собирать на сборщике по `references/from-scratch.md`; доступ не работает — `infra-cloudcore/references/diagnose.md`.
@@ -20,7 +20,7 @@
 ### Шаг 2. Подготовить ключ и группу безопасности
 
 - Предусловие: шаг 1 прошёл; есть публичный ключ стенда.
-- Команда: `python3 skills/infra/infra-cloudcore/scripts/cc.py keypair-ensure --name macos-vm --public-key-file ~/.config/manage-macos/id_ed25519.pub`; `python3 skills/infra/infra-cloudcore/scripts/cc.py secgroup-ensure --name macos-vm --rule tcp:22 --rule tcp:2222 --rule tcp:5900 --rule tcp:5901 --rule icmp --cidr <office_ip>/32`
+- Команда: `python3 infra-cloudcore/scripts/cc.py keypair-ensure --name macos-vm --public-key-file ~/.config/manage-macos/id_ed25519.pub`; `python3 infra-cloudcore/scripts/cc.py secgroup-ensure --name macos-vm --rule tcp:22 --rule tcp:2222 --rule tcp:5900 --rule tcp:5901 --rule icmp --cidr <office_ip>/32`
 - Ожидается: ключевая пара и группа безопасности созданы.
 - Проверка: `cc.py keypairs` и `cc.py secgroups` содержат `macos-vm`.
 - Если не так: ошибка API — `infra-cloudcore/references/diagnose.md`.
@@ -29,16 +29,16 @@
 ### Шаг 3. Создать сервер
 
 - Предусловие: шаг 2 прошёл; имя начинается с префикса продукта.
-- Команда: `python3 skills/infra/infra-cloudcore/scripts/cc.py create --name <product>-vm-macos --flavor <flavor> --image macos-opencore-boot-pkg-a8 --network <network> --keypair macos-vm --secgroup macos-vm --prefix <префикс> --wait 600`
+- Команда: `python3 infra-cloudcore/scripts/cc.py create --name <product>-vm-macos --flavor <flavor> --image macos-opencore-boot-pkg-a8 --network <network> --keypair macos-vm --secgroup macos-vm --prefix <префикс> --wait 600`
 - Ожидается: `id`, `status=ACTIVE`, `ipv4`.
-- Проверка: `python3 skills/infra/infra-cloudcore/scripts/cc.py servers --prefix <префикс>` содержит `<product>-vm-macos` со статусом `ACTIVE`.
+- Проверка: `python3 infra-cloudcore/scripts/cc.py servers --prefix <префикс>` содержит `<product>-vm-macos` со статусом `ACTIVE`.
 - Если не так: код 3 — сервер уже есть, дубль не создаётся; `ERROR` — прочитать `fault`.
 - Повторный запуск: при существующем сервере выводит его `id`.
 
 ### Шаг 4. Открыть консоль
 
 - Предусловие: шаг 3 прошёл.
-- Команда: `python3 skills/infra/infra-cloudcore/scripts/cc.py console --id <id> --out <файл>`; в каталоге драйвера `scripts/console/` выполнить `npm ci`; работать драйвером `scripts/console/console.mjs`.
+- Команда: `python3 infra-cloudcore/scripts/cc.py console --id <id> --out <файл>`; в каталоге драйвера `scripts/console/` выполнить `npm ci`; работать драйвером `scripts/console/console.mjs`.
 - Ожидается: адрес консоли получен; драйвер подключается.
 - Проверка: файл с адресом существует; драйвер отдаёт кадр.
 - Если не так: адрес не получен — перечислить проверенные каналы в отчёте.
@@ -56,7 +56,7 @@
 ### Шаг 6. Запустить установку
 
 - Предусловие: шаг 5 прошёл.
-- Команда: `"/Install macOS Sequoia.app/Contents/Resources/startosinstall" --agreetolicense --volume /Volumes/MACOS --nointeraction --installpackage /admin-skipsetup.pkg`; после каждого `MACH Reboot` — `python3 skills/infra/infra-cloudcore/scripts/cc.py power --id <id> hard-reboot`.
+- Команда: `"/Install macOS Sequoia.app/Contents/Resources/startosinstall" --agreetolicense --volume /Volumes/MACOS --nointeraction --installpackage /admin-skipsetup.pkg`; после каждого `MACH Reboot` — `python3 infra-cloudcore/scripts/cc.py power --id <id> hard-reboot`.
 - Ожидается: установка доходит до первой загрузки системы; Setup Assistant не появляется.
 - Проверка: после перезагрузок система загружается в рабочий стол.
 - Если не так: установщик не скачивает нагрузку — сеть для установщика не настроена (см. `references/from-scratch.md` п. 3.5); зависание после `MACH Reboot` — жёсткая перезагрузка.
@@ -122,7 +122,7 @@
 - Команда: `mkdir -p ~/.local/share/manage-macos/bridge && cp -r scripts/bridge/. ~/.local/share/manage-macos/bridge/ && cd ~/.local/share/manage-macos/bridge && npm ci`; блок конфигурации MCP-сервера `macos` передать PM для meta; запись стенда в `knowledge.md` через `office-knowledge`; отметка шага плана.
 - Ожидается: мост установлен; `vm_status` отвечает; знание обновлено.
 - Проверка: `vm_status` → `ACTIVE`; запись найдена.
-- Если не так: мост не запускается — вывод `node server.mjs`; регистрацию выполняет только meta. В блоке для meta путь к `server.mjs` сверить с каталогом установки: `references/management.md` §5 называет исторический каталог `infra-stand-macos`.
+- Если не так: мост не запускается — вывод `node server.mjs`; регистрацию выполняет только meta. В блоке для meta путь к `server.mjs` сверить с фактическим каталогом установки.
 - Повторный запуск: безопасен.
 
 Критерий готовности: macOS установлена, SSH и VNC работают, вход в Apple ID выполнен, Xcode 16.4 с iOS SDK и рантаймом симулятора установлен и проверен, автологин и авто-выключение проверены, мост отвечает, знание обновлено.

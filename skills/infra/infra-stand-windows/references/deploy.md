@@ -4,14 +4,14 @@
 с Windows 11 IoT Enterprise LTSC 2024 для тестирования приложений, с управлением через MCP `windows`
 в OpenCode офиса и авто-выключением после 30 минут простоя.
 
-Проверено: `broker-vm-windows` (flavor `skyhost.vds-8`, 4 vCPU / 8 ГБ / 70 ГБ, сеть `Internet-18`),
+Проверено: `<product>-vm-windows` (flavor `skyhost.vds-8`, 4 vCPU / 8 ГБ / 70 ГБ, сеть `Internet-18`),
 Windows 11 IoT Enterprise LTSC 2024 build 26100.1742, декабрь 2026.
 
 ## Что получится
 
 - Сервер `<product>-vm-windows` в OpenStack: Windows 11 IoT Enterprise LTSC 2024, автологин `tester`,
   RDP (3389), OpenSSH только по ключу (22), Windows-MCP 0.9.1 на 8000, watchdog авто-выключения (30 минут простоя).
-- Загрузочный образ в Glance: `win11-iot-ltsc-2024-pe` (qcow2, WinPE с `curl.exe`, `run.cmd`, `winpeshl.ini`,
+- Загрузочный образ в Glance: `<имя PE-образа>` (qcow2, WinPE с `curl.exe`, `run.cmd`, `winpeshl.ini`,
   `startnet.cmd`, payload `OEM` и `autounattend.xml`). Он используется как `imageRef` сервера.
 - Временный HTTP-сервер с `install.wim` (4 334 322 774 байт) — только на время установки; в Glance не загружается.
 - В OpenCode офиса — MCP `windows` (мост на Node, 25 инструментов): `vm_status`, `vm_start`, `vm_stop`, `vm_keepalive`
@@ -35,7 +35,7 @@ Windows 11 IoT Enterprise LTSC 2024 build 26100.1742, декабрь 2026.
     как CD-ROM без жёсткого диска; локальный blank-диск ограничен `ephemeral_gb=0` у всех flavor.
   - Glance: прямой `PUT /v2/images/{id}/file` для образов больше ~1,5–2 ГБ даёт 504 от nginx примерно через 120 с
     (1 ГБ — ~64 с); `web-download` import завис после удаления образа во время `importing` (нужен администратор облака).
-- **Рабочий путь — PE-образ:** в Glance загружается небольшой qcow2 `win11-iot-ltsc-2024-pe` (MBR + активный
+- **Рабочий путь — PE-образ:** в Glance загружается небольшой qcow2 `<имя PE-образа>` (MBR + активный
   NTFS-раздел SYSTEM с GRUB2 → `ntldr /bootmgr` → модифицированный `boot.wim` index 2 «Windows Setup»). Образ
   грузится в Glance ~35 с и ставится серверу как `imageRef`. Внутри WinPE лежат `curl.exe` (из `install.wim`),
   `run.cmd`, `winpeshl.ini`, `startnet.cmd`, payload `OEM` и `unattend.xml`.
@@ -43,7 +43,7 @@ Windows 11 IoT Enterprise LTSC 2024 build 26100.1742, декабрь 2026.
   `DISM /Apply-Image /Index:2`, копирует `C:\OEM` и `unattend.xml`, делает `bcdboot C:\Windows /s S: /f BIOS`,
   перезагружается; дальше specialize/OOBE, автологин `tester`, `FirstLogonCommands` → `provision.ps1`.
 - **Сеть:** у WinPE нет драйвера e1000 (82540EM) — нужен `hw_vif_model=e1000e` (82574L); у Windows 11 драйвер
-  e1000e встроен. Firmware — legacy BIOS, диск — IDE.
+  e1000e встроен. Firmware — legacy BIOS, диск — SATA (`hw_disk_bus=sata` у образа).
 - Windows-MCP работает в интерактивном сеансе пользователя (нужен рабочий стол) → включён автологин
   `tester`, задача `windows-mcp-server` поднимает сервер при входе. Блокировка экрана снята.
 - Авто-выключение: задача `IdleShutdown` раз в минуту в сеансе `tester` считает простой
@@ -69,7 +69,7 @@ Windows 11 IoT Enterprise LTSC 2024 build 26100.1742, декабрь 2026.
 ## Шаги развёртывания
 
 Все скрипты — в `scripts/` этого скилла. Переменные: `<product>` (например `broker`), `<office_ip>`
-(публичный IP сервера офиса, например `31.57.19.181`), `<network>` (сеть с публичным IPv4, например
+(публичный IP сервера офиса, например `<IP офиса>`), `<network>` (сеть с публичным IPv4, например
 `Internet-18`), `<flavor>` (≥ 4 vCPU / 8 ГБ, например `skyhost.vds-8`), `<idle_minutes>` = 30,
 `<wim_url>` — URL временного HTTP-сервера с `install.wim`.
 
@@ -109,7 +109,7 @@ Windows 11 IoT Enterprise LTSC 2024 build 26100.1742, декабрь 2026.
    в specialize** (в Windows 11 24H2 такого параметра нет → specialize падает с `0x80220001`); `FirstLogonCommands`
    ждут появления `C:\OEM\provision.ps1` и запускают `provision.ps1` (внутри `oem/provision.json`).
 5. **Собрать и загрузить PE-образ.**
-   - В `win11-iot-ltsc-2024-pe.qcow2`: MBR + активный NTFS-раздел SYSTEM с GRUB2 (`ntldr /bootmgr`), в
+   - В `<имя PE-образа>.qcow2`: MBR + активный NTFS-раздел SYSTEM с GRUB2 (`ntldr /bootmgr`), в
      `boot.wim` index 2 («Windows Setup») добавить `curl.exe` из `install.wim`, `run.cmd`, `winpeshl.ini`,
      `startnet.cmd`, payload `OEM` и `autounattend.xml` (из шага 4), а также URL `<wim_url>`.
    - `run.cmd`/`startnet.cmd` при загрузке WinPE: скачать `install.wim` по HTTP, разметить диск (SYSTEM 2 ГБ +
@@ -120,8 +120,8 @@ Windows 11 IoT Enterprise LTSC 2024 build 26100.1742, декабрь 2026.
      только с удалением `SYSTEM.LOG`, иначе `setup.exe` молча зависнет.
    - Загрузить образ в Glance (образ маленький, ~35 с):
      ```
-     python3 scripts/glance_upload.py win11-iot-ltsc-2024-pe.qcow2 win11-iot-ltsc-2024-pe qcow2 \
-         os_type=windows hw_firmware_type=bios hw_vif_model=e1000e architecture=x86_64 --replace
+     python3 scripts/glance_upload.py <имя PE-образа>.qcow2 <имя PE-образа> qcow2 \
+         os_type=windows hw_firmware_type=bios hw_vif_model=e1000e hw_disk_bus=sata architecture=x86_64 --replace
      ```
      Свойства `os_type=windows`, `hw_vif_model=e1000e`, `hw_firmware_type=bios` обязательны: по ним Nova
      выбирает NIC e1000e (нужен WinPE) и прошивку BIOS. Не загружать в Glance ISO/образы больше ~1,5–2 ГБ
@@ -136,7 +136,7 @@ Windows 11 IoT Enterprise LTSC 2024 build 26100.1742, декабрь 2026.
 8. **Сервер.**
    ```
    python3 scripts/create_server.py --name <product>-vm-windows --network Internet-18 \
-       --flavor skyhost.vds-8 --pe-image win11-iot-ltsc-2024-pe \
+       --flavor skyhost.vds-8 --pe-image <имя PE-образа> \
        --sg windows-vm --keypair windows-vm --config-out ~/.config/manage-windows/config.json
    ```
    Создаёт порт с SG (IP известен сразу), затем сервер с `imageRef` = PE-образ; никаких Cinder-томов и
@@ -179,8 +179,8 @@ Windows 11 IoT Enterprise LTSC 2024 build 26100.1742, декабрь 2026.
       "servers": {
         "windows": {
           "type": "local",
-          "command": ["/usr/local/bin/node", "/home/openchamber/.local/share/infra-stand-windows/bridge/server.mjs"],
-          "cwd": "/home/openchamber/.local/share/infra-stand-windows/bridge",
+          "command": ["/usr/local/bin/node", "/home/openchamber/.local/share/manage-windows/bridge/server.mjs"],
+          "cwd": "/home/openchamber/.local/share/manage-windows/bridge",
           "pool": true,
           "timeout": { "execution": 240000 }
         }
@@ -194,7 +194,7 @@ Windows 11 IoT Enterprise LTSC 2024 build 26100.1742, декабрь 2026.
     `pool: true` — один процесс моста на все проекты офиса. Порт 8000 не держится открытым между вызовами:
     мост открывает одну короткую MCP-сессию на вызов (`Connection: close`) и закрывает её.
 12. **Уборка и секреты.** Остановить/удалить временный HTTP-сервер с `install.wim`; удалить локальные
-    `/tmp/answer/` и временные файлы, если они больше не нужны. PE-образ `win11-iot-ltsc-2024-pe` содержит
+    `/tmp/answer/` и временные файлы, если они больше не нужны. PE-образ `<имя PE-образа>` содержит
     `autounattend.xml` и OEM-payload (включая `provision.json` с паролем): держать его `private`, не публиковать;
     при утечке перевыпустить `tester_password`/`mcp_auth_key` и пересобрать образ.
 13. **Проверка.**
@@ -211,7 +211,7 @@ Windows 11 IoT Enterprise LTSC 2024 build 26100.1742, декабрь 2026.
 
 ## Пересоздание стенда
 
-Удалить сервер (`DELETE /servers/{id}`) и повторить шаги 4–13: PE-образ `win11-iot-ltsc-2024-pe` остаётся
+Удалить сервер (`DELETE /servers/{id}`) и повторить шаги 4–13: PE-образ `<имя PE-образа>` остаётся
 в Glance (или пересобрать его), но нужен временный HTTP-сервер с `install.wim` — активного установочного ISO
 и базового образа Windows в Glance нет. Снимок через Nova `createImage` не завершился (>12 минут `saving`,
 удалён); чистая пересборка сейчас возможна только повторным запуском PE-схемы.

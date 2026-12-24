@@ -68,6 +68,57 @@ permissions:
   - action: "edit"
     resource: "**/.config/opencode/**"
     effect: deny
+  - action: "read"
+    resource: "**/.config/openchamber/**"
+    effect: deny
+  - action: "grep"
+    resource: "**/.config/openchamber/**"
+    effect: deny
+  - action: "glob"
+    resource: "**/.config/openchamber/**"
+    effect: deny
+  - action: "read"
+    resource: "**/.config/office-mcp/**"
+    effect: deny
+  - action: "grep"
+    resource: "**/.config/office-mcp/**"
+    effect: deny
+  - action: "glob"
+    resource: "**/.config/office-mcp/**"
+    effect: deny
+  - action: "read"
+    resource: "**/.config/*/secrets.json"
+    effect: deny
+  - action: "grep"
+    resource: "**/.config/*/secrets.json"
+    effect: deny
+  - action: "glob"
+    resource: "**/.config/*/secrets.json"
+    effect: deny
+  - action: "shell"
+    resource: "*environment.json*"
+    effect: deny
+  - action: "shell"
+    resource: "cat *secrets.json*"
+    effect: deny
+  - action: "shell"
+    resource: "jq *secrets.json*"
+    effect: deny
+  - action: "shell"
+    resource: "grep *secrets.json*"
+    effect: deny
+  - action: "shell"
+    resource: "head *secrets.json*"
+    effect: deny
+  - action: "shell"
+    resource: "tail *secrets.json*"
+    effect: deny
+  - action: "shell"
+    resource: "less *secrets.json*"
+    effect: deny
+  - action: "shell"
+    resource: "more *secrets.json*"
+    effect: deny
   - action: "subagent"
     resource: "*"
     effect: deny

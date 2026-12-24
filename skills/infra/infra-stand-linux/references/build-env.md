@@ -8,28 +8,28 @@
 
 | Компонент | Факт | Статус |
 |---|---|---|
-| Rust | 1.100.1: `RUSTUP_HOME=/opt/ci/rustup`, `CARGO_HOME=/opt/ci/cargo`, бинари в `/opt/ci/cargo/bin` | ✅ |
-| Node.js | v26.15.1, `/opt/ci/node` — нужен раннеру для JS-действий | ✅ |
+| Rust | 1.100.1: `RUSTUP_HOME=<каталог инструментов>/rustup`, `CARGO_HOME=<каталог инструментов>/cargo`, бинари в `<каталог инструментов>/cargo/bin` | ✅ |
+| Node.js | v26.15.1, `<каталог инструментов>/node` — нужен раннеру для JS-действий | ✅ |
 | git | 2.47.3 системный | ✅ |
 | Графика для Slint | apt: `libxkbcommon-x11-dev`, `libxcb-*`, `libfontconfig1-dev`, `libgl1-mesa-dev` (X11/Wayland dev-библиотеки) | ✅ |
-| Android | среда сборки и живой запуск: скилл `infra-build-android` (JDK 17, SDK/build-tools 35, NDK 27.3, `cargo-apk2` 1.6.0; APK arm64 — релиз `v0.1.0` ✅); на `aidi-vm-linux` redroid 13 x86_64 и автозапуск `redroid.service` после холодной перезагрузки проверены 2026-12-24 ✅ | ✅ |
+| Android | среда сборки и живой запуск: скилл `infra-build-android` (JDK 17, SDK/build-tools 35, NDK 27.3, `cargo-apk2` 1.6.0; APK arm64 — релиз `v0.1.0` ✅); на `<product>-vm-linux` redroid 13 x86_64 и автозапуск `redroid.service` после холодной перезагрузки проверены 2026-12-24 ✅ | ✅ |
 
 ## `runner.envs` (✅)
 
 ```
-PATH=/opt/ci/cargo/bin:/opt/ci/node/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-RUSTUP_HOME=/opt/ci/rustup
-CARGO_HOME=/opt/ci/cargo
+PATH=<каталог инструментов>/cargo/bin:<каталог инструментов>/node/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+RUSTUP_HOME=<каталог инструментов>/rustup
+CARGO_HOME=<каталог инструментов>/cargo
 CARGO_BUILD_JOBS=2
-RUSTC_WRAPPER=/opt/ci/bin/sccache
-SCCACHE_DIR=/opt/ci/sccache
+RUSTC_WRAPPER=<каталог инструментов>/bin/sccache
+SCCACHE_DIR=<каталог инструментов>/sccache
 ```
 
 ## Параллельная сборка (✅ v0.1.2)
 
-- Флейвор стенда для параллельной сборки Linux+Android — `skyhost.vds-8` (4 vCPU/8 ГБ/70 ГБ), `capacity: 2`; на `aidi-vm-linux` проверено 2026-12-24.
-- `CARGO_TARGET_DIR` задаётся на джобу в workflow (`/opt/ci/target/{guard,linux,android}`), а не в `runner.envs`: иначе он перекрывает job env и джобы мешают друг другу.
-- Установлен `sccache 0.23.0` (`RUSTC_WRAPPER=/opt/ci/bin/sccache`, `SCCACHE_DIR=/opt/ci/sccache`).
+- Флейвор стенда для параллельной сборки Linux+Android — `skyhost.vds-8` (4 vCPU/8 ГБ/70 ГБ), `capacity: 2`; на `<product>-vm-linux` проверено 2026-12-24.
+- `CARGO_TARGET_DIR` задаётся на джобу в workflow (`<каталог инструментов>/target/{guard,linux,android}`), а не в `runner.envs`: иначе он перекрывает job env и джобы мешают друг другу.
+- Установлен `sccache 0.23.0` (`RUSTC_WRAPPER=<каталог инструментов>/bin/sccache`, `SCCACHE_DIR=<каталог инструментов>/sccache`).
 
 ## Сборка и артефакты (✅)
 

@@ -8,7 +8,7 @@ iOS-среда и живой запуск в симуляторе провере
 
 | Компонент | Факт | Статус |
 |---|---|---|
-| Xcode | 16.4 (16F6), universal — рабочая версия на Intel-хосте; подтверждено на `aidi-vm-macos` 2026-12-24 | ✅ |
+| Xcode | 16.4 (16F6), universal — рабочая версия на Intel-хосте; подтверждено на `<product>-vm-macos` 2026-12-24 | ✅ |
 | Xcode 26.x | arm64-only, на Intel-хосте не запускается — не ставить | ❌ |
 | Command Line Tools | 16.4 (clang 17) — что полный Xcode для десктопной сборки macOS не нужен, не проверено; для `xcodebuild` нужен полный Xcode | 📄 |
 | iOS SDK | 18.5 | ✅ |
@@ -38,7 +38,7 @@ iOS-среда и живой запуск в симуляторе провере
 - Загрузка симулятора: `xcrun simctl boot "Pilot iPhone 16"` ✅.
 - Установка и запуск приложения: `xcrun simctl install booted <путь до .app>`, `xcrun simctl launch booted <bundle id>` ✅.
 - Скриншот: `xcrun simctl io booted screenshot <файл>.png` ✅.
-- Тап в приложении — клик мышью по окну симулятора через VNC (Screen Sharing) ✅. Клавиатура через консоль CloudCore не работает — `infra-stand-macos`, `references/known-issues.md`.
+- Тап в приложении — клик мышью по окну симулятора через VNC (Screen Sharing) ✅. Клавиатура через консоль CloudCore не работает — `infra-stand-macos`, `infra-stand-macos/references/known-issues.md`.
 
 ## 5. Ограничения Intel-хоста
 
@@ -47,7 +47,7 @@ iOS-среда и живой запуск в симуляторе провере
 
 ## 6. Раннер
 
-iOS-джоба конвейера идёт на том же раннере `ci-macos:host`; `runner.envs`, «сердцебиение», авто-выключение (30/70/60) — `infra-stand-macos`, `skills/infra/infra-stand-macos/references/build-env.md`. Артефакт `.app` 8,3 МБ собран и загружен релизом `v0.1.0` ✅.
+iOS-джоба конвейера идёт на том же раннере `ci-macos:host`; `runner.envs`, «сердцебиение», авто-выключение (30/70/60) — `infra-stand-macos`, `infra-stand-macos/references/build-env.md`. Артефакт `.app` 8,3 МБ собран и загружен релизом `v0.1.0` ✅.
 
 ## 7. Что проверено / не проверено
 
@@ -64,11 +64,11 @@ iOS-джоба конвейера идёт на том же раннере `ci-m
 | Xcode 26.x на Intel | ❌ arm64-only, не запускается |
 | Подпись `.app`, реальные устройства, App Store | вне области скилла (Ограничения) |
 
-## 7a. Первая загрузка симулятора (проверено 2026-12-24, `aidi-vm-macos`)
+## 7a. Первая загрузка симулятора (проверено 2026-12-24, `<product>-vm-macos`)
 
-После установки Xcode 16.4 и рантайма iOS 18.6 первая загрузка iPhone 16 Plus заняла ~100 минут: Apple logo с прогрессом до ~99%, затем чёрный экран с логотипом; процесс не прерывали. После загрузки Safari открыл `http://aidi.prokhorovnick.ru/` и `/system/` (`state/ios-safari.json` + PNG), а `xcrun simctl spawn booted` запустил `x86_64-apple-ios`-бинарник и вернул HTTP 200 OK. Первую загрузку не прерывать; при долгом ожидании проверять скриншот/процессы, а не перезапускать. Диагностика и оговорки — `infra-stand-macos/references/known-issues.md` §4b.
+После установки Xcode 16.4 и рантайма iOS 18.6 первая загрузка iPhone 16 Plus заняла ~100 минут: Apple logo с прогрессом до ~99%, затем чёрный экран с логотипом; процесс не прерывали. После загрузки Safari открыл `http://<тестовый домен>/` и `/system/` (`state/ios-safari.json` + PNG), а `xcrun simctl spawn booted` запустил `x86_64-apple-ios`-бинарник и вернул HTTP 200 OK. Первую загрузку не прерывать; при долгом ожидании проверять скриншот/процессы, а не перезапускать. Диагностика и оговорки — `infra-stand-macos/references/known-issues.md` §4b.
 
-## 8. Правила## 8. Правила
+## 8. Правила
 
 - Статусы ✅/📄/📚/❌ — как в `SKILL.md`; не утверждать непроверенное.
 - Xcode 26.x на Intel не ставить; arm64-срез на Intel не собирать и не запускать.

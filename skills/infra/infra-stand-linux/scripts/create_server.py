@@ -2,8 +2,8 @@
 """Create the Linux desktop test VM in CloudCore (Neutron port + Nova server).
 
 Usage:
-  create_server.py --name broker-vm-linux --flavor skyhost.vds-4 \
-      --image Debian-13-amd64 --sg linux-vm --keypair linux-vm \
+  create_server.py --name <имя стенда> --network <сеть> --flavor <флейвор> \
+      --image <образ> --sg <группа> --keypair <ключевая пара> \
       --config-out ~/.config/manage-linux/config.json
 """
 import argparse
@@ -17,15 +17,16 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import os_cloud as oc  # noqa: E402
 
 ap = argparse.ArgumentParser()
-ap.add_argument('--name', default='broker-vm-linux')
-ap.add_argument('--network', default='Internet-18')
-ap.add_argument('--flavor', default='skyhost.vds-4')
-ap.add_argument('--image', default='Debian-13-amd64')
-ap.add_argument('--sg', default='linux-vm')
-ap.add_argument('--keypair', default='linux-vm')
+ap.add_argument('--name', required=True)
+ap.add_argument('--network', required=True)
+ap.add_argument('--flavor', required=True)
+ap.add_argument('--image', required=True)
+ap.add_argument('--sg', required=True)
+ap.add_argument('--keypair', required=True)
 ap.add_argument('--idle-minutes', type=int, default=30)
 ap.add_argument('--config-dir', default=os.path.expanduser('~/.config/manage-linux'))
 ap.add_argument('--config-out', default=None)
+ap.add_argument('--pubkey-file', default=os.path.expanduser('~/.config/manage-linux/id_ed25519.pub'))
 ap.add_argument('--no-config', action='store_true')
 args = ap.parse_args()
 
@@ -44,7 +45,7 @@ else:
     ports = oc.call('GET', 'network', '/v2.0/ports')['ports']
     port = next(p for p in ports if p.get('name') == args.name)
     ip = next(fi['ip_address'] for fi in port['fixed_ips'] if ':' not in fi['ip_address'])
-    pub = open(os.path.expanduser('~/.config/manage-linux/id_ed25519.pub')).read().strip()
+    pub = open(os.path.expanduser(args.pubkey_file)).read().strip()
     mtu_unit = (
         "[Unit]\n"
         "Description=manage-linux: MTU 1400 and IPv4-only on eth0\n"

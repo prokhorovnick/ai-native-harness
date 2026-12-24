@@ -1,5 +1,7 @@
+import os
+ROOT = os.environ.get('MACOS_BUILDER_ROOT', os.path.expanduser('~/.local/share/manage-macos/builder'))
 import plistlib, shutil
-B='/root/macos'; OC=f'{B}/boottree/EFI/OC'
+B=ROOT; OC=f'{B}/boottree/EFI/OC'
 shutil.copy2(f'{B}/OpenCore-release-patched.efi', f'{OC}/OpenCore.efi')
 p=f'{OC}/config.plist'
 c=plistlib.load(open(p,'rb'))

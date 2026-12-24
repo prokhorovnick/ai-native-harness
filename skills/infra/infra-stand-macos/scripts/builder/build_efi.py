@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 import os, sys, json, shutil, plistlib, subprocess, uuid, hashlib
 
-B = '/root/macos'
+B = os.environ.get('MACOS_BUILDER_ROOT', os.path.expanduser('~/.local/share/manage-macos/builder'))
 DL = f'{B}/dl'
 KVM = f'{B}/OSX-KVM'
 OUT = f'{B}/boottree'
-SER = 'C02YWKZYJV3Q'
-MLB = 'C029255014NLNV9JA'
+SER = os.environ.get('MACOS_SERIAL', 'SERIAL' + uuid.uuid4().hex[:5].upper())
+MLB = os.environ.get('MACOS_MLB', 'MLB' + uuid.uuid4().hex[:14].upper())
 UUID = str(uuid.uuid4())
-MAC = 'fa:16:3e:b1:6a:42'
+MAC = os.environ.get('MACOS_ROM_MAC', '02:' + ':'.join(f'{b:02x}' for b in os.urandom(5)))
 ROM = bytes.fromhex(MAC.replace(':', ''))
 
 # clean output

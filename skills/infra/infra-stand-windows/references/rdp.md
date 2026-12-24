@@ -1,12 +1,12 @@
 # RDP-вход на стенд `<product>-vm-windows`
 
-Проверено на `aidi-vm-windows` 2026-12-24 ✅. MCP/SSH — основной канал управления агентом; RDP — встроенный сервер Windows и отдельный путь доступа/приёмки. RDP-клиент нужен только для проверки входа/резерва, не для агентской работы.
+Проверено на `<product>-vm-windows` 2026-12-24 ✅. MCP/SSH — основной канал управления агентом; RDP — встроенный сервер Windows и отдельный путь доступа/приёмки. RDP-клиент нужен только для проверки входа/резерва, не для агентской работы.
 
 ## 1. Проверка сервера на Windows
 
 - `fDenyTSConnections=0`, `UserAuthentication=1` (NLA), `SecurityLayer=2`, `PortNumber=3389` в `HKLM\SYSTEM\CurrentControlSet\Control\Terminal Server(\\WinStations\\RDP-Tcp)`.
 - Службы `TermService`, `UmRdpService`, `SessionEnv` — Running; `netstat` слушает `0.0.0.0:3389` и `[::]:3389`; правила фаервола `RemoteDesktop-UserMode-In-TCP/UDP` включены.
-- Доступ снаружи — только через группу безопасности `aidi-vm-windows` (tcp 3389 с конкретного IP клиента; временное точечное правило можно добавить и удалить после проверки, не `0.0.0.0/0`).
+- Доступ снаружи — только через группу безопасности `<product>-vm-windows` (tcp 3389 с конкретного IP клиента; временное точечное правило можно добавить и удалить после проверки, не `0.0.0.0/0`).
 - Пароль `tester` — в `~/.config/manage-windows/secrets.json` (поле `tester_password`, 0600), не печатать. Проверка учётки без печати пароля: `PrincipalContext('Machine').ValidateCredentials('tester', pw)` → `True`.
 
 ## 2. Клиент и проверка
@@ -24,7 +24,7 @@
 1. Временно: `HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon` → `AutoAdminLogon=0`, `ForceAutoLogon=0`.
 2. `logoff <ID консольной сессии tester>`; `qwinsta` — активной консольной сессии `tester` нет.
 3. Запустить внешний RDP-сеанс; проверить `qwinsta` (`rdp-tcp#0 tester ... Active`), событие 4624 LogonType=10, `explorer`/`rdpclip` в RDP-сессии, снять скриншот.
-4. Завершить RDP-клиент; восстановить **все** параметры автологина: `AutoAdminLogon=1`, `ForceAutoLogon=1`, `DefaultUserName=tester`, `DefaultDomainName=AIDI-VM-WIN` **и `DefaultPassword`** (иначе после перезагрузки консоль остаётся на экране входа, `windows-mcp-server` не стартует и порт 8000 не слушается); перезагрузить Windows (`shutdown /r /t 2 /f`), проверить `qwinsta` — консоль `tester` снова Active, `windows-mcp-server` Running, порт 8000 Listen, MCP `initialize`/`tools/list`/PowerShell отвечает; после проверки выключить стенд (`SHUTOFF`, не удалять). Доказательство — `state/windows-mcp-after-rdp.json`.
+4. Завершить RDP-клиент; восстановить **все** параметры автологина: `AutoAdminLogon=1`, `ForceAutoLogon=1`, `DefaultUserName=tester`, `DefaultDomainName=<PRODUCT>-VM-WIN` **и `DefaultPassword`** (иначе после перезагрузки консоль остаётся на экране входа, `windows-mcp-server` не стартует и порт 8000 не слушается); перезагрузить Windows (`shutdown /r /t 2 /f`), проверить `qwinsta` — консоль `tester` снова Active, `windows-mcp-server` Running, порт 8000 Listen, MCP `initialize`/`tools/list`/PowerShell отвечает; после проверки выключить стенд (`SHUTOFF`, не удалять). Доказательство — `state/windows-mcp-after-rdp.json`.
 5. Удалить временные правила SG и временные пакеты/скрипты на тестовом клиенте.
 
 Доказательство проверки: [`state/windows-rdp.json`](../../../../../docs/processes/state/windows-rdp.json), скриншот [`state/windows-rdp-desktop.png`](../../../../../docs/processes/state/windows-rdp-desktop.png).

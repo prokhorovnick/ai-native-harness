@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Одноразовый раннер для ПРОЕКТНЫХ секретов хранилища офиса (office-key.mjs читает только user.secrets).
+// Раннер для ПРОЕКТНЫХ секретов хранилища офиса (office-key.mjs читает только user.secrets).
+// Ключ берётся только из записи текущего проекта (process.cwd()); записи других проектов не используются.
 // Контракт повторяет office-key: значение только в env команды, маскирование stdout/stderr,
 // запрет значения в аргументах, запрет чтения хранилища в аргументах, запись в журнал аудита без значений.
 import { execFile } from 'node:child_process';
@@ -26,11 +27,7 @@ function findProjectSecret(data) {
     const v = entry?.secrets?.[KEY_NAME];
     if (typeof v === 'string' && v.length > 0) return v;
   }
-  // запасной вариант: первый проект, где ключ есть
-  for (const entry of Object.values(projects)) {
-    const v = entry?.secrets?.[KEY_NAME];
-    if (typeof v === 'string' && v.length > 0) return v;
-  }
+  // Ключ чужого проекта не подставляется: проектного ключа для текущего каталога нет.
   return null;
 }
 

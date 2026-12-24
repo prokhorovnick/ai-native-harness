@@ -2,9 +2,9 @@
 
 Процедура применяется в MR- и релизном пайплайнах. Проверяется только платформа, включённая в матрицу проекта из `knowledge`/notes. Платформа вне матрицы не собирается и в отчёте указывается как «не запускалась», а не «успешна».
 
-> **Статус окружения:** тестовые стенды `aidi-vm-*` и `aidi-ss-01` удалены 2026-12-24 после проверки; ниже — проверенная процедура, её нужно развернуть на новых стендах.
+> **Статус окружения:** тестовые стенды и tools-сервер пилота удалены 2026-12-24 после проверки; ниже — проверенная процедура, её нужно развернуть на новых стендах.
 
-Обозначения статуса: ✅ — проверено на пилотном проекте `aidi-ci-pilot` (Gitea 28.5.0, runner 6.2.1, декабрь 2026); 📄 — правило/процедура, требует проверки; 📚 — внешний источник.
+Обозначения статуса: ✅ — проверено на пилотном проекте `<тестовый репозиторий>` (Gitea 28.5.0, runner 6.2.1, декабрь 2026); 📄 — правило/процедура, требует проверки; 📚 — внешний источник.
 
 ## 1. Общие ворота
 
@@ -16,7 +16,7 @@
 
 ## 2. iOS — раннер `ci-macos`
 
-**Среда:** macOS-стенд с входом в Apple ID, Xcode 16.4 (16F6), iOS SDK 18.5, рантайм iOS 18.6, Rust `x86_64-apple-ios` (симулятор) и `aarch64-apple-ios` (сборка под устройство). Проверенная среда — `aidi-vm-macos` ✅.
+**Среда:** macOS-стенд с входом в Apple ID, Xcode 16.4 (16F6), iOS SDK 18.5, рантайм iOS 18.6, Rust `x86_64-apple-ios` (симулятор) и `aarch64-apple-ios` (сборка под устройство). Проверенная среда — `<product>-vm-macos` ✅.
 
 **MR и тег:**
 
@@ -31,14 +31,14 @@
 
 ## 3. Android — раннер `ci-linux`
 
-**Среда:** Linux-стенд с Android SDK/NDK, Rust `aarch64-linux-android` (релиз) и `x86_64-linux-android` (redroid), Docker и redroid 13 x86_64 без KVM; для параллельной сборки Linux+Android — 4 vCPU/8 ГБ и `capacity: 2`, отдельные `CARGO_TARGET_DIR` на джобу. Проверено на пилоте v0.1.2: `linux` и `android` стартуют одновременно на одном стенде. Binder и `redroid.service` поднимаются автоматически после загрузки (udev/tmpfiles + oneshot systemd). Проверенная среда — `aidi-vm-linux` ✅.
+**Среда:** Linux-стенд с Android SDK/NDK, Rust `aarch64-linux-android` (релиз) и `x86_64-linux-android` (redroid), Docker и redroid 13 x86_64 без KVM; для параллельной сборки Linux+Android — 4 vCPU/8 ГБ и `capacity: 2`, отдельные `CARGO_TARGET_DIR` на джобу. Проверено на пилоте v0.1.2: `linux` и `android` стартуют одновременно на одном стенде. Binder и `redroid.service` поднимаются автоматически после загрузки (udev/tmpfiles + oneshot systemd). Проверенная среда — `<product>-vm-linux` ✅.
 
 **MR и тег:**
 
 1. Собрать APK/бинарники arm64 (релиз) и x86_64 (redroid); проверить `libc++_shared.so` от того же clang. На пилоте собирались оба бинарника (`aarch64-linux-android`, `x86_64-linux-android`) ✅.
 2. Убедиться, что контейнер запущен: `systemctl is-active redroid.service`, `docker ps`; при необходимости `systemctl start redroid.service`. После холодной загрузки стенда binder/udev/tmpfiles + `redroid.service` поднимают redroid автоматически ✅.
 3. `adb connect localhost:5555`; выбрать устройство (`adb devices`, взять `emulator-5554`/первое `device`) и далее передавать `-s <serial>`: в redroid одновременно видны `emulator-5554` и `localhost:5555`, без `-s` команда падает `more than one device/emulator` ✅. Проверить `getprop sys.boot_completed` = `1`.
-4. `adb install` APK или `adb push` x86_64-бинарника с `chmod 755`; запустить приложение (`am start`) или бинарник с `/api/health` → HTTP 200. На пилоте `aidi-client` x86_64 в redroid вернул HTTP 200 OK ✅.
+4. `adb install` APK или `adb push` x86_64-бинарника с `chmod 755`; запустить приложение (`am start`) или бинарник с `/api/health` → HTTP 200. На пилоте `<клиент>` x86_64 в redroid вернул HTTP 200 OK ✅.
 5. Снимок `adb exec-out screencap -p` (проверка размера > 1 КБ); тап `adb shell input tap` при необходимости. Контейнер после джобы не оставлять работающим на стенде, который не используется; при следующем boot его поднимет `redroid.service`.
 
 **Ограничения:** redroid x86_64 исполняет только x86_64-сборки; arm64-APK, реальное Android-устройство и Google Play в текущем CI не проверяются; KVM отсутствует.
@@ -54,7 +54,7 @@
 
 ## 5. Windows — раннер `ci-windows` (только если проект требует Windows)
 
-**Среда:** проектный Windows-стенд, отдельный пользователь `ci` без прав администратора, задача планировщика `AtStartup`, тулчейн по матрице (Rust MSVC/MinGW, Node, VS Build Tools — по `infra-stand-windows/references/build-env.md`). На пилоте `aidi-vm-windows` раннер `ci-windows` развёрнут и smoke прошёл ✅: сборка `x86_64-pc-windows-gnu` через MinGW, HTTP 200 OK, артефакт `windows-check` загружен. Особенности установки: нужен MinGit (`C:\ci\git\cmd` в PATH раннера и job), Node для JS-actions (`C:\ci\node`, `node_download: false`), PowerShell в PATH (`C:\Windows\System32\WindowsPowerShell\v1.0`), `runner.file` абсолютным путём, `SeBatchLogonRight` пользователю `ci`, `Set-ExecutionPolicy LocalMachine Bypass` (или `shell: cmd` + `-ExecutionPolicy Bypass`), раннер-демон запускается обёрткой `start-runner.cmd` с PATH.
+**Среда:** проектный Windows-стенд, отдельный пользователь `ci` без прав администратора, задача планировщика `AtStartup`, тулчейн по матрице (Rust MSVC/MinGW, Node, VS Build Tools — по `infra-stand-windows/references/build-env.md`). На пилоте `<product>-vm-windows` раннер `ci-windows` развёрнут и smoke прошёл ✅: сборка `x86_64-pc-windows-gnu` через MinGW, HTTP 200 OK, артефакт `windows-check` загружен. Особенности установки: нужен MinGit (`<каталог инструментов>\git\cmd` в PATH раннера и job), Node для JS-actions (`<каталог инструментов>\node`, `node_download: false`), PowerShell в PATH (`C:\Windows\System32\WindowsPowerShell\v1.0`), `runner.file` абсолютным путём, `SeBatchLogonRight` пользователю `ci`, `Set-ExecutionPolicy LocalMachine Bypass` (или `shell: cmd` + `-ExecutionPolicy Bypass`), раннер-демон запускается обёрткой `start-runner.cmd` с PATH.
 
 1. Сборка и unit-тесты: `cargo build --release`, `cargo test` (или эквивалент стека). На пилоте `cargo build --release --target x86_64-pc-windows-gnu` ✅.
 2. Smoke: запуск CLI/приложения, проверка здоровья/вывода/кода возврата; для GUI — запуск окна и снимок экрана штатным средством Windows; убедиться, что процесс не падает.
@@ -64,7 +64,7 @@
 
 ## 6. macOS desktop — раннер `ci-macos`
 
-**Среда:** macOS-стенд (Intel x86_64), CLT/Xcode, Rust `x86_64-apple-darwin`; на пилоте `aidi-vm-macos` раннер `ci-macos` прошёл сборку и smoke `aidi-client` (HTTP 200 OK, артефакт `macos-check`) ✅. После каждой загрузки macOS XProtect ~8–10 минут сканирует Xcode/бинарники: джобы, запущенные раньше, ждут на `Prepare all required actions`/`xcodebuild -license check` — это инфраструктурный сбой, не провал теста.
+**Среда:** macOS-стенд (Intel x86_64), CLT/Xcode, Rust `x86_64-apple-darwin`; на пилоте `<product>-vm-macos` раннер `ci-macos` прошёл сборку и smoke `<клиент>` (HTTP 200 OK, артефакт `macos-check`) ✅. После каждой загрузки macOS XProtect ~8–10 минут сканирует Xcode/бинарники: джобы, запущенные раньше, ждут на `Prepare all required actions`/`xcodebuild -license check` — это инфраструктурный сбой, не провал теста.
 
 1. Сборка `cargo build --release`; упаковка `.app`/`tar.gz` по матрице.
 2. Smoke: запуск CLI/приложения, health/вывод и код возврата; для GUI — запуск и проверка окна/скриншота, если проект требует UI-smoke.

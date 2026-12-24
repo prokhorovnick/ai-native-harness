@@ -8,22 +8,22 @@
 
 | Компонент | Факт | Статус |
 |---|---|---|
-| Rust | 1.100.1 MSVC: `RUSTUP_HOME=C:\ci\rustup`, `CARGO_HOME=C:\ci\cargo`; тулчейн закреплён `RUSTUP_TOOLCHAIN=1.100.1-x86_64-pc-windows-msvc` в `runner.envs` | ✅ |
-| Node.js | v26.15.1, `C:\ci\node` — нужен раннеру для JS-действий | ✅ |
+| Rust | 1.100.1 MSVC: `RUSTUP_HOME=<каталог инструментов>\rustup`, `CARGO_HOME=<каталог инструментов>\cargo`; тулчейн закреплён `RUSTUP_TOOLCHAIN=1.100.1-x86_64-pc-windows-msvc` в `runner.envs` | ✅ |
+| Node.js | v26.15.1, `<каталог инструментов>\node` — нужен раннеру для JS-действий | ✅ |
 | git | Git for Windows 2.56.1, `C:\Program Files\Git` | ✅ |
-| Компилятор C++ | MS C++ Build Tools, `C:\ci\vs-buildtools`, toolset 14.44; сборка идёт через `vcvars64.bat` (путь — в `MSVC_VCVARS`) | ✅ |
+| Компилятор C++ | MS C++ Build Tools, `<каталог инструментов>\vs-buildtools`, toolset 14.44; сборка идёт через `vcvars64.bat` (путь — в `MSVC_VCVARS`) | ✅ |
 
 - 📄 Плагины Flutter на Windows требуют заголовки ATL: `flutter_secure_storage_windows 3.1.2`, файл `windows/flutter_secure_storage_windows_plugin.cpp`, строка 6 — `#include <atlstr.h>`; в рабочую нагрузку «Desktop development with C++» ATL не входит. В манифесте VS 17.x нет ID `VC.ATL` и `VC.ATL.AtlServer`. Рабочий компонент — `Microsoft.VisualStudio.Component.VC.14.29.16.11.ATL` (под свежий toolset — `VC.14.30.17.0.ATL`).
 
 ## `runner.envs` (✅)
 
 ```
-PATH=C:\ci\cargo\bin;C:\ci\node;C:\Program Files\Git\cmd;C:\Windows\system32;C:\Windows;C:\Windows\System32\Wbem;C:\Windows\System32\WindowsPowerShell\v1.0;C:\Windows\System32\OpenSSH
-RUSTUP_HOME=C:\ci\rustup
-CARGO_HOME=C:\ci\cargo
-CARGO_TARGET_DIR=C:\ci\target
+PATH=<каталог инструментов>\cargo\bin;<каталог инструментов>\node;C:\Program Files\Git\cmd;C:\Windows\system32;C:\Windows;C:\Windows\System32\Wbem;C:\Windows\System32\WindowsPowerShell\v1.0;C:\Windows\System32\OpenSSH
+RUSTUP_HOME=<каталог инструментов>\rustup
+CARGO_HOME=<каталог инструментов>\cargo
+CARGO_TARGET_DIR=<каталог инструментов>\target
 RUSTUP_TOOLCHAIN=1.100.1-x86_64-pc-windows-msvc
-MSVC_VCVARS=C:\ci\vs-buildtools\VC\Auxiliary\Build\vcvars64.bat
+MSVC_VCVARS=<каталог инструментов>\vs-buildtools\VC\Auxiliary\Build\vcvars64.bat
 ```
 
 Политика PowerShell на стенде — `RemoteSigned`; была `Restricted` — при ней сборка шла, а упаковка артефакта падала ✅.
@@ -31,7 +31,7 @@ MSVC_VCVARS=C:\ci\vs-buildtools\VC\Auxiliary\Build\vcvars64.bat
 ## Сборка и артефакты (✅)
 
 - Скрипт репозитория: `scripts/build-windows.ps1`.
-- Релиз тега `v0.1.0`: 6 джоб зелёных; артефакт `*-release` для windows — 6,1 МБ; срок 90 дней. Проверочная сборка MR #1 — артефакты `calc-desktop-windows-v0.1.0-check`.
+- Релиз тега `v0.1.0`: 6 джоб зелёных; артефакт `*-release` для windows — 6,1 МБ; срок 90 дней. Проверочная сборка MR #1 — артефакты `<приложение>-windows-v0.1.0-check`.
 
 **Не проверено / не определено (📄):** вид установщика (установщик не собирался, артефакт — результат `build-windows.ps1`); отмена задания через API в Gitea 1.27.3 недоступна; повторные замеры на большом проекте; пороги свободного места и правила чистки кэшей.
 

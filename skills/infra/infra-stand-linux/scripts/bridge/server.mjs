@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// MCP bridge for the Linux desktop test VM (broker-vm-linux in CloudCore/OpenStack).
+// MCP bridge for the Linux desktop test VM (<product>-vm-linux in CloudCore/OpenStack).
 //
 // Tools: vm_status, vm_start, vm_stop, vm_keepalive,
 //        run, files, upload, download,

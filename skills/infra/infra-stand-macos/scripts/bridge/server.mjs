@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// MCP bridge for the macOS test VM (broker-vm-macos in CloudCore/OpenStack).
+// MCP bridge for the macOS test VM (<product>-vm-macos in CloudCore/OpenStack).
 //
 // OpenCode starts this process over stdio. Tools:
 //   vm_status, vm_start, vm_stop, vm_keepalive,

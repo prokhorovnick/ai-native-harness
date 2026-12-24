@@ -1,8 +1,8 @@
 # Исходники пакета `admin-skipsetup.pkg` 1.2 (без секретов)
 
-Пакет добыт со стенда `broker-vm-macos` из раздела recovery (`/Volumes/macOS Base System/admin-skipsetup.pkg`):
+Пакет добыт со стенда `<product>-vm-macos` из раздела recovery (`/Volumes/macOS Base System/admin-skipsetup.pkg`):
 размер `10 223` B, SHA-256 `dba7c483f3840cb919250c595f2a06151955edd1d7a89ca0a2fd958b7660347d`,
-product archive (xar), неподписанный, product id `com.broker.macos.admin-skipsetup`, версия `1.2`.
+product archive (xar), неподписанный, product id `com.manage-macos.admin-skipsetup`, версия `1.2`.
 Образ-источник: `macos-opencore-boot-pkg-a8`.
 
 ## Состав пакета (после `xar -xf`)
@@ -28,7 +28,7 @@ admin-skipsetup.pkg/
 
 | Файл | Назначение |
 |---|---|
-| `Distribution` | product archive: `<product id="com.broker.macos.admin-skipsetup" version="1.2"/>`, choice, `pkg-ref #admin-skipsetup.pkg` |
+| `Distribution` | product archive: `<product id="com.manage-macos.admin-skipsetup" version="1.2"/>`, choice, `pkg-ref #admin-skipsetup.pkg` |
 | `PackageInfo` | component package 1.2: `postinstall-action="none"`, `payload`, `<scripts><postinstall file="./postinstall"/></scripts>` |
 | `postinstall` | основной скрипт установки: находит APFS Data-том, создаёт `tester` через `dscl`, задаёт пароль через `dscl -f "$DS" localonly -passwd` из `kcpassword` (декодирование в памяти), настраивает `admin`/`com.apple.access_ssh`, `authorized_keys`, автологин, `kcpassword`, `launchctl enable system/com.openssh.sshd`, ставит firstboot LaunchDaemon, делает обратное чтение и отчёт |
 | `manage-macos-firstboot.sh` | скрипт firstboot LaunchDaemon: задаёт пароль при отсутствии `ShadowHashData`, включает SSH/Remote Login, `kickstart` Screen Sharing, проверяет состояние |

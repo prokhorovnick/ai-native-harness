@@ -1,5 +1,6 @@
 import plistlib, shutil, os
-B='/root/macos'; OC=f'{B}/boottree/EFI/OC'
+ROOT = os.environ.get('MACOS_BUILDER_ROOT', os.path.expanduser('~/.local/share/manage-macos/builder'))
+B=ROOT; OC=f'{B}/boottree/EFI/OC'
 p=f'{OC}/config.plist'
 c=plistlib.load(open(p,'rb'))
 add=c['Kernel']['Add']

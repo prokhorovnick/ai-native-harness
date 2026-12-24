@@ -18,9 +18,9 @@
 ## Корневые скрипты развёртывания
 
 - `os_cloud.py` — помощник OpenStack API (CloudCore): Keystone-токен, каталог, вызовы `compute`/`network`/`image`/`volumev3`/`placement`/`identity`. Читает `~/.config/manage-linux/secrets.json`; каталог конфигурации переопределяется `MANAGE_LINUX_CONFIG_DIR`, каталог состояния (токен и каталог сервисов) — `MANAGE_LINUX_STATE_DIR` (по умолчанию `/tmp/opencode`).
-- `ensure_access.py` — идемпотентно создаёт группу безопасности `linux-vm` (входящие tcp 22 и icmp только с IP офиса), ключевую пару `linux-vm` и порт `broker-vm-linux` в сети `Internet-18`; печатает ID порта и IP.
+- `ensure_access.py` — идемпотентно создаёт группу безопасности `linux-vm` (входящие tcp 22 и icmp только с IP офиса), ключевую пару `linux-vm` и порт `<product>-vm-linux` в сети `Internet-18`; печатает ID порта и IP.
 - `create_server.py` — создаёт сервер из образа `Debian-13-amd64` на флейворе `skyhost.vds-4`, подключает порт, передаёт `user_data` (пользователь `tester`, SSH только по ключу, `sudo` без пароля, `manage-mtu.service` с MTU 1400 и отключением IPv6 на каждом интерфейсе), пишет `~/.config/manage-linux/config.json` (0600). Если сервер с таким именем уже есть — только печатает его состояние и обновляет конфиг.
-- `deploy_guest.sh` — архивирует каталог `guest`, заливает его на машину по SSH и запускает `guest/install.sh` от root. Адрес машины по умолчанию `31.57.19.4`; для другого адреса (после пересоздания стенда с новым IP) задать `MANAGE_LINUX_HOST`. Ключ и `known_hosts` — `MANAGE_LINUX_KEY`, `MANAGE_LINUX_KNOWN_HOSTS`.
+- `deploy_guest.sh` — архивирует каталог `guest`, заливает его на машину по SSH и запускает `guest/install.sh` от root. Адрес машины по умолчанию `<IP стенда>`; для другого адреса (после пересоздания стенда с новым IP) задать `MANAGE_LINUX_HOST`. Ключ и `known_hosts` — `MANAGE_LINUX_KEY`, `MANAGE_LINUX_KNOWN_HOSTS`.
 
 Корневые скрипты лежат рядом с `guest/` и `bridge/` намеренно: `create_server.py` и `ensure_access.py` импортируют `os_cloud` из своего же каталога, а `deploy_guest.sh` архивирует каталог `guest`, находящийся рядом с ним. Перекладывать их в подкаталог нельзя.
 

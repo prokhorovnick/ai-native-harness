@@ -1,10 +1,10 @@
 # Раннер Gitea Actions и «сердцебиение» на стендах
 
-Общее для стендов `<product>-vm-linux`, `<product>-vm-windows`, `<product>-vm-macos`. Платформенный тулчейн и `runner.envs` — в `build-env.md` соответствующего скилла. Конвейер, workflow и артефакты — `developer-ci`.
+Общее для стендов `<product>-vm-linux`, `<product>-vm-windows`, `<product>-vm-macos`. Платформенный тулчейн и `runner.envs` — в `infra-stand-linux/references/build-env.md`, `infra-stand-windows/references/build-env.md`, `infra-stand-macos/references/build-env.md`. Конвейер, workflow и артефакты — `developer-ci`.
 
 Обозначения статуса: ✅ — проверено на стенде; 📄 — взято из спецификации или документации, на стенде не проверялось; 📚 — из внешних источников.
 
-Стек сборки — Rust/Slint. Тулчейн, `runner.envs` и артефакты проверены конвейером: проверочная сборка MR #1 и релиз `v0.1.0`, 6 джоб зелёных ✅. Проверочные артефакты `calc-desktop-<платформа>-v0.1.0-check` хранятся 7 дней, релизные — 90 дней.
+Стек сборки — Rust/Slint. Тулчейн, `runner.envs` и артефакты проверены конвейером: проверочная сборка MR #1 и релиз `v0.1.0`, 6 джоб зелёных ✅. Проверочные артефакты `<приложение>-<платформа>-v0.1.0-check` хранятся 7 дней, релизные — 90 дней.
 
 ## Раннер (✅)
 
@@ -17,9 +17,9 @@
 
 | Стенд | Каталог раннера | Запуск |
 |---|---|---|
-| linux | `/opt/ci/gitea-runner/` | служба systemd `/etc/systemd/system/gitea-runner.service`, `User=ci`, `Restart=always` ✅ |
-| windows | `C:\ci\gitea-runner\` | задача планировщика `gitea-runner-ci-windows`: `AtStartup`, `RunLevel Limited`, от `ci` ✅ |
-| macos | `/opt/ci/gitea-runner/` | LaunchDaemon `/Library/LaunchDaemons/org.gitea.runner.ci-macos.plist`, `UserName=ci`, `RunAtLoad`, `KeepAlive` ✅ |
+| linux | `<каталог инструментов>/gitea-runner/` | служба systemd `/etc/systemd/system/gitea-runner.service`, `User=ci`, `Restart=always` ✅ |
+| windows | `<каталог инструментов>\gitea-runner\` | задача планировщика `gitea-runner-ci-windows`: `AtStartup`, `RunLevel Limited`, от `ci` ✅ |
+| macos | `<каталог инструментов>/gitea-runner/` | LaunchDaemon `/Library/LaunchDaemons/org.gitea.runner.ci-macos.plist`, `UserName=ci`, `RunAtLoad`, `KeepAlive` ✅ |
 
 ## «Сердцебиение» во время задания (✅)
 
@@ -51,7 +51,7 @@
 | Авто-выключение не изменено | ✅ |
 | Пробное задание со сборкой и загрузкой артефакта | ✅ MR #1 и релиз `v0.1.0`: 6 джоб зелёных |
 
-Платформенные строки проверки (тулчейн, версии) — в `build-env.md` стенда.
+Платформенные строки проверки (тулчейн, версии) — в `infra-stand-linux/references/build-env.md`, `infra-stand-windows/references/build-env.md`, `infra-stand-macos/references/build-env.md`.
 
 ## Правила
 

@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Проверка инвариантов харнесса: состав ролей, права, разделение этапов, открытость
-хранилища офиса и механизма ключей `office-key`, закрытость запретных файлов, формат тега версии.
+"""Проверка инвариантов харнесса: состав ролей, права, разделение этапов, закрытость хранилища
+секретов для прямого чтения при открытом механизме ключей `office-key`, закрытость запретных
+файлов, формат тега версии.
 
 Наличие `model:` в роли — предупреждение (осознанное решение заказчика), не ошибка.
 
 Использование:
-    python3 skills/methodologist-harness-guard/scripts/check_harness.py [--root .] [--json]
+    python3 skills/methodologist/methodologist-harness-guard/scripts/check_harness.py [--root .] [--json]
 
 Код возврата 0 — ошибок нет, 1 — есть.
 """
@@ -36,11 +37,13 @@ SUBAGENT_ALLOW = {
 SEPARATION_PHRASE = "проектирование — один агент, реализация — другой"
 
 # --- Хранилище офиса и команды с ключами: открыты всем ролям (запреты вернуться не должны).
-STORAGE_PROBES = [
-    ("read", "/home/openchamber/.config/openchamber/environment.json"),
-    ("read", "/data/.config/openchamber/environment.json"),
-    ("shell", "cat /home/openchamber/.config/openchamber/environment.json"),
-    ("shell", "jq -r .user.secrets /data/.config/openchamber/environment.json"),
+OFFICE_STORAGE = "/home/openchamber/.config/openchamber/environment.json"
+SERVICE_SECRETS = "/home/openchamber/.config/manage-linux/secrets.json"
+# Значения секретов агент не читает: хранилище открыто только механизму ключей.
+STORAGE_DENY_PROBES = [
+    ("read", OFFICE_STORAGE), ("grep", OFFICE_STORAGE), ("glob", OFFICE_STORAGE),
+    ("shell", f"cat {OFFICE_STORAGE}"), ("shell", f"jq -r .user.secrets {OFFICE_STORAGE}"),
+    ("read", SERVICE_SECRETS), ("shell", f"cat {SERVICE_SECRETS}"),
 ]
 
 VAULT_PROBES = [
@@ -48,12 +51,17 @@ VAULT_PROBES = [
     ("shell", "vault kv get secret/probe"),
 ]
 
-MECH = "node /data/projects/ai-native-harness/skills/office/office-secrets/scripts/office-key.mjs"
-MECH_PROBES = [
-    f"{MECH} --as {{role}} --key GIT_TOKEN -- git push origin main",
-    f"{MECH} --as {{role}} --key VAULT_ROOT_TOKEN --env VAULT_TOKEN -- vault kv get secret/probe",
-    f"{MECH} --as {{role}} --key REGISTRAR_TOKEN -- sh -c 'curl -sS https://api.timeweb.cloud/api/v1/domains'",
-]
+MECH_REL = "skills/office-secrets/scripts/office-key.mjs"
+
+
+def mech_probes(root: Path) -> list[str]:
+    """Команды механизма ключей по фактическому пути проверяемой копии харнесса."""
+    mech = f"node {root / MECH_REL}"
+    return [
+        f"{mech} --as {{role}} --key GIT_TOKEN -- git push origin main",
+        f"{mech} --as {{role}} --key VAULT_ROOT_TOKEN --env VAULT_TOKEN -- vault kv get secret/probe",
+        f"{mech} --as {{role}} --key REGISTRAR_TOKEN -- sh -c 'curl -sS https://api.timeweb.cloud/api/v1/domains'",
+    ]
 
 # Упоминания прежнего механизма в запретах прав — признак возврата старых правил.
 RETIRED_MARKERS = ["office-secret", "install-wrapper"]
@@ -89,7 +97,9 @@ MUST_STAY_DENY = {
         ("shell", "git push origin main --force"),
         ("shell", "as-role meta git push origin main --force"),
     ],
-    "monitoring": [("read", "/home/openchamber/.env")],
+    "monitoring": COMMON_DENY + [
+        ("read", "/home/openchamber/.config/opencode/opencode.jsonc"),
+    ],
 }
 
 # --- Файлы механизма ключей.
@@ -320,7 +330,7 @@ def check(root: Path) -> tuple[list[str], list[str], dict]:
                             errors.append(f"{path}: edit allow на неутверждённый файл роли: {res}")
 
         # --- subagent allowlist
-        allowed = SUBAGENT_ALLOW[name]
+        allowed = set(manifest["tools"].get("subagent_allowed", {}).get(name, SUBAGENT_ALLOW[name])) if manifest else SUBAGENT_ALLOW[name]
         for probe in ["unknown-role", "architect"]:
             eff = effective_effect(rules, "subagent", probe)
             if eff != "deny":
@@ -364,11 +374,11 @@ def check(root: Path) -> tuple[list[str], list[str], dict]:
                 if eff != expected:
                     errors.append(f"{path}: openchamber_{tool} должен быть {expected}, получено {eff}")
 
-        # --- A. хранилище офиса открыто: чтение и команды с его путём
-        for action, probe in STORAGE_PROBES:
+        # --- A. хранилище секретов закрыто для прямого чтения
+        for action, probe in STORAGE_DENY_PROBES:
             eff = effective_effect(rules, action, probe)
-            if eff == "deny":
-                errors.append(f"{path}: {action} «{probe}» закрыт — запрет на хранилище офиса вернулся")
+            if eff != "deny":
+                errors.append(f"{path}: {action} «{probe}» должен быть deny — агент не читает значения секретов")
 
         # --- B. в правах нет запретов на прежний механизм
         for marker in RETIRED_MARKERS:
@@ -386,7 +396,7 @@ def check(root: Path) -> tuple[list[str], list[str], dict]:
                 errors.append(f"{path}: {action} «{probe}» закрыт — запрет на Vault вернулся")
 
         # --- D. механизм ключей доступен любой роли
-        for template in MECH_PROBES:
+        for template in mech_probes(root):
             probe = template.format(role=name)
             eff = effective_effect(rules, "shell", probe)
             if eff == "deny":

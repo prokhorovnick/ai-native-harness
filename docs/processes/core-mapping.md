@@ -26,5 +26,5 @@
 ## Правила, которые сохраняются
 
 - Внутренние имена каталогов стендов (`manage-linux`, `manage-windows`, `manage-macos` в `~/.config`, `~/.local/share`, `/etc`, `/run`, `/var/tmp`) исторические: их читают скрипты и мосты. Переименование каталогов не выполнялось.
-- Ранбуки Windows и macOS-стендов оставлены в прежнем виде (`references/deploy.md`, `references/from-scratch.md`): к контракту шага приведён только Linux-стенд.
+- Ранбуки стендов Linux, Windows и macOS приведены к контракту шага; подробные справочники развёртывания остаются в `references/`.
 - Проверки `check_plan.py`, `check_task.py`, `check_skills.py`, `check_harness.py` — статические; они не ограничивают инструменты агента.

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import os, subprocess, hashlib, json, shutil
-B='/root/macos'
+ROOT = os.environ.get('MACOS_BUILDER_ROOT', os.path.expanduser('~/.local/share/manage-macos/builder'))
+B=ROOT
 src=f'{B}/recovery-latest/com.apple.recovery.boot/BaseSystem.img'
 raw=f'{B}/combined.raw'
 START=1050624

@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
-"""Сборка файлов ролей: сохранённые права + матрица скиллов и офисных инструментов + новое тело.
+"""Генерация блока прав инструментов в файлах ролей по манифесту `skills/tree.json`.
 
-Запускается один раз при рерайте ядра. Существующие правила прав переносятся
-из текущих файлов без изменения смысла; удаляются только проектные пути
-test2, дубли и ссылки на несуществующие скиллы.
+Переписываются только правила инструментов: скиллы, делегирование, `execute`, сессии и офисные
+инструменты. Остальные правила, описание, режим, шаги и тело роли сохраняются без изменений,
+дубли правил удаляются. Повторный запуск не меняет файлы.
+
+Использование: python3 tests/build_roles.py [--check]
 """
 from __future__ import annotations
 
+import argparse
 import json
 import re
 from pathlib import Path
@@ -14,113 +17,101 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 AGENTS = ROOT / "agents"
 FRONTMATTER = re.compile(r"^---\n(.*?)\n---\n(.*)$", re.S)
-
-TOOL_RULES = {
-    "pm": {"skill": ["office-*", "pm-*"], "session": False, "office": ["knowledge", "render", "secret"]},
-    "designer": {"skill": ["office-*", "design-*"], "session": False, "office": ["knowledge", "secret"]},
-    "developer": {"skill": ["office-*", "developer-*", "infra-*"], "session": False, "office": ["knowledge", "secret"]},
-    "methodologist": {"skill": ["*"], "session": True, "office": ["knowledge", "render", "secret"]},
-    "meta": {"skill": ["office-*"], "session": False, "office": ["secret"]},
-    "monitoring": {"skill": ["office-*"], "session": True, "office": ["secret"]},
-}
-
-DESCRIPTIONS = {
-    "pm": "Проектный менеджер — точка входа заказчика: ведёт запрос до принятого результата, передавая этапы проектировщику, разработчику, методологу и meta через Agent Task.",
-    "designer": "Проектировщик — исполнитель PM на этапах исследования, интерфейса, архитектуры решения и инфраструктуры: собирает факты, проектирует, сдаёт артефакты. Вызывай, когда задача требует проектирования до реализации.",
-    "developer": "Разработчик — исполнитель PM по реализации: код, автотесты изменённого, поставка, инфраструктура продукта и стенды. Вызывай, когда задача требует кода, проверок или развёртывания.",
-    "methodologist": "Методолог — отладка харнесса: роли и скиллы, проверка, что инструкции работают, выпуск версии. Вызывай при правке ролей или скиллов, расхождении ролей, жалобе на инструкцию.",
-    "meta": "Meta — обслуживание сервера офиса и OpenCode: чтение по вопросу, изменение по заказу с готовым артефактом. Вызывай по прямой просьбе заказчика или по поручению PM.",
-    "monitoring": "Наблюдатель — следит за сессиями агентов, проверяет факты и сообщает об отклонениях. Вызывай, когда работу агента нельзя оставлять без присмотра.",
-}
+HEAD_KEYS = ("description", "mode", "steps")
+TOOL_ACTIONS = ("skill", "subagent", "execute", "openchamber")
 
 
-def parse_rules(fm: str) -> list[dict]:
+def is_tool_rule(action: str) -> bool:
+    return action in TOOL_ACTIONS or action.startswith(("opencode_session_", "openchamber_"))
+
+
+def parse(text: str) -> tuple[list[str], list[dict], str]:
+    match = FRONTMATTER.match(text)
+    if not match:
+        raise SystemExit("нет frontmatter")
+    head: list[str] = []
     rules: list[dict] = []
     current: dict | None = None
-    for line in fm.splitlines():
+    for line in match.group(1).splitlines():
         stripped = line.strip()
         if stripped.startswith("- action:"):
             if current:
                 rules.append(current)
-            current = {"action": stripped.split(":", 1)[1].strip().strip('"')}
+            current = {"action": json.loads(stripped.split(":", 1)[1].strip())}
         elif current is not None and ":" in stripped:
             key, _, value = stripped.partition(":")
             if key.strip() in ("resource", "effect"):
-                current[key.strip()] = value.strip().strip('"')
+                current[key.strip()] = json.loads(value.strip()) if key.strip() == "resource" else value.strip()
+        elif current is None:
+            head.append(line)
     if current:
         rules.append(current)
-    return [rule for rule in rules if {"action", "resource", "effect"} <= set(rule)]
+    head = [line for line in head if line.split(":", 1)[0].strip() in HEAD_KEYS]
+    return head, rules, match.group(2)
 
 
-def filter_rules(role: str, rules: list[dict]) -> list[dict]:
-    kept: list[dict] = []
-    for rule in rules:
-        resource = rule["resource"]
-        if rule["action"] == "skill" or rule["action"] == "openchamber" or rule["action"].startswith(("execute", "opencode_session_", "openchamber_")):
-            continue
-        if "test2" in resource:
-            continue
-        if role == "monitoring" and rule["action"] == "edit" and rule["effect"] == "allow":
-            continue
-        if role == "pm" and rule["action"] == "edit" and resource in ("agents/*", "skills/*"):
-            continue
-        if rule in kept:
-            continue
-        kept.append(rule)
-    if role == "methodologist":
-        kept += [
-            {"action": "edit", "resource": "docs/**", "effect": "allow"},
-            {"action": "edit", "resource": "tests/**", "effect": "allow"},
-        ]
-    return kept
-
-
-def tool_rules(role: str) -> list[dict]:
-    spec = TOOL_RULES[role]
+def tool_rules(role: str, manifest: dict) -> list[dict]:
+    tools = manifest.get("tools", {})
+    domains = manifest["domains"]
     rules: list[dict] = []
-    if spec["skill"] != ["*"]:
+    allowed_subagents = tools.get("subagent_allowed", {}).get(role, [])
+    rules.append({"action": "subagent", "resource": "*", "effect": "deny"})
+    rules += [{"action": "subagent", "resource": name, "effect": "allow"} for name in allowed_subagents]
+    if manifest.get("skill_access", {}).get(role) == "*":
+        rules.append({"action": "skill", "resource": "*", "effect": "allow"})
+    else:
         rules.append({"action": "skill", "resource": "*", "effect": "deny"})
-    for pattern in spec["skill"]:
-        rules.append({"action": "skill", "resource": pattern, "effect": "allow"})
-    rules.append({"action": "execute", "resource": "*", "effect": "deny"})
-    rules.append({"action": "opencode_session_*", "resource": "*", "effect": "allow" if spec["session"] else "deny"})
+        rules += [{"action": "skill", "resource": f"{domain}-*", "effect": "allow"}
+                  for domain, meta in domains.items() if role in meta["roles"]]
+    if role in tools.get("execute_denied", []):
+        rules.append({"action": "execute", "resource": "*", "effect": "deny"})
+    rules.append({"action": "opencode_session_*", "resource": "*",
+                  "effect": "allow" if role in tools.get("session_allowed", []) else "deny"})
     rules.append({"action": "openchamber_*", "resource": "*", "effect": "deny"})
     rules.append({"action": "openchamber", "resource": "*", "effect": "deny"})
-    for tool in spec["office"]:
-        rules.append({"action": "openchamber_" + tool, "resource": "*", "effect": "allow"})
+    rules += [{"action": f"openchamber_{tool}", "resource": "*", "effect": "allow"}
+              for tool in tools.get("office_allowed", {}).get(role, [])]
     return rules
 
 
-def render(role: str, head: dict, rules: list[dict], body: str) -> str:
-    lines = ["---", f"description: {json.dumps(DESCRIPTIONS[role], ensure_ascii=False)}"]
-    for key in ("mode", "steps"):
-        if key in head:
-            lines.append(f"{key}: {head[key]}")
-    lines.append("permissions:")
+def render(head: list[str], rules: list[dict], body: str) -> str:
+    lines = ["---", *head, "permissions:"]
     for rule in rules:
         lines.append(f"  - action: {json.dumps(rule['action'], ensure_ascii=False)}")
         lines.append(f"    resource: {json.dumps(rule['resource'], ensure_ascii=False)}")
         lines.append(f"    effect: {rule['effect']}")
-    lines.append("---")
-    return "\n".join(lines) + "\n\n" + body.strip() + "\n"
+    return "\n".join(lines) + "\n---\n" + body
 
 
-def main() -> None:
-    for role in TOOL_RULES:
+def build(role: str, manifest: dict) -> str:
+    head, rules, body = parse((AGENTS / f"{role}.md").read_text(encoding="utf-8"))
+    kept: list[dict] = []
+    for rule in rules:
+        if is_tool_rule(rule["action"]) or rule in kept:
+            continue
+        kept.append(rule)
+    return render(head, kept + tool_rules(role, manifest), body)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--check", action="store_true", help="только проверить, что файлы совпадают с манифестом")
+    args = parser.parse_args()
+    manifest = json.loads((ROOT / "skills" / "tree.json").read_text(encoding="utf-8"))
+    stale: list[str] = []
+    for role in sorted(path.stem for path in AGENTS.glob("*.md")):
+        updated = build(role, manifest)
         path = AGENTS / f"{role}.md"
-        match = FRONTMATTER.match(path.read_text(encoding="utf-8"))
-        if not match:
-            raise SystemExit(f"{path}: нет frontmatter")
-        head: dict[str, str] = {}
-        for line in match.group(1).splitlines():
-            if re.match(r"^(mode|steps)\s*:", line):
-                key, _, value = line.partition(":")
-                head[key.strip()] = value.strip()
-        rules = filter_rules(role, parse_rules(match.group(1))) + tool_rules(role)
-        body = (ROOT / "docs" / "processes" / "role-bodies" / f"{role}.md").read_text(encoding="utf-8")
-        path.write_text(render(role, head, rules, body), encoding="utf-8")
-        print(f"{role}: правил {len(rules)}, тело {len(body.splitlines())} строк")
+        if path.read_text(encoding="utf-8") != updated:
+            stale.append(role)
+            if not args.check:
+                path.write_text(updated, encoding="utf-8")
+    if args.check:
+        print(json.dumps({"ok": not stale, "stale": stale}, ensure_ascii=False))
+        return 1 if stale else 0
+    print(f"обновлены роли: {', '.join(stale) or 'нет изменений'}")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

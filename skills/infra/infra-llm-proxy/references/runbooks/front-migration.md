@@ -4,7 +4,7 @@
 
 Предусловия: диагностика подтвердила блокировку IP фронта при живом сервере (`references/diagnostics.md`); решение designer на переезд; ключи `SERVERSPACE_TOKEN` и `REGISTRAR_TOKEN`; id старого фронта и его IP.
 
-Входные данные: имя нового фронта `nj3-llm-front-<N+1>`, id SSH-ключа, id записей DNS, `<OLD_FRONT_IP>`, `<OLD_SERVER_ID>`.
+Входные данные: имя нового фронта `<фронт>-<N+1>`, id SSH-ключа, id записей DNS, `<OLD_FRONT_IP>`, `<OLD_SERVER_ID>`.
 
 Порядок шагов важен: файрвол primary — до переключения DNS; старый фронт удаляется последним. Ориентир времени ~15 минут. Откат на любом шаге до шага 8: старый фронт ещё жив — вернуть A-записи на `<OLD_FRONT_IP>` и правило файрвола primary; простой = TTL 600 (~10 мин).
 
@@ -20,7 +20,7 @@
 ### Шаг 1. Создать новый фронт
 
 - Предусловие: шаг 0 прошёл.
-- Команда: цена `ss.py price` (≤ 900 ₽/мес), затем `ss.py create --name nj3-llm-front-<N+1> --location nj3 --image Debian-12.14.0-X64 --cpu 1 --ram-mb 1024 --disk-mb 25600 --bandwidth-mbps 50 --ssh-key-id <id> --prefix nj3-llm-front- --wait 600`.
+- Команда: цена `ss.py price` (в пределах бюджета проекта), затем `ss.py create --name <фронт>-<N+1> --location <локация фронта> --image <образ> --cpu <cpu> --ram-mb <ram-mb> --disk-mb <disk-mb> --bandwidth-mbps <bandwidth-mbps> --ssh-key-id <id> --prefix <фронт>- --wait 600`.
 - Ожидается: `id`, `state=Active`, `ipv4=<NEW_IP>`.
 - Проверка: `server --id <id>` отвечает, IP получен.
 - Если не так: код 3 — фронт с таким именем уже есть; ошибка API — `infra-serverspace/references/api.md`.
@@ -57,7 +57,7 @@
 
 - Предусловие: шаг 4 прошёл.
 - Команда: PATCH по id из свежего GET-списка, тело `{"type":"A","value":"<NEW_IP>","ttl":600}` — без `subdomain`.
-- Ожидается: GET-список показывает `<NEW_IP>` у четырёх имён.
+- Ожидается: GET-список показывает `<NEW_IP>` у всех имён из профиля.
 - Проверка: чтение списка записей.
 - Если не так: 400 — в теле v2 есть `subdomain`; id устарел — взять из свежего списка.
 - Повторный запуск: PATCH по свежему id безопасен. Откат: вернуть `<OLD_FRONT_IP>`.
@@ -65,7 +65,7 @@
 ### Шаг 6. Дождаться DNS и выпустить сертификат
 
 - Предусловие: записи переключены.
-- Команда: `dig +short <имя> @dns.google` (≤ 600 с); `certbot certonly --webroot -w /var/www/html -d claude.prokhorovnick.ru -d openai.prokhorovnick.ru -d googleai.prokhorovnick.ru --cert-name llm-proxy`; раскомментировать 443; `nginx -t && systemctl reload nginx`.
+- Команда: `dig +short <имя> @dns.google` (≤ 600 с); `certbot certonly --webroot -w /var/www/html -d <поддомен> (для каждого домена из профиля) --cert-name llm-proxy`; раскомментировать 443; `nginx -t && systemctl reload nginx`.
 - Ожидается: DNS отдаёт `<NEW_IP>`; сертификат выпущен; nginx перезагружен.
 - Проверка: `curl` по доменам возвращает HTTP-код (ступень 2 диагностики).
 - Если не так: DNS не распространился — ждать; certbot не прошёл — проверить :80.
@@ -83,7 +83,7 @@
 ### Шаг 8. Погасить старый фронт
 
 - Предусловие: шаг 7 зелёный.
-- Команда: `python3 skills/infra/infra-serverspace/scripts/ss.py --version ru delete --id <OLD_SERVER_ID> --prefix nj3-llm-front- --confirm --wait 300`
+- Команда: `python3 infra-serverspace/scripts/ss.py --version ru delete --id <OLD_SERVER_ID> --prefix <фронт>- --confirm --wait 300`
 - Ожидается: `deleted=true`.
 - Проверка: `servers` не содержит старый фронт.
 - Если не так: код 2 — имя не с префиксом или нет подтверждения; ошибка API — `infra-serverspace/references/api.md`.

@@ -2,7 +2,7 @@
 
 Обозначения статуса: ✅ — проверено на этой платформе (отчёты 04–20); 📄 — взято из спецификации, не проверялось; 📚 — взято из внешних источников, не проверялось.
 
-Состояние после A8–A9 (2026-12-19): стенд `broker-vm-macos` развёрнут. SSH по ключу и Screen Sharing (VNC) работают; MCP-мост `macos` проверен по 14 операциям (удаление файла в `files` не проверялось); постустановка, «лёгкость», CLT/Swift и тестовое приложение выполнены; авто-выключение установлено и проверено в сокращённом виде — простой → SHUTOFF при `idle_minutes: 1`; проверки открытого SSH 5 минут, кликов раз в 90 секунд и 5-минутного `yes` не проводились.
+Состояние после A8–A9 (2026-12-19): стенд `<product>-vm-macos` развёрнут. SSH по ключу и Screen Sharing (VNC) работают; MCP-мост `macos` проверен по 14 операциям (удаление файла в `files` не проверялось); постустановка, «лёгкость», CLT/Swift и тестовое приложение выполнены; авто-выключение установлено и проверено в сокращённом виде — простой → SHUTOFF при `idle_minutes: 1`; проверки открытого SSH 5 минут, кликов раз в 90 секунд и 5-минутного `yes` не проводились.
 
 ## 1. MCP-сервер `macos`
 
@@ -36,7 +36,7 @@
 1. **SSH**: `/etc/ssh/sshd_config.d/100-manage-macos.conf` с `PasswordAuthentication no`, `PubkeyAuthentication yes`, `KbdInteractiveAuthentication no`, `ChallengeResponseAuthentication no`; в `/etc/ssh/sshd_config` — `Include /etc/ssh/sshd_config.d/*.conf`, `PasswordAuthentication no`, `PubkeyAuthentication yes`; `sshd -t`; `sshd -T` → `passwordauthentication no`, `pubkeyauthentication yes`, `kbdinteractiveauthentication no`; sshd перезапущен. Ключ `id_ed25519.pub` в `/Users/tester/.ssh/authorized_keys` (600, `tester:staff`). Проверка: `ssh -i ~/.config/manage-macos/id_ed25519 -o KexAlgorithms=ecdh-sha2-nistp256 tester@<ip> sw_vers` → `15.8.4`, `24H326`.
 2. **Screen Sharing**: см. раздел 1; `launchctl print system/com.apple.screensharing` → `state = running`; VNC-ввод проверен (TextEdit, кнопка Hello.app, прокрутка).
 3. **Автологин**: `/Library/Preferences/com.apple.loginwindow autoLoginUser = tester`; `/etc/kcpassword` (root:wheel 600, 36 B, XOR-обфускация). Запись из `postinstall` после первой загрузки может отсутствовать — проверить и повторить `sudo defaults write /Library/Preferences/com.apple.loginwindow autoLoginUser -string tester`, перезагрузить, проверить `who` (`tester console`). Обязательно выставить `sudo defaults write /Library/Preferences/com.apple.loginwindow autoLoginUserScreenLocked -bool false`: при `1` после автологина экран остаётся заблокированным (VNC-кадр чёрный, ввод не доходит); проверка `CGSSessionScreenIsLocked` после перезагрузки — не заблокирован.
-4. **Имена и время**: `sudo scutil --set ComputerName/HostName/LocalHostName broker-vm-mac`; `sudo systemsetup -settimezone Europe/Moscow`; `systemsetup -gettimezone` → Europe/Moscow; `getusingnetworktime` → On.
+4. **Имена и время**: `sudo scutil --set ComputerName/HostName/LocalHostName <product>-vm-mac`; `sudo systemsetup -settimezone Europe/Moscow`; `systemsetup -gettimezone` → Europe/Moscow; `getusingnetworktime` → On.
 5. **Сеть**: `sudo networksetup -setv6off "Ethernet"`; `networksetup -getinfo "Ethernet"` → `IPv6: Off`; MTU 1400 (см. раздел 1).
 6. **Command Line Tools / Swift**: `softwareupdate -l` → `Command Line Tools for Xcode-16.4`; `sudo softwareupdate -i 'Command Line Tools for Xcode-16.4' --verbose`; проверить `xcode-select -p`, `swiftc --version`, `xcrun --show-sdk-path`. Получено: Swift 6.1.2, SDK `/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk`. Первый `swift build` через MCP `run` может зависнуть из-за `XprotectService` после установки CLT — повторить по SSH.
 7. **Обои**: `System Settings → Wallpaper → Colors → Black` (GUI, мышью через консоль или VNC). Проверка: процессы `WallpaperVideoExtension` и `VTDecoderXPCService` отсутствуют. Шаг обязателен: динамическая заставка даёт ~220 % CPU и ломает порог авто-выключения (раздел 4.4). Эту «лёгкость» выполнять **до** установки Xcode и запуска симулятора iOS; после установки Xcode/рантайма дождаться окончания `XprotectService`. Первая загрузка симулятора iOS может занимать до ~100 минут — не прерывать её (`known-issues.md` §4b).
@@ -52,7 +52,7 @@
 - IPv6 off (раздел 2, п. 5);
 - `sudo nvram boot-args="serverperfmode=1 …"` — **недоступен**: `Error setting variable - 'boot-args': (iokit/common) not permitted`; `nvram boot-args` остаётся `keepsyms=1 -v`;
 - **блокировка экрана не отключена**: `idleTime = 0` и `askForPassword = 0` записаны, но `sudo sysadminctl -screenLock off` даёт `MKBDeviceSetGracePeriod error -2`; экран блокируется через ~1–40 минут и после разрыва VNC. Разблокировка — вводом значения поля `tester_password` через VNC. Скрипт отключения блокировки в постустановку не добавлять;
-- Apple ID и Xcode: см. п. 8; на старом стенде `broker-vm-macos` Apple ID не настраивался, Xcode 16.4 был установлен. На `aidi-vm-macos` (2026-12-24) установлены CLT и Rust, Apple ID и Xcode ожидают доступы.
+- Apple ID и Xcode: см. п. 8; на старом стенде `<product>-vm-macos` Apple ID не настраивался, Xcode 16.4 был установлен. На `<product>-vm-macos` (2026-12-24) установлены CLT и Rust, Apple ID и Xcode ожидают доступы.
 
 ## 4. Авто-выключение (раздел 7 спецификации)
 
@@ -99,5 +99,5 @@
 
 - Ввод через консоль CloudCore (PS/2) в установленной macOS не работает (проверялось до A8); мышь работает. Управление — по SSH (ключ) и Screen Sharing/VNC (порт 5900).
 - Пароль для входа и разблокировки — значение поля `tester_password` из `~/.config/manage-macos/secrets.json`: вводить через драйвер консоли (`type-secret tester_password`) или мост, само значение не печатать и в репозиторий не записывать.
-- Регистрация для `meta`: сервер `macos`, команда `["/usr/local/bin/node", "/home/openchamber/.local/share/infra-stand-macos/bridge/server.mjs"]`, `cwd` — каталог моста, `pool: true`, `timeout.execution: 3600000`.
+- Регистрация для `meta`: сервер `macos`, команда `["/usr/local/bin/node", "/home/openchamber/.local/share/manage-macos/bridge/server.mjs"]`, `cwd` — каталог моста, `pool: true`, `timeout.execution: 3600000`.
 - Штатное выключение — `vm_stop` (graceful) или `os-stop`; в проверенных вызовах `vm_stop` завершался fallback-ом `os-stop`.

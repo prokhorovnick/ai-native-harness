@@ -2,7 +2,7 @@
 
 Цель: стенд `<product>-vm-windows` с Windows 11 IoT Enterprise LTSC 2024, RDP, OpenSSH по ключу, Windows-MCP на 8000 и авто-выключением через 30 минут простоя.
 
-Предусловия: решение designer; проект CloudCore с квотой не меньше 4 vCPU и 8 ГБ RAM; сеть с публичным IPv4; IP сервера офиса; профиль доступа CloudCore и ключ пароля; образ `win11-iot-ltsc-2024-pe` в Glance (есть) либо собирается на шагах 2–5.
+Предусловия: решение designer; проект CloudCore с квотой не меньше 4 vCPU и 8 ГБ RAM; сеть с публичным IPv4; IP сервера офиса; профиль доступа CloudCore и ключ пароля; образ `<имя PE-образа>` в Glance (есть) либо собирается на шагах 2–5.
 
 Входные данные: имя стенда (с префиксом продукта), флейвор, сеть, IP офиса, `<wim_url>`, `tester_password` (не меньше 20 символов), `mcp_auth_key` (48 hex).
 
@@ -47,9 +47,9 @@
 ### Шаг 5. Собрать и загрузить PE-образ
 
 - Предусловие: шаг 4 прошёл; сборка образа выполняется на сборщике.
-- Команда: собрать `win11-iot-ltsc-2024-pe.qcow2` (MBR + NTFS SYSTEM с GRUB2, `boot.wim` index 2 с `curl.exe`, `run.cmd`, `winpeshl.ini`, `startnet.cmd`, payload `OEM`, `autounattend.xml`, `<wim_url>`); загрузить: `python3 scripts/glance_upload.py win11-iot-ltsc-2024-pe.qcow2 win11-iot-ltsc-2024-pe qcow2 os_type=windows hw_firmware_type=bios hw_vif_model=e1000e architecture=x86_64 --replace`.
+- Команда: собрать `<имя PE-образа>.qcow2` (MBR + NTFS SYSTEM с GRUB2, `boot.wim` index 2 с `curl.exe`, `run.cmd`, `winpeshl.ini`, `startnet.cmd`, payload `OEM`, `autounattend.xml`, `<wim_url>`); загрузить: `python3 scripts/glance_upload.py <имя PE-образа>.qcow2 <имя PE-образа> qcow2 os_type=windows hw_firmware_type=bios hw_vif_model=e1000e hw_disk_bus=sata architecture=x86_64 --replace`.
 - Ожидается: образ в Glance со статусом `active`.
-- Проверка: `python3 skills/infra/infra-cloudcore/scripts/cc.py images` содержит образ.
+- Проверка: `python3 infra-cloudcore/scripts/cc.py images` содержит образ.
 - Если не так: образ больше 1,5–2 ГБ прямым PUT даёт 504 — уменьшить образ; `web-download` не использовать.
 - Повторный запуск: `--replace` перезаписывает образ.
 
@@ -67,16 +67,16 @@
 - Предусловие: шаг 1 прошёл.
 - Команда: `python3 scripts/ensure_access.py --sg windows-vm --office-ip <office_ip> --keypair windows-vm`
 - Ожидается: группа безопасности `windows-vm` (22, 3389, 8000 tcp и icmp только с `<office_ip>/32`) и ключевая пара.
-- Проверка: `python3 skills/infra/infra-cloudcore/scripts/cc.py secgroups` содержит `windows-vm`.
+- Проверка: `python3 infra-cloudcore/scripts/cc.py secgroups` содержит `windows-vm`.
 - Если не так: ошибка API — `infra-cloudcore/references/diagnose.md`.
 - Повторный запуск: идемпотентен.
 
 ### Шаг 8. Создать сервер
 
 - Предусловие: шаги 5–7 прошли.
-- Команда: `python3 scripts/create_server.py --name <product>-vm-windows --network <network> --flavor <flavor> --pe-image win11-iot-ltsc-2024-pe --sg windows-vm --keypair windows-vm --config-out ~/.config/manage-windows/config.json`
+- Команда: `python3 scripts/create_server.py --name <product>-vm-windows --network <network> --flavor <flavor> --pe-image <имя PE-образа> --sg windows-vm --keypair windows-vm --config-out ~/.config/manage-windows/config.json`
 - Ожидается: сервер создан, `~/.config/manage-windows/config.json` (0600) записан.
-- Проверка: `python3 skills/infra/infra-cloudcore/scripts/cc.py servers --prefix <префикс>` содержит `<product>-vm-windows` со статусом `ACTIVE`.
+- Проверка: `python3 infra-cloudcore/scripts/cc.py servers --prefix <префикс>` содержит `<product>-vm-windows` со статусом `ACTIVE`.
 - Если не так: `server exists` — дубль не создаётся; ошибка API — диагностика.
 - Повторный запуск: при существующем сервере скрипт не создаёт дубль.
 
@@ -85,7 +85,7 @@
 - Предусловие: шаг 8 прошёл; установка идёт 15–25 минут.
 - Команда: наблюдать порты 22 и 8000; при необходимости консоль noVNC.
 - Ожидается: порты отвечают; в Windows есть `C:\OEM\PROVISION_DONE.txt` и `C:\OEM\logs\provision.log`.
-- Проверка: `windows_vm_status` → `status: ACTIVE`, `mcp_ready: true`.
+- Проверка: порты 22 и 8000 отвечают; по SSH существует `C:\OEM\PROVISION_DONE.txt`. Инструменты моста на этом шаге ещё не зарегистрированы: `windows_vm_status` проверяется на шаге 11.
 - Если не так: кадр noVNC в графическом режиме может не обновляться (📄) — готовность подтверждать портами и файлами, не картинкой.
 - Повторный запуск: безопасен.
 
@@ -104,7 +104,7 @@
 - Команда: `mkdir -p ~/.local/share/manage-windows/bridge && cp scripts/bridge/server.mjs scripts/bridge/package.json ~/.local/share/manage-windows/bridge/ && cd ~/.local/share/manage-windows/bridge && npm i --no-audit --no-fund`; блок конфигурации MCP-сервера `windows` передать PM для meta.
 - Ожидается: зависимости установлены; meta зарегистрировал мост.
 - Проверка: `windows_vm_status` отвечает.
-- Если не так: мост не запускается — вывод `node server.mjs`; регистрацию в глобальной конфигурации выполняет только meta. Путь моста в блоке конфигурации должен совпадать с фактическим каталогом установки: в `references/deploy.md` блок для meta указывает исторический каталог `infra-stand-windows`.
+- Если не так: мост не запускается — вывод `node server.mjs`; регистрацию в глобальной конфигурации выполняет только meta. Путь моста в блоке конфигурации должен совпадать с фактическим каталогом установки.
 - Повторный запуск: `npm i` переустанавливает зависимости.
 
 ### Шаг 12. Убрать временные ресурсы

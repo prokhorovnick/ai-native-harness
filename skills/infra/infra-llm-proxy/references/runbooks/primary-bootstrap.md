@@ -1,16 +1,16 @@
 # Поднять primary LLM-прокси
 
-Цель: основной сервер `kz-llm-primary` с cli-proxy-api, доступный только с IP фронта.
+Цель: основной сервер `<primary>` с cli-proxy-api, доступный только с IP фронта.
 
 Предусловия: решение designer на подъём primary; поручение PM; ключ `SERVERSPACE_TOKEN`; админ-IP для nftables; primary физически отсутствует. Существующий primary не пересоздаётся.
 
-Входные данные: имя сервера, локация `kz`, образ, cpu/ram/диск/канал, id SSH-ключа, админ-IP, значения токенов (на шаге токенов).
+Входные данные: имя сервера, локация `<локация primary>`, образ, cpu/ram/диск/канал, id SSH-ключа, админ-IP, значения токенов (на шаге токенов).
 
 ### Шаг 1. Подтвердить отсутствие primary
 
 - Предусловие: ключ доступа есть.
-- Команда: `python3 skills/infra/infra-serverspace/scripts/ss.py --version ru servers`
-- Ожидается: сервера `kz-llm-primary` в списке нет.
+- Команда: `python3 infra-serverspace/scripts/ss.py --version ru servers`
+- Ожидается: сервера `<primary>` в списке нет.
 - Проверка: имя отсутствует в выводе.
 - Если не так: primary существует — остановиться: пересоздание запрещено, любые изменения только на живом сервере.
 - Повторный запуск: безопасен.
@@ -18,7 +18,7 @@
 ### Шаг 2. Подготовить SSH-ключ
 
 - Предусловие: есть публичный ключ проекта.
-- Команда: `python3 skills/infra/infra-serverspace/scripts/ss.py --version ru ssh-key-add --name llm-proxy-ed25519 --public-key-file <путь>`
+- Команда: `python3 infra-serverspace/scripts/ss.py --version ru ssh-key-add --name <ключ проекта> --public-key-file <путь>`
 - Ожидается: `id=<id ключа>`.
 - Проверка: `ssh-keys` содержит имя ключа.
 - Если не так: ошибка API — `infra-serverspace/references/api.md`.
@@ -26,17 +26,17 @@
 
 ### Шаг 3. Посчитать цену
 
-- Предусловие: параметры соответствуют опциям локации `kz`.
-- Команда: `python3 skills/infra/infra-serverspace/scripts/ss.py --version ru price --location kz --image Debian-12.14.0-X64 --cpu 1 --ram-mb 1024 --disk-mb 25600 --bandwidth-mbps 30`
+- Предусловие: параметры соответствуют опциям локации `<локация primary>`.
+- Команда: `python3 infra-serverspace/scripts/ss.py --version ru price --location kz --image <образ> --cpu <cpu> --ram-mb <ram-mb> --disk-mb <disk-mb> --bandwidth-mbps <bandwidth-mbps>`
 - Ожидается: `price=<сумма за месяц>`.
-- Проверка: цена не выше 900 ₽/мес.
-- Если не так: дороже — вопрос PM.
+- Проверка: цена не выше бюджета проекта.
+- Если не так: дороже бюджета — вопрос PM.
 - Повторный запуск: безопасен.
 
 ### Шаг 4. Создать сервер
 
 - Предусловие: шаги 1–3 прошли.
-- Команда: `python3 skills/infra/infra-serverspace/scripts/ss.py --version ru create --name kz-llm-primary --location kz --image Debian-12.14.0-X64 --cpu 1 --ram-mb 1024 --disk-mb 25600 --bandwidth-mbps 30 --ssh-key-id <id> --prefix kz-llm- --wait 600`
+- Команда: `python3 infra-serverspace/scripts/ss.py --version ru create --name <primary> --location kz --image <образ> --cpu <cpu> --ram-mb <ram-mb> --disk-mb <disk-mb> --bandwidth-mbps <bandwidth-mbps> --ssh-key-id <id> --prefix <префикс primary> --wait 600`
 - Ожидается: `id`, `state=Active`, `ipv4`.
 - Проверка: `server --id <id>` показывает `Active`.
 - Если не так: код 3 — сервер уже есть (вернуться к шагу 1); ошибка API — `infra-serverspace/references/api.md`.

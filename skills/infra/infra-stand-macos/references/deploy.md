@@ -31,7 +31,7 @@
   - `ACPI → Add`: только `SSDT-EC.aml` (отдельный `SSDT-USBX.aml` давал `AE_ALREADY_EXISTS`); `ACPI → Patch` — 2 патча;
   - `UEFI → Quirks`: `ActivateHpetSupport`, `EnableVectorAcceleration`, `RequestBootVarRouting`; `UEFI → Output`: `ProvideConsoleGop=true`;
   - драйверы: `OpenCanopy.efi`, `OpenHfsPlus.efi`, `OpenRuntime.efi`, `ResetNvramEntry.efi`, `ToggleSipEntry.efi`.
-- Сейчас в Glance два активных образа: `macos-opencore-boot-pkg-a8` (текущий, с пакетом 1.2 в корне раздела recovery) и `macos-opencore-boot-pkg-a5` (предыдущий). Сборщик `broker-vm-macos-builder` существует и выключен.
+- Сейчас в Glance два активных образа: `macos-opencore-boot-pkg-a8` (текущий, с пакетом 1.2 в корне раздела recovery) и `macos-opencore-boot-pkg-a5` (предыдущий). Сборщик `<сборщик macOS>` существует и выключен.
 
 ## 3. Инстанс и установка до Setup Assistant ✅
 
@@ -43,7 +43,7 @@
 6. Итог: меню OpenCore с записями `MACOS` и `Recovery 15.8.4 (dmg)`, загрузка до Setup Assistant.
 7. Мышь в Setup Assistant работает при включённом `VoodooPS2Mouse` (относительный указатель PS/2).
 
-Экран и ввод на этом этапе — `references/console.md`. Дальше — блокер клавиатуры: `references/known-issues.md`.
+Экран и ввод на этом этапе — `infra-stand/references/console.md`. Дальше — блокер клавиатуры: `references/known-issues.md`.
 
 ## 4. Установка с пакетом 1.2 ✅
 
@@ -51,7 +51,7 @@
 
 ### 4.1. Что в пакете
 
-- Product archive с product id `com.broker.macos.admin-skipsetup` версии 1.2, неподписанный, лежит в корне раздела recovery (`/admin-skipsetup.pkg`) и встроен в образ `macos-opencore-boot-pkg-a8`. 📚 По источникам, component-пакет без product id `startosinstall` пропускает молча.
+- Product archive с product id `com.manage-macos.admin-skipsetup` версии 1.2, неподписанный, лежит в корне раздела recovery (`/admin-skipsetup.pkg`) и встроен в образ `macos-opencore-boot-pkg-a8`. 📚 По источникам, component-пакет без product id `startosinstall` пропускает молча.
 - Неподписанный пакет установщик принимает: `pkgutil --check-signature` показывает `Status: no signature`, `installer -showChoicesXML` отдаёт choice, `startosinstall` доводит установку до конца.
 - `Scripts`: `kcpassword`, `authorized_keys`, `tester.plist`, `com.apple.loginwindow.plist`, `shadowhash.b64`.
 
@@ -77,7 +77,7 @@
 - В среде установки `$3` равен `/` — это среда установки, а не установленная система; писать в `$3` нельзя.
 - Том Data определяется по группе томов APFS: `diskutil apfs listVolumeGroups -plist`; в группе с системным томом `MACOS` берётся том с ролью `Data` и его точка монтирования (при необходимости `diskutil mount`); проверяются запись, `Users` и база `private/var/db/dslocal/nodes/Default/users` (`root.plist`, `_securityagent.plist`).
 
-Отчёт `postinstall` — образец `references/a8-postinstall-report.txt`: `$3`, `mount`, `diskutil list`, `diskutil apfs listVolumeGroups`, выбранные корни, коды возврата, обратное чтение, итог по пунктам. Доставка: `/var/log/install.log`, файл на томе Data, копия на раздел recovery, HTTP POST на сборщик (временно добавлялось правило группы безопасности, затем удалено).
+Отчёт `postinstall` содержит `$3`, `mount`, `diskutil list`, `diskutil apfs listVolumeGroups`, выбранные корни, коды возврата, обратное чтение и итог по пунктам. Доставка: `/var/log/install.log`, файл на томе Data и копия на раздел recovery. Сетевая доставка отчёта не выполняется.
 
 ### 4.5. Грабли
 

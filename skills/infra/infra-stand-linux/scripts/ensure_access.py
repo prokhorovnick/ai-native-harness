@@ -2,8 +2,8 @@
 """Create (idempotently) the linux-vm security group, the port and the Nova keypair.
 
 Usage:
-  ensure_access.py --sg linux-vm --office-ip 31.57.19.181 --keypair linux-vm \
-      --key-file ~/.config/manage-linux/id_ed25519.pub --port-name broker-vm-linux
+  ensure_access.py --sg linux-vm --office-ip <IP офиса> --keypair linux-vm \
+      --key-file ~/.config/manage-linux/id_ed25519.pub --port-name <product>-vm-linux
 """
 import argparse
 import os
@@ -13,12 +13,12 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import os_cloud as oc  # noqa: E402
 
 ap = argparse.ArgumentParser()
-ap.add_argument('--sg', default='linux-vm')
-ap.add_argument('--office-ip', default='31.57.19.181')
-ap.add_argument('--keypair', default='linux-vm')
+ap.add_argument('--sg', required=True)
+ap.add_argument('--office-ip', required=True)
+ap.add_argument('--keypair', required=True)
 ap.add_argument('--key-file', default=os.path.expanduser('~/.config/manage-linux/id_ed25519.pub'))
-ap.add_argument('--network', default='Internet-18')
-ap.add_argument('--port-name', default='broker-vm-linux')
+ap.add_argument('--network', required=True)
+ap.add_argument('--port-name', required=True)
 args = ap.parse_args()
 
 office = args.office_ip if '/' in args.office_ip else args.office_ip + '/32'

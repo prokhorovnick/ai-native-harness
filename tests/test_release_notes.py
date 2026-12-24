@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SCRIPT = ROOT / "skills/developer/developer-release/scripts/release-notes.mjs"
+SCRIPT = ROOT / "skills" / "developer" / "developer-release" / "scripts" / "release-notes.mjs"
 
 
 class ReleaseNotesTest(unittest.TestCase):

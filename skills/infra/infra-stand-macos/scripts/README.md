@@ -29,7 +29,7 @@
 
 ## `pkg/` — несекретные исходники пакета установки 1.2
 
-Исходники пакета `admin-skipsetup.pkg` 1.2 (product archive, product id `com.broker.macos.admin-skipsetup`, неподписанный), снятые с раздела recovery стенда:
+Исходники пакета `admin-skipsetup.pkg` 1.2 (product archive, product id `com.manage-macos.admin-skipsetup`, неподписанный), снятые с раздела recovery стенда:
 
 - `Distribution` — product archive: product id, версия 1.2, choice, `pkg-ref #admin-skipsetup.pkg`;
 - `PackageInfo` — component-пакет 1.2: payload, `<scripts><postinstall file="./postinstall"/></scripts>`;
@@ -43,7 +43,7 @@
 
 ## `builder/` — сборка образа и конфигурация OpenCore
 
-Скрипты написаны под Debian-сборщик и содержат абсолютные пути `/root/macos`.
+Скрипты написаны под Debian-сборщик и содержат абсолютные пути `<каталог сборщика>`.
 
 - `build_efi.py` — первичная сборка `boottree/EFI` (OpenCore 1.0.8, драйверы, ACPI, кексты, `config.plist`), ESP 512 MiB, `combined.raw` 70 GiB, qcow2 и `build_meta.json`.
 - `update_efi.py` — удаляет `SSDT-USBX.aml` из конфигурации и папки, пересобирает ESP в `combined.raw` и qcow2.
@@ -52,9 +52,10 @@
 - `patch_presinstall.py` — вариант конфигурации со всеми плагинами VoodooPS2: `ProvideCurrentCpuInfo=true`, `Timeout=30`, `boot-args=keepsyms=1 -v`, ROM порта инстанса, установка `OpenCore-release-patched.efi`.
 - `patch_kbd_v2.py` — вариант «только клавиатура»: `VoodooPS2Controller` и `VoodooPS2Keyboard` включены, `VoodooInput`/`VoodooPS2Mouse`/`VoodooPS2Trackpad` выключены; подменяет бинарники на DEBUG-сборку 2.3.7 и печатает их SHA-256.
 - `patch_finalboot.py`, `patch_hpet.py`, `patch_i440.py`, `patch_ignore_link.py`, `patch_debug.py` — промежуточные патчи конфигурации из исследования.
-- `query_recovery.py` — опрос каталога recovery Apple; требует `/root/macos/OSX-KVM/fetch-macOS-v2.py`.
-- `download_debian.py` — загрузка образа `Debian-13-amd64` из Glance для q35-теста; требует `/root/macos/os/os_cloud.py`.
-- `build_meta.json` — метаданные первичной сборки: серийный номер, MLB, UUID, ROM первой сборки, версии кекстов, SHA-256 и размер qcow2. ROM в нём относится к первой сборке и не совпадает с ROM финальной конфигурации.
+- `query_recovery.py` — опрос каталога recovery Apple; требует `<каталог сборщика>/OSX-KVM/fetch-macOS-v2.py`.
+- `download_debian.py` — загрузка образа `Debian-13-amd64` из Glance для q35-теста; требует `<каталог сборщика>/os/os_cloud.py`.
+- `build_meta.json` — метаданные сборки (серийный номер, MLB, UUID, ROM, версии кекстов, SHA-256 и размер qcow2) создаёт `build_efi.py`; в поставке файла нет.
+- `set_platform_info.py` — заполняет в `config.plist` идентификаторы виртуальной машины (ROM порта инстанса, серийный номер, MLB, UUID) перед сборкой образа.
 - `boottree/EFI/OC/config.plist` — финальная конфигурация OpenCore с машины-сборщика. Проверено чтением файла: `Timeout=30`, `boot-args=keepsyms=1 -v`, `ProvideCurrentCpuInfo=true`, `DummyPowerManagement=true`, `ACPI → Add` — только `SSDT-EC.aml`, `MCEReporterDisabler` с `MinKernel 21.0.0`, у VoodooPS2 включены контроллер и клавиатура, `VoodooInput`/`VoodooPS2Mouse`/`VoodooPS2Trackpad` выключены, `iMac19,1`, ROM порта инстанса, `ProvideConsoleGop=true` в `UEFI → Output`.
 - `boottree/EFI/OC/ACPI/SSDT-EC.aml` — ACPI-таблица из OSX-KVM.
 - `dl/sha256.txt` — SHA-256 RELEASE-архивов: OpenCore 1.0.8, Lilu 1.7.2, VirtualSMC 1.3.8, WhateverGreen 1.7.1, VoodooPS2Controller 2.3.7.
@@ -71,9 +72,9 @@
 
 По файлам сборщика; из копии в репозитории не выполнялся.
 
-1. На Debian-сборщике разложить в `/root/macos/dl/` и `/root/macos/OSX-KVM/` исходные архивы и клон OSX-KVM; recovery `BaseSystem.img` 15.6.1 — в `/root/macos/recovery/com.apple.recovery.boot/`. Хеши RELEASE-архивов — `dl/sha256.txt`.
+1. На Debian-сборщике задать `MACOS_BUILDER_ROOT`, разложить в `<каталог сборщика>/dl/` и `<каталог сборщика>/OSX-KVM/` исходные архивы и клон OSX-KVM; recovery `BaseSystem.img` 15.6.1 — в `<каталог сборщика>/recovery/com.apple.recovery.boot/`. Хеши RELEASE-архивов — `dl/sha256.txt`.
 2. Запустить `build_efi.py` (создаёт `boottree/EFI`, `esp.img`, `combined.raw`, qcow2).
-3. `python3 patch_opencore_i440.py /root/macos/boottree/EFI/OC/OpenCore.efi /root/macos/OpenCore-release-patched.efi` (при необходимости положить результат в `boottree/EFI/OC/OpenCore.efi`).
+3. `python3 patch_opencore_i440.py <каталог сборщика>/boottree/EFI/OC/OpenCore.efi <каталог сборщика>/OpenCore-release-patched.efi` (при необходимости положить результат в `boottree/EFI/OC/OpenCore.efi`).
 4. `python3 update_recovery.py` (исправляет размер HFS-раздела recovery в `combined.raw`).
 5. Выбрать вариант конфигурации: `patch_presinstall.py` (все плагины) или `patch_kbd_v2.py` (только клавиатура, DEBUG; требует скачанного `VoodooPS2Controller-2.3.7-DEBUG.zip`).
 6. `python3 update_efi.py` (пересобирает ESP в `combined.raw` и qcow2).

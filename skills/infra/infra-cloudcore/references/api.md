@@ -50,7 +50,7 @@
 
 ## Канал консоли
 
-`POST /servers/{id}/action` с телом `{"os-getVNCConsole": {"type": "novnc"}}` — в ответе адрес с параметром `path=?token=…`; проверенный публичный WebSocket и команды драйвера — `infra-stand-macos/references/console.md`, драйвер — `infra-stand-macos/scripts/console/console.mjs` (RFB-over-WebSocket: `capture`, `key`, `type`, `click`, `wait`; перед первым запуском в каталоге драйвера нужен `npm ci`). Токен консоли не печатать.
+`POST /servers/{id}/action` с телом `{"os-getVNCConsole": {"type": "novnc"}}` — в ответе адрес с параметром `path=?token=…`; проверенный публичный WebSocket и команды драйвера — `infra-stand/references/console.md`, драйвер — `infra-stand-macos/scripts/console/console.mjs` (RFB-over-WebSocket: `capture`, `key`, `type`, `click`, `wait`; перед первым запуском в каталоге драйвера нужен `npm ci`). Токен консоли не печатать.
 
 `python3 scripts/cc.py console --id <id> --out <файл>` получает адрес и сохраняет его в файл с правами 0600; в вывод попадает только хост.
 

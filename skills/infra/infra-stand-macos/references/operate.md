@@ -23,7 +23,7 @@
 
 1. Сначала прочитать `references/known-issues.md`: клавиатура через консоль CloudCore (PS/2) в установленной macOS не работает, экран и ввод идут через Screen Sharing/VNC; обход — пакет 1.2 и VNC.
 2. Установка macOS на инстанс CloudCore — `references/deploy.md`: платформа, образ, инстанс, установка до Setup Assistant и установка с пакетом 1.2.
-3. Экран и ввод — `references/console.md`: адрес консоли, команды драйвера, ограничения. Исходник драйвера — `scripts/console/console.mjs`.
+3. Экран и ввод — `infra-stand/references/console.md`: адрес консоли, команды драйвера, ограничения. Исходник драйвера — `scripts/console/console.mjs`.
 4. Управление, MCP-сервер `macos`, постустановка, «лёгкость» и авто-выключение — `references/management.md`.
 5. Сборка образа и конфигурация OpenCore — `scripts/builder/`; исходники установленного моста — `scripts/bridge/`; назначение каждого файла — `scripts/README.md`.
 6. Порядок пересоздания стенда:

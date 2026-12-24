@@ -1,19 +1,19 @@
 # Развёртывание и пересоздание стенда `*-vm-linux`
 
-Факты ниже — с развёрнутого стенда `broker-vm-linux` (Debian 13, `31.57.19.4`), декабрь 2026. Обозначения статуса: ✅ — проверено на практике; 📄 — взято из спецификации или заявлено, на этой платформе не проверялось; 📚 — из внешних источников, не проверялось.
+Факты ниже — с развёрнутого стенда `<product>-vm-linux` (Debian 13, `<IP стенда>`), декабрь 2026. Обозначения статуса: ✅ — проверено на практике; 📄 — взято из спецификации или заявлено, на этой платформе не проверялось; 📚 — из внешних источников, не проверялось.
 
 Скрипты лежат в `scripts/`; назначение каждого файла и порядок применения — `scripts/README.md`.
 
 ## Что получится (✅)
 
-Сервер `broker-vm-linux` в CloudCore: образ `Debian-13-amd64`, флейвор `skyhost.vds-4` (4 vCPU / 4 ГБ / 60 ГБ), сеть `Internet-18`, группа безопасности `linux-vm` (входящие tcp 22 и icmp только с `31.57.19.181/32`), ключевая пара `linux-vm`, пользователь `tester` (SSH только по ключу, `sudo` без пароля), X-сессия `Xvfb :99 1280×800×24` + `openbox`, сторожевой таймер авто-выключения.
+Сервер `<product>-vm-linux` в CloudCore: образ `Debian-13-amd64`, флейвор `skyhost.vds-4` (4 vCPU / 4 ГБ / 60 ГБ), сеть `Internet-18`, группа безопасности `linux-vm` (входящие tcp 22 и icmp только с `<IP офиса>/32`), ключевая пара `linux-vm`, пользователь `tester` (SSH только по ключу, `sudo` без пароля), X-сессия `Xvfb :99 1280×800×24` + `openbox`, сторожевой таймер авто-выключения.
 
 Метаданные сервера: `managed_by=infra-stand-linux`, `kind=standard`.
 
 ## Факты о платформе и образе (✅)
 
 - **Администратор образа по умолчанию — `debian`** (`system_info.default_user.name` в `/etc/cloud/cloud.cfg`, `sudo` без пароля, ключ из Nova). При `user_data` с явным `users: [tester]` учётная запись `debian` **не создаётся**: в системе есть `tester` и `root` с заблокированным паролем.
-- **`cloud-init` есть, версия 25.1.4**, datasource `DataSourceOpenStackLocal [net,ver=2]`, статус `done` (degraded из-за единственной устаревшей записи `manage_etc_hosts: template` в образе, ошибок нет). `user_data` передаётся в base64 при создании сервера и отрабатывает: создание пользователя и ключа, hostname `broker-vm-linux`, `write_files`, `runcmd`.
+- **`cloud-init` есть, версия 25.1.4**, datasource `DataSourceOpenStackLocal [net,ver=2]`, статус `done` (degraded из-за единственной устаревшей записи `manage_etc_hosts: template` в образе, ошибок нет). `user_data` передаётся в base64 при создании сервера и отрабатывает: создание пользователя и ключа, hostname `<product>-vm-linux`, `write_files`, `runcmd`.
 - **MTU и IPv6.** При первом инстансе SSH с офиса зависал на обмене ключами (`expecting SSH2_MSG_KEX_ECDH_REPLY`) — MTU 1500 в этой сети не проходит. В `user_data` добавлена служба `manage-mtu.service`: `mtu 1400` на всех не-loopback интерфейсах и отключение IPv6 **на каждом интерфейсе** (первая версия отключала только `all`/`default`, и `eth0` сохранял IPv6-адрес — исправлено). Проверено: `ip link show eth0` → `mtu 1400`, `/proc/sys/net/ipv6/conf/eth0/disable_ipv6=1`, `ip -6 addr show dev eth0` пуст. **Настройка зашита в `create_server.py`, вручную повторять не нужно.**
 - **Время загрузки:** ОС до конца `cloud-init` — около 16 с; `vm_start` из `SHUTOFF` до `ACTIVE + SSH + X` — 29,9 с; пробуждение первым инструментом `screenshot` (вместе со снимком) — 37,0 с; пробуждение вызовом `run` — 31,6 с.
 - **Потребление ресурсов:** в простое `free -m` → занято 354 МБ из 3 921 МБ; корневой диск 57 ГБ, занято 1,5 ГБ (3 %). Менеджеров входа нет (`gdm`, `lightdm`, `sddm` — `inactive`, пакетов нет), пакетов графических оболочек нет.
@@ -21,7 +21,7 @@
 
 ## Шаги развёртывания (✅, скриптами)
 
-1. `ensure_access.py` — группа безопасности `linux-vm`, ключевая пара `linux-vm`, порт `broker-vm-linux` в `Internet-18` (IP известен сразу).
+1. `ensure_access.py` — группа безопасности `linux-vm`, ключевая пара `linux-vm`, порт `<product>-vm-linux` в `Internet-18` (IP известен сразу).
 2. `create_server.py` — сервер из образа `Debian-13-amd64` на `skyhost.vds-4` с `user_data` (пользователь `tester`, `manage-mtu.service`), запись `~/.config/manage-linux/config.json`.
 3. `deploy_guest.sh` — заливка `guest/` по SSH и запуск `install.sh` от root: пакеты, файлы гостя, `sudoers`, SSH только по ключу, linger и X-сессия, таймер авто-выключения.
 4. Установка моста из `bridge/` в `~/.local/share/manage-linux/bridge/` и `npm ci` в этом каталоге.

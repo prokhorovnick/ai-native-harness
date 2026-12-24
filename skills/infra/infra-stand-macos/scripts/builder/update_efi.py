@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import os, plistlib, subprocess, shutil, sys, hashlib, json
-B='/root/macos'; OC=f'{B}/boottree/EFI/OC'
+ROOT = os.environ.get('MACOS_BUILDER_ROOT', os.path.expanduser('~/.local/share/manage-macos/builder'))
+B=ROOT; OC=f'{B}/boottree/EFI/OC'
 # remove SSDT-USBX from config and folder
 cfg = plistlib.load(open(f'{OC}/config.plist','rb'))
 cfg['ACPI']['Add'] = [a for a in cfg['ACPI']['Add'] if a.get('Path') != 'SSDT-USBX.aml']
