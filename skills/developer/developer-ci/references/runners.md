@@ -10,8 +10,8 @@
 2. **Метки — собственные:** `ci-linux`, `ci-windows`, `ci-macos` с суффиксом `:host` в `.runner` ✅. Не `ubuntu-latest`/`macos-latest`: чужой workflow, написанный под GitHub, не должен случайно выполниться на нашей машине без изоляции.
 3. **Пользователь — отдельный `ci`**: без `sudo` на Linux и macOS, без прав администратора на Windows ✅ (проверено `sudo -l -U ci`, `dseditgroup -o checkmember`, `net user ci`).
 4. **Регистрация — на уровне репозитория, не глобальная** ✅. Токен раннера после регистрации лежит в файле `.runner` с правами `0600` ✅.
-5. **Окружение тулчейна — в конфиге раннера** (`runner.envs`), а не только системными переменными: служба стартует раньше пользовательской сессии и не видит `.bashrc`. Состав по стендам заполнен и проверен ✅ (раздел 4; полные значения — `build-env.md` скиллов `manage-*`). Важно: act заменяет `PATH` целиком значением из `runner.envs` — системные каталоги включать обязательно ✅.
-6. **Версии тулчейна закрепляются на стороне стенда** и обязаны совпадать с задокументированными: на Windows — `RUSTUP_TOOLCHAIN=1.100.1-x86_64-pc-windows-msvc` в `runner.envs`, на Linux и macOS — фиксированные каталоги `/opt/ci/*` ✅. Версию приложения закрепляет `VERSION` в корне репозитория: `build.rs` сверяет её с `Cargo.toml` (стек Slint) ✅.
+5. **Окружение тулчейна — в конфиге раннера** (`runner.envs`), а не только системными переменными: служба стартует раньше пользовательской сессии и не видит `.bashrc`. Состав по стендам заполнен и проверен ✅ (раздел 4; полные значения — `build-env.md` скиллов `infra-stand-*`). Важно: act заменяет `PATH` целиком значением из `runner.envs` — системные каталоги включать обязательно ✅.
+6. **Версии тулчейна закрепляются на стороне стенда** и обязаны совпадать с задокументированными: на Windows — `RUSTUP_TOOLCHAIN=1.100.1-x86_64-pc-windows-msvc` в `runner.envs`, на Linux и macOS — фиксированные каталоги `/opt/ci/*` ✅. Версию приложения задаёт тег релиза `vX.Y.Z` (см. `version-convention.md`); пилот Slint использовал файл `VERSION`, в новом цикле он не источник истины.
 7. **Сторожевой таймер авто-выключения не меняется** ✅ (Linux 30/15/60, macOS 30/70/60, Windows 30 минут). Активность во время задания обеспечивается «сердцебиением» из хуков раннера — это штатная активность, а не отключение правила.
 8. **Ничего лишнего:** не ставить docker, гипервизоры, менеджеры VM и GUI-инструменты сборки.
 9. **У `gitea-runner` 6.2.1 нет встроенной команды установки службы** ✅: автозапуск настраивается вручную — юнит systemd, LaunchDaemon, задача планировщика Windows.
@@ -21,9 +21,11 @@
 
 | Стенд | Метка | Режим | Пользователь | Что собирает |
 |---|---|---|---|---|
-| `<product>-vm-linux` | `ci-linux:host` | host | `ci` | desktop Linux; Android APK (arm64) |
-| `<product>-vm-windows` | `ci-windows:host` | host | `ci` | desktop Windows |
-| `<product>-vm-macos` | `ci-macos:host` | host | `ci` | desktop macOS; iOS-`.app` симулятора (x86_64) |
+| `<product>-vm-linux` | `ci-linux:host` | host | `ci` | desktop Linux; Android (сборка + smoke в redroid) |
+| `<product>-vm-windows` | `ci-windows:host` | host | `ci` | desktop Windows (раннер только для проектов, которым Windows нужна по матрице) |
+| `<product>-vm-macos` | `ci-macos:host` | host | `ci` | desktop macOS; iOS (сборка + smoke в симуляторе) |
+
+Платформы, не включённые в матрицу проекта из `knowledge`/notes, не собираются и не получают раннер/джобу. Мобильные smoke-процедуры — `references/platform-tests.md`.
 
 Среды сборки и живой запуск по платформам: desktop — `infra-stand-linux` / `infra-stand-windows` / `infra-stand-macos`; iOS (симулятор) — `infra-build-ios`; Android (redroid) — `infra-build-android`; конвейер и workflow — этот скилл.
 
@@ -31,9 +33,9 @@
 
 Таймаут задания — `3h` ✅ (жёсткий предел Gitea `ENDLESS_TASK_TIMEOUT`).
 
-Конвейер на стеке Slint — 6 джоб: meta, linux, windows, macos, android, ios ✅ (проверено на MR #1 и релизе `v0.1.0`). Android собирается на стенде Linux, iOS — на macOS.
+Исторический пилот Slint — 6 джоб (meta, linux, windows, macos, android, ios) на MR #1 и релизе `v0.1.0` ✅. В новом цикле джобы определяются матрицей проекта: `guard` + включённые платформы; Android собирается и проходит smoke в redroid на Linux, iOS — в симуляторе на macOS.
 
-Кэши: отдельный cache-сервер не нужен. Стенды не эфемерные, кэши сборки лежат в `CARGO_TARGET_DIR` (`/opt/ci/target` на Linux и macOS, `C:\ci\target` на Windows) и переживают выключение ✅. Порог свободного места и правила чистки кэшей — не определены (📄): замеры на большом проекте не делались.
+Vault и Gitea живут на tools-сервере проекта; раннеры — на проектных стендах. Кэши: отдельный cache-сервер не нужен. Стенды не эфемерные, кэши сборки лежат в `CARGO_TARGET_DIR` (`/opt/ci/target` на Linux и macOS, `C:\ci\target` на Windows) и переживают выключение ✅. Порог свободного места и правила чистки кэшей — не определены (📄): замеры на большом проекте не делались.
 
 ## 3. Установка и регистрация (✅ выполнено на трёх стендах)
 
@@ -81,7 +83,7 @@
 | Права для `ci` | правило tmpfiles `f /run/infra-stand-linux/keepalive 0664 tester ci -` | точечный `icacls` только на файл | права на файл |
 | Стек | Rust 1.100.1, Node v26.15.1, git 2.47.3 | Rust 1.100.1 MSVC, Node v26.15.1, VS Build Tools 14.44 | Rust 1.100.1, Node v26.15.1, CLT 16.4 |
 
-`runner.envs` заполнены и проверены ✅. Общее: `PATH` (с системными каталогами — act заменяет его целиком), `RUSTUP_HOME`, `CARGO_HOME`, `CARGO_TARGET_DIR`. Отличия: Linux — `CARGO_BUILD_JOBS=3`; Windows — `RUSTUP_TOOLCHAIN=1.100.1-x86_64-pc-windows-msvc` и `MSVC_VCVARS=…\vcvars64.bat`. Полные значения — `references/build-env.md` соответствующего скилла `manage-*`.
+`runner.envs` заполнены и проверены ✅. Общее: `PATH` (с системными каталогами — act заменяет его целиком), `RUSTUP_HOME`, `CARGO_HOME`, `CARGO_TARGET_DIR`. Отличия: Linux — `CARGO_BUILD_JOBS=3`; Windows — `RUSTUP_TOOLCHAIN=1.100.1-x86_64-pc-windows-msvc` и `MSVC_VCVARS=…\vcvars64.bat`. Полные значения — `references/build-env.md` соответствующего скилла `infra-stand-*`.
 
 ## 5. «Сердцебиение» (✅)
 

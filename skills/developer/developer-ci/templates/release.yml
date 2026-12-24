@@ -1,0 +1,113 @@
+# Шаблон релизного workflow по тегу vX.Y.Z.
+# Публикует Gitea Release с артефактами, checksums и release notes из Conventional Commits.
+# Секреты (токен Gitea/Release, Vault) — только из Vault/Gitea secrets, не из репозитория.
+name: ci-release
+
+on:
+  push:
+    tags: ["v*"]
+
+jobs:
+  guard:
+    name: guard
+    runs-on: ci-linux:host
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: SemVer tag and main
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME}"
+          echo "$tag" | grep -Eq '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$' \
+            || { echo "не SemVer-тег: $tag"; exit 1; }
+          git fetch origin main
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main \
+            || { echo "тег не на коммите main"; exit 1; }
+
+  build-android:
+    name: android
+    if: contains(fromJSON(vars.RELEASE_PLATFORMS || '[]'), 'android')
+    needs: guard
+    runs-on: ci-linux:host
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - run: scripts/ci/android-smoke.sh --release
+      - uses: actions/upload-artifact@v4
+        with: {name: "android-release", path: "dist/android", retention-days: 90}
+
+  build-ios:
+    name: ios
+    if: contains(fromJSON(vars.RELEASE_PLATFORMS || '[]'), 'ios')
+    needs: guard
+    runs-on: ci-macos:host
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - run: scripts/ci/ios-smoke.sh --release
+      - uses: actions/upload-artifact@v4
+        with: {name: "ios-release", path: "dist/ios", retention-days: 90}
+
+  build-linux:
+    name: linux
+    if: contains(fromJSON(vars.RELEASE_PLATFORMS || '[]'), 'linux')
+    needs: guard
+    runs-on: ci-linux:host
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - run: scripts/ci/linux-smoke.sh --release
+      - uses: actions/upload-artifact@v4
+        with: {name: "linux-release", path: "dist/linux", retention-days: 90}
+
+  build-windows:
+    name: windows
+    if: contains(fromJSON(vars.RELEASE_PLATFORMS || '[]'), 'windows')
+    needs: guard
+    runs-on: ci-windows:host
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - run: scripts/ci/windows-smoke.sh --release
+      - uses: actions/upload-artifact@v4
+        with: {name: "windows-release", path: "dist/windows", retention-days: 90}
+
+  build-macos:
+    name: macos
+    if: contains(fromJSON(vars.RELEASE_PLATFORMS || '[]'), 'macos')
+    needs: guard
+    runs-on: ci-macos:host
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - run: scripts/ci/macos-smoke.sh --release
+      - uses: actions/upload-artifact@v4
+        with: {name: "macos-release", path: "dist/macos", retention-days: 90}
+
+  publish:
+    name: publish
+    needs: [guard, build-android, build-ios, build-linux, build-windows, build-macos]
+    if: always() && needs.guard.result == 'success' && needs.build-android.result != 'failure' && needs.build-android.result != 'cancelled' && needs.build-ios.result != 'failure' && needs.build-ios.result != 'cancelled' && needs.build-linux.result != 'failure' && needs.build-linux.result != 'cancelled' && needs.build-windows.result != 'failure' && needs.build-windows.result != 'cancelled' && needs.build-macos.result != 'failure' && needs.build-macos.result != 'cancelled'
+    runs-on: ci-linux:host
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: release notes
+        env:
+          GIT_TOKEN: ${{ secrets.GITEA_TOKEN }}
+        run: |
+          set -euo pipefail
+          prev="$(git describe --tags --abbrev=0 "${GITHUB_REF_NAME}^" 2>/dev/null || echo '')"
+          if [ -n "$prev" ]; then
+            node scripts/release-notes.mjs --from "$prev" --to "$GITHUB_REF_NAME" > release-notes.md
+          else
+            node scripts/release-notes.mjs --from "$(git rev-list --max-parents=0 HEAD)" --to "$GITHUB_REF_NAME" > release-notes.md
+          fi
+      - name: publish Gitea Release
+        env:
+          GIT_TOKEN: ${{ secrets.GITEA_TOKEN }}
+        run: scripts/ci/publish-release.sh

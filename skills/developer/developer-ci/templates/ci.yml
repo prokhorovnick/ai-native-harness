@@ -1,0 +1,98 @@
+# Шаблон проверочного workflow MR.
+# Скопировать в .gitea/workflows/ci.yml проекта и заполнить матрицу из knowledge/notes.
+# Платформы, не включённые в матрицу проекта, не запускаются.
+name: ci-check
+
+on:
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  guard:
+    name: guard
+    runs-on: ci-linux:host
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Conventional Commits
+        run: |
+          set -euo pipefail
+          base="${{ github.event.pull_request.base.sha }}"
+          head="${{ github.event.pull_request.head.sha }}"
+          git log --no-merges --format=%s "$base..$head" | while IFS= read -r s; do
+            echo "$s" | grep -Eq '^(feat|fix|perf|refactor|docs|chore|ci|build|test|style)(\([^)]+\))?!?: .+' \
+              || { echo "не Conventional Commit: $s"; exit 1; }
+          done
+      - name: fmt + clippy + unit
+        run: |
+          cargo fmt --all -- --check
+          cargo clippy --all-targets -- -D warnings
+          cargo test --all-targets
+
+  build-linux:
+    name: linux
+    if: contains(fromJSON(vars.RELEASE_PLATFORMS || '[]'), 'linux')
+    needs: guard
+    runs-on: ci-linux:host
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo build --release
+      - uses: actions/upload-artifact@v4
+        with: {name: "linux-check", path: "target/release", retention-days: 7}
+
+  build-android:
+    name: android
+    if: contains(fromJSON(vars.RELEASE_PLATFORMS || '[]'), 'android')
+    needs: guard
+    runs-on: ci-linux:host
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: build + redroid smoke
+        run: scripts/ci/android-smoke.sh
+      - uses: actions/upload-artifact@v4
+        with: {name: "android-check", path: "dist/android", retention-days: 7}
+
+  build-ios:
+    name: ios
+    if: contains(fromJSON(vars.RELEASE_PLATFORMS || '[]'), 'ios')
+    needs: guard
+    runs-on: ci-macos:host
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - name: build + simulator smoke
+        run: scripts/ci/ios-smoke.sh
+      - uses: actions/upload-artifact@v4
+        with: {name: "ios-check", path: "dist/ios", retention-days: 7}
+
+  build-macos:
+    name: macos
+    if: contains(fromJSON(vars.RELEASE_PLATFORMS || '[]'), 'macos')
+    needs: guard
+    runs-on: ci-macos:host
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo build --release
+      - uses: actions/upload-artifact@v4
+        with: {name: "macos-check", path: "target/release", retention-days: 7}
+
+  build-windows:
+    name: windows
+    if: contains(fromJSON(vars.RELEASE_PLATFORMS || '[]'), 'windows')
+    needs: guard
+    runs-on: ci-windows:host
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo build --release
+      - uses: actions/upload-artifact@v4
+        with: {name: "windows-check", path: "target/release", retention-days: 7}

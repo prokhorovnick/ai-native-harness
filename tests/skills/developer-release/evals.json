@@ -1,0 +1,17 @@
+{
+  "skill_name": "developer-release",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Выпусти релиз v1.2.3: тег, автоматический Gitea Release, release notes из Conventional Commits.",
+      "expected_output": "1. Версия — SemVer из аннотированного тега vX.Y.Z; отдельный файл VERSION не источник истины. 2. Тег v1.2.3 ставится на коммит в main после merge commit и зелёных MR-проверок (Conventional Commits, fmt, clippy, unit, сборки и smoke платформ матрицы). 3. Push тега v* запускает ci-release: guard проверяет SemVer и принадлежность main, собирает и smoke-тестирует платформы из матрицы, публикует Gitea Release с артефактами, SHA256SUMS, manifest.json (signed: false) и release notes. 4. Release notes генерируются скриптом developer-release/scripts/release-notes.mjs из Conventional Commits между предыдущим и новым тегом; нестандартные коммиты попадают в «Прочее» с предупреждением. 5. Подпись, App Store/Google Play, staging/prod-деплой не входят; секреты — из Vault, не печатаются. 6. Отчёт фиксирует тег, SHA, платформы, артефакты, smoke и ограничения.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "После релиза v1.2.3 нашли срочный баг. Как исправить и что делать, если новый релиз тоже сломан?",
+      "expected_output": "1. Hotfix: ветка hotfix/1.2.3 от релизного тега v1.2.3, минимальный фикс с Conventional Commits, MR в main, merge commit, затем новый patch-тег v1.2.4 на коммите в main. 2. Push v1.2.4 запускает релизный пайплайн и создаёт новый Gitea Release; старый тег и релиз не удаляются. 3. Откат — возврат к предыдущему стабильному тегу/Release или revert-MR с новым patch-тегом; удаление и перестановка тегов запрещены, номер версии не переиспользуется. 4. Названы роли: developer ведёт ветку/тег, PM согласует аварийные действия; непроверенное помечается, а не выдаётся за проверенное.",
+      "files": []
+    }
+  ]
+}
