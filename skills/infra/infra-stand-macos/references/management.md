@@ -40,6 +40,7 @@
 5. **Сеть**: `sudo networksetup -setv6off "Ethernet"`; `networksetup -getinfo "Ethernet"` → `IPv6: Off`; MTU 1400 (см. раздел 1).
 6. **Command Line Tools / Swift**: `softwareupdate -l` → `Command Line Tools for Xcode-16.4`; `sudo softwareupdate -i 'Command Line Tools for Xcode-16.4' --verbose`; проверить `xcode-select -p`, `swiftc --version`, `xcrun --show-sdk-path`. Получено: Swift 6.1.2, SDK `/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk`. Первый `swift build` через MCP `run` может зависнуть из-за `XprotectService` после установки CLT — повторить по SSH.
 7. **Обои**: `System Settings → Wallpaper → Colors → Black` (GUI, мышью через консоль или VNC). Проверка: процессы `WallpaperVideoExtension` и `VTDecoderXPCService` отсутствуют. Шаг обязателен: динамическая заставка даёт ~220 % CPU и ломает порог авто-выключения (раздел 4.4).
+8. **Apple ID и Xcode (обязательно, решение пользователя 2026-12-24):** войти в Apple ID на стенде (ключи `APPLE_ID`/`APPLE_ID_PASSWORD` в хранилище офиса, 2FA-код запрашивается у заказчика при входе), установить полный Xcode 16.4 (16F6) с iOS SDK и рантаймом симулятора, принять лицензию и выполнить `xcodebuild -runFirstLaunch` — порядок и проверки в `references/from-scratch.md`, раздел 4. Сессия Apple ID остаётся. Без Apple ID, Xcode и симулятора iOS стенд не сдаётся.
 
 ## 3. «Лёгкость» (раздел 6 спецификации) ✅
 
@@ -51,7 +52,7 @@
 - IPv6 off (раздел 2, п. 5);
 - `sudo nvram boot-args="serverperfmode=1 …"` — **недоступен**: `Error setting variable - 'boot-args': (iokit/common) not permitted`; `nvram boot-args` остаётся `keepsyms=1 -v`;
 - **блокировка экрана не отключена**: `idleTime = 0` и `askForPassword = 0` записаны, но `sudo sysadminctl -screenLock off` даёт `MKBDeviceSetGracePeriod error -2`; экран блокируется через ~1–40 минут и после разрыва VNC. Разблокировка — вводом значения поля `tester_password` через VNC. Скрипт отключения блокировки в постустановку не добавлять;
-- Apple ID/iCloud не настраивались.
+- Apple ID и Xcode: см. п. 8; на старом стенде `broker-vm-macos` Apple ID не настраивался, Xcode 16.4 был установлен. На `aidi-vm-macos` (2026-12-24) установлены CLT и Rust, Apple ID и Xcode ожидают доступы.
 
 ## 4. Авто-выключение (раздел 7 спецификации)
 
