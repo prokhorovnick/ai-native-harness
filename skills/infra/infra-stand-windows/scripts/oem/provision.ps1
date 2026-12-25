@@ -52,13 +52,21 @@ Log "internet: $online"
 # ---------------------------------------------------------------- MTU
 # Сеть облака между виртуальными машинами — 1400 байт: при 1500 полные сегменты
 # теряются без уведомления, и передача встаёт на первом же таком сегменте.
-try {
-  $if = Get-NetIPInterface -AddressFamily IPv4 | Where-Object { $_.ConnectionState -eq 'Connected' -and $_.InterfaceAlias -notmatch 'Loopback' } | Select-Object -First 1
-  if ($if) {
-    & netsh.exe interface ipv4 set subinterface "$($if.InterfaceAlias)" mtu=1400 store=persistent 2>&1 | ForEach-Object { Log "netsh mtu: $_" }
-    Log "mtu set on $($if.InterfaceAlias)"
-  }
-} catch { Log "mtu setup error: $_" }
+# Интерфейс может появиться позже первого запуска: повторяем и проверяем результат.
+$mtuOk = $false
+for ($i = 0; $i -lt 12 -and -not $mtuOk; $i++) {
+  try {
+    $if = Get-NetIPInterface -AddressFamily IPv4 | Where-Object { $_.ConnectionState -eq 'Connected' -and $_.InterfaceAlias -notmatch 'Loopback' } | Select-Object -First 1
+    if ($if) {
+      & netsh.exe interface ipv4 set subinterface "$($if.InterfaceAlias)" mtu=1400 store=persistent 2>&1 | ForEach-Object { Log "netsh mtu: $_" }
+      $applied = Get-NetIPInterface -InterfaceIndex $if.InterfaceIndex -AddressFamily IPv4
+      Log "mtu on $($if.InterfaceAlias): $($applied.NlMtu)"
+      $mtuOk = ($applied.NlMtu -eq 1400)
+    }
+  } catch { Log "mtu setup error: $_" }
+  if (-not $mtuOk) { Start-Sleep -Seconds 5 }
+}
+if (-not $mtuOk) { Log "mtu setup error: интерфейс не найден или MTU не применён" }
 
 # ---------------------------------------------------------------- RDP
 try {
