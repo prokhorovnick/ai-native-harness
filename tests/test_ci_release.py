@@ -222,6 +222,27 @@ class ReleaseTest(unittest.TestCase):
         sums = dict(self.api.uploaded)["SHA256SUMS"]
         self.assertEqual(len(sums), 64)
 
+    def test_publish_finds_archive_outside_manifest_directory(self):
+        # раскладка workflow: dist/<архив> и dist/<платформа>/manifest.json (у iOS манифест внутри .app)
+        self.annotated()
+        with tempfile.TemporaryDirectory() as out:
+            directory = Path(out)
+            for entry in PROFILE["platforms"]:
+                platform_name, arch = entry["platform"], entry["architectures"][0]
+                name = self.common.artifact_name(platform_name, arch, "v1.0.0")
+                base = directory / f"release-{platform_name}" / "dist" / platform_name
+                base.mkdir(parents=True)
+                (base / "payload.bin").write_bytes(f"{platform_name} bytes".encode())
+                (directory / f"release-{platform_name}" / "dist" / name).write_bytes(f"archive {platform_name}".encode())
+                digest = self.common.sha256_file(base / "payload.bin")
+                manifest = {"app": "demo", "version": "1.0.0", "kind": "release", "commit": COMMIT, "tag": "v1.0.0",
+                            "platform": platform_name, "arch": arch, "artifact": name, "signed": False,
+                            "files": [{"path": "payload.bin", "sha256": digest}]}
+                (base / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False), encoding="utf-8")
+                (base / "SHA256SUMS").write_text(f"{digest}  payload.bin\n", encoding="utf-8")
+            data = self.release.publish("v1.0.0", directory)
+            self.assertEqual(len(data["assets"]), 2 * len(PROFILE["platforms"]) + 1)
+
     def test_publish_rejects_foreign_commit_and_signed_manifest(self):
         self.annotated()
         directory = self.base / "dist"

@@ -156,11 +156,14 @@ def publish(tag: str, directory: Path) -> dict:
     missing = [name for _, _, name in expected if name not in manifests]
     if missing:
         raise Failure(f"нет артефактов релиза: {missing}")
+    # Архив артефакта лежит рядом с каталогом платформы (dist/<архив>, dist/<платформа>/manifest.json),
+    # а у iOS манифест — внутри .app: файл ищется по имени во всём каталоге скачанных артефактов.
+    available = {item.name: item for item in directory.rglob("*") if item.is_file()}
     assets = []
     for platform_name, arch, name in expected:
         manifest_path, data = manifests[name]
         base = manifest_path.parent
-        found = next((item for item in base.rglob(name) if item.is_file()), None)
+        found = available.get(name)
         if not found:
             raise Failure(f"нет файла артефакта {name}")
         if data.get("signed") is not False:
