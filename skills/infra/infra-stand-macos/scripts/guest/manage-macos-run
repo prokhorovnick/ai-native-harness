@@ -1,0 +1,17 @@
+#!/bin/bash
+# Activity wrapper: keeps an activity file with the PID of the wrapper for the duration of the command.
+# The idle watchdog removes the file when the PID is gone.
+set -u
+ACTIVE_DIR="${MANAGE_MACOS_ACTIVE_DIR:-/var/tmp/manage-macos/active}"
+mkdir -p "$ACTIVE_DIR" 2>/dev/null || true
+f="$ACTIVE_DIR/run-$$-$RANDOM"
+child=""
+cleanup() { rm -f -- "$f"; }
+trap cleanup EXIT
+echo "$$" > "$f" 2>/dev/null || true
+trap 'kill -TERM "$child" 2>/dev/null || true' TERM INT
+"$@" &
+child=$!
+wait "$child"
+rc=$?
+exit $rc

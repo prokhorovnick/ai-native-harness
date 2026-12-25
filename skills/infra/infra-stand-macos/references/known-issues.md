@@ -90,6 +90,23 @@
 - **Keyboard Setup Assistant** появляется при каждом входе (клавиатура не опознана) — закрывать кнопкой Quit; `launchctl disable gui/<uid>/com.apple.keyboardsetupd` не помогает.
 - **Экран блокируется** при долгом ожидании; на время работ: `sudo pmset -a displaysleep 0 sleep 0` и `defaults -currentHost write com.apple.screensaver idleTime 0`.
 
+## 9. Находки эксплуатации стенда: Xcode, доступ к tools и фоновая нагрузка
+
+Проверено на стенде `<продукт>-vm-macos` (CloudCore; версии macOS и Xcode — из профиля стенда).
+
+- **Xcode ставится через CLI `xcodes`, системный вход Apple ID не нужен.** `xcodes` (релиз `XcodesOrg/xcodes`, бутылка Homebrew `macos.i386`) переносится на стенд и запускается с `XCODES_USERNAME`/`XCODES_PASSWORD`. `xcodes list` проходит без кода, `xcodes install <версия>` запрашивает шестизначный код 2FA. Код подаётся в стандартный ввод процесса (FIFO) и живёт около 30 секунд: код, введённый через 13 минут, отклонён (403), следующий — «The code that was entered is incorrect». Вывод `xcodes` буферизуется, состояние определяется по процессу (нет TCP-соединений, открыт FIFO).
+- **Повторный `xcodes install` не качает заново**: если приложение уже распаковано, команда отвечает «already installed at /Applications/Xcode-<версия>.app».
+- **`xcodebuild -downloadPlatform iOS` требует полного Xcode** (Command Line Tools недостаточно) и входа не запрашивает: рантайм симулятора iOS (8,86 ГБ) скачивается и устанавливается без Apple ID.
+- **CoreSimulator лежит вне Xcode.app**: в этой версии Xcode `Contents/Developer/Library/PrivateFrameworks` содержит только `SimulatorKit.framework`, а `CoreSimulator.framework` с `simctl` — в `/Library/Developer/PrivateFrameworks` (после `xcodebuild -runFirstLaunch`). Скрипты CI ищут `simctl` по обоим путям.
+- **Симулятор работает без GUI-сессии пользователя `ci`**: `simctl boot`, `install`, `launch` и `simctl io screenshot` отрабатывают от `ci`; снимок экрана непустой.
+- **Доступ стенда к tools-серверу задаётся в двух местах**: группа безопасности tools-сервера (TCP 443 с IP стенда) и белый список Caddy (`EXTRA_ALLOWED` в `infra/setup-tools.sh`, иначе ответ `forbidden` 403). После пересоздания стенда с другим IP правила нужно обновить.
+- **Пользователь `ci` через `sysadminctl -addUser`**: домашний каталог назначается, но не создаётся (`Home directory is assigned (not created!)`) — каталог создаётся и передаётся `ci` отдельным шагом.
+- **Обои**: `osascript` → System Events из SSH-сессии не отвечает (`AppleEvent timed out`). Чёрный цвет выбирается мышью через VNC: System Settings → Wallpaper → Colors → Black. `defaults write com.apple.universalaccess` из командной строки отклоняется (`Could not write domain`).
+- **Фоновая нагрузка после установки Xcode и рантайма**: `apfsd` (дефрагментация тома, XPC-активность `com.apple.apfs.defrag.disk1s1`) держит 100 % ядра и загрузку 30+ до получаса; порог авто-выключения в это время не срабатывает. Дождаться спада.
+- **Сетевая служба называется `VMXNet3 Ethernet`** (не `Ethernet`): `networksetup -setMTU/-setv6off "VMXNet3 Ethernet"`.
+- **SSH по умолчанию разрешает пароль** (`passwordauthentication yes`): постустановка добавляет `/etc/ssh/sshd_config.d/100-manage-macos.conf` и перезапускает sshd.
+- **ВМ может быть выключена во время ожидания кода 2FA**: перед продолжением проверять состояние через API облака.
+
 ## 5. Что не перепроверяли
 
 - Причину запрета прямой записи хеша пароля и списка отключённых служб из `postinstall` не устраняли — обошли через `dscl -passwd` и firstboot-демон.

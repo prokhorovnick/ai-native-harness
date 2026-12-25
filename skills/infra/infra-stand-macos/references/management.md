@@ -4,6 +4,8 @@
 
 Мост лежит в офисе: `~/.local/share/manage-macos/bridge/` — `server.mjs` (stdio, 14 операций), `lib/openstack.mjs`, `lib/ssh.mjs`, `lib/vnc.mjs`, `lib/guard.mjs`. Исходники установленного моста — `scripts/bridge/`. Конфигурация — `~/.config/manage-macos/config.json`, секреты — `~/.config/manage-macos/secrets.json` (0600).
 
+В проекте пути могут быть привязаны к продукту: `~/.local/share/<продукт>/manage-macos/bridge/` и `~/.config/<продукт>/manage-macos/`. Тогда мост запускается с `MANAGE_MACOS_CONFIG_DIR=<каталог конфигурации>`, а клиент `infra-stand/scripts/stand.py` — с `STAND_BRIDGE_ROOT=~/.local/share/<продукт>` и `STAND_CONFIG_ROOT=~/.config/<продукт>`; имя стенда в профиле — `stand-macos`. Установка: файлы `bridge/` копируются в каталог моста, затем `npm ci --ignore-scripts`.
+
 Операции моста:
 
 - `vm_status`: состояние машины, готовность SSH (`ssh_ready: true` на активной, `ssh_ready: false` на выключенной) и VNC, пользователь консоли, `idle_shutdown_minutes`; на выключенной машине машину не включает.
@@ -28,21 +30,21 @@
 
 ## 2. Постустановка
 
-1. **SSH**: `/etc/ssh/sshd_config.d/100-manage-macos.conf` с `PasswordAuthentication no`, `PubkeyAuthentication yes`; в `/etc/ssh/sshd_config` — `Include /etc/ssh/sshd_config.d/*.conf`; `sshd -t`; `sshd -T` → `passwordauthentication no`, `pubkeyauthentication yes`; sshd перезапущен. Ключ `id_ed25519.pub` в `/Users/tester/.ssh/authorized_keys` (600, `tester:staff`). Проверка: `ssh -i ~/.config/manage-macos/id_ed25519 -o KexAlgorithms=ecdh-sha2-nistp256 tester@<ip> sw_vers`.
+1. **SSH**: `/etc/ssh/sshd_config.d/100-manage-macos.conf` с `PasswordAuthentication no`, `KbdInteractiveAuthentication no`, `PubkeyAuthentication yes`, `PermitRootLogin no`; в `/etc/ssh/sshd_config` — `Include /etc/ssh/sshd_config.d/*.conf` (есть по умолчанию); `sshd -t`; `sshd -T` → `passwordauthentication no`, `pubkeyauthentication yes`; `launchctl kickstart -k system/com.openssh.sshd`. Без этого файла macOS разрешает вход по паролю. Ключ `id_ed25519.pub` в `/Users/tester/.ssh/authorized_keys` (600, `tester:staff`). Проверка: `ssh -i ~/.config/manage-macos/id_ed25519 -o KexAlgorithms=ecdh-sha2-nistp256 tester@<ip> sw_vers`.
 2. **Screen Sharing**: см. раздел 1; `launchctl print system/com.apple.screensharing` → `state = running`; VNC-ввод проверен.
 3. **Автологин**: `/Library/Preferences/com.apple.loginwindow autoLoginUser = tester`; `/etc/kcpassword` (root:wheel 600). Запись из `postinstall` после первой загрузки может отсутствовать — проверить и повторить `sudo defaults write /Library/Preferences/com.apple.loginwindow autoLoginUser -string tester`, перезагрузить, проверить `who` (`tester console`). Обязательно выставить `sudo defaults write /Library/Preferences/com.apple.loginwindow autoLoginUserScreenLocked -bool false`.
-4. **Имена и время**: `sudo scutil --set ComputerName/HostName/LocalHostName <имя>`; `sudo systemsetup -settimezone <часовой пояс>`; `systemsetup -gettimezone`; `getusingnetworktime` → `On`.
-5. **Сеть**: `sudo networksetup -setv6off "Ethernet"`; `networksetup -getinfo "Ethernet"` → `IPv6: Off`; MTU 1400 (см. раздел 1).
+4. **Имена и время**: `sudo scutil --set ComputerName/HostName/LocalHostName <имя>` (имя ВМ проекта, например `<продукт>-vm-macos`); `sudo systemsetup -settimezone Europe/Moscow`; `systemsetup -gettimezone`; `getusingnetworktime` → `On`. `systemsetup -settimezone` печатает `### Error:-99`, но пояс применяется: проверять по `date` и `/etc/localtime`.
+5. **Сеть**: `sudo networksetup -setv6off "<служба>"`; `networksetup -getinfo "<служба>"` → `IPv6: Off`; MTU 1400 (см. раздел 1). Служба называется `VMXNet3 Ethernet` (не `Ethernet`).
 6. **Command Line Tools**: `softwareupdate -l`; `sudo softwareupdate -i '<название>' --verbose`; проверить `xcode-select -p`, `swiftc --version`, `xcrun --show-sdk-path`. Первый `swift build` через мост может зависнуть из-за сканирования защиты после установки — повторить по SSH.
-7. **Обои**: `System Settings → Wallpaper → Colors → Black`. Проверка: процессы `WallpaperVideoExtension` и `VTDecoderXPCService` отсутствуют. Шаг обязателен: динамическая заставка нагружает CPU и ломает порог авто-выключения. «Лёгкость» выполнять **до** установки Xcode и запуска симулятора; после установки Xcode и рантайма дождаться окончания сканирования защиты.
-8. **Apple ID и Xcode (обязательно)**: войти в Apple ID на стенде (ключи `APPLE_ID`/`APPLE_ID_PASSWORD` в хранилище офиса, код двухфакторной аутентификации запрашивается у заказчика при входе), установить совместимый полный Xcode с iOS SDK и рантаймом симулятора, принять лицензию и выполнить `xcodebuild -runFirstLaunch` — порядок и проверки в `references/from-scratch.md`, раздел 4. Сессия Apple ID остаётся. Без Apple ID, Xcode и симулятора iOS стенд не сдаётся.
+7. **Обои**: `System Settings → Wallpaper → Colors → Black` (мышью через VNC: `open "x-apple.systempreferences:com.apple.Wallpaper-Settings.extension"`, прокрутить панель до `Colors`). Проверка: процессы `WallpaperVideoExtension` и `VTDecoderXPCService` отсутствуют (после перезагрузки). Шаг обязателен: динамическая заставка нагружает CPU и ломает порог авто-выключения. «Лёгкость» выполнять **до** установки Xcode и запуска симулятора; после установки Xcode и рантайма дождаться окончания сканирования защиты. Из командной строки обои не переключаются: `osascript` → System Events из SSH-сессии не отвечает (`AppleEvent timed out`).
+8. **Xcode и рантайм симулятора (обязательно)**: полный Xcode с iOS SDK, принятая лицензия и `xcodebuild -runFirstLaunch` — порядок и проверки в `references/from-scratch.md`, раздел 4. Системный вход Apple ID на виртуальной машине невозможен (DeviceIdentity, раздел 8 `known-issues.md`); Xcode ставится через CLI `xcodes` с `XCODES_USERNAME`/`XCODES_PASSWORD` и кодом 2FA, который подаётся в стандартный ввод процесса. `xcodebuild -downloadPlatform iOS` требует полного Xcode и входа не запрашивает. CoreSimulator после `runFirstLaunch` лежит в `/Library/Developer/PrivateFrameworks`, а не внутри Xcode.app. Без Xcode и симулятора iOS стенд не сдаётся.
 
 ## 3. «Лёгкость»
 
 - `pmset -a sleep 0 displaysleep 0 disksleep 0`;
 - `sudo mdutil -i off /`;
 - автообновления: `defaults write /Library/Preferences/com.apple.SoftwareUpdate` — `AutomaticCheckEnabled`, `AutomaticDownload`, `CriticalUpdateInstall`, `ConfigDataInstall` = `0`;
-- `com.apple.universalaccess reduceMotion/reduceTransparency` = `1` — писать через GUI-сессию: `sudo launchctl asuser <uid> /usr/bin/defaults write com.apple.universalaccess …`;
+- `com.apple.universalaccess reduceMotion/reduceTransparency` = `1` — на этой версии macOS запись из командной строки отклоняется (`Could not write domain com.apple.universalaccess`) даже через `sudo launchctl asuser <uid> /usr/bin/defaults write …`; шаг пропускается, на нагрузку не влияет;
 - CrashReporter: `DiagnosticMessagesHistory.plist AutoSubmit = 0`;
 - IPv6 off (раздел 2, п. 5);
 - режим производительности `sudo nvram boot-args="serverperfmode=1 …"` недоступен: `not permitted`;
@@ -52,12 +54,16 @@
 
 ### 4.1. Механизм и файлы
 
-- `/Library/LaunchDaemons/com.manage-macos.idle-shutdown.plist` (`RunAtLoad=true`, `StartInterval=60`, лог `/var/log/manage-macos-idle-shutdown.log`; `launchctl bootstrap system`, `enable`);
-- `/Library/Application Support/manage-macos/idle-shutdown.json`: `idle_minutes: 30`, `cpu_threshold_percent: 70`, `grace_seconds: 60`;
-- `/usr/local/sbin/manage-macos-idle-shutdown.sh` (755, root:wheel): активность — `HIDIdleTime` меньше минуты, установленные соединения на портах 22 и 5900, файлы в `/var/tmp/manage-macos/active/`, свежий keepalive, `loadavg` не ниже порога × числа ядер; при простое — pending и `wall`, через `grace_seconds` — `shutdown -h now`;
-- `/usr/local/bin/manage-macos-run` (755) — обёртка active-файлов для `run` с `keepalive=true`;
-- `/etc/sudoers.d/infra-stand-macos`: `tester ALL=(root) NOPASSWD: /sbin/shutdown` (440);
-- `/var/tmp/manage-macos` и `/var/tmp/manage-macos/active` — 1777 (иначе `vm_keepalive` получает отказ в правах).
+Исходники — `scripts/guest/`; установка на стенде — `sudo bash install.sh` из распакованного каталога (идемпотентно).
+
+- `/Library/LaunchDaemons/com.manage-macos.idle-shutdown.plist` (`RunAtLoad=true`, `StartInterval=60`, вывод в `/var/log/manage-macos-idle-shutdown.log`; `launchctl bootstrap system`, `enable`);
+- `/Library/Application Support/manage-macos/idle-shutdown.json`: `idle_minutes: 30`, `cpu_threshold_percent: 70`, `grace_seconds: 60`, `keepalive_fresh_seconds: 180`;
+- `/usr/local/sbin/manage-macos-idle-shutdown.sh` (755, root:wheel). Активность: `HIDIdleTime` меньше минуты, установленные соединения на портах 22 и 5900, файлы в `/var/tmp/manage-macos/active/` с живым PID, свежий keepalive, `loadavg` не ниже порога × числа ядер. Простой считается от времени последней активности (`/var/tmp/manage-macos/last-activity`): живая активность записывает текущее время, свежее касание keepalive — время файла (не момент проверки), поэтому выключение происходит через порог после последнего касания, а не через два порога. Свежий keepalive отменяет уже назначенное выключение. При простое — pending и `wall`, через `grace_seconds` — `shutdown -h now`;
+- `/usr/local/bin/manage-macos-run` (755) — обёртка active-файла с PID на время команды (для `run` с `keepalive=true`); осиротевшие файлы удаляет сторож;
+- `/etc/sudoers.d/manage-macos`: `tester ALL=(root) NOPASSWD: /sbin/shutdown` (440);
+- `/var/tmp/manage-macos` и `/var/tmp/manage-macos/active` — 1777 (иначе `vm_keepalive` получает отказ в правах); `/var/tmp/manage-macos/keepalive` — 0666: его касаются мост (`tester`) и хуки раннера (`ci`).
+
+Поведение скрипта покрыто тестами на фикстурах: `tests/test_idle_shutdown_macos.py` (системные пробы подменяются экспортированными функциями bash).
 
 ### 4.2. Проверка
 
