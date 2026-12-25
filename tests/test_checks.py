@@ -30,6 +30,8 @@ ID: T-01
 Решение designer: design/reboot-vm1.md (v2)
 Ожидаемый результат: отчёт с выводом проверки
 Срок и лимит: 2 попытки, 2 часа
+План: P-01 / шаг S2
+Панель: доступна
 """
 
 GOOD_PLAN = """# Задача
@@ -37,9 +39,10 @@ GOOD_PLAN = """# Задача
 Цель: показывать погоду по выбранному городу
 Границы: один экран, один сервис
 Критерии приёмки: сценарий выбора города проходит
+Правило остановки: 2 попытки на гипотезу, 2 часа
 ## Steps
-- [ ] Проектирование: решение по компонентам → результат: design/solution.md
-- [ ] Реализация: сервис и экран → по решению: design/solution.md
+- [ ] S1 Проектирование: решение по компонентам → результат: design/solution.md
+- [ ] S2 Реализация: сервис и экран → по решению: design/solution.md
 """
 
 
@@ -99,12 +102,14 @@ class PlanChecks(unittest.TestCase):
         self.assertEqual(check_plan.check(GOOD_PLAN), [])
 
     def test_implementation_without_design(self):
-        text = GOOD_PLAN.replace("- [ ] Проектирование: решение по компонентам → результат: design/solution.md\n", "")
+        text = GOOD_PLAN.replace("- [ ] S1 Проектирование: решение по компонентам → результат: design/solution.md\n", "")
         self.assertIn("есть «Реализация», но нет этапа «Проектирование»", check_plan.check(text))
 
     def test_implementation_before_design(self):
         lines = GOOD_PLAN.splitlines()
-        lines[6], lines[7] = lines[7], lines[6]
+        first = next(index for index, line in enumerate(lines) if line.startswith("- [ ] S1"))
+        second = next(index for index, line in enumerate(lines) if line.startswith("- [ ] S2"))
+        lines[first], lines[second] = lines[second], lines[first]
         self.assertIn("«Реализация» стоит раньше «Проектирования»", check_plan.check("\n".join(lines)))
 
     def test_implementation_needs_reference(self):
