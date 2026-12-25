@@ -94,7 +94,8 @@ def find_browser() -> str | None:
         except OSError:
             return None
         return None
-    for name in ("chromium", "chromium-browser", "google-chrome", "google-chrome-stable", "microsoft-edge"):
+    for name in ("chromium", "chromium-browser", "google-chrome", "google-chrome-stable", "microsoft-edge",
+                 "chrome-headless-shell"):
         found = shutil.which(name)
         if found:
             return found
