@@ -24,7 +24,7 @@ description: "Используй, когда нужен тестовый Windows
 
 1. Открыть `office-process`; проверить решение designer и поручение.
 2. Сверить стенд с `knowledge.md`: имя, id, IP, флейвор, образ, порты.
-3. Управление — MCP-сервер `windows`: 25 инструментов, из них 21 — Windows-MCP 0.9.1; любой инструмент Windows-MCP сам включает машину и ждёт готовности ~85–90 с. Таймаут вызова — 3 минуты. Подробности — `references/operate.md`.
+3. Управление — MCP-сервер `windows`: 25 инструментов, из них 21 — инструменты Windows-MCP; любой инструмент Windows-MCP сам включает машину и ждёт готовности. Таймаут вызова задаётся конфигурацией моста. Подробности — `references/operate.md`.
 4. Вручную: `ssh -i ~/.config/manage-windows/id_ed25519 tester@<ip>` (пользователь `tester` — администратор, вход по ключу), файлы — `scp`. Встроенный RDP-сервер: `tester@<ip>:3389`; проверка входа внешним клиентом — `references/rdp.md` (MCP/SSH остаются основным каналом агента).
 5. Развёртывание и пересоздание — ранбук `references/runbooks/deploy.md`; подробности и грабли — `references/deploy.md`.
 6. Тулчейн MSVC — `references/build-env.md`; раннер и «сердцебиение» — `infra-stand/references/runner.md`.
@@ -40,7 +40,7 @@ description: "Используй, когда нужен тестовый Windows
 - SHUTOFF — нормальное состояние; задачу `IdleShutdown` и её конфигурацию не менять.
 - Длинную операцию вне MCP держать через `windows_vm_keepalive`.
 - Секреты — только в `~/.config/manage-windows/secrets.json` (0600); значения не печатать. PE-образ с `autounattend.xml` и OEM-payload хранить приватно.
-- Экран без RDP — консоль noVNC (`infra-stand/references/console.md`) или `windows_Screenshot`; в графическом режиме гостя кадр консоли не обновляется (📄).
+- Экран без RDP — консоль noVNC (`infra-stand/references/console.md`) или `windows_Screenshot`; в графическом режиме гостя кадр консоли может не обновляться.
 - Имена: стенд — `<product>-vm-windows`, компьютер в Windows — до 15 символов.
 - Чужие серверы и сервер офиса не трогать.
 

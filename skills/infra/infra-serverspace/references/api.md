@@ -24,7 +24,7 @@
 - Существуют, действия не расписаны: `/api/v1/servers/{id}/clone`, `.../snapshots`, `.../backup`, `/api/v1/networks/isolated`, `/api/v1/affinity-groups`; DNS-API провайдера (`/api/v1/domains`) — вне объёма, DNS заказчика — `infra-domains`.
 - Валидация до запроса: диск — не меньше `system_volume_min` локации (часто 25600 МБ), шаг диска проверяет API; канал — кратен 10 Мбит/с, между `bandwidth_min` и `bandwidth_max` локации; cpu/ram — из `cpu_quantity_options`/`ram_size_options` локации; создавать можно только в локации с `allow_creating_servers=true`.
 - Статусы: задача `task.is_completed` — это ENUM `New/InProgress/Completed/Failed/Canceled` (поле называется is_completed, но булево — НЕ оно); сервер `state`: `New/Active/Busy/Blocked`; проект `state`: `Active/Blocked`.
-- Локации (проверено 20.12.2026, флаги всё равно проверять из /locations): `kz` (Алматы, 30–200 Мбит/с), `kzg3`, `uz`, `br`, `ca`, `nj3`, `ix1`, `uae`; `ds1` — это DataSpace, МОСКВА (РФ); `am2`/`am2hp` — создание серверов запрещено.
+- Локации, их флаги, диапазоны канала и разрешение создания серверов получать из `/locations`: создавать можно только в локации с `allow_creating_servers=true`.
 - IP сервера живёт в ответе GET /servers/{id} в `nics[].ip_address` (все адреса — `ip_addresses`).
 
 ## Правила безопасности
