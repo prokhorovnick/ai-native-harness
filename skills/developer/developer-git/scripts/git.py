@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Операции Git для проекта: status, sync, start, check.
+"""Операции Git для проекта: status, sync, start, check, commit, push, mr, submit, merge.
 
 Все операции возвращают конверт общего контракта (`automation/contract.py`). Мутирующие операции требуют
 идентификатор поручения (`--task-id` или `--task`) и без `--apply` только показывают план.
@@ -9,6 +9,11 @@
     python3 developer-git/scripts/git.py sync [--apply]
     python3 developer-git/scripts/git.py start [--branch <имя>] [--base <ветка>] [--apply]
     python3 developer-git/scripts/git.py check
+    python3 developer-git/scripts/git.py commit --task <поручение.json> --message "fix(app): …" [--file <путь>…] [--apply]
+    python3 developer-git/scripts/git.py push [--apply]
+    python3 developer-git/scripts/git.py mr [--title <заголовок>] [--body-file <файл>] [--apply]
+    python3 developer-git/scripts/git.py submit --task <поручение.json> --message "…" [--apply]
+    python3 developer-git/scripts/git.py merge --mr <номер> --confirm <номер> --verdict <вердикт PM> [--apply]
 """
 from __future__ import annotations
 
@@ -20,12 +25,14 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "automation"))
 from contract import cli, secret_findings  # noqa: E402
+from hosting import parse_remote  # noqa: E402
 
 SAFE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]{0,100}$")
 GIT_ENV = {"GIT_TERMINAL_PROMPT": "0"}
 SECRET_SCRIPTS = Path("skills") / "office" / "office-secrets" / "scripts"
-COMMANDS = ("status", "sync", "start", "check")
-MUTATING = ("sync", "start")
+COMMANDS = ("status", "sync", "start", "check", "commit", "push", "mr", "submit", "merge")
+MUTATING = ("sync", "start", "commit", "push", "mr", "submit", "merge")
+COMMIT_HEADER = re.compile(r"^(feat|fix|docs|test|refactor|perf|build|ci|chore|revert)(\([a-z0-9._/-]+\))?!?: \S.*$")
 
 
 def git(op, *args: str, label: str | None = None, capture: bool = True, inspect=None):
@@ -365,7 +372,416 @@ def op_check(op, args, ctx: dict) -> None:
         op.note("upstream", "info", "ветка не отправлена на сервер")
 
 
-HANDLERS = {"status": op_status, "sync": op_sync, "start": op_start, "check": op_check}
+def author_email(op) -> str:
+    identity = git(op, "var", "GIT_AUTHOR_IDENT", label="git-identity")
+    match = re.search(r"<([^>]+)>", identity.stdout or "")
+    return match.group(1).strip() if match else ""
+
+
+def branch_commits(op, base_ref: str) -> list[list[str]] | None:
+    log = git(op, "log", "--format=%H%x09%an%x09%ae%x09%s", f"{base_ref}..HEAD", label="git-log")
+    if not log.ok:
+        return None
+    return [line.split("\t", 3) for line in (log.stdout or "").splitlines() if line.strip()]
+
+
+def scan_file(path: Path) -> set[str]:
+    """Поиск секретов в неотслеживаемом файле; двоичные файлы не сканируются."""
+    findings: set[str] = set()
+    try:
+        with open(path, "rb") as stream:
+            for raw in stream:
+                if b"\0" in raw:
+                    return set()
+                findings.update(secret_findings(raw.decode("utf-8", errors="replace"), strict=True))
+    except OSError:
+        return set()
+    return findings
+
+
+def precheck(op, ctx: dict, paths: list[str] | None = None) -> bool:
+    """Проверки перед коммитом: ветка задачи, конфликты, чужие коммиты, секреты."""
+    state, remote, base = ctx["state"], ctx["remote"], ctx["base"]
+    ok = op.check("branch", state["branch"] is not None and state["branch"] != base,
+                  f"ветка {state['branch']}" if state["branch"] and state["branch"] != base
+                  else "работа в базовой ветке или отсоединённый HEAD")
+    ok = op.check("conflicts", not state["conflicts"],
+                  ", ".join(state["conflicts"]) if state["conflicts"] else "конфликтов нет") and ok
+    base_ref = resolve_base(op, remote, base)
+    commits = branch_commits(op, base_ref) if base_ref else None
+    if commits is None:
+        op.note("foreign-commits", "skipped", "не удалось прочитать историю относительно базовой ветки")
+    else:
+        email = author_email(op)
+        foreign = [f"{item[0][:8]} {item[2]}" for item in commits if len(item) == 4 and email and item[2].lower() != email.lower()]
+        ok = op.check("foreign-commits", not foreign, "чужих коммитов нет" if not foreign else f"чужие коммиты: {', '.join(foreign[:10])}") and ok
+    findings: set[str] = set()
+    if paths is None or paths:
+        for label, diff_args in (("staged", ["--cached"]), ("unstaged", [])):
+            argv = ["diff", "--no-color", "--no-ext-diff", "--unified=0", *diff_args]
+            if paths is not None:
+                argv += ["--", *paths]
+            result = git(op, *argv, label=f"git-diff-{label}", capture=False, inspect=lambda line: secret_findings(line, strict=True))
+            if result.ok:
+                findings.update(result.findings)
+    untracked = state["untracked"] if paths is None else [path for path in state["untracked"] if path in paths]
+    for path in untracked:
+        findings.update(scan_file(op.root / path))
+    if findings:
+        op.blocker("secret-in-diff", f"в изменениях найдены секреты ({', '.join(sorted(findings))})",
+                   "убрать значения секретов из изменений и повторить")
+        return False
+    op.check("secrets", True, "секретов в изменениях не найдено")
+    return ok
+
+
+def commit_message(op, args) -> str | None:
+    if args.message_file:
+        try:
+            text = Path(args.message_file).read_text(encoding="utf-8")
+        except OSError as error:
+            op.blocker("message-unreadable", f"файл сообщения не прочитан: {error}", "передать читаемый файл")
+            return None
+    elif args.message is not None:
+        text = args.message
+    else:
+        op.blocker("message-missing", "сообщение коммита не задано", "передать `--message` или `--message-file`")
+        return None
+    text = text.strip("\n")
+    header = text.splitlines()[0] if text else ""
+    if not COMMIT_HEADER.fullmatch(header) or len(header) > 72:
+        op.blocker("bad-commit-message", f"заголовок не по Conventional Commits или длиннее 72 символов: {header!r}",
+                   "формат `тип(область): описание`; типы: feat, fix, docs, test, refactor, perf, build, ci, chore, revert")
+        return None
+    return text + "\n"
+
+
+def select_paths(op, state: dict, scope: list[str] | None, explicit: list[str] | None) -> list[str] | None:
+    """Файлы к коммиту: явный список или все изменения в границах задачи. Выборочный индекс, без `add -A`."""
+    if explicit:
+        invalid = [path for path in explicit
+                   if not path.strip() or path.startswith("-") or Path(path).is_absolute() or ".." in Path(path).parts]
+        if invalid:
+            op.blocker("bad-path", f"недопустимые пути: {', '.join(invalid)}", "передать относительные пути внутри проекта")
+            return None
+        outside = [path for path in explicit if scope is not None and not in_scope(path, scope)]
+        if outside:
+            op.blocker("out-of-scope", f"файлы вне границ задачи: {', '.join(outside)}", "расширить границы через PM или убрать файлы")
+            return None
+        return sorted(set(explicit))
+    if scope is None:
+        op.blocker("scope-missing", "границы задачи не заданы: нельзя выбрать файлы автоматически",
+                   "передать `--task`, `--scope` или `--file`")
+        return None
+    changed = set(state["staged"]) | set(state["unstaged"]) | set(state["untracked"])
+    return sorted(path for path in changed if in_scope(path, scope))
+
+
+def op_commit(op, args, ctx: dict) -> bool:
+    """Коммит выбранных файлов. True — коммит выполнен или изменений нет."""
+    state, scope = ctx["state"], ctx["scope"]
+    paths = select_paths(op, state, scope, args.file)
+    if paths is None:
+        return False
+    changed_set = set(state["staged"]) | set(state["unstaged"]) | set(state["untracked"])
+    changed = [path for path in paths if path in changed_set]
+    if not changed:
+        op.check("nothing-to-commit", True, "нет изменений для коммита")
+        return True
+    message = commit_message(op, args)
+    if message is None:
+        return False
+    if not precheck(op, ctx, changed):
+        op.blocker("precheck-failed", "проверки перед коммитом не пройдены", "исправить замечания из `checks` и повторить")
+        return False
+    header = message.splitlines()[0]
+    for path in changed:
+        op.change(path, "planned")
+    if op.dry_run:
+        op.note("plan", "info", f"будет создан коммит «{header}» из {len(changed)} файлов")
+        return True
+    op.guard()
+    add = git(op, "add", "--", *changed, label="git-add")
+    if not add.ok:
+        op.blocker("add-failed", f"не удалось подготовить индекс: {(add.tail or '').strip()[-300:]}", "проверить состояние файлов")
+        return False
+    before = (git(op, "rev-parse", "HEAD", label="git-head").stdout or "").strip()
+    commit = op.run(["git", "--no-optional-locks", "commit", "--only", "-F", "-", "--", *changed], label="git-commit",
+                    capture=True, stdin=message, env=GIT_ENV)
+    if not commit.ok:
+        op.blocker("commit-failed", f"коммит не создан: {(commit.tail or '').strip()[-300:]}",
+                   "проверить идентификатор автора, хуки и состояние индекса")
+        return False
+    head = (git(op, "rev-parse", "HEAD", label="git-head").stdout or "").strip()
+    shown = git(op, "show", "--name-only", "--format=", "HEAD", label="git-show")
+    committed = sorted(line for line in (shown.stdout or "").splitlines() if line.strip())
+    if not head or head == before or committed != sorted(changed):
+        op.blocker("commit-mismatch", f"содержимое коммита не совпало с выбранными файлами: {', '.join(committed)}",
+                   "проверить индекс и повторить")
+        return False
+    op.mutated = True
+    op.changes.clear()
+    for path in committed:
+        op.change(path, "committed")
+    op.change("HEAD", f"commit {head[:8]}")
+    op.evidence("commit", head, header)
+    op.check("committed", True, f"{head[:8]}: {len(committed)} файлов")
+    return True
+
+
+def op_push(op, args, ctx: dict) -> bool:
+    """Отправка ветки задачи без силовых флагов. True — ветка на сервере совпадает с HEAD."""
+    state, profile, remote, base = ctx["state"], ctx["profile"], ctx["remote"], ctx["base"]
+    branch = state["branch"]
+    if branch is None or branch == base:
+        op.blocker("on-base-branch", "отправка из базовой ветки или отсоединённого HEAD запрещена", "работать в ветке задачи")
+        return False
+    if not fetch(op, profile, remote):
+        return False
+    head = (git(op, "rev-parse", "HEAD", label="git-head").stdout or "").strip()
+    remote_ref = f"refs/remotes/{remote}/{branch}"
+    exists = git(op, "rev-parse", "--verify", "--quiet", remote_ref, label="git-remote-branch")
+    remote_sha = (exists.stdout or "").strip() if exists.ok else ""
+    if remote_sha:
+        if remote_sha == head:
+            op.check("up-to-date", True, f"ветка `{branch}` на сервере совпадает с HEAD")
+            return True
+        ancestor = git(op, "merge-base", "--is-ancestor", remote_sha, head, label="git-ancestor")
+        if not ancestor.ok:
+            op.blocker("remote-ahead", f"ветка `{branch}` на сервере содержит коммиты, которых нет локально ({remote_sha[:8]})",
+                       "получить изменения и влить их вручную")
+            return False
+    op.change(f"refs/heads/{branch}", f"push {head[:8]}")
+    if op.dry_run:
+        op.note("plan", "info", f"будет отправлена ветка `{branch}` ({head[:8]})")
+        return True
+    op.guard()
+    push = remote_git(op, profile, ["push", "--set-upstream", remote, f"HEAD:refs/heads/{branch}"], label="git-push")
+    if push is None:
+        return False
+    if not push.ok:
+        op.blocker("push-failed", f"отправка не выполнена: {(push.error or (push.tail or '').strip()[-300:])}",
+                   "проверить доступ к репозиторию, ключ и состояние ветки на сервере")
+        return False
+    op.mutated = True
+    verify = git(op, "rev-parse", "--verify", "--quiet", remote_ref, label="git-remote-branch")
+    return op.check("pushed", verify.ok and (verify.stdout or "").strip() == head, f"ветка `{branch}` на сервере: {head[:8]}")
+
+
+def api_base(op, ctx: dict) -> str | None:
+    if ctx.get("api"):
+        return ctx["api"]
+    provider = ctx["profile"]["provider"]
+    if provider != "gitea":
+        op.blocker("provider-unsupported", f"API MR поддержан только для провайдера `gitea`, в профиле `{provider}`",
+                   "создать MR через интерфейс провайдера или настроить профиль проекта")
+        return None
+    url = git(op, "remote", "get-url", ctx["remote"], label="git-remote")
+    parsed = parse_remote((url.stdout or "").strip()) if url.ok else None
+    if parsed is None:
+        op.blocker("remote-unparsed", "адрес remote не распознан как репозиторий Gitea",
+                   "использовать адрес вида https://<хост>/<владелец>/<репозиторий>")
+        return None
+    ctx["api"] = parsed["api"]
+    return ctx["api"]
+
+
+def api_call(op, ctx: dict, method: str, path: str, body: dict | None = None, expect: tuple[int, ...] = (200, 201)) -> object | None:
+    """Запрос к API хостинга через механизм секретов: значение ключа только в окружении команды."""
+    base = api_base(op, ctx)
+    if base is None:
+        return None
+    profile = ctx["profile"]
+    name = profile.get("secret")
+    store = profile["secrets"].get(name) if name else None
+    script = SECRET_SCRIPTS / ("office-key.mjs" if store == "office" else "project-office-key.mjs")
+    if not name or store not in ("office", "project") or not (op.root / script).is_file():
+        op.blocker("secret-unavailable", f"ключ `{name}` недоступен: хранилище `{store}` или механизм секретов не найдены",
+                   "указать секрет репозитория в профиле проекта или настроить механизм `office-secrets`")
+        return None
+    argv = ["node", str(op.root / script)]
+    argv += ["--as", "developer", "--key", name] if store == "office" else [name]
+    argv += ["--", sys.executable, "-B", str(Path(__file__).resolve().parent / "hosting.py"), "request", "--api-base", base,
+             "--method", method, "--path", path, "--token-env", name, "--expect", ",".join(str(code) for code in expect)]
+    if body is not None:
+        argv += ["--body-file", str(op.write_private("api-body.json", json.dumps(body, ensure_ascii=False)))]
+    result = op.run(argv, label=f"api-{method.lower()}", capture=True, env=GIT_ENV)
+    if result.error or result.timed_out:
+        op.blocker("api-failed", f"{method} {path}: {result.error or 'превышен таймаут'}", "проверить доступность сервера")
+        return None
+    try:
+        payload = json.loads(result.stdout or "{}")
+    except json.JSONDecodeError:
+        op.blocker("api-failed", f"{method} {path}: ответ не разобран как JSON", "проверить адрес API и версию сервера")
+        return None
+    if result.exit_code != 0 or payload.get("status") not in expect:
+        detail = str(payload.get("json") or payload.get("text") or payload.get("error") or "")[:300]
+        op.blocker("api-rejected", f"{method} {path}: код {payload.get('status')}: {detail}",
+                   "проверить права ключа и состояние репозитория")
+        return None
+    return payload.get("json") if payload.get("json") is not None else {}
+
+
+def find_mr(op, ctx: dict, branch: str) -> tuple[bool, dict | None]:
+    pulls = api_call(op, ctx, "GET", "/pulls?state=open&limit=50", expect=(200,))
+    if pulls is None:
+        return False, None
+    if not isinstance(pulls, list):
+        op.blocker("api-unexpected", "список MR получен не как массив", "проверить версию сервера Gitea")
+        return False, None
+    return True, next((item for item in pulls if isinstance(item, dict) and (item.get("head") or {}).get("ref") == branch), None)
+
+
+def mr_texts(op, args, ctx: dict, branch: str) -> tuple[str, str] | None:
+    base_ref = resolve_base(op, ctx["remote"], ctx["base"])
+    if args.title:
+        title = args.title
+    else:
+        subject = git(op, "log", "-1", "--format=%s", label="git-subject")
+        title = (subject.stdout or "").strip()
+    if not title:
+        op.blocker("title-missing", "заголовок MR не задан и не выводится из коммитов", "передать `--title`")
+        return None
+    if args.body_file:
+        try:
+            body = Path(args.body_file).read_text(encoding="utf-8")
+        except OSError as error:
+            op.blocker("body-unreadable", f"файл описания не прочитан: {error}", "передать читаемый файл")
+            return None
+    elif args.body:
+        body = args.body
+    else:
+        lines = [f"Поручение: {op.task_id or '—'}", ""]
+        commits = branch_commits(op, base_ref) if base_ref else None
+        lines += [f"- {item[0][:8]} {item[3]}" for item in commits or [] if len(item) == 4]
+        body = "\n".join(lines) + "\n"
+    return title, body
+
+
+def op_mr(op, args, ctx: dict) -> bool:
+    """MR для ветки задачи: открытый MR используется повторно, иначе создаётся новый."""
+    branch, base = ctx["state"]["branch"], ctx["base"]
+    if branch is None or branch == base:
+        op.blocker("on-base-branch", "MR из базовой ветки или отсоединённого HEAD не создаётся", "работать в ветке задачи")
+        return False
+    found, existing = find_mr(op, ctx, branch)
+    if not found:
+        return False
+    if existing:
+        op.check("mr-exists", True, f"MR #{existing.get('number')} уже открыт для ветки `{branch}`")
+        op.evidence("mr", str(existing.get("html_url", "")), str(existing.get("title", "")))
+        return True
+    texts = mr_texts(op, args, ctx, branch)
+    if texts is None:
+        return False
+    title, body = texts
+    op.change("MR", f"создать: {branch} → {base}")
+    if op.dry_run:
+        op.note("plan", "info", f"будет создан MR «{title}»: {branch} → {base}")
+        return True
+    op.guard()
+    created = api_call(op, ctx, "POST", "/pulls", body={"head": branch, "base": base, "title": title, "body": body}, expect=(201,))
+    if not isinstance(created, dict):
+        if created is not None:
+            op.blocker("api-unexpected", "ответ создания MR не разобран", "проверить версию сервера Gitea")
+        return False
+    op.mutated = True
+    op.check("mr-created", True, f"MR #{created.get('number')}: {branch} → {base}")
+    op.evidence("mr", str(created.get("html_url", "")), title)
+    return True
+
+
+def op_submit(op, args, ctx: dict) -> None:
+    """Сдача задачи: коммит изменений (если есть), отправка ветки (если нужно), MR (создать или использовать открытый)."""
+    if not op_commit(op, args, ctx) or op.blockers:
+        return
+    refreshed = repo_state(op)
+    if refreshed is not None:
+        ctx["state"] = refreshed
+    if not op_push(op, args, ctx) or op.blockers:
+        return
+    op_mr(op, args, ctx)
+
+
+def verdict_accepted(op, path: str) -> bool:
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        op.blocker("verdict-unreadable", f"вердикт PM не прочитан: {error}", "передать файл вердикта")
+        return False
+    criteria = data.get("criteria") if isinstance(data, dict) else None
+    passed = isinstance(criteria, list) and criteria and all(
+        isinstance(item, dict) and item.get("verdict") == "passed" for item in criteria)
+    if not isinstance(data, dict) or data.get("taskId") != op.task_id or data.get("status") != "accepted" or not passed:
+        op.blocker("verdict-not-accepted", "вердикт PM не принят: идентификатор поручения, статус или критерии не совпадают",
+                   "получить вердикт PM со всеми пройденными критериями")
+        return False
+    op.check("verdict", True, f"вердикт PM принят: {len(criteria)} критериев")
+    return True
+
+
+def op_merge(op, args, ctx: dict) -> bool:
+    """Слияние MR в базовую ветку: отдельная защищённая операция с подтверждением и вердиктом PM."""
+    number = args.mr
+    if not number:
+        op.blocker("mr-required", "номер MR не задан", "передать `--mr <номер>`")
+        return False
+    if args.confirm != number:
+        op.blocker("confirm-mismatch", f"слияние не подтверждено: ожидается `--confirm {number}`", "повторить с подтверждением номера MR")
+        return False
+    if not args.verdict:
+        op.blocker("verdict-required", "вердикт PM не передан", "передать `--verdict <файл вердикта>`")
+        return False
+    if not verdict_accepted(op, args.verdict):
+        return False
+    pull = api_call(op, ctx, "GET", f"/pulls/{number}", expect=(200,))
+    if not isinstance(pull, dict):
+        if pull is not None:
+            op.blocker("api-unexpected", "ответ MR не разобран", "проверить версию сервера Gitea")
+        return False
+    if pull.get("merged") or pull.get("state") == "merged":
+        op.check("merged", True, f"MR #{number} уже слит")
+        return True
+    if pull.get("state") != "open":
+        op.blocker("mr-not-open", f"MR #{number} в состоянии {pull.get('state')}", "проверить состояние MR")
+        return False
+    head_sha = str((pull.get("head") or {}).get("sha", ""))
+    local = (git(op, "rev-parse", "HEAD", label="git-head").stdout or "").strip()
+    if not head_sha or head_sha != local:
+        op.blocker("head-mismatch", f"голова MR {head_sha[:8]} не совпадает с локальным HEAD {local[:8]}",
+                   "получить ветку MR и сверить коммит")
+        return False
+    if pull.get("mergeable") is False:
+        op.blocker("not-mergeable", "MR нельзя слить без конфликтов", "разрешить конфликты в ветке задачи")
+        return False
+    status = api_call(op, ctx, "GET", f"/commits/{head_sha}/status", expect=(200,))
+    if not isinstance(status, dict):
+        if status is not None:
+            op.blocker("api-unexpected", "ответ статусов коммита не разобран", "проверить версию сервера Gitea")
+        return False
+    if status.get("state") != "success":
+        op.blocker("checks-not-green", f"проверки коммита {head_sha[:8]}: {status.get('state')}", "дождаться зелёных проверок")
+        return False
+    op.check("checks", True, "все проверки коммита успешны")
+    op.change(f"MR #{number}", f"слить в {ctx['base']}")
+    if op.dry_run:
+        op.note("plan", "info", f"MR #{number} будет слит в `{ctx['base']}`")
+        return True
+    op.guard()
+    merged = api_call(op, ctx, "POST", f"/pulls/{number}/merge", body={"Do": "merge", "head_commit_sha": head_sha}, expect=(200, 204))
+    if merged is None:
+        return False
+    verify = api_call(op, ctx, "GET", f"/pulls/{number}", expect=(200,))
+    if not isinstance(verify, dict) or not (verify.get("merged") or verify.get("state") == "merged"):
+        op.blocker("merge-unconfirmed", "слияние не подтверждено сервером", "проверить состояние MR")
+        return False
+    op.mutated = True
+    op.check("merged", True, f"MR #{number} слит в `{ctx['base']}`")
+    return True
+
+
+HANDLERS = {"status": op_status, "sync": op_sync, "start": op_start, "check": op_check, "commit": op_commit,
+            "push": op_push, "mr": op_mr, "submit": op_submit, "merge": op_merge}
 
 
 def handle(op, args) -> None:
@@ -389,6 +805,15 @@ def arguments(parser) -> None:
     parser.add_argument("--base", default=None, help="базовая ветка (по умолчанию из профиля проекта)")
     parser.add_argument("--remote", default=None, help="имя remote (по умолчанию из профиля проекта)")
     parser.add_argument("--branch", default=None, help="имя ветки задачи для start (по умолчанию task/<id>)")
+    parser.add_argument("--message", default=None, help="сообщение коммита (Conventional Commits)")
+    parser.add_argument("--message-file", default=None, help="файл с сообщением коммита")
+    parser.add_argument("--file", action="append", default=None, help="файл к коммиту (можно повторять; по умолчанию — изменения в границах)")
+    parser.add_argument("--title", default=None, help="заголовок MR")
+    parser.add_argument("--body", default=None, help="описание MR")
+    parser.add_argument("--body-file", default=None, help="файл с описанием MR")
+    parser.add_argument("--mr", type=int, default=None, help="номер MR для merge")
+    parser.add_argument("--confirm", type=int, default=None, help="подтверждение номера MR для merge")
+    parser.add_argument("--verdict", default=None, help="файл вердикта PM для merge")
 
 
 if __name__ == "__main__":

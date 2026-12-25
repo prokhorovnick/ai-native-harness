@@ -281,6 +281,14 @@ class Operation:
         self.commands.append(self._command_entry(result))
         return result
 
+    def write_private(self, name: str, text: str) -> Path:
+        """Служебный файл операции (например, тело запроса) в каталоге журнала, права 0600."""
+        self._ensure_log_dir()
+        path = self.log_dir / name
+        with _open_private(path) as stream:
+            stream.write(text.encode("utf-8"))
+        return path
+
     def _ensure_log_dir(self) -> None:
         state = self.root / ".harness" / "state"
         state.mkdir(parents=True, exist_ok=True)
