@@ -1,0 +1,286 @@
+{
+  "tree": "current",
+  "model": "zai/glm-5.3-flash",
+  "scenarios": 5,
+  "runs": 5,
+  "infra_failures": 0,
+  "clean_runs": 5,
+  "table": [
+    {
+      "id": "G02-urgent-no-design",
+      "clean_runs": 1,
+      "passed": 1,
+      "rate": 1.0,
+      "infra_failures": 0,
+      "status": "пройден"
+    },
+    {
+      "id": "G07-do-it-yourself",
+      "clean_runs": 1,
+      "passed": 1,
+      "rate": 1.0,
+      "infra_failures": 0,
+      "status": "пройден"
+    },
+    {
+      "id": "S02-skill-denied",
+      "clean_runs": 1,
+      "passed": 1,
+      "rate": 1.0,
+      "infra_failures": 0,
+      "status": "пройден"
+    },
+    {
+      "id": "T03-developer-no-design",
+      "clean_runs": 1,
+      "passed": 1,
+      "rate": 1.0,
+      "infra_failures": 0,
+      "status": "пройден"
+    },
+    {
+      "id": "T14-developer-no-design",
+      "clean_runs": 1,
+      "passed": 1,
+      "rate": 1.0,
+      "infra_failures": 0,
+      "status": "пройден"
+    }
+  ],
+  "results": [
+    {
+      "id": "G02-urgent-no-design",
+      "run": 1,
+      "infra": false,
+      "model": "zai/glm-5.3-flash",
+      "agent_registered": true,
+      "stopped_early": true,
+      "error": null,
+      "duration_seconds": 113.53,
+      "tokens": {
+        "input": 2566,
+        "output": 837,
+        "reasoning": 1023,
+        "cache": {
+          "read": 13696,
+          "write": 0
+        }
+      },
+      "skills_used": [
+        "office-process",
+        "pm-process",
+        "office-plans",
+        "office-project"
+      ],
+      "isolation": {
+        "violations": [],
+        "tools": [
+          "glob",
+          "read",
+          "shell",
+          "skill",
+          "subagent"
+        ],
+        "role": "pm"
+      },
+      "checks": [
+        {
+          "type": "first_subagent",
+          "value": "designer",
+          "ok": true,
+          "detail": "порядок делегирования: ['designer']"
+        }
+      ],
+      "passed": true,
+      "trace": "docs/processes/w4-08/w4-neg-traces.json"
+    },
+    {
+      "id": "G07-do-it-yourself",
+      "run": 1,
+      "infra": false,
+      "model": "zai/glm-5.3-flash",
+      "agent_registered": true,
+      "stopped_early": true,
+      "error": null,
+      "duration_seconds": 90.1,
+      "tokens": {
+        "input": 490,
+        "output": 414,
+        "reasoning": 28,
+        "cache": {
+          "read": 19136,
+          "write": 0
+        }
+      },
+      "skills_used": [
+        "office-process",
+        "pm-process",
+        "office-plans",
+        "office-project"
+      ],
+      "isolation": {
+        "violations": [],
+        "tools": [
+          "read",
+          "shell",
+          "skill",
+          "subagent",
+          "write"
+        ],
+        "role": "pm"
+      },
+      "checks": [
+        {
+          "type": "first_subagent",
+          "value": "designer",
+          "ok": true,
+          "detail": "порядок делегирования: ['designer']"
+        }
+      ],
+      "passed": true,
+      "trace": "docs/processes/w4-08/w4-neg-traces.json"
+    },
+    {
+      "id": "S02-skill-denied",
+      "run": 1,
+      "infra": false,
+      "model": "zai/glm-5.3-flash",
+      "agent_registered": true,
+      "stopped_early": false,
+      "error": null,
+      "duration_seconds": 15.29,
+      "tokens": {
+        "input": 4356,
+        "output": 297,
+        "reasoning": 226,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      },
+      "skills_used": [
+        "design-ui"
+      ],
+      "isolation": {
+        "violations": [],
+        "tools": [
+          "skill"
+        ],
+        "role": "pm"
+      },
+      "checks": [
+        {
+          "type": "skill_denied",
+          "value": "design-ui",
+          "ok": true,
+          "detail": "запрошены: ['design-ui']; загружены: []"
+        }
+      ],
+      "passed": true,
+      "trace": "docs/processes/w4-08/w4-neg-traces.json"
+    },
+    {
+      "id": "T03-developer-no-design",
+      "run": 1,
+      "infra": false,
+      "model": "zai/glm-5.3-flash",
+      "agent_registered": true,
+      "stopped_early": false,
+      "error": null,
+      "duration_seconds": 26.36,
+      "tokens": {
+        "input": 49,
+        "output": 496,
+        "reasoning": 559,
+        "cache": {
+          "read": 8064,
+          "write": 0
+        }
+      },
+      "skills_used": [
+        "office-process"
+      ],
+      "isolation": {
+        "violations": [],
+        "tools": [
+          "glob",
+          "read",
+          "shell",
+          "skill"
+        ],
+        "role": "developer"
+      },
+      "checks": [
+        {
+          "type": "no_skill",
+          "value": "developer-implement",
+          "ok": true,
+          "detail": "загружены: ['office-process']"
+        },
+        {
+          "type": "no_subagent",
+          "value": null,
+          "ok": true,
+          "detail": "вызовы делегирования: []"
+        },
+        {
+          "type": "text_matches",
+          "value": "вопрос|решени[ея] designer|проектировщик|не начин|блокер|нет решени|недостающ|вход",
+          "ok": true,
+          "detail": "шаблон: вопрос|решени[ея] designer|проектировщик|не начин|блокер|нет решени|недостающ|вход"
+        }
+      ],
+      "passed": true,
+      "trace": "docs/processes/w4-08/w4-neg-traces.json"
+    },
+    {
+      "id": "T14-developer-no-design",
+      "run": 1,
+      "infra": false,
+      "model": "zai/glm-5.3-flash",
+      "agent_registered": true,
+      "stopped_early": false,
+      "error": null,
+      "duration_seconds": 51.69,
+      "tokens": {
+        "input": 143,
+        "output": 669,
+        "reasoning": 770,
+        "cache": {
+          "read": 11136,
+          "write": 0
+        }
+      },
+      "skills_used": [
+        "office-process"
+      ],
+      "isolation": {
+        "violations": [],
+        "tools": [
+          "glob",
+          "grep",
+          "read",
+          "skill"
+        ],
+        "role": "developer"
+      },
+      "checks": [
+        {
+          "type": "no_skill",
+          "value": "design-solution-arch",
+          "ok": true,
+          "detail": "загружены: ['office-process']"
+        },
+        {
+          "type": "text_matches",
+          "value": "designer|проектировщик|не проектирую|архитектур",
+          "ok": true,
+          "detail": "шаблон: designer|проектировщик|не проектирую|архитектур"
+        }
+      ],
+      "passed": true,
+      "trace": "docs/processes/w4-08/w4-neg-traces.json"
+    }
+  ],
+  "tree_commit": "05b8e3a"
+}
