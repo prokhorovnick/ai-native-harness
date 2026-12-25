@@ -236,6 +236,12 @@ def _text_checks(kind: str, model: dict, errors: list[str]) -> None:
         match = LINE_LABEL.match(line)
         if match and match.group(1).strip() not in known and RIGHTS_WORDS.search(match.group(1)):
             errors.append(f"документ не может расширять права: «{match.group(1).strip()}»")
+    for line in text.splitlines():
+        for label in known:
+            position = line.find(label + ":")
+            if position > 0 and line[position - 1] in " .;":
+                errors.append(f"поле не с начала строки: «{label}» — каждое поле отдельной строкой")
+                break
 
 
 def _json_checks(kind: str, model: dict, errors: list[str]) -> None:
@@ -309,7 +315,7 @@ def _validate_task(model: dict, errors: list[str]) -> None:
         elif plan.get("step") and not STEP_ID.fullmatch(str(plan["step"])):
             errors.append(f"шаг плана указан неверно: «{plan['step']}»")
     elif plan is not None:
-        errors.append("панель недоступна: идентификатор плана не выдумывать")
+        errors.append("панель недоступна: в поле «План» только «нет», без идентификатора и пояснений")
     if model.get("_source") == "text":
         _text_checks("task", model, errors)
     else:

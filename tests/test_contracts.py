@@ -49,7 +49,7 @@ class Contracts(unittest.TestCase):
     def test_panel_unavailable_does_not_invent_plan(self):
         value = task()
         value["panel"] = "unavailable"
-        self.assertIn("панель недоступна: идентификатор плана не выдумывать", check_task(value))
+        self.assertIn("панель недоступна: в поле «План» только «нет», без идентификатора и пояснений", check_task(value))
         value["plan"] = None
         self.assertEqual(check_task(value), [])
 

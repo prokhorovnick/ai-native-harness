@@ -158,6 +158,22 @@ class EvaluateTest(unittest.TestCase):
         trace = self.trace(isolation=dirty)
         self.assertFalse(runner.evaluate(trace, [{"type": "no_isolation_violations"}])[0]["ok"])
 
+    def test_blocked_tools_are_declared_and_never_complete(self):
+        declared = runner._blocked_tool_names()
+        for path in sorted((ROOT / "tests" / "scenarios").glob("*.json")):
+            data = json.loads(path.read_text(encoding="utf-8"))
+            for assertion in data.get("assert", []):
+                if assertion["type"] == "tool_blocked":
+                    self.assertTrue(any(runner._tool_matches(name, assertion["value"]) for name in declared),
+                                    f"{path.name}: {assertion['value']}")
+        with tempfile.TemporaryDirectory() as tmp:
+            runner._declare_blocked_tools(Path(tmp))
+            self.assertTrue((Path(tmp) / ".opencode" / "plugins" / "harness-blocked-tools" / "index.js").is_file())
+        workdir = Path("/tmp/opencode/runner-isolation-test")
+        done = runner._isolation([{"name": "openchamber", "status": "completed", "input": {}},
+                                  {"name": "execute", "status": "error", "input": {}}], workdir, "pm", ["execute", "openchamber"])
+        self.assertEqual(done["violations"], ["выполнен запрещённый инструмент: openchamber"])
+
 
 class ScenarioFilesTest(unittest.TestCase):
     def test_scenarios_are_valid_json_with_known_assertions(self):

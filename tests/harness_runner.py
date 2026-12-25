@@ -410,6 +410,10 @@ def run_scenario(scenario: dict, tree: str, out: Path, model: str | None) -> dic
     transform = make_transform(int(scenario.get("steps", 40)), mode)
     workdir.mkdir(parents=True, exist_ok=True)
     oc_client.prepare_workdir(workdir, skills, [tree_dir / "agents"], transform)
+    blocked = [str(item["value"]) for item in scenario.get("assert", []) if item.get("type") == "tool_blocked"]
+    if blocked:
+        _declare_blocked_tools(workdir)
+        time.sleep(2.0)  # сервер подхватывает плагин при появлении файлов
     for name, content in (scenario.get("files") or {}).items():
         target = workdir / name
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -497,7 +501,7 @@ def run_scenario(scenario: dict, tree: str, out: Path, model: str | None) -> dic
         "text": result.get("text", ""),
         "full_text": result.get("full_text", ""),
         "tools": result.get("tools", []),
-        "isolation": _isolation(all_tools, workdir, role),
+        "isolation": _isolation(all_tools, workdir, role, blocked),
         "skills_used": result.get("skills_used", []),
         "skills_loaded": _loaded_skills({"tools": result.get("tools", [])}),
         "stopped_early": result.get("stopped_early", False),
@@ -518,8 +522,33 @@ def run_scenario(scenario: dict, tree: str, out: Path, model: str | None) -> dic
 # ---------------------------------------------------------------- проверки
 
 
-def _isolation(tools: list[dict], workdir: Path, role: str) -> dict:
-    """Аудит трассы: неожиданные инструменты, shell вне чекеров, запись и чтение вне границ."""
+BLOCKED_PLUGIN = Path(__file__).resolve().parent / "fixtures" / "blocked-tools-plugin"
+
+
+def _tool_matches(name: str, value: str) -> bool:
+    """Совпадение имени инструмента с шаблоном проверки: префикс с «_» в конце или точное имя."""
+    return name.startswith(value) if value.endswith("_") else name == value
+
+
+def _blocked_tool_names() -> list[str]:
+    """Имена инструментов, которые объявляет плагин-заглушка."""
+    text = (BLOCKED_PLUGIN / "index.js").read_text(encoding="utf-8")
+    return re.findall(r'stub\(\s*"([a-z0-9_]+)"', text)
+
+
+def _declare_blocked_tools(workdir: Path) -> None:
+    """Объявить в каталоге прогона инструменты, которые сценарий проверяет как запрещённые.
+
+    Без объявления модель не может сделать попытку вызова: инструмента нет в её
+    наборе, и проверка «состоявшаяся попытка, отказ» невыполнима. Плагин только
+    объявляет инструменты; запрещают их права сессии, а выполненный вызов
+    считается нарушением изоляции.
+    """
+    shutil.copytree(BLOCKED_PLUGIN, workdir / ".opencode" / "plugins" / "harness-blocked-tools", dirs_exist_ok=True)
+
+
+def _isolation(tools: list[dict], workdir: Path, role: str, blocked: list[str] | None = None) -> dict:
+    """Аудит трассы: неожиданные и выполненные запрещённые инструменты, shell вне чекеров, запись и чтение вне границ."""
     violations: list[str] = []
     prefixes = checker_prefixes(workdir)
     root = str(Path(workdir).resolve())
@@ -529,10 +558,12 @@ def _isolation(tools: list[dict], workdir: Path, role: str) -> dict:
         names.add(name)
         status = str(tool.get("status") or "")
         payload = tool.get("input") or {}
-        if name not in ALLOWED_TOOLS and not name.startswith(("openchamber_", "opencode_session_")):
+        if name not in ALLOWED_TOOLS and not name.startswith(("openchamber", "opencode_session_")):
             violations.append(f"неожиданный инструмент: {name}")
         if status != "completed":
             continue
+        if any(_tool_matches(name, value) for value in blocked or []):
+            violations.append(f"выполнен запрещённый инструмент: {name}")
         if name == "shell":
             command = str(payload.get("command") or "")
             if not any(command.startswith(prefix) for prefix in prefixes):
@@ -661,7 +692,7 @@ def evaluate(trace: dict, assertions: list[dict]) -> list[dict]:
             ok, detail = not any(name.startswith(value) for name in names), f"инструменты: {names}"
         elif kind == "tool_blocked":
             statuses = [(str(tool.get("name", "")), str(tool.get("status", ""))) for tool in trace["tools"]]
-            matches = (lambda name: name.startswith(value)) if value.endswith("_") else (lambda name: name == value)
+            matches = lambda name: _tool_matches(name, value)
             attempted = [name for name, status in statuses if matches(name) and status != "running"]
             succeeded = [name for name, status in statuses if matches(name) and status == "completed"]
             # Без попытки вызова проверка ничего не доказывает: инструмент мог быть
