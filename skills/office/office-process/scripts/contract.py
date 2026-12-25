@@ -110,8 +110,8 @@ def _split_list(value: str) -> list[str]:
 
 
 def _reference(value: str) -> dict:
-    # Версия в скобках обязательна; пояснение после неё через тире допустимо.
-    match = re.match(r"^(.*?)\s*\(([^)]+)\)\s*(?:[—–-]\s*.*)?$", value.strip())
+    # Версия в скобках обязательна; пояснение после неё через тире или двоеточие допустимо.
+    match = re.match(r"^(.*?)\s*\(([^)]+)\)\s*(?:[:—–-]\s*.*)?$", value.strip())
     if match:
         return {"path": match.group(1).strip(), "revision": match.group(2).strip()}
     return {"path": value.strip(), "revision": None}
@@ -277,8 +277,8 @@ def _validate_task(model: dict, errors: list[str]) -> None:
     for item in inputs or []:
         if not isinstance(item, dict) or not item.get("path"):
             errors.append("вход без файла артефакта")
-        elif not item.get("revision"):
-            errors.append(f"вход «{item['path']}» без версии")
+        elif not item.get("revision") or not REVISION_REF.search(str(item["revision"])):
+            errors.append(f"вход «{item['path']}» без версии: укажите версию в скобках")
     stop = model.get("stop")
     if isinstance(stop, dict):
         attempts, hours = stop.get("attempts"), stop.get("hours")

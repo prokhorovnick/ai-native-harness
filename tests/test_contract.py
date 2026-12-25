@@ -128,6 +128,21 @@ class ContractTest(unittest.TestCase):
         noted = text_of(TASK, ("- design/weather.md (r1)", "- design/weather.md (r1) — решение этапа"))
         self.assertEqual(validate("task", parse_text("task", noted)), [])
         self.assertEqual(parse_text("task", noted)["inputs"], [{"path": "design/weather.md", "revision": "r1"}])
+
+    def test_inputs_must_be_versioned_artifacts(self):
+        def inputs_line(line: str) -> str:
+            return text_of(TASK, ("- design/weather.md (r1)", line))
+        # Версия есть, пояснение после неё через двоеточие или тире допустимо.
+        request = inputs_line("- Запрос заказчика (v1): «простейшее клиент-серверное приложение; нужны код и автотесты»")
+        self.assertEqual(validate("task", parse_text("task", request)), [])
+        self.assertEqual(parse_text("task", request)["inputs"], [{"path": "Запрос заказчика", "revision": "v1"}])
+        no_version = inputs_line("- design/weather.md")
+        self.assertIn("вход «design/weather.md» без версии: укажите версию в скобках", validate("task", parse_text("task", no_version)))
+        no_version = inputs_line("- design/weather.md (актуальная)")
+        self.assertIn("вход «design/weather.md» без версии: укажите версию в скобках", validate("task", parse_text("task", no_version)))
+        no_version = inputs_line("- Запрос заказчика: «текст без версии»")
+        self.assertIn("без версии", validate("task", parse_text("task", no_version))[0])
+        self.assertEqual(validate("task", parse_text("task", inputs_line("- design/weather.md (v2)"))), [])
         allowed = text_of(TASK, ("Цель: Неизвестный город обрабатывается корректно", "Цель: Неизвестный город обрабатывается корректно\nПравило остановки: 2 попытки, 2 часа"))
         self.assertEqual(validate("task", parse_text("task", allowed)), [])
         self.assertIn("неизвестное поле «tools»", validate("task", {**TASK, "tools": ["shell"], "_source": "json"}))
@@ -140,7 +155,7 @@ class ContractTest(unittest.TestCase):
         secret = text_of(TASK, ("Ожидаемый результат: код, регрессионный тест, ссылка на MR", "Ожидаемый результат: token=ghp_abcdefghijklmnopqrstuvwxyz1234"))
         self.assertIn("в поручении найдено похожее на секрет значение", validate("task", parse_text("task", secret)))
         no_version = text_of(TASK, ("- design/weather.md (r1)\nРешение", "- design/weather.md\nРешение"))
-        self.assertIn("вход «design/weather.md» без версии", validate("task", parse_text("task", no_version)))
+        self.assertIn("вход «design/weather.md» без версии: укажите версию в скобках", validate("task", parse_text("task", no_version)))
 
     def test_solution_and_plan_rules(self):
         self.assertIn("нет поля «Устаревает при»", validate("solution", {**SOLUTION, "staleWhen": [], "_source": "json"}))

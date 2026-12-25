@@ -70,7 +70,9 @@ class SafeRulesTest(unittest.TestCase):
             rules = runner.safe_rules("pm", self.workdir, mode)
             for action in ("shell", "execute", "openchamber", "openchamber_*", "opencode_session_*",
                            "webfetch", "websearch", "question", "external_directory", "generate_*",
-                           "openstack_*", "linux_*", "windows_*", "macos_*", "ssh_*", "gitea_*"):
+                           "openstack_*", "linux_*", "windows_*", "macos_*", "ssh_*", "gitea_*",
+                           "classify", "search", "opencode_list_mcp_*", "opencode_read_mcp_*",
+                           "opencode_worktree_*", "opencode_models"):
                 self.assertTrue(denied(rules, action), f"{mode}: нет запрета {action}")
             self.assertEqual(allowed(rules, "openchamber_knowledge"), [])
             self.assertEqual(allowed(rules, "openchamber_secret"), [])

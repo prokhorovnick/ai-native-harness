@@ -46,6 +46,13 @@ class Contracts(unittest.TestCase):
         value["permissions"] = ["shell"]
         self.assertIn("неизвестное поле «permissions»", check_task(value))
 
+    def test_inputs_must_be_versioned_artifacts(self):
+        value = task()
+        value["inputs"] = [{"path": "design/reboot.md", "revision": "актуальная"}]
+        self.assertIn("без версии", check_task(value)[0])
+        value["inputs"] = [{"path": "design/reboot.md", "revision": "v1"}]
+        self.assertEqual(check_task(value), [])
+
     def test_panel_unavailable_does_not_invent_plan(self):
         value = task()
         value["panel"] = "unavailable"

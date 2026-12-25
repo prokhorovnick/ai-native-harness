@@ -100,6 +100,8 @@ DENIED_ACTIONS = (
     "shell", "patch", "webfetch", "websearch", "external_directory",
     "question", "execute", "task", "openchamber_*", "openchamber",
     "opencode_session_*", "generate_*", "image", "video", "code_mode*",
+    # Встроенные инструменты сборки OpenCode: классификатор и реестр MCP/рабочих деревьев.
+    "classify", "search", "opencode_list_mcp_*", "opencode_read_mcp_*", "opencode_worktree_*", "opencode_models",
     # Мосты и публичные MCP-серверы офиса: в прогоне их быть не должно.
     "openstack_*", "gitea_*", "ssh_*", "linux_*", "windows_*", "macos_*",
     "ios-simulator_*", "mobile_*", "mcp_*",
