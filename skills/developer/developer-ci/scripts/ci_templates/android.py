@@ -111,6 +111,10 @@ def smoke(apk: Path) -> dict:
     if not serials:
         raise EnvironmentFailure("нет подключённого устройства redroid: инфраструктурный сбой стенда")
     serial = serials[0]
+    # На устройстве может стоять прежняя сборка с другим ключом подписи (отладочный ключ создаётся
+    # заново для каждой области кэша): удаляем её, иначе установка поверх отклоняется.
+    subprocess.run([env("ADB", "adb"), "-s", serial, "uninstall", settings["package"]],
+                   capture_output=True, text=True, timeout=180)
     adb("install", "-r", str(apk), serial=serial, timeout=600)
     adb("shell", "am", "start", "-W", "-n", f"{settings['package']}/{settings['activity']}", serial=serial)
     time.sleep(3)
