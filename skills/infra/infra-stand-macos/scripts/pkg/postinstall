@@ -310,6 +310,11 @@ PLIST
   /usr/bin/plutil -lint "$LD_DIR/com.manage-macos.firstboot.plist" > "$WORK/ldlint.txt" 2>&1
   RC_LD3=$?
   rep "8.4 firstboot daemon mkdir=$RC_LD0 copy_plist=$RC_LD1 copy_script=$RC_LD2 lint=$RC_LD3"
+  cp "$MYDIR/com.manage-macos.mtu.plist" "$LD_DIR/com.manage-macos.mtu.plist" >>"$REPORT" 2>&1
+  RC_MTU=$?
+  chown 0:0 "$LD_DIR/com.manage-macos.mtu.plist" 2>/dev/null
+  chmod 644 "$LD_DIR/com.manage-macos.mtu.plist" 2>/dev/null
+  rep "8.5 mtu daemon copy=$RC_MTU"
 
   # --- setup done markers ---
   touch "$D/private/var/db/.AppleSetupDone" "$D/private/var/db/.AppleDiagnosticsSetupDone" 2>>"$REPORT"
