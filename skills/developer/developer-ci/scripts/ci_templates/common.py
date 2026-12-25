@@ -87,7 +87,8 @@ def run(command, *, cwd=None, env_extra=None, capture=False, timeout=None):
     say("$ " + " ".join(args))
     environment = dict(os.environ)
     environment.update(env_extra or {})
-    result = subprocess.run(args, cwd=cwd or ROOT, env=environment, text=True, capture_output=capture, timeout=timeout)
+    result = subprocess.run(args, cwd=cwd or ROOT, env=environment, text=True, encoding="utf-8", errors="replace",
+                            capture_output=capture, timeout=timeout)
     if result.returncode != 0:
         tail = ((result.stdout or "") + (result.stderr or ""))[-2000:] if capture else ""
         raise Failure(f"команда завершилась с кодом {result.returncode}: {' '.join(args)}\n{tail}")
@@ -204,7 +205,8 @@ def toolchain_versions() -> dict:
     for name, command in (("rustc", "rustc --version"), ("cargo", "cargo --version"),
                           ("node", "node --version"), ("git", "git --version")):
         try:
-            result[name] = subprocess.run(shlex.split(command), capture_output=True, text=True, timeout=60).stdout.strip()
+            result[name] = subprocess.run(shlex.split(command), capture_output=True, text=True, encoding="utf-8",
+                                          errors="replace", timeout=60).stdout.strip()
         except (OSError, subprocess.SubprocessError):
             continue
     return result
