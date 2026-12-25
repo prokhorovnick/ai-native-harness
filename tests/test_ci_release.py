@@ -326,6 +326,15 @@ class ReleaseTest(unittest.TestCase):
         with self.assertRaises(self.release.Failure):
             self.release.fetch("v1.0.0", "linux", self.base / "out2")
 
+    def test_safe_extract_reads_apk_as_zip(self):
+        archive = self.base / "app.apk"
+        with zipfile.ZipFile(archive, "w") as bundle:
+            bundle.writestr("AndroidManifest.xml", "<manifest/>")
+        target = self.base / "apk"
+        target.mkdir()
+        self.release.safe_extract(archive, target)
+        self.assertTrue((target / "AndroidManifest.xml").is_file())
+
     def test_safe_extract_rejects_path_traversal(self):
         archive = self.base / "evil.zip"
         with zipfile.ZipFile(archive, "w") as bundle:

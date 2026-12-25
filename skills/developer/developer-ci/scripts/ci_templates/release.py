@@ -242,7 +242,8 @@ def verify(tag: str) -> dict:
 
 
 def safe_extract(archive: Path, target: Path) -> None:
-    if archive.suffix == ".zip":
+    # Формат определяется по содержимому: APK — это ZIP, а имя архива может быть любым.
+    if zipfile.is_zipfile(archive):
         with zipfile.ZipFile(archive) as bundle:
             for member in bundle.namelist():
                 if member.startswith("/") or ".." in Path(member).parts:
