@@ -16,11 +16,20 @@ subprocess.run(['truncate','-s','512M',esp], check=True)
 subprocess.run(['mkfs.vfat','-F','32','-n','EFI',esp], check=True, stdout=subprocess.DEVNULL)
 env=dict(os.environ, MTOOLS_SKIP_CHECK='1')
 subprocess.run(['mcopy','-s','-i',esp,f'{B}/boottree/EFI','::/'], check=True, env=env)
+# дополнительные файлы в корень ESP (например, пакет установки для recovery без сети)
+extra=os.environ.get('MACOS_BUILDER_ESP_EXTRA')
+if extra and os.path.isdir(extra):
+    names=sorted(os.listdir(extra))
+    for name in names:
+        subprocess.run(['mcopy','-i',esp,os.path.join(extra,name),'::/'], check=True, env=env)
+    print('ESP extra files:', names)
 # write ESP into combined.raw at 2048*512
 with open(f'{B}/combined.raw','r+b') as f:
     f.seek(2048*512)
     with open(esp,'rb') as src: shutil.copyfileobj(src, f, length=512*1024*1024)
 print('ESP updated in combined.raw')
+if os.environ.get('MACOS_BUILDER_SKIP_CONVERT'):
+    raise SystemExit(0)
 qcow=f'{B}/macos-opencore-boot.qcow2'
 subprocess.run(['qemu-img','convert','-c','-O','qcow2',f'{B}/combined.raw',qcow], check=True)
 h=hashlib.sha256(open(qcow,'rb').read()).hexdigest()

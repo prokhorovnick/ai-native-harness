@@ -4,6 +4,8 @@
 //   console.mjs capture <out.png>
 //   console.mjs key <combo>
 //   console.mjs type <text>
+//   console.mjs type-file <файл>   (CONSOLE_TYPE_DELAY_MS, CONSOLE_SETTLE_MS)
+//   console.mjs release             (отпустить shift/ctrl/alt/meta)
 //   console.mjs type-secret <name>
 //   console.mjs click <x> <y> [left|right|middle] [clicks]
 //   console.mjs wait <seconds>
@@ -364,12 +366,15 @@ class Rfb {
     this.keyEvent(false, keysym);
     for (const m of mods.reverse()) this.keyEvent(false, m);
   }
-  async typeText(text) {
+  async typeText(text, delay = 20) {
+    const down = Math.max(4, Math.round(delay * 0.4));
+    const up = Math.max(6, delay - down);
     for (const ch of text) {
       let base = ch, shift = false;
       const code = ch.codePointAt(0);
       if (code > 126 || code < 32) {
-        if (ch === '\n') { await this.keyCombo('enter'); continue; }
+        if (ch === '\n') { await this.keyCombo('enter'); await sleep(up); continue; }
+        if (ch === '\x03') { await this.keyCombo('ctrl+c'); await sleep(up); continue; }
         throw new Error('unsupported char U+' + code.toString(16));
       }
       if (/[A-Z]/.test(ch)) { base = ch.toLowerCase(); shift = true; }
@@ -377,10 +382,10 @@ class Rfb {
       const keysym = base.charCodeAt(0);
       if (shift) this.keyEvent(true, KEYMAP.shift);
       this.keyEvent(true, keysym);
-      await sleep(8);
+      await sleep(down);
       this.keyEvent(false, keysym);
       if (shift) this.keyEvent(false, KEYMAP.shift);
-      await sleep(12);
+      await sleep(up);
     }
   }
 }
@@ -415,6 +420,21 @@ async function main() {
     await rfb.typeText(args[0]);
     await sleep(250);
     console.log('typed ' + args[0].length + ' chars');
+  } else if (cmd === 'type-file') {
+    // Один сеанс на весь текст: каждый перевод строки — Enter, \x03 — Ctrl+C.
+    const text = readFileSync(args[0], 'utf8');
+    const delay = Number(process.env.CONSOLE_TYPE_DELAY_MS || 20);
+    await sleep(Number(process.env.CONSOLE_SETTLE_MS || 1200));
+    await rfb.typeText(text, delay);
+    await sleep(300);
+    console.log('typed file ' + args[0] + ' (' + text.length + ' chars, ' + delay + ' ms/char)');
+  } else if (cmd === 'release') {
+    // Снять залипшие модификаторы: отправляем только события отпускания.
+    for (const name of ['shift', 'ctrl', 'alt', 'meta']) {
+      rfb.keyEvent(false, KEYMAP[name]);
+      await sleep(40);
+    }
+    console.log('modifiers released');
   } else if (cmd === 'type-secret') {
     await rfb.typeText(secretText);
     await sleep(250);
