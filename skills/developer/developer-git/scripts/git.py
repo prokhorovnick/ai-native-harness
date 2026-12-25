@@ -614,6 +614,9 @@ def api_call(op, ctx: dict, method: str, path: str, body: dict | None = None, ex
     except json.JSONDecodeError:
         op.blocker("api-failed", f"{method} {path}: ответ не разобран как JSON", "проверить адрес API и версию сервера")
         return None
+    if payload.get("status") == 0:
+        op.blocker("api-failed", f"{method} {path}: {str(payload.get('error') or '')[:300]}", "проверить доступность сервера")
+        return None
     if result.exit_code != 0 or payload.get("status") not in expect:
         detail = str(payload.get("json") or payload.get("text") or payload.get("error") or "")[:300]
         op.blocker("api-rejected", f"{method} {path}: код {payload.get('status')}: {detail}",

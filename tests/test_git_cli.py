@@ -242,6 +242,7 @@ class MockGitea:
         self.pulls: dict[int, dict] = {}
         self.requests: list[tuple[str, str]] = []
         self.status = {"state": "success", "statuses": []}
+        self.fail: dict | None = None
         self.next_number = 1
         self._server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), self._handler())
         self.port = self._server.server_address[1]
@@ -271,6 +272,8 @@ class MockGitea:
         if not path.startswith(prefix):
             return handler.send_json(404, {"message": "not found"})
         rest = path[len(prefix):]
+        if self.fail and self.fail.get("method") == method and rest == self.fail.get("path"):
+            return handler.send_json(int(self.fail["code"]), {"message": "internal error"})
         match = re.match(r"^/pulls/(\d+)$", rest)
         if method == "GET" and rest == "/pulls":
             state = (query.get("state") or ["open"])[0]
@@ -556,6 +559,43 @@ class SubmitTest(unittest.TestCase):
         self.assertTrue(self.server.pulls[1]["merged"])
         code, data = self.run_op("merge", "--mr", "1", "--confirm", "1", "--task-id", "T-1", "--verdict", str(self.verdict), "--apply")
         self.assertEqual((code, checks(data)["merged"]), (0, "ok"))
+
+    def test_failures_and_repeated_calls(self):
+        self.task_branch()
+        self.change("src/app.py", "print('v2')\n")
+        head = self.head()
+        first = self.run_op("status", "--task", str(self.task))[1]
+        second = self.run_op("status", "--task", str(self.task))[1]
+        self.assertEqual((first["changes"], first["checks"]), (second["changes"], second["checks"]))
+        self.assertEqual(self.head(), head)
+        git(self.work, "config", "--unset", "user.email")
+        git(self.work, "config", "--unset", "user.name")
+        code, data = self.run_op("commit", "--task", str(self.task), "--message", "fix(app): правка", "--apply")
+        self.assertEqual((code, data["blockers"][0]["code"]), (2, "commit-failed"))
+        self.assertEqual(self.head(), head)
+        git(self.work, "config", "user.name", "Developer")
+        git(self.work, "config", "user.email", "developer@office.local")
+        git(self.work, "remote", "set-url", "origin", str(self.base / "missing.git"))
+        code, data = self.run_op("push", "--task-id", "T-1", "--apply")
+        self.assertEqual((code, data["blockers"][0]["code"]), (2, "fetch-failed"))
+        git(self.work, "remote", "set-url", "origin", self.url)
+        git(self.work, "remote", "set-url", "--push", "origin", str(self.base / "missing.git"))
+        code, data = self.run_op("push", "--task-id", "T-1", "--apply")
+        self.assertEqual((code, data["blockers"][0]["code"]), (2, "push-failed"))
+        git(self.work, "remote", "set-url", "--push", "origin", str(self.remote))
+        self.run_op("commit", "--task", str(self.task), "--message", "fix(app): правка", "--apply")
+        self.run_op("push", "--task-id", "T-1", "--apply")
+        self.server.fail = {"method": "POST", "path": "/pulls", "code": 500}
+        code, data = self.run_op("mr", "--task-id", "T-1", "--apply")
+        self.assertEqual((code, data["blockers"][0]["code"]), (2, "api-rejected"))
+        self.assertEqual(self.server.pulls, {})
+        self.server.fail = None
+        code, data = self.run_op("mr", "--task-id", "T-1", "--apply")
+        self.assertEqual((code, data["status"]), (0, "ok"))
+        self.assertEqual(len(self.server.pulls), 1)
+        self.server.stop()
+        code, data = self.run_op("mr", "--task-id", "T-1", "--apply")
+        self.assertEqual((code, data["blockers"][0]["code"]), (2, "api-failed"))
 
     def test_secret_unavailable(self):
         self.task_branch()
