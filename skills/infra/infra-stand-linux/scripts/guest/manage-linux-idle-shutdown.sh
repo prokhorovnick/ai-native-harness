@@ -2,8 +2,10 @@
 # Idle watchdog for the Linux desktop test VM. Runs as root from a systemd timer.
 set -u
 
-CONFIG=/etc/manage-linux/idle-shutdown.json
-STATE_DIR=/run/manage-linux
+# Пути и команда выключения переопределяются переменными окружения только для проверок на фикстурах.
+CONFIG="${MANAGE_LINUX_IDLE_CONFIG:-/etc/manage-linux/idle-shutdown.json}"
+STATE_DIR="${MANAGE_LINUX_STATE_DIR:-/run/manage-linux}"
+POWER_OFF="${MANAGE_LINUX_POWER_OFF:-systemctl poweroff}"
 ACTIVE_DIR="$STATE_DIR/active"
 KEEPALIVE="$STATE_DIR/keepalive"
 LAST_ACTIVITY="$STATE_DIR/last-activity"
@@ -22,6 +24,7 @@ with open(sys.argv[1]) as f:
 print("IDLE_MINUTES=%d" % int(c.get("idle_minutes", 30)))
 print("CPU_THRESHOLD=%s" % shlex.quote(str(c.get("cpu_threshold_percent", 15))))
 print("GRACE_SECONDS=%d" % int(c.get("grace_seconds", 60)))
+print("KEEPALIVE_FRESH=%d" % int(c.get("keepalive_fresh_seconds", 180)))
 print("CHECK_X_IDLE=%s" % ("1" if c.get("check_x_idle", True) else "0"))
 PY
 )" || { log "cannot read config $CONFIG"; exit 1; }
@@ -35,12 +38,14 @@ else
 fi
 
 active=0
+live=0
 why=""
 
 # 1. Established TCP connection to SSH port 22 (any SSH session or bridge call).
 ss_out=$(ss -tnH state established '( sport = :22 )' 2>/dev/null || true)
 if [ -n "$ss_out" ]; then
     active=1
+    live=1
     why="$why ssh-tcp"
 fi
 
@@ -53,16 +58,19 @@ if [ -d "$ACTIVE_DIR" ]; then
             rm -f -- "$f"
         else
             active=1
+            live=1
             why="$why run-lock($(basename "$f"))"
         fi
     done
     shopt -u nullglob
 fi
 
-# 3. Fresh keepalive file: modified less than idle_minutes ago.
+# 3. Свежий файл keepalive: изменён не раньше keepalive_fresh_seconds назад (цикл «сердцебиения»
+# обновляет его раз в минуту). Время активности — время изменения файла, а не текущий момент:
+# иначе простой считался бы от конца окна свежести и выключение задерживалось до двух порогов.
 if [ -f "$KEEPALIVE" ]; then
     ka=$(stat -c %Y "$KEEPALIVE" 2>/dev/null || echo 0)
-    if [ "$ka" -gt 0 ] && [ $((now - ka)) -lt $((IDLE_MINUTES * 60)) ]; then
+    if [ "$ka" -gt 0 ] && [ $((now - ka)) -lt "$KEEPALIVE_FRESH" ]; then
         active=1
         why="$why keepalive"
         [ "$ka" -gt "$last" ] && last=$ka
@@ -77,6 +85,7 @@ if [ "$CHECK_X_IDLE" = 1 ] && command -v xprintidle >/dev/null 2>&1; then
         *)
             if [ "$xidle" -lt 60000 ]; then
                 active=1
+                live=1
                 why="$why x-idle(${xidle}ms)"
             fi
             ;;
@@ -88,11 +97,15 @@ load1=$(cut -d' ' -f1 /proc/loadavg)
 cores=$(nproc)
 if awk -v l="$load1" -v c="$cores" -v t="$CPU_THRESHOLD" 'BEGIN { exit !(l >= c * t / 100.0) }'; then
     active=1
+    live=1
     why="$why cpu-load($load1>=$(awk -v c="$cores" -v t="$CPU_THRESHOLD" 'BEGIN{printf "%.2f", c*t/100}'))"
 fi
 
 if [ "$active" = 1 ]; then
-    echo "$now" > "$LAST_ACTIVITY"
+    # Живая активность (SSH, запуск, ввод, нагрузка) фиксируется текущим временем,
+    # свежий keepalive — временем его последнего изменения.
+    [ "$live" = 1 ] && last=$now
+    echo "$last" > "$LAST_ACTIVITY"
     if [ -f "$PENDING" ]; then
         rm -f "$PENDING"
         shutdown -c 2>/dev/null || true
@@ -113,7 +126,7 @@ if [ -f "$PENDING" ]; then
     elapsed=$((now - pending_ts))
     if [ "$elapsed" -ge "$GRACE_SECONDS" ]; then
         log "no activity in grace window: powering off"
-        systemctl poweroff
+        eval "$POWER_OFF"
         exit 0
     fi
     log "shutdown pending: ${elapsed}s of ${GRACE_SECONDS}s grace elapsed"

@@ -51,13 +51,13 @@
 
 ## Авто-выключение
 
-Механизм на машине: `/usr/local/sbin/manage-linux-idle-shutdown.sh`, служба и таймер `manage-linux-idle-shutdown` раз в минуту, настройки `/etc/manage-linux/idle-shutdown.json` (`idle_minutes`, `cpu_threshold_percent`, `grace_seconds`, `check_x_idle`).
+Механизм на машине: `/usr/local/sbin/manage-linux-idle-shutdown.sh`, служба и таймер `manage-linux-idle-shutdown` раз в минуту, настройки `/etc/manage-linux/idle-shutdown.json` (`idle_minutes`, `cpu_threshold_percent`, `grace_seconds`, `keepalive_fresh_seconds`, `check_x_idle`).
 
 Признаки активности (любой держит машину включённой):
 
 - установленное TCP-соединение к порту 22;
 - файлы в `/run/manage-linux/active/` с живой блокировкой `flock` (файлы без блокировки удаляются);
-- файл `/run/manage-linux/keepalive` моложе `idle_minutes`;
+- файл `/run/manage-linux/keepalive` моложе `keepalive_fresh_seconds` (по умолчанию 180 с): время активности — время последнего изменения файла, а не момент проверки, поэтому простой считается от последнего касания «сердцебиения»;
 - простой X-сессии меньше минуты по `xprintidle`;
 - средняя загрузка за минуту выше порога от числа ядер.
 
