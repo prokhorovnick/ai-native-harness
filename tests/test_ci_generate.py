@@ -1,6 +1,7 @@
 """Генератор конвейера (developer-ci/scripts/ci_generate.py): профиль, workflow, скрипты."""
 import copy
 import json
+import os
 import py_compile
 import re
 import subprocess
@@ -8,6 +9,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = ROOT / "skills" / "developer" / "developer-ci" / "scripts" / "ci_generate.py"
@@ -158,6 +160,56 @@ class GenerateTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as out:
             for name in gen.SCRIPTS:
                 py_compile.compile(str(TEMPLATES / name), cfile=str(Path(out) / (name + "c")), doraise=True)
+
+
+class TemplateCommonTest(unittest.TestCase):
+    """Общий модуль шаблонов: имена артефактов, область кэша, поиск секретов."""
+
+    def setUp(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("ci_common_template", TEMPLATES / "common.py")
+        self.common = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.common)
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        base = Path(self.tmp.name)
+        (base / ".harness").mkdir()
+        (base / "ci").mkdir()
+        (base / ".harness" / "project.json").write_text(json.dumps(PROFILE), encoding="utf-8")
+        (base / "ci" / "product.json").write_text(
+            json.dumps({"artifacts": {"android": {"aarch64": "demo-android-arm64.apk"}}}), encoding="utf-8")
+        self.common.PROFILE = base / ".harness" / "project.json"
+        self.common.PRODUCT = base / "ci" / "product.json"
+
+    def test_artifact_names_keep_compound_extensions(self):
+        common = self.common
+        self.assertEqual(common.artifact_name("linux", "x86_64", "v1.2.3"), "demo-linux-x86_64-v1.2.3-release.tar.gz")
+        self.assertEqual(common.artifact_name("windows", "x86_64", "v1.2.3"), "demo-windows-x86_64-v1.2.3-release.zip")
+        self.assertEqual(common.artifact_name("android", "aarch64", "v1.2.3"), "demo-android-arm64-v1.2.3-release.apk")
+        self.assertEqual(common.artifact_name("ios", "x86_64", "v1.2.3"),
+                         "demo-ios-simulator-x86_64-v1.2.3-release.app.zip")
+
+    def test_check_artifact_uses_check_kind(self):
+        with mock.patch.dict(os.environ, {"GITHUB_REF_NAME": "feature/x"}):
+            self.assertEqual(self.common.artifact_name("linux", "x86_64"), "demo-linux-x86_64-v0.0.0-check.tar.gz")
+
+    def test_invalid_tag_rejected(self):
+        with self.assertRaises(self.common.Failure):
+            self.common.artifact_name("linux", "x86_64", "v1.2")
+
+    def test_cache_scope_separates_pull_requests(self):
+        with mock.patch.dict(os.environ, {"GITHUB_EVENT_NAME": "pull_request", "GITHUB_REF": "refs/pull/42/head",
+                                          "GITHUB_REPOSITORY": "owner/repo", "CI_CACHE_DIR": self.tmp.name}):
+            self.assertTrue(str(self.common.cache_root()).endswith("owner-repo/pr-42"))
+        with mock.patch.dict(os.environ, {"GITHUB_EVENT_NAME": "push", "GITHUB_REPOSITORY": "owner/repo",
+                                          "CI_CACHE_DIR": self.tmp.name}):
+            self.assertTrue(str(self.common.cache_root()).endswith("owner-repo/main"))
+
+    def test_secret_scan_detects_private_key(self):
+        path = Path(self.tmp.name) / "leak.txt"
+        path.write_text("-----BEGIN RSA PRIVATE KEY-----\nabc\n", encoding="utf-8")
+        with self.assertRaises(self.common.Failure):
+            self.common.scan_secrets([path])
 
 
 if __name__ == "__main__":

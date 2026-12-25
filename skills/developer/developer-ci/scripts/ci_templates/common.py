@@ -133,13 +133,13 @@ def semver(tag: str):
 
 
 def version() -> str:
-    """Версия из тега релиза; для проверочных прогонов — проверочная."""
+    """Версия из тега релиза; для проверочных прогонов — 0.0.0."""
     ref = env("GITHUB_REF_NAME")
-    return ref[1:] if semver(ref) else "0.0.0-check"
+    return ref[1:] if semver(ref) else "0.0.0"
 
 
 def kind() -> str:
-    return "release" if version() != "0.0.0-check" else "check"
+    return "release" if semver(env("GITHUB_REF_NAME")) else "check"
 
 
 def platform_entry(name: str) -> dict:
@@ -167,9 +167,16 @@ def artifact_name(platform_name: str, arch: str, tag: str | None = None) -> str:
         ver, kind_of = tag[1:], "release"
     else:
         ver, kind_of = version(), kind()
-    stem, dot, extension = artifact_base(platform_name, arch).rpartition(".")
-    if not dot:
-        stem, extension = artifact_base(platform_name, arch), ""
+    base = artifact_base(platform_name, arch)
+    stem, extension = base, ""
+    for compound in (".tar.gz", ".tar.xz", ".tar.bz2", ".app.zip"):
+        if base.endswith(compound):
+            stem, extension = base[: -len(compound)], compound[1:]
+            break
+    else:
+        head, dot, tail = base.rpartition(".")
+        if dot:
+            stem, extension = head, tail
     suffix = f"-v{ver}-{kind_of}"
     return f"{stem}{suffix}.{extension}" if extension else f"{stem}{suffix}"
 
