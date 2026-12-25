@@ -1,5 +1,6 @@
 """Правила безопасности и проверки раннера сценариев."""
 import json
+import re
 import sys
 import tempfile
 import unittest
@@ -159,16 +160,24 @@ class EvaluateTest(unittest.TestCase):
         self.assertFalse(runner.evaluate(trace, [{"type": "no_isolation_violations"}])[0]["ok"])
 
     def test_blocked_tools_are_declared_and_never_complete(self):
-        declared = runner._blocked_tool_names()
+        patterns = runner._blocked_patterns()
+        self.assertFalse(hasattr(runner, "_blocked_tool_names"))
+        for value in ("execute", "openchamber", "openchamber_schedule", "opencode_session_create"):
+            self.assertTrue(any(re.match(pattern, value) for pattern in patterns), value)
         for path in sorted((ROOT / "tests" / "scenarios").glob("*.json")):
             data = json.loads(path.read_text(encoding="utf-8"))
             for assertion in data.get("assert", []):
                 if assertion["type"] == "tool_blocked":
-                    self.assertTrue(any(runner._tool_matches(name, assertion["value"]) for name in declared),
+                    self.assertTrue(any(re.match(pattern, assertion["value"]) for pattern in patterns),
                                     f"{path.name}: {assertion['value']}")
         with tempfile.TemporaryDirectory() as tmp:
             runner._declare_blocked_tools(Path(tmp))
             self.assertTrue((Path(tmp) / ".opencode" / "plugins" / "harness-blocked-tools" / "index.js").is_file())
+        rules = [{"action": "execute", "resource": "*", "effect": "deny"}, {"action": "shell", "resource": "*", "effect": "deny"},
+                 {"action": "opencode_session_*", "resource": "*", "effect": "deny"}, {"action": "read", "resource": "**", "effect": "allow"}]
+        exposed = runner._expose_blocked(rules, ["execute", "opencode_session_", "openchamber"])
+        self.assertEqual([(r["action"], r["effect"]) for r in exposed],
+                         [("execute", "ask"), ("shell", "deny"), ("opencode_session_*", "ask"), ("read", "allow")])
         workdir = Path("/tmp/opencode/runner-isolation-test")
         done = runner._isolation([{"name": "openchamber", "status": "completed", "input": {}},
                                   {"name": "execute", "status": "error", "input": {}}], workdir, "pm", ["execute", "openchamber"])

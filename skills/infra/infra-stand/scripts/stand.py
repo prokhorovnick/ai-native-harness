@@ -19,6 +19,7 @@ download, screenshot, stop, verify.
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import os
 import select
@@ -32,8 +33,9 @@ TOOLS = {
               "upload": "upload", "download": "download", "screenshot": "screenshot"},
     "macos": {"status": "vm_status", "start": "vm_start", "stop": "vm_stop", "run": "run",
               "upload": "upload", "download": "download", "screenshot": "screenshot"},
-    "windows": {"status": "windows_vm_status", "start": "windows_vm_start", "stop": "windows_vm_stop",
-                "run": "windows_PowerShell", "screenshot": "windows_Screenshot"},
+    # Мост Windows отдаёт имена без префикса: префикс `windows_` добавляет OpenCode для MCP-сервера.
+    "windows": {"status": "vm_status", "start": "vm_start", "stop": "vm_stop",
+                "run": "PowerShell", "screenshot": "Screenshot"},
 }
 HOSTNAME = {"linux": "hostname", "macos": "hostname", "windows": "$env:COMPUTERNAME"}
 IDLE_CONFIG = {"linux": "cat /etc/manage-linux/idle-shutdown.json",
@@ -111,12 +113,14 @@ class Bridge:
 
     def call(self, tool: str, arguments: dict) -> dict:
         result = self.request("tools/call", {"name": tool, "arguments": arguments})
-        text = next((item.get("text", "") for item in result.get("content", []) if item.get("type") == "text"), "")
+        content = result.get("content", [])
+        text = next((item.get("text", "") for item in content if item.get("type") == "text"), "")
         try:
             data = json.loads(text)
         except (json.JSONDecodeError, TypeError):
             data = text
-        return {"ok": not result.get("isError"), "tool": tool, "data": data}
+        images = [{"data": item.get("data", ""), "mime": item.get("mimeType", "")} for item in content if item.get("type") == "image"]
+        return {"ok": not result.get("isError"), "tool": tool, "data": data, "images": images}
 
 
 def load_profile(root: Path) -> dict:
@@ -144,15 +148,41 @@ def is_active(data: object) -> bool:
     return isinstance(data, dict) and (data.get("status") == "ACTIVE" or data.get("active") is True)
 
 
+def stdout_of(result: dict) -> str:
+    """Вывод команды. Windows-MCP оборачивает его: «Response: <вывод>\n\nStatus Code: N»."""
+    data = result.get("data")
+    if isinstance(data, dict):
+        return str(data.get("stdout", "")).strip()
+    text = str(data).strip()
+    if text.startswith("Response:"):
+        text = text[len("Response:"):].strip()
+        index = text.rfind("Status Code:")
+        if index > 0:
+            text = text[:index].strip()
+    return text
+
+
 def run_tool(bridge: Bridge, tools: dict, command: str, as_root: bool = False) -> dict:
     if bridge.platform == "windows":
-        return bridge.call(tools["run"], {"command": command})
+        result = bridge.call(tools["run"], {"command": command})
+        text = str(result.get("data") or "")
+        tail = text.rsplit("Status Code:", 1)[1].strip() if "Status Code:" in text else "0"
+        return {**result, "data": {"stdout": stdout_of(result), "stderr": "", "exit_code": int(tail) if tail.isdigit() else 0}}
     return bridge.call(tools["run"], {"command": command, "as_root": as_root, "keepalive": True})
 
 
-def stdout_of(result: dict) -> str:
-    data = result.get("data")
-    return str(data.get("stdout", "")).strip() if isinstance(data, dict) else str(data).strip()
+def take_screenshot(bridge: Bridge, tools: dict, platform: str, out: str | None) -> tuple[dict, Path, int]:
+    """Снимок экрана стенда. Windows-MCP возвращает изображение в ответе, файл на машине агента не создаётся."""
+    if platform == "windows":
+        result = bridge.call(tools["screenshot"], {})
+        path = Path(out or "/tmp/stand-screen.png")
+        image = next(iter(result.get("images") or []), None)
+        if result["ok"] and image and image.get("data"):
+            path.write_bytes(base64.b64decode(image["data"]))
+        return result, path, (path.stat().st_size if path.is_file() else 0)
+    result = bridge.call(tools["screenshot"], {"path": out, "format": "jpeg", "max_width": 1280})
+    path = Path(out or "/tmp/stand-verify.jpg")
+    return result, path, (path.stat().st_size if path.is_file() else 0)
 
 
 def emit(payload: dict) -> int:
@@ -199,9 +229,8 @@ def operate(stand: dict, operation: str, args) -> dict:
                 result = bridge.call(tools[operation], arguments)
                 return {"ok": result["ok"], "stand": stand["id"], "operation": operation, "result": result["data"]}
             if operation == "screenshot":
-                result = bridge.call(tools["screenshot"], {"path": args.out, "format": "jpeg", "max_width": 1280})
-                size = Path(args.out).stat().st_size if Path(args.out).is_file() else 0
-                return {"ok": result["ok"] and size > 0, "stand": stand["id"], "operation": operation, "path": args.out, "bytes": size}
+                result, path, size = take_screenshot(bridge, tools, platform, args.out)
+                return {"ok": result["ok"] and size > 0, "stand": stand["id"], "operation": operation, "path": str(path), "bytes": size}
             state = bridge.call(tools["status"], {})
             checks = [{"name": "active", "ok": is_active(state["data"])}]
             if checks[0]["ok"]:
@@ -214,9 +243,8 @@ def operate(stand: dict, operation: str, args) -> dict:
                 except json.JSONDecodeError:
                     idle_minutes = None
                 checks.append({"name": "idle-shutdown", "ok": idle_minutes == 30, "detail": f"idle_minutes={idle_minutes}"})
-                result = bridge.call(tools["screenshot"], {"path": args.out or "/tmp/stand-verify.jpg", "format": "jpeg", "max_width": 1280})
-                path = Path(args.out or "/tmp/stand-verify.jpg")
-                checks.append({"name": "screen", "ok": result["ok"] and path.is_file() and path.stat().st_size > 0})
+                result, path, size = take_screenshot(bridge, tools, platform, args.out or "/tmp/stand-verify.jpg")
+                checks.append({"name": "screen", "ok": result["ok"] and size > 0})
             return {"ok": all(item["ok"] for item in checks), "stand": stand["id"], "operation": "verify", "checks": checks}
     except (BridgeError, OSError, subprocess.SubprocessError) as error:
         return {"ok": False, "stand": stand["id"], "operation": operation, "error": str(error)[:300]}

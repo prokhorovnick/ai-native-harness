@@ -12,6 +12,7 @@ See references/deploy.md.
 import argparse
 import json
 import os
+import re
 
 ap = argparse.ArgumentParser()
 ap.add_argument('--out', default='./answer', help='output directory')
@@ -25,6 +26,8 @@ ap.add_argument('--product-key', default='CGK42-GYN6Y-VD22B-BX98W-J8JXD', help='
 ap.add_argument('--office-ip', required=True, help='IP of the office server: the only allowed source for RDP/SSH/MCP')
 ap.add_argument('--idle-minutes', type=int, default=30)
 ap.add_argument('--mcp-port', type=int, default=8000)
+ap.add_argument('--specialize-xml', default=None,
+                help='Specialize.xml из образа: в ответе будет копия без блока Microsoft-Windows-Sysprep-SpBcd')
 args = ap.parse_args()
 
 sec = json.load(open(args.secrets))
@@ -168,4 +171,12 @@ prov = {
 }
 with open(os.path.join(args.out, 'oem', 'provision.json'), 'w', encoding='utf-8') as f:
     json.dump(prov, f, indent=1)
+if args.specialize_xml:
+    # Модуль BCD этапа specialize падает с 0xC0000098 на применённом образе: блок удаляется.
+    data = open(args.specialize_xml, 'rb').read()
+    patched, count = re.subn(rb'<imaging\b(?:(?!</imaging>).)*?Microsoft-Windows-Sysprep-SpBcd.*?</imaging>', b'', data, flags=re.S)
+    if count < 1:
+        raise SystemExit(f'блок Microsoft-Windows-Sysprep-SpBcd в {args.specialize_xml} не найден')
+    with open(os.path.join(args.out, 'Specialize.xml'), 'wb') as f:
+        f.write(patched)
 print('written', args.out, 'image:', args.image_index or args.image_name, 'idle:', args.idle_minutes)

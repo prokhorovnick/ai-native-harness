@@ -37,14 +37,15 @@ rl.on('line', (line) => {
   if (name.endsWith('vm_status')) result = text({ status: state, ip: '10.0.0.5' });
   else if (name.endsWith('vm_start')) { state = 'ACTIVE'; result = text({ status: state }); }
   else if (name.endsWith('vm_stop')) { state = 'SHUTOFF'; result = text({ status: state }); }
-  else if (name === 'run' || name === 'windows_PowerShell') {
+  else if (name === 'run' || name === 'PowerShell') {
     const command = args.command || '';
     let out = 'ok\n';
     if (command.includes('hostname') || command.includes('COMPUTERNAME')) out = HOST + '\n';
     else if (command.includes('idle-shutdown.json')) out = JSON.stringify({ idle_minutes: Number(IDLE) });
     result = text({ exit_code: 0, stdout: out, stderr: '' });
   } else if (name === 'upload' || name === 'download') result = text({ ok: true, local_path: args.local_path, remote_path: args.remote_path });
-  else if (name === 'screenshot' || name === 'windows_Screenshot') { fs.writeFileSync(args.path, 'jpegdata'); result = text({ path: args.path }); }
+  else if (name === 'screenshot') { fs.writeFileSync(args.path, 'jpegdata'); result = text({ path: args.path }); }
+  else if (name === 'Screenshot') { result = { content: [{ type: 'image', data: Buffer.from('jpegdata').toString('base64'), mimeType: 'image/jpeg' }] }; }
   else result = text('unknown tool', true);
   process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id: msg.id, result }) + '\n');
 });
@@ -89,7 +90,7 @@ class StandCliTest(unittest.TestCase):
     def test_list_and_status_never_wake(self):
         code, data = self.run_cli("list")
         self.assertEqual((code, data["ok"]), (0, True))
-        self.assertEqual(self.calls(), ["vm_status", "windows_vm_status"])
+        self.assertEqual(self.calls(), ["vm_status", "vm_status"])
         self.assertEqual([item["stand"] for item in data["stands"]], ["stand-linux", "stand-windows"])
         self.log.unlink()
         code, data = self.run_cli("status", "stand-linux")
@@ -144,7 +145,7 @@ class StandCliTest(unittest.TestCase):
         self.log.unlink()
         code, data = self.run_cli("verify", "stand-windows", "--out", str(self.base / "w.jpg"), state="ACTIVE", host="zephyr-vm-windows")
         self.assertEqual((code, data["ok"]), (0, True))
-        self.assertIn("windows_PowerShell", self.calls())
+        self.assertIn("PowerShell", self.calls())
 
     def test_errors(self):
         code, data = self.run_cli("status", "нет-такого")

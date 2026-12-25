@@ -17,6 +17,7 @@ description: "Используй, когда нужен тестовый Windows
 - `references/deploy.md` — развёртывание и пересоздание по PE-схеме.
 - `references/runbooks/deploy.md` — ранбук развёртывания и пересоздания в контракте шага.
 - `references/build-env.md` — тулчейн и `runner.envs`.
+- `scripts/build_pe_image.py` — сборка загрузочного PE-образа из файлов установочного ISO.
 - `references/rdp.md` — проверка RDP-входа внешним клиентом, NLA, `fSingleSessionPerUser`/автологин.
 - Общий раннер и жизненный цикл — `infra-stand`.
 
@@ -39,7 +40,7 @@ description: "Используй, когда нужен тестовый Windows
 - Доступ — только через группу безопасности `windows-vm`: порты 22, 3389, 8000 и ICMP с IP сервера офиса. Наружу порты не открывать.
 - SHUTOFF — нормальное состояние; задачу `IdleShutdown` и её конфигурацию не менять.
 - Длинную операцию вне MCP держать через `windows_vm_keepalive`.
-- Секреты — только в `~/.config/manage-windows/secrets.json` (0600); значения не печатать. PE-образ с `autounattend.xml` и OEM-payload хранить приватно.
+- Секреты — только в `~/.config/manage-windows/secrets.json` (0600); значения не печатать. PE-образ секретов не содержит: ответ установки скачивается с временного сервера и после установки удаляется.
 - Экран без RDP — консоль noVNC (`infra-stand/references/console.md`) или `windows_Screenshot`; в графическом режиме гостя кадр консоли может не обновляться.
 - Имена: стенд — `<product>-vm-windows`, компьютер в Windows — до 15 символов.
 - Чужие серверы и сервер офиса не трогать.

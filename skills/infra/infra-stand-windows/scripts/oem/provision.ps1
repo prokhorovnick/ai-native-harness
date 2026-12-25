@@ -49,6 +49,17 @@ for ($i = 0; $i -lt 24; $i++) {
 }
 Log "internet: $online"
 
+# ---------------------------------------------------------------- MTU
+# Сеть облака между виртуальными машинами — 1400 байт: при 1500 полные сегменты
+# теряются без уведомления, и передача встаёт на первом же таком сегменте.
+try {
+  $if = Get-NetIPInterface -AddressFamily IPv4 | Where-Object { $_.ConnectionState -eq 'Connected' -and $_.InterfaceAlias -notmatch 'Loopback' } | Select-Object -First 1
+  if ($if) {
+    & netsh.exe interface ipv4 set subinterface "$($if.InterfaceAlias)" mtu=1400 store=persistent 2>&1 | ForEach-Object { Log "netsh mtu: $_" }
+    Log "mtu set on $($if.InterfaceAlias)"
+  }
+} catch { Log "mtu setup error: $_" }
+
 # ---------------------------------------------------------------- RDP
 try {
   New-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server' -Name 'fDenyTSConnections' -Value 0 -PropertyType DWord -Force | Out-Null

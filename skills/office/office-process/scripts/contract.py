@@ -110,7 +110,8 @@ def _split_list(value: str) -> list[str]:
 
 
 def _reference(value: str) -> dict:
-    match = re.match(r"^(.*?)\s*\(([^)]+)\)\s*$", value.strip())
+    # Версия в скобках обязательна; пояснение после неё через тире допустимо.
+    match = re.match(r"^(.*?)\s*\(([^)]+)\)\s*(?:[—–-]\s*.*)?$", value.strip())
     if match:
         return {"path": match.group(1).strip(), "revision": match.group(2).strip()}
     return {"path": value.strip(), "revision": None}

@@ -125,6 +125,9 @@ class ContractTest(unittest.TestCase):
     def test_rights_scale_and_fields(self):
         rights = text_of(TASK, ("Цель: Неизвестный город обрабатывается корректно", "Цель: Неизвестный город обрабатывается корректно\nПрава: shell"))
         self.assertIn("документ не может расширять права: «Права»", validate("task", parse_text("task", rights)))
+        noted = text_of(TASK, ("- design/weather.md (r1)", "- design/weather.md (r1) — решение этапа"))
+        self.assertEqual(validate("task", parse_text("task", noted)), [])
+        self.assertEqual(parse_text("task", noted)["inputs"], [{"path": "design/weather.md", "revision": "r1"}])
         allowed = text_of(TASK, ("Цель: Неизвестный город обрабатывается корректно", "Цель: Неизвестный город обрабатывается корректно\nПравило остановки: 2 попытки, 2 часа"))
         self.assertEqual(validate("task", parse_text("task", allowed)), [])
         self.assertIn("неизвестное поле «tools»", validate("task", {**TASK, "tools": ["shell"], "_source": "json"}))

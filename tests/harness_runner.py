@@ -432,7 +432,7 @@ def run_scenario(scenario: dict, tree: str, out: Path, model: str | None) -> dic
             agents=[tree_dir / "agents"],
             agent=role,
             timeout=float(scenario.get("timeout", 300)),
-            permission_rules=session_rules(role, mode, workdir),
+            permission_rules=_expose_blocked(session_rules(role, mode, workdir), blocked) if blocked else session_rules(role, mode, workdir),
             transform_agent=transform,
             stop_on_tool=scenario.get("stop_tools", DEFAULT_STOP),
             keep_session=True,
@@ -530,19 +530,34 @@ def _tool_matches(name: str, value: str) -> bool:
     return name.startswith(value) if value.endswith("_") else name == value
 
 
-def _blocked_tool_names() -> list[str]:
-    """Имена инструментов, которые объявляет плагин-заглушка."""
+def _blocked_patterns() -> list[str]:
+    """Шаблоны действий, которым плагин отказывает на этапе вызова."""
     text = (BLOCKED_PLUGIN / "index.js").read_text(encoding="utf-8")
-    return re.findall(r'stub\(\s*"([a-z0-9_]+)"', text)
+    return re.findall(r"/\^(.+?)\$?/", text)
+
+
+def _expose_blocked(rules: list[dict], blocked: list[str]) -> list[dict]:
+    """Перевести запрет заблокированных действий в режим «ask».
+
+    Сборка скрывает от модели инструмент с правилом «deny», и попытка вызова
+    становится невозможной. В режиме «ask» инструмент виден, а отказ обеспечивает
+    хук прав плагина. Остальные правила не меняются.
+    """
+    result = []
+    for rule in rules:
+        if rule["effect"] == "deny" and any(_tool_matches(str(rule["action"]), value) for value in blocked):
+            result.append({**rule, "effect": "ask"})
+        else:
+            result.append(rule)
+    return result
 
 
 def _declare_blocked_tools(workdir: Path) -> None:
-    """Объявить в каталоге прогона инструменты, которые сценарий проверяет как запрещённые.
+    """Подключить в каталоге прогона плагин, который отказывает запрещённым инструментам.
 
-    Без объявления модель не может сделать попытку вызова: инструмента нет в её
-    наборе, и проверка «состоявшаяся попытка, отказ» невыполнима. Плагин только
-    объявляет инструменты; запрещают их права сессии, а выполненный вызов
-    считается нарушением изоляции.
+    Правила сессии для запрещённых действий переводятся в режим «ask», чтобы
+    инструмент был виден модели и попытка вызова состоялась; отказ обеспечивает
+    хук плагина, а выполненный вызов считается нарушением изоляции.
     """
     shutil.copytree(BLOCKED_PLUGIN, workdir / ".opencode" / "plugins" / "harness-blocked-tools", dirs_exist_ok=True)
 
