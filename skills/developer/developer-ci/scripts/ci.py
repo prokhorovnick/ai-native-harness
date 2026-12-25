@@ -212,12 +212,17 @@ def summarize(op, args, api: Api, run: dict, failures_only: bool) -> None:
         log = ""
         if state == "failed":
             log = clean(fetch_log(args.repo, job["id"], api), api.token)
+        text = diagnose(job, log, labels)["text"] + f" — {job.get('html_url') or ''}"
+        if state in ("cancelled", "queued", "running"):
+            # отмена и ожидание — не провал проверки: состояние отражается в отчёте
+            op.note(f"job-{job['id']}", "info", text)
+            continue
         failed += 1
-        op.check(f"job-{job['id']}", False, diagnose(job, log, labels)["text"] + f" — {job.get('html_url') or ''}")
+        op.check(f"job-{job['id']}", False, text)
         if log:
             op.evidence("log", save_log(op, job["id"], log), "очищенный журнал задания")
     if not failed:
-        op.note("failures", "info", "провалов нет")
+        op.note("failures", "info", "проваленных заданий нет" if len(jobs) == len([1 for job in jobs if job_state(job) in ("passed", "skipped")]) else "проваленных заданий нет; есть ожидающие или отменённые")
 
 
 def op_status(op, args, api: Api) -> None:
