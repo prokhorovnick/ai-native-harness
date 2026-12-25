@@ -31,6 +31,8 @@ class Fake:
         self.keypairs = []
         self.groups = []
         self.rules = []
+        self.build_status = None
+        self.conflict = False
 
     def __call__(self, method, url, token=None, body=None, timeout=60.0):
         self.calls.append((method, url, body))
@@ -63,11 +65,21 @@ class Fake:
         if "/v2.0/networks" in url:
             return {"networks": [{"id": "n1", "name": "Internet-01", "router:external": True}]}, {}
         if method == "POST" and url.endswith("/servers"):
-            server = {"id": "s1", "name": body["server"]["name"], "status": "ACTIVE", "addresses": {"n": [{"addr": "10.0.0.5", "version": 4}]}}
+            if self.conflict:
+                self.conflict = False
+                raise cc.ApiError("POST", url, 409, "conflict")
+            server = {"id": "s1", "name": body["server"]["name"], "status": "ACTIVE", "addresses": {"n": [{"addr": "10.0.0.5", "version": 4}]},
+                      "flavor": {"id": "f1"}, "image": {"id": "i1"}, "key_name": body["server"].get("key_name"),
+                      "security_groups": [{"name": group} for group in body["server"].get("security_groups", [])]}
             self.servers.append(server)
             return {"server": server}, {}
         if method == "GET" and "/servers/" in url:
-            return {"server": self.servers[-1]}, {}
+            server = dict(next((item for item in self.servers if item["id"] == url.rsplit("/", 1)[-1]), self.servers[-1]))
+            if self.build_status:
+                server["status"] = self.build_status
+            return {"server": server}, {}
+        if "/limits" in url:
+            return {"limits": {"absolute": {"maxTotalInstances": 30, "maxTotalCores": 500, "maxTotalRAMSize": 4194304}}}, {}
         if method == "DELETE":
             self.servers.clear()
             return {}, {}
@@ -273,5 +285,105 @@ class Console(unittest.TestCase):
         self.assertIn('"url_received": true', out)
 
 
+class Lifecycle(unittest.TestCase):
+    """inspect / plan / apply / verify: идемпотентность, фактическое состояние, таймаут."""
+
+    ARGS = ["--name", "demo-tools", "--flavor", "skyhost.vds-2", "--image", "Debian-12-amd64", "--network", "Internet-01",
+            "--keypair", "demo", "--secgroup", "demo-sg", "--rule", "demo-sg=tcp:22@10.0.0.1/32", "--prefix", "demo-"]
+
+    def _run(self, fake, argv):
+        original = cc.load_credentials
+        cc.load_credentials = lambda args: dict(CREDS)
+        try:
+            return run(argv, fake)
+        finally:
+            cc.load_credentials = original
+
+    def _mutations(self, fake):
+        return [call for call in fake.calls if call[0] in ("POST", "PATCH", "PUT", "DELETE") and not call[1].endswith("/auth/tokens")]
+
+    def test_plan_changes_nothing(self):
+        fake = Fake()
+        key = Path(self.enterContext(__import__("tempfile").TemporaryDirectory())) / "id.pub"
+        key.write_text("ssh-ed25519 AAAA demo\n", encoding="utf-8")
+        code, out, err = self._run(fake, ["--json", "plan", *self.ARGS, "--keypair-file", str(key)])
+        self.assertEqual(code, cc.EXIT_OK)
+        self.assertEqual(self._mutations(fake), [])
+        plan = json.loads(out)
+        self.assertFalse(plan["noop"])
+        self.assertEqual([(item["action"], item["state"]) for item in plan["actions"]],
+                         [("keypair", "import"), ("secgroup", "create"), ("secgroup-rule", "add"), ("server", "create")])
+
+    def test_apply_is_idempotent(self):
+        fake = Fake()
+        with __import__("tempfile").TemporaryDirectory() as tmp:
+            key = Path(tmp) / "id.pub"
+            key.write_text("ssh-ed25519 AAAA demo\n", encoding="utf-8")
+            code, out, err = self._run(fake, ["--json", "apply", *self.ARGS, "--keypair-file", str(key)])
+            self.assertEqual(code, cc.EXIT_OK)
+            self.assertEqual(len(self._mutations(fake)), 4)  # ключ, группа, правило, сервер
+            self.assertEqual(json.loads(out)["ipv4"], ["10.0.0.5"])
+            self.assertEqual(fake.rules[0]["remote_ip_prefix"], "10.0.0.1/32")
+            before = self._mutations(fake)
+            code, out, err = self._run(fake, ["--json", "apply", *self.ARGS, "--keypair-file", str(key)])
+            self.assertEqual(code, cc.EXIT_OK)
+            self.assertTrue(json.loads(out)["noop"])
+            self.assertEqual(self._mutations(fake), before)
+
+    def test_apply_refuses_unknown_flavor_and_missing_key(self):
+        fake = Fake()
+        code, out, err = self._run(fake, ["apply", *self.ARGS[:3], "--flavor", "нет-такого", *self.ARGS[4:]])
+        self.assertEqual(code, cc.EXIT_GUARD)
+        self.assertEqual(self._mutations(fake), [])
+        code, out, err = self._run(fake, ["apply", *self.ARGS])
+        self.assertEqual(code, cc.EXIT_GUARD)
+        self.assertIn("--keypair-file", err)
+
+    def test_apply_handles_conflict_and_timeout(self):
+        fake = Fake(servers=[{"id": "s0", "name": "demo-tools", "status": "ACTIVE", "addresses": {}}])
+        fake.conflict = True
+        code, out, err = self._run(fake, ["--json", "apply", "--name", "demo-tools", "--flavor", "skyhost.vds-2", "--image", "Debian-12-amd64",
+                                         "--network", "Internet-01", "--prefix", "demo-"])
+        self.assertEqual(code, cc.EXIT_OK)
+        self.assertEqual(json.loads(out)["id"], "s0")
+        building = Fake()
+        building.build_status = "BUILD"
+        code, out, err = self._run(building, ["apply", "--name", "demo-tools", "--flavor", "skyhost.vds-2", "--image", "Debian-12-amd64",
+                                              "--network", "Internet-01", "--prefix", "demo-", "--wait", "0.2"])
+        self.assertEqual(code, cc.EXIT_TIMEOUT)
+        self.assertIn("ТАЙМАУТ", err)
+        code, out, err = self._run(fake, ["--json", "apply", "--name", "demo-tools", "--flavor", "skyhost.vds-2", "--image", "Debian-12-amd64",
+                                         "--network", "Internet-01", "--prefix", "demo-"])
+        self.assertEqual((code, json.loads(out)["noop"]), (cc.EXIT_OK, True))
+
+    def test_verify_and_inspect(self):
+        fake = Fake(servers=[{"id": "s1", "name": "demo-tools", "status": "ACTIVE", "addresses": {"n": [{"addr": "10.0.0.5", "version": 4}]},
+                              "flavor": {"id": "f1"}, "image": {"id": "i1"}, "key_name": "demo", "security_groups": [{"name": "demo-sg"}]},
+                             {"id": "s2", "name": "broker-vm", "status": "SHUTOFF", "addresses": {}, "flavor": {"id": "f1"}}])
+        fake.groups.append({"id": "sg-1", "name": "demo-sg", "rules": []})
+        fake.rules.append({"security_group_id": "sg-1", "direction": "ingress", "protocol": "tcp", "port_range_min": 22,
+                           "port_range_max": 22, "remote_ip_prefix": "10.0.0.1/32"})
+        opened = []
+        cc.tcp_open = lambda address, port, timeout: opened.append((address, port)) or port == 22
+        try:
+            code, out, err = self._run(fake, ["--json", "verify", "--name", "demo-tools", "--tcp", "22", "--tcp", "443"])
+            self.assertEqual(code, cc.EXIT_API)
+            result = json.loads(out)
+            self.assertEqual(result["flavor"], "skyhost.vds-2")
+            self.assertEqual(result["secgroups"][0]["rules"], ["tcp:22@10.0.0.1/32"])
+            self.assertEqual([item["open"] for item in result["tcp"]], [True, False])
+            self.assertEqual(opened, [("10.0.0.5", 22), ("10.0.0.5", 443)])
+            code, out, err = self._run(fake, ["--json", "verify", "--name", "нет-такого"])
+            self.assertEqual(code, cc.EXIT_API)
+        finally:
+            cc.tcp_open = lambda address, port, timeout: False
+        code, out, err = self._run(fake, ["--json", "inspect", "--prefix", "demo-"])
+        data = json.loads(out)
+        self.assertEqual([item["name"] for item in data["servers"]], ["demo-tools"])
+        self.assertEqual(data["used"]["instances"], 2)
+        self.assertEqual(data["quota"]["maxTotalInstances"], 30)
+
+
 if __name__ == "__main__":
     unittest.main()
+

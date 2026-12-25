@@ -21,6 +21,7 @@ import argparse
 import base64
 import json
 import os
+import socket
 import sys
 import time
 import urllib.error
@@ -93,10 +94,11 @@ def http(method: str, url: str, token: str | None = None, body: dict | None = No
 
 
 class Client:
-    def __init__(self, creds: dict, dry_run: bool = False, transport=None):
+    def __init__(self, creds: dict, dry_run: bool = False, transport=None, http_timeout: float = 60.0):
         self.creds = creds
         self.dry_run = dry_run
         self.transport = transport or http
+        self.http_timeout = http_timeout
         self.token: str | None = None
         self.catalog: list[dict] = []
         self.project: dict = {}
@@ -156,7 +158,7 @@ class Client:
         if self.token is None:
             self.authenticate()
         url = self.creds["auth_url"] + path if service == "identity" else self.endpoint(service) + path
-        payload, _ = self.transport(method, url, self.token, body)
+        payload, _ = self.transport(method, url, self.token, body, timeout=self.http_timeout)
         return payload
 
     # ---- чтение
@@ -326,12 +328,173 @@ def check_prefix(name: str, prefix: str | None, action: str) -> None:
         raise GuardError(f"имя «{name}» не начинается с префикса «{prefix}»: действие «{action}» отклонено")
 
 
+def parse_group_rule(text: str) -> tuple[str, tuple[str, int | None, int | None], str]:
+    """`<группа>=tcp:22@<cidr>` → (группа, (протокол, порт от, порт до), cidr)."""
+    group, _, rest = text.partition("=")
+    rule, _, cidr = rest.partition("@")
+    if not group.strip() or not rule.strip():
+        raise GuardError(f"правило «{text}»: ожидается ГРУППА=протокол[:порты][@cidr]")
+    protocol, port_min, port_max = parse_rule(rule)
+    return group.strip(), (protocol, port_min, port_max), (cidr.strip() or "0.0.0.0/0")
+
+
+def format_rule(protocol: str, port_min: int | None, port_max: int | None, cidr: str) -> str:
+    ports = "" if port_min is None else f":{port_min}" + (f"-{port_max}" if port_max != port_min else "")
+    return f"{protocol}{ports}@{cidr}"
+
+
+def rule_exists(rules: list[dict], protocol: str, port_min: int | None, port_max: int | None, cidr: str) -> bool:
+    return any(item.get("direction", "ingress") == "ingress" and item.get("protocol") == protocol
+               and item.get("port_range_min") == port_min and item.get("port_range_max") == port_max
+               and item.get("remote_ip_prefix") == cidr and not item.get("remote_group_id")
+               for item in rules)
+
+
+def plan_actions(client: Client, args) -> dict:
+    """Что будет сделано для создания сервера: без мутаций, по фактическому состоянию."""
+    check_prefix(args.name, args.prefix, args.command)
+    flavors = {item["name"]: item for item in client.flavors()}
+    images = {item["name"]: item for item in client.images() if item.get("status") == "active"}
+    networks = {item["name"]: item for item in client.networks()}
+    for label, value, table in (("флейвор", args.flavor, flavors), ("активный образ", args.image, images), ("сеть", args.network, networks)):
+        if value not in table:
+            raise GuardError(f"{label} «{value}» не найден")
+    rules = [parse_group_rule(item) for item in args.rule]
+    groups = {item.get("name"): item for item in client.secgroups()}
+    keypairs = {item.get("name") for item in client.keypairs()}
+    actions: list[dict] = []
+    if args.keypair:
+        if args.keypair in keypairs:
+            actions.append({"action": "keypair", "name": args.keypair, "state": "exists"})
+        elif args.keypair_file:
+            actions.append({"action": "keypair", "name": args.keypair, "state": "import", "source": args.keypair_file})
+        else:
+            raise GuardError(f"ключевой пары «{args.keypair}» нет, а --keypair-file не указан")
+    for group in args.secgroup:
+        if group in groups:
+            actions.append({"action": "secgroup", "name": group, "state": "exists"})
+        elif any(item[0] == group for item in rules):
+            actions.append({"action": "secgroup", "name": group, "state": "create"})
+        else:
+            raise GuardError(f"группа безопасности «{group}» не найдена, а правил для неё не задано")
+    for group, (protocol, port_min, port_max), cidr in rules:
+        if not rule_exists(groups.get(group, {}).get("rules") or [], protocol, port_min, port_max, cidr):
+            actions.append({"action": "secgroup-rule", "group": group, "rule": format_rule(protocol, port_min, port_max, cidr), "state": "add"})
+    existing = client.find_by_name(args.name)
+    if existing:
+        actions.append({"action": "server", "name": args.name, "state": "exists", "id": existing.get("id"), "status": existing.get("status")})
+    else:
+        actions.append({"action": "server", "name": args.name, "state": "create", "flavor": args.flavor, "image": args.image,
+                        "network": args.network, "keypair": args.keypair, "secgroups": list(args.secgroup)})
+    return {"name": args.name, "noop": all(item["state"] == "exists" for item in actions), "actions": actions}
+
+
+def apply_actions(client: Client, args) -> tuple[dict, int]:
+    """Выполнить план: ключевая пара, группы и правила, сервер. Повторный запуск ничего не дублирует."""
+    plan = plan_actions(client, args)
+    done: list[dict] = []
+    groups = {item.get("name"): item for item in client.secgroups()}
+    for item in plan["actions"]:
+        if item["state"] == "exists":
+            continue
+        if item["action"] == "keypair":
+            public_key = Path(args.keypair_file).expanduser().read_text(encoding="utf-8").strip()
+            created = client.keypair_create(item["name"], public_key)
+            done.append({**item, "fingerprint": created.get("fingerprint")})
+        elif item["action"] == "secgroup":
+            group = client.secgroup_create(item["name"], f"infra-cloudcore: {item['name']}")
+            groups[item["name"]] = group
+            done.append({**item, "id": group.get("id")})
+        elif item["action"] == "secgroup-rule":
+            protocol, port_min, port_max = parse_rule(item["rule"].split("@", 1)[0])
+            client.secgroup_rule_create(groups[item["group"]]["id"], protocol, port_min, port_max, item["rule"].split("@", 1)[1])
+            done.append(item)
+        elif item["action"] == "server":
+            metadata = {"managed_by": "infra-cloudcore"}
+            for pair in args.meta:
+                key, _, value = pair.partition("=")
+                metadata[key] = value
+            user_data = Path(args.user_data).read_text(encoding="utf-8") if args.user_data else None
+            try:
+                server = client.create_server(args.name, args.flavor, args.image, args.network, args.keypair, args.secgroup, user_data, metadata)
+            except ApiError as error:
+                if error.status != 409:
+                    raise
+                server = client.find_by_name(args.name)
+                if not server:
+                    raise
+            server = client.wait(server["id"], ACTIVE_STATES, args.wait)
+            done.append({**item, "id": server.get("id"), "status": server.get("status"), "ipv4": ipv4(server)})
+            if server.get("status") != "ACTIVE":
+                return {"name": args.name, "done": done, "fault": server.get("fault")}, EXIT_API
+    server = client.find_by_name(args.name) or {}
+    return {"name": args.name, "done": done, "id": server.get("id"), "status": server.get("status"), "ipv4": ipv4(server),
+            "noop": not done}, EXIT_OK
+
+
+def tcp_open(address: str, port: int, timeout: float) -> bool:
+    try:
+        with socket.create_connection((address, port), timeout=timeout):
+            return True
+    except OSError:
+        return False
+
+
+def verify_server(client: Client, name: str, tcp_ports: list[int], timeout: float) -> dict:
+    """Фактическое состояние сервера и доступность портов из точки работы агента."""
+    server = client.find_by_name(name)
+    if not server:
+        return {"ok": False, "name": name, "error": "сервер не найден"}
+    detail = client.server(server["id"])
+    flavors = {item["id"]: item["name"] for item in client.flavors()}
+    images = {item["id"]: item["name"] for item in client.images()}
+    groups = {item.get("name"): item for item in client.secgroups()}
+    addresses = detail.get("addresses") or {}
+    result = {
+        "name": name, "id": detail.get("id"), "status": detail.get("status"), "ipv4": ipv4(detail),
+        "flavor": flavors.get((detail.get("flavor") or {}).get("id")), "image": images.get((detail.get("image") or {}).get("id")),
+        "keypair": detail.get("key_name"), "networks": sorted(addresses),
+        "secgroups": [{"name": item.get("name"),
+                       "rules": [format_rule(rule.get("protocol"), rule.get("port_range_min"), rule.get("port_range_max"),
+                                             rule.get("remote_ip_prefix") or "") for rule in (groups.get(item.get("name"), {}).get("rules") or [])]}
+                      for item in detail.get("security_groups", [])],
+    }
+    checks = [{"address": address, "port": port, "open": tcp_open(address, port, timeout)} for port in tcp_ports for address in result["ipv4"]]
+    result["tcp"] = checks
+    result["ok"] = result["status"] == "ACTIVE" and all(item["open"] for item in checks)
+    return result
+
+
+def inspect(client: Client, prefix: str | None) -> dict:
+    """Сводный инвентарь: серверы с флейворами, образами, сетями и группами; квота и использование."""
+    servers = client.servers()
+    flavors = {item["id"]: item for item in client.flavors()}
+    images = {item["id"]: item["name"] for item in client.images()}
+    rows = []
+    for item in servers:
+        if prefix and not item.get("name", "").startswith(prefix):
+            continue
+        flavor = flavors.get((item.get("flavor") or {}).get("id"), {})
+        rows.append({"name": item.get("name"), "id": item.get("id"), "status": item.get("status"), "ipv4": ipv4(item),
+                     "flavor": flavor.get("name"), "vcpus": flavor.get("vcpus"), "ram_mb": flavor.get("ram"),
+                     "image": images.get((item.get("image") or {}).get("id")), "keypair": item.get("key_name"),
+                     "secgroups": [group.get("name") for group in item.get("security_groups", [])],
+                     "networks": sorted(item.get("addresses") or {})})
+    used = {"instances": len(servers), "cores": sum(flavors.get((item.get("flavor") or {}).get("id"), {}).get("vcpus") or 0 for item in servers),
+            "ram_mb": sum(flavors.get((item.get("flavor") or {}).get("id"), {}).get("ram") or 0 for item in servers)}
+    return {"servers": rows, "used": used, "quota": {key: value for key, value in sorted(client.limits().items()) if key.startswith("maxTotal")},
+            "networks": [{"name": item["name"], "id": item["id"], "external": bool(item.get("router:external"))} for item in client.networks()],
+            "secgroups": [{"name": item.get("name"), "id": item.get("id"), "rules": len(item.get("rules") or [])} for item in client.secgroups()],
+            "keypairs": sorted(item.get("name") for item in client.keypairs())}
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--secrets", help="JSON с профилем доступа (0600)")
     parser.add_argument("--password-file", help="файл только с паролем (0600)")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--json", action="store_true")
+    parser.add_argument("--http-timeout", type=float, default=60.0, help="таймаут одного запроса к API, с")
     sub = parser.add_subparsers(dest="command", required=True)
 
     sub.add_parser("auth")
@@ -375,6 +538,30 @@ def main(argv: list[str] | None = None) -> int:
     secgroup.add_argument("--cidr", default="0.0.0.0/0")
     secgroup.add_argument("--description", default="")
 
+    inspect_parser = sub.add_parser("inspect")
+    inspect_parser.add_argument("--prefix")
+
+    common = argparse.ArgumentParser(add_help=False)
+    common.add_argument("--name", required=True)
+    common.add_argument("--flavor", required=True)
+    common.add_argument("--image", required=True)
+    common.add_argument("--network", required=True)
+    common.add_argument("--keypair")
+    common.add_argument("--keypair-file", help="файл открытого ключа для импорта, если пары ещё нет")
+    common.add_argument("--secgroup", action="append", default=[])
+    common.add_argument("--rule", action="append", default=[], help="ГРУППА=протокол[:порты][@cidr]")
+    common.add_argument("--user-data", help="файл cloud-config")
+    common.add_argument("--meta", action="append", default=[], help="ключ=значение")
+    common.add_argument("--prefix", required=True)
+    sub.add_parser("plan", parents=[common])
+    apply_parser = sub.add_parser("apply", parents=[common])
+    apply_parser.add_argument("--wait", type=float, default=600.0)
+
+    verify = sub.add_parser("verify")
+    verify.add_argument("--name", required=True)
+    verify.add_argument("--tcp", action="append", type=int, default=[], help="порт для проверки доступности")
+    verify.add_argument("--timeout", type=float, default=5.0)
+
     console = sub.add_parser("console")
     console.add_argument("--id", required=True)
     console.add_argument("--out", help="файл для полного адреса консоли (0600)")
@@ -382,7 +569,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         creds = load_credentials(args)
-        client = Client(creds, dry_run=args.dry_run)
+        client = Client(creds, dry_run=args.dry_run, http_timeout=args.http_timeout)
         if args.command == "auth":
             if args.dry_run:
                 print(f"DRY-RUN POST {creds['auth_url']}/auth/tokens")
@@ -392,6 +579,21 @@ def main(argv: list[str] | None = None) -> int:
             emit({"project": client.project.get("name"), "project_id": client.project.get("id"),
                   "region": creds["region"] or "не задан", "expires_at": client.expires_at,
                   "services": sorted({item.get("type") for item in client.catalog})}, args.json)
+        elif args.command == "inspect":
+            emit(inspect(client, args.prefix), args.json)
+        elif args.command == "plan":
+            emit(plan_actions(client, args), args.json)
+        elif args.command == "apply":
+            if args.dry_run:
+                emit({**plan_actions(client, args), "dry_run": True}, args.json)
+                return EXIT_OK
+            result, code = apply_actions(client, args)
+            emit(result, args.json)
+            return code
+        elif args.command == "verify":
+            result = verify_server(client, args.name, args.tcp, args.timeout)
+            emit(result, args.json)
+            return EXIT_OK if result["ok"] else EXIT_API
         elif args.command == "servers":
             rows = [{"name": item.get("name"), "id": item.get("id"), "status": item.get("status"),
                      "ipv4": ",".join(ipv4(item))} for item in client.servers()
