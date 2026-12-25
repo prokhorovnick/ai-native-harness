@@ -44,7 +44,9 @@ def build_apk(arch: str, out: Path) -> Path:
         if key not in settings:
             raise Failure(f"в ci/product.json не задано android.{key}")
     triple, abi = ABI[arch]
-    api = int(settings.get("ndk_api", 35))
+    min_sdk = int(settings.get("min_sdk", 26))
+    target_sdk = int(settings.get("target_sdk", 35))
+    api = int(settings.get("ndk_api", min_sdk))
     build_dir = target_dir(f"android-{arch}")
     linker = ndk_home() / "toolchains" / "llvm" / "prebuilt" / "linux-x86_64" / "bin" / f"{triple}{api}-clang"
     run(f"cargo build --release -p {settings['core']} --lib --target {triple}",
@@ -73,7 +75,7 @@ def build_apk(arch: str, out: Path) -> Path:
     unsigned = work / "unsigned.apk"
     run([str(tools / "aapt2"), "link", "-o", str(unsigned), "-I", str(jar),
          "--manifest", str(ROOT / settings["path"] / "AndroidManifest.xml"),
-         "--min-sdk-version", str(api), "--target-sdk-version", str(api)])
+         "--min-sdk-version", str(min_sdk), "--target-sdk-version", str(target_sdk)])
     with zipfile.ZipFile(unsigned, "a") as bundle:
         bundle.write(dex / "classes.dex", "classes.dex")
         bundle.write(lib, f"lib/{abi}/lib{settings['lib']}.so")
