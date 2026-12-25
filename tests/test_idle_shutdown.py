@@ -82,8 +82,16 @@ class IdleShutdownTest(unittest.TestCase):
         self.set_state(last_age=5000, keepalive_age=60)
         stamp = int(os.stat(self.state / "keepalive").st_mtime)
         result = self.run_script()
-        self.assertIn("activity detected ( keepalive)", result.stdout)
+        # касание не считается текущей активностью: порог простоя проверяется сразу
+        self.assertNotIn("activity detected", result.stdout)
         self.assertEqual(self.read_last(), stamp)
+        self.assertFalse((self.state / "shutdown-pending").exists())
+        self.assert_no_poweroff()
+
+    def test_fresh_keepalive_cancels_pending(self):
+        self.set_state(last_age=1900, keepalive_age=10, pending_age=10)
+        result = self.run_script()
+        self.assertIn("cancelling", result.stdout)
         self.assertFalse((self.state / "shutdown-pending").exists())
         self.assert_no_poweroff()
 

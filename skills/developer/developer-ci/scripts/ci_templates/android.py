@@ -66,8 +66,10 @@ def build_apk(arch: str, out: Path) -> Path:
     run(["javac", "-source", "17", "-target", "17", "-classpath", str(jar), "-d", str(classes), *sources])
     dex = work / "dex"
     dex.mkdir()
-    run([str(tools / "d8"), "--lib", str(jar), "--output", str(dex / "classes.dex"),
+    run([str(tools / "d8"), "--lib", str(jar), "--output", str(dex),
          *[str(item) for item in classes.rglob("*.class")]])
+    if not (dex / "classes.dex").is_file():
+        raise Failure("d8 не создал classes.dex")
     unsigned = work / "unsigned.apk"
     run([str(tools / "aapt2"), "link", "-o", str(unsigned), "-I", str(jar),
          "--manifest", str(ROOT / settings["path"] / "AndroidManifest.xml"),
