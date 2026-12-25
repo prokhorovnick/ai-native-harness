@@ -15,6 +15,9 @@ import time
 import zipfile
 from pathlib import Path
 
+# Каталог скрипта в путях импорта: встраиваемый Python на Windows не добавляет его сам.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
 from common import (ROOT, EnvironmentFailure, Failure, failure_report, artifact_name, env, exe, make_manifest, platform_entry, product, profile, report,
                     run, say, scan_secrets, target_dir, write_checksums, write_json)
 

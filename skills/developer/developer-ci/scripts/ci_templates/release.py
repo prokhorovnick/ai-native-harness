@@ -10,6 +10,9 @@ import tarfile
 import zipfile
 from pathlib import Path
 
+# Каталог скрипта в путях импорта: встраиваемый Python на Windows не добавляет его сам.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
 from common import (Failure, api, artifact_name, env, platform_entry, profile, repo, report, run, say, scan_secrets,
                     semver, sha256_file, upload_asset)
 

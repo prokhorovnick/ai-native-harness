@@ -3,6 +3,10 @@
 import argparse
 import re
 import sys
+from pathlib import Path
+
+# Каталог скрипта в путях импорта: встраиваемый Python на Windows не добавляет его сам.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from common import (ROOT, Failure, api, env, failure_report, profile, prune_cache, repo, report, run, say,
                     scan_secrets, semver, target_dir)
