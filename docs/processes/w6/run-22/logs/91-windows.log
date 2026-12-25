@@ -1,0 +1,58 @@
+2026-12-25T21:54:59.1439759Z zephyr-ci-windows(version:v6.2.1)
+2026-12-25T21:54:59.1439759Z ::group::Runner Information
+2026-12-25T21:54:59.1439759Z Runner labels: ci-windows
+2026-12-25T21:54:59.1439759Z Task: 44
+2026-12-25T21:54:59.1439759Z Job: build-windows
+2026-12-25T21:54:59.1439759Z Repository: zephyr/zephyr
+2026-12-25T21:54:59.1439759Z Triggered by event: push
+2026-12-25T21:54:59.1439759Z ::endgroup::
+2026-12-25T21:54:59.1439759Z ::group::Operating System
+2026-12-25T21:54:59.1439759Z windows/amd64
+2026-12-25T21:54:59.1439759Z ::endgroup::
+2026-12-25T21:54:59.1465288Z workflow prepared
+2026-12-25T21:54:59.1548067Z A job started hook has been configured by the runner administrator
+2026-12-25T21:54:59.1548067Z ::group::Run 'C:\ci\runner\hooks\job-started.cmd'
+2026-12-25T21:54:59.1548067Z ::endgroup::
+2026-12-25T21:55:00.1983213Z Prepare all required actions
+2026-12-25T21:55:00.2543676Z Download action repository 'actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-12-25T21:55:00.2543676Z Complete job name: windows
+2026-12-25T21:55:00.2595332Z ::group::Run $ErrorActionPreference = 'Stop'
+2026-12-25T21:55:00.2595332Z $ErrorActionPreference = 'Stop'
+2026-12-25T21:55:00.2595332Z $url = "$env:GITHUB_SERVER_URL/api/v1/repos/$env:GITHUB_REPOSITORY/archive/$env:GITHUB_SHA.tar.gz"
+2026-12-25T21:55:00.2595332Z Invoke-WebRequest -UseBasicParsing -Headers @{ Authorization = "token $env:GITHUB_TOKEN" } -Uri $url -OutFile repo.tar.gz
+2026-12-25T21:55:00.2595332Z tar -xzf repo.tar.gz --strip-components=1
+2026-12-25T21:55:00.2595332Z Remove-Item repo.tar.gz
+2026-12-25T21:55:00.2595332Z shell: powershell -command ". '{0}'"
+2026-12-25T21:55:00.2595332Z ::endgroup::
+2026-12-25T21:55:01.7977492Z ::group::Run python scripts/ci/desktop.py --platform windows
+2026-12-25T21:55:01.7978010Z python scripts/ci/desktop.py --platform windows
+2026-12-25T21:55:01.7978010Z shell: powershell -command ". '{0}'"
+2026-12-25T21:55:01.7978010Z ::endgroup::
+2026-12-25T21:55:04.0360685Z [ci] $ cargo build --release
+2026-12-25T21:55:08.0085206Z    Compiling zephyr-core v0.1.0 (C:\ci\work\30870b305be303aa\hostexecutor\crates\core)
+2026-12-25T21:55:08.0090314Z    Compiling zephyr-cli v0.1.0 (C:\ci\work\30870b305be303aa\hostexecutor\crates\cli)
+2026-12-25T21:55:10.3128758Z    Compiling zephyr-server v0.1.0 (C:\ci\work\30870b305be303aa\hostexecutor\crates\server)
+2026-12-25T21:55:11.9168072Z     Finished `release` profile [optimized] target(s) in 6.70s
+2026-12-25T21:55:14.4956123Z [ci] артефакт: dist\zephyr-windows-x86_64-v9.9.9-release.zip
+2026-12-25T21:55:15.3189879Z [ci] $ C:\ci\work\30870b305be303aa\hostexecutor\dist\windows\bin\zephyr-cli.exe --url http://127.0.0.1:58976 --city Москва
+2026-12-25T21:55:16.0285866Z [ci] $ C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe --headless=new --disable-gpu --no-sandbox --hide-scrollbars --virtual-time-budget=8000 --dump-dom http://127.0.0.1:58976/
+2026-12-25T21:55:33.8484609Z [ci] $ C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe --headless=new --disable-gpu --no-sandbox --hide-scrollbars --virtual-time-budget=8000 --window-size=1024,768 --screenshot=C:\ci\work\30870b305be303aa\hostexecutor\dist\windows\ui.png http://127.0.0.1:58976/
+2026-12-25T21:55:37.1558347Z CI-REPORT {"job": "build-windows", "status": "passed", "artifact": "dist\\zephyr-windows-x86_64-v9.9.9-release.zip", "health": "ok", "client_exit": 0, "ui": "ok", "screenshot": "dist\\windows\\ui.png"}
+2026-12-25T21:55:37.3576838Z ::group::Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+2026-12-25T21:55:37.3576838Z with:
+2026-12-25T21:55:37.3576838Z   compression-level: 6
+2026-12-25T21:55:37.3576838Z   if-no-files-found: error
+2026-12-25T21:55:37.3576838Z   include-hidden-files: false
+2026-12-25T21:55:37.3576838Z   name: release-windows
+2026-12-25T21:55:37.3576838Z   overwrite: false
+2026-12-25T21:55:37.3576838Z   path: dist/windows
+2026-12-25T21:55:37.3576838Z     dist/*-windows-*.zip
+2026-12-25T21:55:37.3576838Z     
+2026-12-25T21:55:37.3576838Z   retention-days: 30
+2026-12-25T21:55:37.3576838Z ::endgroup::
+2026-12-25T21:55:39.0069249Z A job completed hook has been configured by the runner administrator
+2026-12-25T21:55:39.0069249Z ::group::Run 'C:\ci\runner\hooks\job-completed.cmd'
+2026-12-25T21:55:39.0069249Z ::endgroup::
+2026-12-25T21:55:40.3288383Z Cleaning up container for job windows
+2026-12-25T21:55:40.4631678Z Job cancelled
+2026-12-25T21:55:40.4642567Z context canceled
