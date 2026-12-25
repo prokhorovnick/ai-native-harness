@@ -8,7 +8,7 @@
 
 ## `console/` — драйвер VNC-консоли CloudCore
 
-- `console.mjs` — драйвер RFB-over-WebSocket: `capture`, `key`, `type`, `type-secret`, `click`, `wait`, `press`, `cursor`, `clickat`, `rel`, `burst`, `record`. Конфигурация — `~/.config/manage-macos/secrets.json`, `config.json` или `MANAGE_MACOS_SERVER_ID`; каталог конфигурации переопределяется `MANAGE_MACOS_CONFIG_DIR`.
+- `console.mjs` — драйвер RFB-over-WebSocket: `capture`, `key`, `type`, `type-file`, `release`, `type-secret`, `click`, `wait`, `press`, `cursor`, `clickat`, `rel`, `burst`, `record`. Конфигурация — `~/.config/manage-macos/secrets.json`, `config.json` или `MANAGE_MACOS_SERVER_ID`; каталог конфигурации переопределяется `MANAGE_MACOS_CONFIG_DIR`. У `type-file` задержка на символ задаётся `CONSOLE_TYPE_DELAY_MS`, пауза после подключения — `CONSOLE_SETTLE_MS`; в тексте файла `\x03` означает Ctrl+C.
 - `package.json`, `package-lock.json` — зависимости: `pngjs` 7.0.0, `rfb2` 1.1.0, `ws` 8.23.3.
 - `requirements.txt` — те же версии списком (`pngjs@7.0.0`, `rfb2@1.1.0`, `ws@8.23.3`).
 
@@ -36,6 +36,7 @@
 - `postinstall` — основной скрипт установки: определяет том Data по группе томов APFS, создаёт `tester` через `dscl`, задаёт пароль через `dscl -passwd` из `kcpassword` (декодирование в памяти), настраивает `admin` и `com.apple.access_ssh`, `authorized_keys`, автологин, `kcpassword`, `launchctl enable system/com.openssh.sshd`, ставит firstboot-демон, делает обратное чтение и отчёт;
 - `manage-macos-firstboot.sh` — скрипт firstboot-демона: пароль при отсутствии `ShadowHashData`, SSH и Remote Login, `kickstart` Screen Sharing, проверка состояния;
 - `com.manage-macos.firstboot.plist` — LaunchDaemon первого запуска;
+- `com.manage-macos.mtu.plist` — LaunchDaemon, задающий MTU 1400 на `en0` при каждой загрузке (сеть облака между виртуальными машинами — 1400 байт);
 - `meta.json` — машиночитаемое описание пакета и состава, sha256 сохранённых исходников;
 - `README.md` — состав пакета и перечень исключённых файлов.
 
@@ -46,7 +47,8 @@
 Скрипты написаны под Debian-сборщик и содержат абсолютные пути `<каталог сборщика>`.
 
 - `build_efi.py` — первичная сборка `boottree/EFI` (OpenCore 1.0.8, драйверы, ACPI, кексты, `config.plist`), ESP 512 MiB, `combined.raw` 70 GiB, qcow2 и `build_meta.json`.
-- `update_efi.py` — удаляет `SSDT-USBX.aml` из конфигурации и папки, пересобирает ESP в `combined.raw` и qcow2.
+- `update_efi.py` — удаляет `SSDT-USBX.aml` из конфигурации и папки, пересобирает ESP в `combined.raw` и qcow2; опции `MACOS_BUILDER_ESP_EXTRA` (дополнительные файлы в корень ESP) и `MACOS_BUILDER_SKIP_CONVERT` (не конвертировать в qcow2).
+- `build_install_image.py` — собирает образ для установки без сети: добавляет `apfs.efi` в `UEFI → Drivers` (драйвер должен лежать в `boottree/EFI/OC/Drivers`), задаёт `boot-args`, кладёт пакет установки и сценарий в свободную область `combined.raw` (смещение 4 GiB) и конвертирует в qcow2; печатает смещения, размеры и md5 пакета для команд `dd` в recovery.
 - `update_recovery.py` — переписывает HFS-раздел recovery 15.6.1 в `combined.raw` (пересоздаёт раздел 2 с другим размером).
 - `patch_opencore_i440.py` — воспроизводимый патч OpenCore 1.0.8 RELEASE под i440fx: `0x3b000/0x3b002/0x3b080/0x3b040 → 0xb000/0xb002/0xb080/0xb040`; печатает SHA-256 результата.
 - `patch_presinstall.py` — вариант конфигурации со всеми плагинами VoodooPS2: `ProvideCurrentCpuInfo=true`, `Timeout=30`, `boot-args=keepsyms=1 -v`, ROM порта инстанса, установка `OpenCore-release-patched.efi`.
@@ -77,7 +79,7 @@
 3. `python3 patch_opencore_i440.py <каталог сборщика>/boottree/EFI/OC/OpenCore.efi <каталог сборщика>/OpenCore-release-patched.efi` (при необходимости положить результат в `boottree/EFI/OC/OpenCore.efi`).
 4. `python3 update_recovery.py` (исправляет размер HFS-раздела recovery в `combined.raw`).
 5. Выбрать вариант конфигурации: `patch_presinstall.py` (все плагины) или `patch_kbd_v2.py` (только клавиатура, DEBUG; требует скачанного `VoodooPS2Controller-2.3.7-DEBUG.zip`).
-6. `python3 update_efi.py` (пересобирает ESP в `combined.raw` и qcow2).
-7. Загрузить qcow2 в Glance под нужным именем со свойствами `architecture=x86_64 hw_firmware_type=uefi hw_disk_bus=sata` (без `hw_machine_type`, `hw_pointer_model`, `hw_vif_model`).
+6. Положить `apfs.efi` из раздела восстановления macOS (`usr/standalone/i386/apfs.efi`) в `boottree/EFI/OC/Drivers` и запустить `python3 build_install_image.py` (пересобирает ESP, добавляет драйвер APFS в конфигурацию, пишет пакет и сценарий в свободную область и конвертирует в qcow2).
+7. Загрузить qcow2 в Glance под нужным именем со свойствами `architecture=x86_64 hw_firmware_type=uefi hw_disk_bus=sata hw_vif_model=vmxnet3` (без `hw_machine_type`, `hw_pointer_model`). Порт для виртуальной машины создаёт Nova: с заранее созданным портом свойство `hw_vif_model` в этом облаке не применяется, а драйвера virtio-net в macOS нет.
 
-Известный блокер: клавиатура через консоль CloudCore (PS/2) в установленной macOS не работает; экран и ввод — через Screen Sharing/VNC — `references/known-issues.md`.
+Известные ограничения: клавиатура через консоль CloudCore (PS/2) работает только при первом включении виртуальной машины, мышь не работает; экран и ввод в установленной системе — через Screen Sharing/VNC — `references/known-issues.md`, раздел 7.
