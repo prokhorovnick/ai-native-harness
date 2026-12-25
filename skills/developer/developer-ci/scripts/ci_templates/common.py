@@ -14,6 +14,7 @@ import re
 import shlex
 import shutil
 import subprocess
+import sys
 import time
 import urllib.error
 import urllib.parse
@@ -29,6 +30,15 @@ SECRET_PATTERNS = (
     r"\bgitea_[A-Za-z0-9]{20,}",
     r"x-access-token:[^@\s]+@",
 )
+
+
+# Журнал задания читается как UTF-8: консоль Windows по умолчанию использует другую кодировку,
+# и сообщения на русском языке вызывали UnicodeEncodeError.
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+    except (AttributeError, ValueError):
+        pass
 
 
 class Failure(Exception):
