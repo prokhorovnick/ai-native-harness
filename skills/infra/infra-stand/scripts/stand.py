@@ -11,7 +11,7 @@ download, screenshot, stop, verify.
     python3 infra-stand/scripts/stand.py list [--root .]
     python3 infra-stand/scripts/stand.py status <стенд>
     python3 infra-stand/scripts/stand.py ensure|start|ready|stop|verify <стенд>
-    python3 infra-stand/scripts/stand.py run <стенд> [--as-root] -- <команда>
+    python3 infra-stand/scripts/stand.py run <стенд> [--as-root] [--cmd "<команда>"] [-- <команда>]
     python3 infra-stand/scripts/stand.py upload <стенд> <локальный> <удалённый>
     python3 infra-stand/scripts/stand.py download <стенд> <удалённый> <локальный>
     python3 infra-stand/scripts/stand.py screenshot <стенд> --out <файл>
@@ -188,7 +188,7 @@ def operate(stand: dict, operation: str, args) -> dict:
                 return {"ok": started["ok"] and probe["ok"], "stand": stand["id"], "operation": operation,
                         "started": started["data"], "probe": probe["data"]}
             if operation == "run":
-                result = run_tool(bridge, tools, " ".join(args.command), args.as_root)
+                result = run_tool(bridge, tools, args.cmd or " ".join(args.command), args.as_root)
                 return {"ok": result["ok"], "stand": stand["id"], "operation": operation, "result": result["data"]}
             if operation in ("upload", "download"):
                 if operation not in tools:
@@ -231,6 +231,7 @@ def main() -> int:
     parser.add_argument("--timeout", type=float, default=600.0)
     parser.add_argument("--as-root", action="store_true")
     parser.add_argument("--out")
+    parser.add_argument("--cmd", help="команда одной строкой (вместо аргументов после --)")
     args = parser.parse_args()
     args.command = list(args.paths) if args.operation == "run" else []
     root = Path(args.root).resolve()
@@ -248,7 +249,7 @@ def main() -> int:
         return emit({"ok": False, "error": f"стенд «{args.stand}» не найден в профиле проекта", "known": sorted(known)})
     if args.operation in ("upload", "download") and len(args.paths) != 2:
         return emit({"ok": False, "error": "нужны два пути: локальный и удалённый"})
-    if args.operation == "run" and not args.command:
+    if args.operation == "run" and not args.command and not args.cmd:
         return emit({"ok": False, "error": "нужна команда: укажите её после --"})
     return emit(operate(stand, args.operation, args))
 
