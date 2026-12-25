@@ -53,7 +53,8 @@ REVISION_REF = re.compile(r"(?:\bv\d|\br\d|версия\s*\d|\d+(?:\.\d+)+)", re
 STEP_ID = re.compile(r"^S\d+$")
 LIST_ITEM = re.compile(r"^\s*(-|\d+[.)])\s+(\S.*)$")
 LINE_LABEL = re.compile(r"^\s*([А-Яа-яЁёA-Za-z][А-Яа-яЁёA-Za-z ]{1,30}):\s")
-RIGHTS_WORDS = re.compile(r"(прав|разрешени|permission|tool|инструмент|shell|sudo|skill|скилл|доступ)", re.I)
+# Слова, которыми документ мог бы расширять права. «Правило …» и «Управление …» правами не являются.
+RIGHTS_WORDS = re.compile(r"\b(прав(?!ил)[а-я]*|разрешени[а-я]*|permission[а-я]*|tools?|инструмент[а-я]*|shell|sudo|skills?|скилл[а-я]*|доступ[а-я]*)\b", re.I)
 STEP_LINE = re.compile(r"^\s*-\s\[( |x)\]\s+(.+)$")
 
 
