@@ -52,6 +52,14 @@ SECRET_VALUE_RES = (
     re.compile(r"(?i)(authorization\s*:\s*(?:bearer|token|basic)\s+)[^\s\"']+"),
     re.compile(r"(?i)\b(password|passwd|token|secret|api[_-]?key)(\s*[=:]\s*)[\"']?[^\s\"',;]{8,}"),
 )
+URL_CREDENTIALS = re.compile(r"://([^/\s:@]+):([^/\s@]+)@([^/\s/:]+)")
+PLACEHOLDER_HOSTS = {"example.com", "example.org", "example.net", "example.test", "example.ru", "localhost"}
+# Правила высокой достоверности для проверки исходного кода: меньше ложных срабатываний на обычных присваиваниях.
+SECRET_STRICT_RES = SECRET_VALUE_RES[:3] + (
+    re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
+    re.compile(r"\bAKIA[0-9A-Z]{16}\b"),
+    re.compile(r"\bxox[baprs]-[A-Za-z0-9-]{10,}\b"),
+)
 
 
 class Blocked(Exception):
@@ -87,6 +95,7 @@ class CommandResult:
     truncated: bool = False
     logs: dict[str, str] = field(default_factory=dict)
     sha256: dict[str, str] = field(default_factory=dict)
+    findings: list[str] = field(default_factory=list)
 
     @property
     def ok(self) -> bool:
@@ -151,6 +160,7 @@ class Operation:
         self.timed_out = False
         self.mutated = False
         self._index = 0
+        self._findings: list[str] = []
         self._masker = Masker(dict(os.environ))
         safe_task = re.sub(r"[^A-Za-z0-9._-]+", "-", task_id) if task_id else "local"
         self.log_dir = self.root / ".harness" / "state" / safe_task / name.replace(".", "-")
@@ -203,7 +213,9 @@ class Operation:
     # --- запуск команд ---
 
     def run(self, argv: list[str], *, label: str | None = None, cwd: str | Path | None = None, timeout: float | None = None,
-            capture: bool = False, stdin: str | None = None, env: dict[str, str] | None = None) -> CommandResult:
+            capture: bool = False, stdin: str | None = None, env: dict[str, str] | None = None, inspect=None) -> CommandResult:
+        """Запуск команды. `inspect` — функция построчной проверки сырого stdout до маскирования:
+        возвращаемые ею строки собираются в `result.findings` (например, сработавшие правила поиска секретов)."""
         if not isinstance(argv, list) or not argv or not all(isinstance(item, str) for item in argv):
             raise TypeError("argv — непустой список строк")
         if any("\x00" in item for item in argv):
@@ -220,6 +232,7 @@ class Operation:
             child_env.update(env)
         started = time.monotonic()
         result = CommandResult(argv=list(argv), label=label, exit_code=None, duration=0.0)
+        start_findings = len(self._findings)
         timed_out = oversized = False
         with _open_private(out_path) as out, _open_private(err_path) as err:
             try:
@@ -229,7 +242,7 @@ class Operation:
                 result.error = f"не удалось запустить {argv[0]}: {error}"
                 result.duration = round(time.monotonic() - started, 3)
                 out.write(result.error.encode())
-                self._collect(result, out_path, err_path, capture)
+                self._collect(result, out_path, err_path, capture, inspect)
                 self.commands.append(self._command_entry(result))
                 return result
             if stdin is not None and proc.stdin is not None:
@@ -258,7 +271,8 @@ class Operation:
         if timed_out:
             self.timed_out = True
         oversized = oversized or out_path.stat().st_size + err_path.stat().st_size > LOG_MAX_BYTES
-        self._collect(result, out_path, err_path, capture)
+        self._collect(result, out_path, err_path, capture, inspect)
+        result.findings = self._findings[start_findings:]
         if timed_out:
             result.error = f"превышен таймаут {limit:g} с"
         elif oversized:
@@ -280,9 +294,9 @@ class Operation:
             except OSError:
                 pass
 
-    def _collect(self, result: CommandResult, out_path: Path, err_path: Path, capture: bool) -> None:
+    def _collect(self, result: CommandResult, out_path: Path, err_path: Path, capture: bool, inspect=None) -> None:
         for path in (out_path, err_path):
-            self._mask_file(path)
+            self._mask_file(path, inspect if path == out_path else None)
             os.chmod(path, 0o600)
             result.logs[path.suffix.lstrip(".")] = self._ref(path)
             result.sha256[path.suffix.lstrip(".")] = _sha256(path)
@@ -295,11 +309,13 @@ class Operation:
             result.stdout, result.stdout_truncated = _read_limited(out_path, CAPTURE_MAX_BYTES)
         self.evidence("log", out_path, f"полный вывод `{result.label}`", result.sha256["out"])
 
-    def _mask_file(self, path: Path) -> None:
+    def _mask_file(self, path: Path, inspect=None) -> None:
         """Маскирование журнала построчно, без загрузки большого файла в память."""
         temp = path.with_name(path.name + ".masked")
         with open(path, "r", encoding="utf-8", errors="replace") as source, _open_private(temp) as target:
             for line in source:
+                if inspect:
+                    self._findings.extend(inspect(line))
                 target.write(self._masker(line).encode("utf-8"))
         os.replace(temp, path)
 
@@ -382,19 +398,55 @@ class _Parser(argparse.ArgumentParser):
         self.exit(EXIT_USAGE, f"{self.prog}: ошибка использования: {message}\n")
 
 
-def cli(operation: str, handler, *, mutating: bool = False, description: str | None = None,
-        timeout: float = 300.0) -> int:
-    """Точка входа скрипта: общие аргументы, запуск обработчика, вывод конверта и код возврата."""
+def secret_findings(text: str, *, strict: bool = False) -> list[str]:
+    """Сработавшие правила поиска секретов (без самих значений).
+
+    `strict` — только признаки высокой достоверности (форматы токенов, закрытые ключи, учётные данные
+    в URL на реальных хостах): этот режим используется для проверки исходного кода и diff.
+    """
+    rules = SECRET_STRICT_RES if strict else SECRET_VALUE_RES
+    found = [f"rule-{index}" for index, pattern in enumerate(rules, start=1) if pattern.search(text)]
+    if strict and any(match.group(3).lower() not in PLACEHOLDER_HOSTS for match in URL_CREDENTIALS.finditer(text)):
+        found.append("url-credentials")
+    return found
+
+
+def cli(operation: str, handler, *, mutating: bool | tuple[str, ...] = False, description: str | None = None,
+        timeout: float = 300.0, subcommands: tuple[str, ...] | None = None, arguments=None) -> int:
+    """Точка входа скрипта: общие аргументы, запуск обработчика, вывод конверта и код возврата.
+
+    `subcommands` — имена операций скрипта: конверт получает имя `<operation>.<команда>`; `mutating` для них
+    задаётся множеством имён. `--task` — файл поручения (JSON) с полем `id`: его идентификатор становится
+    `taskId`, а сам объект доступен обработчику как `op.task`. `arguments` — функция, добавляющая
+    собственные аргументы скрипта в общий разбор.
+    """
     parser = _Parser(description=description or handler.__doc__ or operation,
                      formatter_class=argparse.RawDescriptionHelpFormatter)
+    if subcommands:
+        parser.add_argument("command", choices=subcommands, help="операция")
     parser.add_argument("--root", default=".", help="корень проекта")
     parser.add_argument("--task-id", default=os.environ.get("HARNESS_TASK_ID"), help="идентификатор поручения")
+    parser.add_argument("--task", default=None, help="файл поручения (JSON) с полем id")
     parser.add_argument("--timeout", type=float, default=timeout, help="таймаут операции в секундах")
     if mutating:
         parser.add_argument("--apply", action="store_true", help="выполнить изменения; без флага — dry-run")
+    if arguments:
+        arguments(parser)
     args = parser.parse_args()
-    op = Operation(operation, root=args.root, task_id=args.task_id, dry_run=mutating and not args.apply, timeout=args.timeout)
-    if mutating:
+    name = f"{operation}.{args.command}" if subcommands else operation
+    is_mutating = args.command in mutating if isinstance(mutating, tuple) else bool(mutating)
+    task = None
+    if args.task:
+        try:
+            task = json.loads(Path(args.task).read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as error:
+            parser.error(f"--task: {error}")
+        if not isinstance(task, dict) or not isinstance(task.get("id"), str) or not task["id"].strip():
+            parser.error("--task: нужен объект с непустым полем id")
+    op = Operation(name, root=args.root, task_id=args.task_id or (task["id"] if task else None),
+                   dry_run=is_mutating and not args.apply, timeout=args.timeout)
+    op.task = task
+    if is_mutating:
         op.require_task_id()
     try:
         handler(op, args)

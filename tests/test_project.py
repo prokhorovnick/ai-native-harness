@@ -14,7 +14,7 @@ FIXTURES = ROOT / "tests" / "fixtures" / "projects"
 VALID = {
     "product": {"id": "zephyr", "name": "Zephyr"},
     "profile": "web",
-    "repositories": [{"role": "product", "provider": "gitea", "remote": "origin", "defaultBranch": "main"}],
+    "repositories": [{"role": "product", "provider": "gitea", "remote": "origin", "defaultBranch": "main", "secret": "GIT_TOKEN"}],
     "development": {"stack": "python", "buildSystem": "pip",
                     "commands": {"test": "python3 -m unittest discover -s tests", "build": "python3 -m build"}},
     "platforms": [{"platform": "linux", "architectures": ["x86_64"], "artifact": "zephyr-linux-x86_64.tar.gz"}],

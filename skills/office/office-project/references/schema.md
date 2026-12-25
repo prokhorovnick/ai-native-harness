@@ -8,7 +8,7 @@
 |---|---|---|
 | `product` | `id` — идентификатор для имён ресурсов `<product>-…`; `name` — название для отчётов | `id`: строчные латинские буквы, цифры и дефис |
 | `profile` | Тип проекта: `existing`, `library`, `desktop`, `mobile`, `web`, `distributed`, `custom` | выбирает designer |
-| `repositories` | Репозитории: `role`, `provider`, `remote`, `defaultBranch` | не пустой список; `role` `product` — основной |
+| `repositories` | Репозитории: `role`, `provider`, `remote`, `defaultBranch`, `secret` | не пустой список; `role` `product` — основной; `secret` — имя ключа из `secrets` для доступа к репозиторию |
 | `development` | `stack`, `buildSystem`, `commands`, `versions` | `commands` — команды проекта по именам; `versions` — требования к инструментам по именам |
 | `components` | Компоненты monorepo: `id`, `path`, `stack`, `buildSystem`, `commands` | необязательно |
 | `platforms` | Матрица платформ: `platform`, `architectures`, `artifact` | не пустой список без повторов |

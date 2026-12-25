@@ -3,7 +3,8 @@
 
 Правила:
   * скрипты Python в `skills/` и `automation/` используют только стандартную библиотеку, локальные модули
-    своего каталога и модули, объявленные в `skills/tree.json` → `cli.external_modules`;
+    своего каталога, модули общей CLI из `automation/` и модули, объявленные в `skills/tree.json` →
+    `cli.external_modules`;
   * Node-инструменты перечислены в `skills/tree.json` → `cli.node_tools` с причиной: новые общие инструменты
     пишутся на Python, рабочие платформенные Node-инструменты сохраняются;
   * в поставке нет `node_modules` и скомпилированных файлов;
@@ -97,6 +98,7 @@ def check(root: Path) -> tuple[list[dict], dict]:
             errors.append(finding(name, 0, "node-modules", "каталог node_modules в поставке"))
         elif "__pycache__" in parts or name.endswith((".pyc", ".pyo")):
             errors.append(finding(name, 0, "compiled", "скомпилированный файл в поставке"))
+    shared = {item.stem for item in (root / "automation").glob("*.py")} if (root / "automation").is_dir() else set()
     counts = {"python": 0, "node": 0, "shell": 0, "other": 0}
     candidates = [path for base in ("skills", "automation") if (root / base).is_dir() for path in sorted((root / base).rglob("*"))]
     for path in candidates:
@@ -114,7 +116,7 @@ def check(root: Path) -> tuple[list[dict], dict]:
             except SyntaxError as error:
                 errors.append(finding(name, error.lineno or 0, "syntax", str(error)))
                 continue
-            local = {item.stem for item in path.parent.glob("*.py")}
+            local = {item.stem for item in path.parent.glob("*.py")} | shared
             declared = external.get(name, set())
             for module, line in imports_of(tree):
                 if module not in STDLIB and module not in local and module not in declared:

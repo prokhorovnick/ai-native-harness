@@ -3,42 +3,125 @@
   "title": "Профиль проекта",
   "type": "object",
   "additionalProperties": false,
-  "required": ["product", "profile", "repositories", "development", "platforms"],
+  "required": [
+    "product",
+    "profile",
+    "repositories",
+    "development",
+    "platforms"
+  ],
   "properties": {
     "product": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "name"],
+      "required": [
+        "id",
+        "name"
+      ],
       "properties": {
-        "id": {"type": "string", "pattern": "^[a-z][a-z0-9-]{1,30}$"},
-        "name": {"type": "string", "pattern": "^\\S"}
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{1,30}$"
+        },
+        "name": {
+          "type": "string",
+          "pattern": "^\\S"
+        }
       }
     },
-    "profile": {"type": "string", "enum": ["existing", "library", "desktop", "mobile", "web", "distributed", "custom"]},
+    "profile": {
+      "type": "string",
+      "enum": [
+        "existing",
+        "library",
+        "desktop",
+        "mobile",
+        "web",
+        "distributed",
+        "custom"
+      ]
+    },
     "repositories": {
       "type": "array",
       "minItems": 1,
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["role", "provider", "remote", "defaultBranch"],
+        "required": [
+          "role",
+          "provider",
+          "remote",
+          "defaultBranch"
+        ],
         "properties": {
-          "role": {"type": "string", "pattern": "^[a-z][a-z0-9-]{0,30}$"},
-          "provider": {"type": "string", "enum": ["gitea", "github", "gitlab", "other"]},
-          "remote": {"type": "string", "pattern": "^\\S"},
-          "defaultBranch": {"type": "string", "pattern": "^\\S"}
+          "role": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,30}$"
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "gitea",
+              "github",
+              "gitlab",
+              "other"
+            ]
+          },
+          "remote": {
+            "type": "string",
+            "pattern": "^\\S"
+          },
+          "defaultBranch": {
+            "type": "string",
+            "pattern": "^\\S"
+          },
+          "secret": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9_]{1,60}$"
+          }
         }
       }
     },
     "development": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["stack", "buildSystem", "commands"],
+      "required": [
+        "stack",
+        "buildSystem",
+        "commands"
+      ],
       "properties": {
-        "stack": {"type": "string", "enum": ["rust", "javascript", "typescript", "python", "cpp", "go", "java", "dotnet", "flutter", "other"]},
-        "buildSystem": {"type": "string", "pattern": "^\\S"},
-        "commands": {"type": "object", "additionalProperties": {"type": "string"}},
-        "versions": {"type": "object", "additionalProperties": {"type": "string"}}
+        "stack": {
+          "type": "string",
+          "enum": [
+            "rust",
+            "javascript",
+            "typescript",
+            "python",
+            "cpp",
+            "go",
+            "java",
+            "dotnet",
+            "flutter",
+            "other"
+          ]
+        },
+        "buildSystem": {
+          "type": "string",
+          "pattern": "^\\S"
+        },
+        "commands": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "versions": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
       }
     },
     "components": {
@@ -46,13 +129,45 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "path", "stack"],
+        "required": [
+          "id",
+          "path",
+          "stack"
+        ],
         "properties": {
-          "id": {"type": "string", "pattern": "^[a-z][a-z0-9-]{0,30}$"},
-          "path": {"type": "string", "pattern": "^\\S"},
-          "stack": {"type": "string", "enum": ["rust", "javascript", "typescript", "python", "cpp", "go", "java", "dotnet", "flutter", "other"]},
-          "buildSystem": {"type": "string", "pattern": "^\\S"},
-          "commands": {"type": "object", "additionalProperties": {"type": "string"}}
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,30}$"
+          },
+          "path": {
+            "type": "string",
+            "pattern": "^\\S"
+          },
+          "stack": {
+            "type": "string",
+            "enum": [
+              "rust",
+              "javascript",
+              "typescript",
+              "python",
+              "cpp",
+              "go",
+              "java",
+              "dotnet",
+              "flutter",
+              "other"
+            ]
+          },
+          "buildSystem": {
+            "type": "string",
+            "pattern": "^\\S"
+          },
+          "commands": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
         }
       }
     },
@@ -63,49 +178,102 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["platform", "architectures"],
+        "required": [
+          "platform",
+          "architectures"
+        ],
         "properties": {
-          "platform": {"type": "string", "enum": ["linux", "android", "ios", "windows", "macos"]},
+          "platform": {
+            "type": "string",
+            "enum": [
+              "linux",
+              "android",
+              "ios",
+              "windows",
+              "macos"
+            ]
+          },
           "architectures": {
             "type": "array",
             "minItems": 1,
             "uniqueItems": true,
-            "items": {"type": "string", "pattern": "^[a-z0-9_]+$"}
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9_]+$"
+            }
           },
-          "artifact": {"type": "string", "pattern": "^\\S"}
+          "artifact": {
+            "type": "string",
+            "pattern": "^\\S"
+          }
         }
       }
     },
     "environments": {
       "type": "array",
       "uniqueItems": true,
-      "items": {"type": "string", "pattern": "^[a-z][a-z0-9-]{0,30}$"}
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9-]{0,30}$"
+      }
     },
     "infrastructure": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "provider": {"type": "string", "pattern": "^\\S"},
-        "profile": {"type": "string", "pattern": "^\\S"},
-        "region": {"type": "string", "pattern": "^\\S"},
-        "domain": {"type": "string", "pattern": "^\\S"}
+        "provider": {
+          "type": "string",
+          "pattern": "^\\S"
+        },
+        "profile": {
+          "type": "string",
+          "pattern": "^\\S"
+        },
+        "region": {
+          "type": "string",
+          "pattern": "^\\S"
+        },
+        "domain": {
+          "type": "string",
+          "pattern": "^\\S"
+        }
       }
     },
     "ci": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "provider": {"type": "string", "enum": ["gitea-actions", "github-actions", "gitlab-ci", "none"]},
-        "maxActiveStands": {"type": "integer", "minimum": 1}
+        "provider": {
+          "type": "string",
+          "enum": [
+            "gitea-actions",
+            "github-actions",
+            "gitlab-ci",
+            "none"
+          ]
+        },
+        "maxActiveStands": {
+          "type": "integer",
+          "minimum": 1
+        }
       }
     },
     "budget": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["currency", "monthlyLimit"],
+      "required": [
+        "currency",
+        "monthlyLimit"
+      ],
       "properties": {
-        "currency": {"type": "string", "pattern": "^[A-Z]{3}$"},
-        "monthlyLimit": {"type": "number", "minimum": 0}
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        },
+        "monthlyLimit": {
+          "type": "number",
+          "minimum": 0
+        }
       }
     },
     "secrets": {
@@ -113,10 +281,23 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["name", "store"],
+        "required": [
+          "name",
+          "store"
+        ],
         "properties": {
-          "name": {"type": "string", "pattern": "^[A-Z][A-Z0-9_]{1,60}$"},
-          "store": {"type": "string", "enum": ["office", "project", "ci"]}
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9_]{1,60}$"
+          },
+          "store": {
+            "type": "string",
+            "enum": [
+              "office",
+              "project",
+              "ci"
+            ]
+          }
         }
       }
     }
