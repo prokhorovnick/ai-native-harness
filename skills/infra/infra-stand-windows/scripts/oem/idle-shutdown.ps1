@@ -1,4 +1,4 @@
-# Idle shutdown watchdog for a test Windows VM.
+﻿# Idle shutdown watchdog for a test Windows VM.
 # Runs every minute in the interactive user session (scheduled task IdleShutdown).
 # Shuts the machine down when for `idle_minutes` there was no activity:
 #   - keyboard/mouse input (GetLastInputInfo, includes synthetic input from Windows-MCP)

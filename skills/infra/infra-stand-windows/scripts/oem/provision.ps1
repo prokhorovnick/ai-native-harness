@@ -1,4 +1,4 @@
-# First-logon provisioning of the Windows test VM (<product>-vm-windows).
+﻿# First-logon provisioning of the Windows test VM (<product>-vm-windows).
 # Runs once as the local admin user `tester` from FirstLogonCommands (C:\OEM\provision.ps1).
 # Everything is logged to C:\OEM\logs\provision.log.
 $ErrorActionPreference = 'Continue'
