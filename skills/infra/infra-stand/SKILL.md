@@ -14,6 +14,7 @@ description: "Используй, когда нужны тестовые сте�
 - `references/lifecycle.md` — этапы жизненного цикла и общие правила.
 - `references/runner.md` — раннер Gitea Actions, «сердцебиение», проверка готовности; детали конвейера — `developer-ci/references/runners.md`.
 - `references/console.md` — канал консоли noVNC и драйвер.
+- `scripts/stand.py` — операции `list`, `status`, `ensure`, `start`, `ready`, `run`, `upload`, `download`, `screenshot`, `stop`, `verify` через MCP-мосты стендов; `list` и `status` не будят стенд.
 
 ## Действия
 
