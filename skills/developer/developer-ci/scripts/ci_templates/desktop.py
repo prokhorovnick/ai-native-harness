@@ -12,7 +12,7 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-from common import (ROOT, Failure, artifact_name, exe, make_manifest, platform_entry, product, profile, report, run,
+from common import (ROOT, EnvironmentFailure, Failure, failure_report, artifact_name, exe, make_manifest, platform_entry, product, profile, report, run,
                     say, scan_secrets, target_dir, write_checksums, write_json)
 
 
@@ -100,7 +100,7 @@ def ui_check(url: str, expect: str, shot: Path) -> dict:
     """Отрисовка интерфейса в браузере без окна: текст в DOM после выполнения сценариев и снимок."""
     browser = find_browser()
     if not browser:
-        raise Failure("не найден браузер для проверки интерфейса")
+        raise EnvironmentFailure("не найден браузер для проверки интерфейса")
     flags = ["--headless=new", "--disable-gpu", "--no-sandbox", "--hide-scrollbars", "--virtual-time-budget=8000"]
     dom = run([browser, *flags, "--dump-dom", url], capture=True, timeout=180).stdout
     if expect not in dom:
@@ -160,8 +160,7 @@ def main() -> int:
         report(job, data)
         return 0
     except Failure as error:
-        say(f"ПРОВАЛ: {error}")
-        report(job, {"status": "failed", "error": str(error)[:500]})
+        failure_report(job, error)
         return 1
 
 

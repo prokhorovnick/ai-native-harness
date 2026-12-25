@@ -35,6 +35,14 @@ class Failure(Exception):
     """Проверка не пройдена."""
 
 
+class EnvironmentFailure(Failure):
+    """Сбой стенда или окружения: инструмента нет, устройство недоступно."""
+
+
+class AccessFailure(Failure):
+    """Нет доступа: токен отклонён или недостаточно прав."""
+
+
 def env(name: str, default: str = "") -> str:
     return os.environ.get(name, default)
 
@@ -235,6 +243,18 @@ def report(job: str, data: dict) -> None:
     print("CI-REPORT " + json.dumps(payload, ensure_ascii=False), flush=True)
 
 
+def failure_report(job: str, error: Failure) -> None:
+    """Отчёт о провале с категорией: code, environment или access."""
+    if isinstance(error, EnvironmentFailure):
+        category = "environment"
+    elif isinstance(error, AccessFailure):
+        category = "access"
+    else:
+        category = "code"
+    say(f"ПРОВАЛ: {error}")
+    report(job, {"status": "failed", "category": category, "error": str(error)[:500]})
+
+
 def repo() -> str:
     value = env("GITHUB_REPOSITORY")
     if not value:
@@ -256,7 +276,9 @@ def api(method: str, path: str, *, token: str | None = None, data=None, raw: boo
             body = response.read()
             return body if raw else json.loads(body.decode() or "null")
     except urllib.error.HTTPError as error:
-        raise Failure(f"API {method} {path} -> HTTP {error.code}: {error.read().decode()[:300]}") from None
+        detail = error.read().decode()[:300]
+        kind = AccessFailure if error.code in (401, 403) else Failure
+        raise kind(f"API {method} {path} -> HTTP {error.code}: {detail}") from None
 
 
 def upload_asset(release_id: int, name: str, path: Path) -> None:

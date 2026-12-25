@@ -4,8 +4,8 @@ import argparse
 import re
 import sys
 
-from common import (ROOT, Failure, api, env, profile, prune_cache, repo, report, run, say, scan_secrets, semver,
-                    target_dir)
+from common import (ROOT, Failure, api, env, failure_report, profile, prune_cache, repo, report, run, say,
+                    scan_secrets, semver, target_dir)
 
 CONVENTIONAL = re.compile(r"^(feat|fix|perf|refactor|docs|chore|ci|build|test|style|revert)(\([^)]+\))?!?: .+")
 
@@ -89,8 +89,7 @@ def main() -> int:
         report("guard", data)
         return 0
     except Failure as error:
-        say(f"ПРОВАЛ: {error}")
-        report("guard", {"status": "failed", "error": str(error)[:500]})
+        failure_report("guard", error)
         return 1
 
 

@@ -15,14 +15,14 @@ import time
 import zipfile
 from pathlib import Path
 
-from common import (ROOT, Failure, artifact_name, env, exe, make_manifest, platform_entry, product, profile, report,
+from common import (ROOT, EnvironmentFailure, Failure, failure_report, artifact_name, env, exe, make_manifest, platform_entry, product, profile, report,
                     run, say, scan_secrets, target_dir, write_checksums, write_json)
 
 
 def developer_dir() -> Path:
     value = env("XCODE_DEVELOPER_DIR")
     if not value:
-        raise Failure("не задан XCODE_DEVELOPER_DIR")
+        raise EnvironmentFailure("не задан XCODE_DEVELOPER_DIR")
     return Path(value)
 
 
@@ -33,7 +33,7 @@ def simctl() -> Path:
         candidate = root / "CoreSimulator.framework" / "Versions" / "A" / "Resources" / "bin" / "simctl"
         if candidate.is_file():
             return candidate
-    raise Failure("не найден бинарник CoreSimulator (simctl)")
+    raise EnvironmentFailure("не найден бинарник CoreSimulator (simctl)")
 
 
 def sim(*args, timeout: int = 600, capture: bool = True):
@@ -98,7 +98,7 @@ def pick_device() -> str:
             if item.get("isAvailable"):
                 sim("boot", item["udid"])
                 return item["udid"]
-    raise Failure("нет доступного симулятора iOS")
+    raise EnvironmentFailure("нет доступного симулятора iOS")
 
 
 def smoke(app: Path) -> dict:
@@ -134,8 +134,7 @@ def main() -> int:
         report(job, data)
         return 0
     except Failure as error:
-        say(f"ПРОВАЛ: {error}")
-        report(job, {"status": "failed", "error": str(error)[:500]})
+        failure_report(job, error)
         return 1
 
 

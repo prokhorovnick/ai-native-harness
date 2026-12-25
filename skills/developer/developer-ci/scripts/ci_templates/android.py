@@ -8,7 +8,7 @@ import time
 import zipfile
 from pathlib import Path
 
-from common import (ROOT, Failure, artifact_name, env, make_manifest, platform_entry, product, profile, report, run,
+from common import (ROOT, EnvironmentFailure, Failure, failure_report, artifact_name, env, make_manifest, platform_entry, product, profile, report, run,
                     say, scan_secrets, target_dir, write_checksums, write_json)
 
 ABI = {"aarch64": ("aarch64-linux-android", "arm64-v8a"), "x86_64": ("x86_64-linux-android", "x86_64")}
@@ -17,7 +17,7 @@ ABI = {"aarch64": ("aarch64-linux-android", "arm64-v8a"), "x86_64": ("x86_64-lin
 def sdk_home() -> Path:
     value = env("ANDROID_HOME")
     if not value:
-        raise Failure("не задан ANDROID_HOME")
+        raise EnvironmentFailure("не задан ANDROID_HOME")
     return Path(value)
 
 
@@ -26,7 +26,7 @@ def ndk_home() -> Path:
     if not value:
         candidates = sorted((sdk_home() / "ndk").glob("*"))
         if not candidates:
-            raise Failure("не найден NDK: задайте ANDROID_NDK_HOME")
+            raise EnvironmentFailure("не найден NDK: задайте ANDROID_NDK_HOME")
         value = str(candidates[-1])
     return Path(value)
 
@@ -34,7 +34,7 @@ def ndk_home() -> Path:
 def latest(pattern: str) -> Path:
     items = sorted(sdk_home().glob(pattern))
     if not items:
-        raise Failure(f"в Android SDK нет {pattern}")
+        raise EnvironmentFailure(f"в Android SDK нет {pattern}")
     return items[-1]
 
 
@@ -106,7 +106,7 @@ def smoke(apk: Path) -> dict:
     devices = adb("devices").stdout.splitlines()[1:]
     serials = [line.split()[0] for line in devices if len(line.split()) >= 2 and line.split()[1] == "device"]
     if not serials:
-        raise Failure("нет подключённого устройства redroid: инфраструктурный сбой стенда")
+        raise EnvironmentFailure("нет подключённого устройства redroid: инфраструктурный сбой стенда")
     serial = serials[0]
     adb("install", "-r", str(apk), serial=serial, timeout=600)
     adb("shell", "am", "start", "-W", "-n", f"{settings['package']}/{settings['activity']}", serial=serial)
@@ -150,8 +150,7 @@ def main() -> int:
         report(job, data)
         return 0
     except Failure as error:
-        say(f"ПРОВАЛ: {error}")
-        report(job, {"status": "failed", "error": str(error)[:500]})
+        failure_report(job, error)
         return 1
 
 
