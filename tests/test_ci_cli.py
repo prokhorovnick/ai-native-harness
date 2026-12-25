@@ -148,7 +148,15 @@ class CiCliTest(unittest.TestCase):
         api = FakeApi(run(), [job(1, "guard")])
         envelope = self.call("failures", api)
         self.assertEqual(envelope["status"], "ok")
-        self.assertIn("провалов нет", self.details(envelope))
+        self.assertIn("проваленных заданий нет", self.details(envelope))
+
+    def test_cancelled_jobs_are_not_failures(self):
+        api = FakeApi(run(conclusion="cancelled"), [job(1, "guard"), job(2, "macos", conclusion="cancelled")])
+        envelope = self.call("failures", api)
+        self.assertEqual(envelope["status"], "ok")
+        text = self.details(envelope)
+        self.assertIn("macos: отменено", text)
+        self.assertIn("есть ожидающие или отменённые", text)
 
     def test_queue_without_runner_is_stand_problem(self):
         api = FakeApi(run(status="in_progress", conclusion=None),
