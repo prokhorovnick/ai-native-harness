@@ -4,7 +4,7 @@
 
 ## 1. Что выяснено про платформу
 
-- Вложенной виртуализации нет: macOS ставится прямо на инстанс, без QEMU внутри.
+- Вложенной виртуализации нет: на инстансе `grep -c -E ' (vmx|svm) ' /proc/cpuinfo` → `0`, `/dev/kvm` отсутствует; macOS ставится прямо на инстанс, без QEMU внутри.
 - Тома в этом аккаунте не работают: используется единый дисковый образ.
 - Свойства образа: `architecture=x86_64`, `hw_firmware_type=uefi`, `hw_disk_bus=sata` — принимаются. `hw_pointer_model=usb` и `os_type=macos` API отклоняет. `usbtablet` принимается, но указатель в macOS не двигается. Экран работает через virtio-gpu.
 - Тип машины: `hw_machine_type=q35` не подходит — сетевая карта оказывается за корневым портом PCIe, у которого не выставлен статус линии, и macOS не публикует сеть. Рабочий вариант — i440fx (свойство `hw_machine_type` не задаётся).
@@ -15,7 +15,7 @@
 
 - Единый образ с разметкой GPT: раздел 1 — EFI FAT32 с загрузчиком; раздел 2 — HFS+ с recovery; свободное место под APFS (раздел создаётся уже в recovery).
 - Версии и контрольные суммы компонентов загрузчика и recovery — `scripts/builder/dl/sha256.txt`; скилл их не хранит.
-- Recovery скачивается скриптом получения образа macOS и переводится в образ диска.
+- Recovery: `python3 fetch-macOS-v2.py --action download -b <сборка>`, затем перевод в образ диска (`dmg2img`).
 - Загрузчик на i440fx без патча падает при инициализации управления питанием: он ищет контроллер PIIX4 по другому адресу. В `OpenCore.efi` заменяются четыре константы адреса; скрипт патча — `scripts/builder/patch_opencore_i440.py`. Признак успеха: «Timer address … from PMC PIIX4 ACPI», ядро загружается.
 - Конфигурация загрузчика — `scripts/builder/boottree/EFI/OC/config.plist`: набор драйверов и расширений ядра, `DummyPowerManagement=true`, `ProvideCurrentCpuInfo`, `DisableLinkeditJettison`, `ForceSecureBootScheme`, `boot-args=keepsyms=1 -v`, `csr-active-config=0`, `SecureBootModel=Disabled`, `Vault=Optional`, профиль платформы `iMac19,1`, одна таблица ACPI `SSDT-EC.aml`, `ProvideConsoleGop=true`. Идентификаторы виртуальной машины (ROM порта инстанса, серийный номер, MLB, UUID) заполняются `scripts/builder/set_platform_info.py` перед сборкой.
 - Пикер: для установки через консоль облака образ собирается с `PickerMode=Builtin` — пикер `External` синтетический ввод не принимает.
@@ -39,13 +39,13 @@
 ### 4.1. Что в пакете
 
 - Product archive с product id `com.manage-macos.admin-skipsetup`, неподписанный, лежит в корне раздела recovery (`/admin-skipsetup.pkg`) и встроен в образ.
-- Неподписанный пакет установщик принимает.
+- Неподписанный пакет установщик принимает: `pkgutil --check-signature` показывает `Status: no signature`, `installer -showChoicesXML` отдаёт choice.
 - `Scripts`: `kcpassword`, `authorized_keys`, `tester.plist`, `com.apple.loginwindow.plist`, `shadowhash.b64`.
 
 ### 4.2. Что пакет закрывает
 
 - Пользователь `tester` через `dscl -f "$DS" localonly -create …` с атрибутами `UserShell`, `RealName`, `UniqueID`, `PrimaryGroupID`, `NFSHomeDirectory`.
-- Пароль: `kcpassword` расшифровывается в памяти и задаётся через `dscl -f "$DS" localonly -passwd`; `ShadowHashData` читается обратно.
+- Пароль: `kcpassword` расшифровывается в памяти и задаётся через `dscl -f "$DS" localonly -passwd /Local/Default/Users/tester …`; `ShadowHashData` читается обратно.
 - Группы `admin` и `com.apple.access_ssh`, `Users/tester/.ssh/authorized_keys`, `.skipbuddy`, `autoLoginUser`, `kcpassword`, `.AppleSetupDone`.
 - `launchctl enable system/com.openssh.sshd` и firstboot-демон `/Library/LaunchDaemons/com.manage-macos.firstboot.plist` + `/usr/local/sbin/manage-macos-firstboot.sh` (пароль, Remote Login, запуск Screen Sharing).
 
@@ -69,7 +69,7 @@
 ### 4.5. Грабли
 
 - `GeneratedUID` через `dscl -create` даёт ошибку прав — не нужен: группа `admin` обновляется через `GroupMembership` и GUID в `GroupMembers`.
-- Прямая запись в файлы базы пользователей и список отключённых служб из `postinstall` запрещена; пароль задаётся через `dscl -passwd`, SSH — через `launchctl enable` и firstboot-демон.
+- Прямая запись в `dslocal/users/tester.plist` и `launchd/disabled.plist` из `postinstall` запрещена; пароль задаётся через `dscl -passwd`, SSH — через `launchctl enable` и firstboot-демон.
 - `autoLoginUser`, записанный из `postinstall`, после первой загрузки может отсутствовать; после SSH проверить и повторить `defaults write`, перезагрузить.
 - `startosinstall` на i440fx завершает перезагрузку зависанием; после каждого `MACH Reboot` — жёсткая перезагрузка.
 - Сеть: после установки MTU 1500; выставить `ifconfig en0 mtu 1400` и `networksetup -setMTU Ethernet 1400`; в recovery — `ifconfig en0 mtu 1400`.

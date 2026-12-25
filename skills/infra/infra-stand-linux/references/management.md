@@ -73,7 +73,7 @@
 
 На следующем тике:
 
-- если активность есть — `shutdown-pending` удаляется, в журнале `activity detected … cancelling`;
+- если активность есть — `shutdown-pending` удаляется, для совместимости вызывается `shutdown -c 2>/dev/null || true`, в журнале `activity detected … cancelling`;
 - если активности нет и окно истекло — `systemctl poweroff`;
 - иначе — запись о незавершённом окне.
 

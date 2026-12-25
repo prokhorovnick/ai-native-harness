@@ -67,7 +67,7 @@ ALLOWED_IPS = {"8.8.8.8", "1.1.1.1", "0.0.0.0", "255.255.255.255"}
 
 # Официальные сервисы, документация и зоны примеров. Сравнение — по точному совпадению или суффиксу.
 ALLOWED_DOMAINS = {
-    "opencode.ai", "github.com", "githubusercontent.com", "gitea.com", "anthropic.com", "apache.org",
+    "opencode.ai", "github.com", "githubusercontent.com", "gitea.com", "anthropic.com", "apache.org", "json-schema.org",
     "apple.com", "cdn-apple.com", "mzstatic.com", "aaplimg.com", "icloud.com", "w3.org", "openstack.org",
     "timeweb.cloud", "serverspace.ru", "serverspace.io", "rocketcloud.ru", "hostvds.com", "archive.org",
     "bobpony.com", "microsoft.com", "debian.org", "python.org", "pythonhosted.org", "nodejs.org",

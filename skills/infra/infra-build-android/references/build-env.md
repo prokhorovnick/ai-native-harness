@@ -9,7 +9,7 @@
 | JDK | версия из профиля стенда | `java -version` |
 | Android SDK | cmdline-tools, platform и build-tools из профиля | `sdkmanager --list_installed` |
 | NDK | версия из профиля | каталог `ANDROID_NDK_HOME` |
-| Сборщик APK | инструмент сборки проекта | команда сборки проекта |
+| Сборщик APK | инструмент сборки проекта (для Rust — `cargo-apk2`) | команда сборки проекта |
 | Docker | только для контейнера живого запуска | `docker version` |
 
 Каталоги инструментов и переменные окружения — `infra-stand-linux/references/build-env.md`.
@@ -26,13 +26,13 @@
 
 ## 4. Живой запуск в redroid
 
-Контейнер вместо эмулятора: образ и параметры контейнера — из профиля стенда, без эмуляции и KVM.
+Контейнер вместо эмулятора: образ и параметры контейнера — из профиля стенда, без эмуляции и KVM; запуск — `docker run -d --privileged -p 5555:5555 redroid/redroid:<тег>`.
 
 - Binder: модуль `binder_linux` с устройствами `binder,hwbinder,vndbinder`; узлы `/dev/binder`, `/dev/hwbinder`, `/dev/vndbinder` с правами `0666` создаются правилами udev и tmpfiles.
 - Автозапуск после холодной перезагрузки: загрузка модуля, создание узлов и oneshot-служба, которая поднимает контейнер (`docker start` или `docker run`). Состав службы — `infra-stand-linux/references/management.md`.
-- Подключение и установка: `adb connect localhost:5555` → `adb install <файл>.apk`; для нативного бинарника — `adb push` и запуск из `/data/local/tmp`.
+- Подключение и установка: `adb connect localhost:5555` → `adb install <файл>.apk`; для нативного бинарника — `adb push` и запуск из `/data/local/tmp`. Запуск приложения: `adb shell am start -n <пакет>/android.app.NativeActivity`.
 - Проверка: тап — `adb shell input tap <x> <y>`, скриншот — `adb exec-out screencap -p`.
-- После проверки контейнер остановить.
+- После проверки контейнер остановить: `docker stop redroid`.
 
 ## 5. Грабли `libc++_shared.so`
 

@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Окружение проекта",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "kind", "platform"],
+  "properties": {
+    "id": {"type": "string", "pattern": "^[a-z][a-z0-9-]{0,30}$"},
+    "kind": {"type": "string", "enum": ["dev", "stage", "prod", "stand"]},
+    "platform": {"type": "string", "enum": ["linux", "windows", "macos"]},
+    "host": {"type": "string", "pattern": "^\\S"},
+    "purpose": {"type": "string"},
+    "access": {"type": "string", "enum": ["ssh", "rdp", "vnc", "api", "none"]},
+    "secrets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "store"],
+        "properties": {
+          "name": {"type": "string", "pattern": "^[A-Z][A-Z0-9_]{1,60}$"},
+          "store": {"type": "string", "enum": ["office", "project", "ci"]}
+        }
+      }
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "command"],
+        "properties": {
+          "name": {"type": "string", "pattern": "^\\S"},
+          "command": {"type": "string", "pattern": "^\\S"}
+        }
+      }
+    }
+  }
+}

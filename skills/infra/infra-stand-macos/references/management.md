@@ -6,9 +6,9 @@
 
 Операции моста:
 
-- `vm_status`: состояние машины, готовность SSH и VNC, пользователь консоли, `idle_shutdown_minutes`; на выключенной машине машину не включает.
+- `vm_status`: состояние машины, готовность SSH (`ssh_ready: true` на активной, `ssh_ready: false` на выключенной) и VNC, пользователь консоли, `idle_shutdown_minutes`; на выключенной машине машину не включает.
 - `vm_start`: включает машину, ждёт SSH и VNC, при необходимости входит `tester` на консоли. Клиентский таймаут для `vm_start` и `vm_stop` — не меньше нескольких минут.
-- `vm_stop`: штатное выключение либо принудительное через API облака.
+- `vm_stop`: штатное выключение `sudo /sbin/shutdown -h now` либо принудительное через API облака.
 - `vm_keepalive`: обновляет `/var/tmp/manage-macos/keepalive`.
 - `run`: команда на машине; длительные команды держат машину включённой через active-файл обёртки `/usr/local/bin/manage-macos-run`.
 - `files`: `list`/`mkdir`/`write`/`read`/`search`.
@@ -32,7 +32,7 @@
 2. **Screen Sharing**: см. раздел 1; `launchctl print system/com.apple.screensharing` → `state = running`; VNC-ввод проверен.
 3. **Автологин**: `/Library/Preferences/com.apple.loginwindow autoLoginUser = tester`; `/etc/kcpassword` (root:wheel 600). Запись из `postinstall` после первой загрузки может отсутствовать — проверить и повторить `sudo defaults write /Library/Preferences/com.apple.loginwindow autoLoginUser -string tester`, перезагрузить, проверить `who` (`tester console`). Обязательно выставить `sudo defaults write /Library/Preferences/com.apple.loginwindow autoLoginUserScreenLocked -bool false`.
 4. **Имена и время**: `sudo scutil --set ComputerName/HostName/LocalHostName <имя>`; `sudo systemsetup -settimezone <часовой пояс>`; `systemsetup -gettimezone`; `getusingnetworktime` → `On`.
-5. **Сеть**: `sudo networksetup -setv6off "Ethernet"`; MTU 1400 (см. раздел 1).
+5. **Сеть**: `sudo networksetup -setv6off "Ethernet"`; `networksetup -getinfo "Ethernet"` → `IPv6: Off`; MTU 1400 (см. раздел 1).
 6. **Command Line Tools**: `softwareupdate -l`; `sudo softwareupdate -i '<название>' --verbose`; проверить `xcode-select -p`, `swiftc --version`, `xcrun --show-sdk-path`. Первый `swift build` через мост может зависнуть из-за сканирования защиты после установки — повторить по SSH.
 7. **Обои**: `System Settings → Wallpaper → Colors → Black`. Проверка: процессы `WallpaperVideoExtension` и `VTDecoderXPCService` отсутствуют. Шаг обязателен: динамическая заставка нагружает CPU и ломает порог авто-выключения. «Лёгкость» выполнять **до** установки Xcode и запуска симулятора; после установки Xcode и рантайма дождаться окончания сканирования защиты.
 8. **Apple ID и Xcode (обязательно)**: войти в Apple ID на стенде (ключи `APPLE_ID`/`APPLE_ID_PASSWORD` в хранилище офиса, код двухфакторной аутентификации запрашивается у заказчика при входе), установить совместимый полный Xcode с iOS SDK и рантаймом симулятора, принять лицензию и выполнить `xcodebuild -runFirstLaunch` — порядок и проверки в `references/from-scratch.md`, раздел 4. Сессия Apple ID остаётся. Без Apple ID, Xcode и симулятора iOS стенд не сдаётся.
@@ -41,12 +41,12 @@
 
 - `pmset -a sleep 0 displaysleep 0 disksleep 0`;
 - `sudo mdutil -i off /`;
-- автообновления: `AutomaticCheckEnabled`, `AutomaticDownload`, `CriticalUpdateInstall`, `ConfigDataInstall` = `0`;
+- автообновления: `defaults write /Library/Preferences/com.apple.SoftwareUpdate` — `AutomaticCheckEnabled`, `AutomaticDownload`, `CriticalUpdateInstall`, `ConfigDataInstall` = `0`;
 - `com.apple.universalaccess reduceMotion/reduceTransparency` = `1` — писать через GUI-сессию: `sudo launchctl asuser <uid> /usr/bin/defaults write com.apple.universalaccess …`;
 - CrashReporter: `DiagnosticMessagesHistory.plist AutoSubmit = 0`;
 - IPv6 off (раздел 2, п. 5);
-- режим производительности через `nvram boot-args` недоступен: `not permitted`;
-- **блокировка экрана не отключается**: `sysadminctl -screenLock off` не срабатывает; экран блокируется через некоторое время и после разрыва VNC. Разблокировка — вводом значения поля `tester_password` через VNC. Скрипт отключения блокировки в постустановку не добавлять.
+- режим производительности `sudo nvram boot-args="serverperfmode=1 …"` недоступен: `not permitted`;
+- **блокировка экрана не отключается**: `sudo sysadminctl -screenLock off` не срабатывает; экран блокируется через некоторое время и после разрыва VNC. Разблокировка — вводом значения поля `tester_password` через VNC. Скрипт отключения блокировки в постустановку не добавлять.
 
 ## 4. Авто-выключение
 

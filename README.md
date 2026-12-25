@@ -17,7 +17,7 @@ tests/                      — проверки: контракты, сцена
 ## Дерево скиллов
 
 <!-- skills:start -->
-- `office-*` — общие правила офиса: процесс, планы, знание, доступы: `office-process`, `office-plans`, `office-knowledge`, `office-secrets`.
+- `office-*` — общие правила офиса: процесс, планы, знание, доступы: `office-process`, `office-project`, `office-plans`, `office-knowledge`, `office-secrets`.
 - `pm-*` — вход заказчика: ведение запроса и итоговый отчёт: `pm-process`, `pm-report`.
 - `design-*` — проектирование продукта и его инфраструктуры: `design-research`, `design-ui`, `design-solution-arch`, `design-component-specs`, `design-enterprise`.
 - `developer-*` — реализация, поставка и конвейер: `developer-implement`, `developer-deploy`, `developer-ci`, `developer-release`, `developer-reverse-engineering`.
