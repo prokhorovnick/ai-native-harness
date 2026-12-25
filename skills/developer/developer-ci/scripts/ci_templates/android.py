@@ -135,11 +135,11 @@ def main() -> int:
             dist.mkdir(parents=True, exist_ok=True)
             device_arch = platform_entry("android")["architectures"][0]
             emulator_arch = product()["android"].get("emulator_arch", "x86_64")
-            release = build_apk(device_arch, ROOT / "dist" / artifact_name("android", device_arch))
+            release = build_apk(device_arch, dist / artifact_name("android", device_arch))
             emulator = build_apk(emulator_arch, dist / f"zephyr-android-{emulator_arch}.apk")
             files = [release, emulator]
             write_json(dist / "manifest.json",
-                       make_manifest(profile()["product"]["id"], "android", device_arch, files, ROOT / "dist", release.name))
+                       make_manifest(profile()["product"]["id"], "android", device_arch, files, dist, release.name))
             write_checksums(dist, files + [dist / "manifest.json"])
             scan_secrets([dist])
             data["artifact"] = str(release.relative_to(ROOT))
