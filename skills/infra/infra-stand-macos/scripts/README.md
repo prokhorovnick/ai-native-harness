@@ -9,6 +9,7 @@
 ## `console/` — драйвер VNC-консоли CloudCore
 
 - `console.mjs` — драйвер RFB-over-WebSocket: `capture`, `key`, `type`, `type-file`, `release`, `type-secret`, `click`, `wait`, `press`, `cursor`, `clickat`, `rel`, `burst`, `record`. Конфигурация — `~/.config/manage-macos/secrets.json`, `config.json` или `MANAGE_MACOS_SERVER_ID`; каталог конфигурации переопределяется `MANAGE_MACOS_CONFIG_DIR`. У `type-file` задержка на символ задаётся `CONSOLE_TYPE_DELAY_MS`, пауза после подключения — `CONSOLE_SETTLE_MS`; в тексте файла `\x03` означает Ctrl+C.
+- `vnc.mjs` — RFB-клиент для Screen Sharing macOS (TCP, аутентификация Apple Remote Desktop): `capture`, `key`, `type`, `type-env`, `type-secret`, `click`. Пароль пользователя стенда берётся из `MACOS_VNC_PASSWORD` или из профиля `~/.config/manage-macos/secrets.json`; значения не печатаются. Для заглавных букв и знаков отправляется keysym самого символа.
 - `package.json`, `package-lock.json` — зависимости: `pngjs` 7.0.0, `rfb2` 1.1.0, `ws` 8.23.3.
 - `requirements.txt` — те же версии списком (`pngjs@7.0.0`, `rfb2@1.1.0`, `ws@8.23.3`).
 

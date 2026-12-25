@@ -8,6 +8,8 @@
 //   console.mjs release             (отпустить shift/ctrl/alt/meta)
 //   console.mjs type-secret <name>
 //   console.mjs click <x> <y> [left|right|middle] [clicks]
+//   console.mjs click-steps <x> <y> [шаг] [пауза мс] [left|right|middle] [clicks] [rel]
+//   console.mjs scroll <x> <y> <нажатий> [up|down]
 //   console.mjs wait <seconds>
 // Env: MANAGE_MACOS_CONFIG_DIR (default ~/.config/manage-macos)
 //      MANAGE_MACOS_SERVER_ID overrides config.server_id
@@ -461,6 +463,67 @@ async function main() {
     }
     await sleep(200);
     console.log(`clicked ${x},${y} ${btn} x${clicks}`);
+  } else if (cmd === 'click-steps') {
+    // Относительный указатель: сброс в левый верхний угол, затем движение малыми шагами
+    // (на одном большом скачке ускорение указателя macOS завышает смещение) и клик.
+    const x = Number(args[0]), y = Number(args[1]);
+    const step = Number(args[2] || 4), delay = Number(args[3] || 12);
+    const btn = args[4] || 'left';
+    const clicks = Number(args[5] || 1);
+    const bit = btn === 'right' ? 4 : btn === 'middle' ? 2 : 1;
+    if (args[6] === 'rel') {
+      // Относительное перемещение от текущего положения: первое событие только привязывает новое соединение.
+      rfb.pointer(0, 0, 0);
+      await sleep(120);
+    } else {
+      rfb.pointer(0, 4000, 4000);
+      await sleep(80);
+      rfb.pointer(0, 0, 0);
+      await sleep(150);
+    }
+    let cx = 0, cy = 0;
+    while (cx < x || cy < y) {
+      cx = Math.min(x, cx + step);
+      cy = Math.min(y, cy + step);
+      rfb.pointer(0, cx, cy);
+      await sleep(delay);
+    }
+    await sleep(200);
+    for (let i = 0; i < clicks; i++) {
+      rfb.pointer(bit, x, y);
+      await sleep(70);
+      rfb.pointer(0, x, y);
+      await sleep(70);
+    }
+    await sleep(200);
+    console.log(`clicked ${x},${y} ${btn} x${clicks} in steps of ${step}` + (args[6] === 'rel' ? ' (relative)' : ''));
+  } else if (cmd === 'scroll') {
+    // Прокрутка колесом мыши в точке (x, y): сброс в левый верхний угол, движение малыми шагами,
+    // затем нажатия колеса (маска 16 — вниз, 8 — вверх).
+    const x = Number(args[0]), y = Number(args[1]);
+    const notches = Number(args[2] || 3);
+    const dir = args[3] === 'up' ? 8 : 16;
+    const step = 4, delay = 12;
+    rfb.pointer(0, 4000, 4000);
+    await sleep(80);
+    rfb.pointer(0, 0, 0);
+    await sleep(150);
+    let cx = 0, cy = 0;
+    while (cx < x || cy < y) {
+      cx = Math.min(x, cx + step);
+      cy = Math.min(y, cy + step);
+      rfb.pointer(0, cx, cy);
+      await sleep(delay);
+    }
+    await sleep(150);
+    for (let i = 0; i < notches; i++) {
+      rfb.pointer(dir, x, y);
+      await sleep(40);
+      rfb.pointer(0, x, y);
+      await sleep(60);
+    }
+    await sleep(300);
+    console.log(`scrolled ${notches} ${args[3] === 'up' ? 'up' : 'down'} at ${x},${y}`);
   } else if (cmd === 'press') {
     rfb.pointer(0, 640, 400);
     await sleep(30);
