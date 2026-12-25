@@ -360,6 +360,9 @@ def check(root: Path) -> tuple[list[str], list[str], dict]:
                 eff = effective_effect(rules, "skill", entry["id"])
                 if eff != expected:
                     errors.append(f"{path}: skill {entry['id']} должен быть {expected}, получено {eff}")
+            for skill in sorted(set(re.findall(r"`([a-z]+-[a-z0-9-]+)`", body)) & all_skills):
+                if skill not in allowed_skills:
+                    errors.append(f"{path}: карточка упоминает скилл {skill}, к которому у роли нет доступа")
             tools = manifest.get("tools", {})
             if name in tools.get("execute_denied", []) and effective_effect(rules, "execute", "x") != "deny":
                 errors.append(f"{path}: execute должен быть deny")

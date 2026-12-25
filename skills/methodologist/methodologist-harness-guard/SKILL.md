@@ -14,15 +14,16 @@ description: "Используй при изменении ролей, прав 
 1. До правки: `python3 scripts/check_harness.py` и `python3 scripts/check_skills.py`.
 2. После правки текста прогнать `python3 scripts/check_references.py`, `python3 scripts/check_portability.py --markers tests/portability-markers.txt`, `python3 scripts/check_version_policy.py` и `python3 scripts/check_cli_supply.py`; после правки скриптов — `python3 scripts/check_script_contracts.py`.
 3. Внести правку только в существующие роли и скиллы. Новый скилл можно, новую роль — нельзя.
-4. Проверить состав: ровно шесть файлов — `agents/pm.md`, `agents/designer.md`, `agents/developer.md`, `agents/methodologist.md`, `agents/meta.md`, `agents/monitoring.md`.
+4. Проверить состав: ровно шесть файлов — `agents/pm.md`, `agents/designer.md`, `agents/developer.md`, `agents/methodologist.md`, `agents/meta.md`, `agents/monitoring.md`. Сгенерированные блоки прав и дерево сверяются с манифестом: `python3 tests/build_roles.py --check`, `python3 tests/build_docs.py --check`.
 5. Проверить права:
    - `edit` на `agents/**` и `skills/**` закрыт у всех, кроме methodologist; у methodologist открыт точечно на шесть файлов ролей и на `skills/**`.
    - `subagent` — только по именам из состава: pm и methodologist запускают остальные роли; designer, developer, meta, monitoring субагентов не запускают.
-   - матрица скиллов и офисных инструментов — `skills/tree.json`; её проверяет `check_harness.py`.
+   - матрица скиллов, маршрутов и офисных инструментов — `skills/tree.json`; её проверяет `check_harness.py`. Карточка роли не должна упоминать скилл, к которому у роли нет доступа.
    - закрыты и не ослабляются: `opencode.db`, `opencode.jsonc`, `~/.config/opencode/**`, `.env*`.
 6. Проверить разделение: продукт и его инфраструктуру проектирует designer, реализует developer; харнесс меняет methodologist напрямую; офис — meta.
 7. После правки снова прогнать оба скрипта. Код возврата 0 — нарушений нет.
-8. Если менялось поведение — измерить по `methodologist-process-tests`.
+8. Отчётность: что изменено, чем проверено, эффект относительно baseline и что не проверено — в отчёте волны в репозитории.
+9. Если менялось поведение — измерить по `methodologist-process-tests`.
 
 ## Правила
 
