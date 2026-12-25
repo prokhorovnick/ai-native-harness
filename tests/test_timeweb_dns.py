@@ -67,7 +67,7 @@ class DnsTest(unittest.TestCase):
         fake = FakeApi()
         code, data, _ = run(fake, "plan", *ARGS)
         self.assertEqual(code, 0)
-        self.assertEqual([call[0] for call in fake.calls], ["GET", "GET"])
+        self.assertEqual([call[0] for call in fake.calls], ["GET"])
         self.assertEqual([(item["action"], item["state"]) for item in data["actions"]], [("subdomain", "create"), ("record", "create")])
 
     def test_apply_is_idempotent_and_updates_existing(self):

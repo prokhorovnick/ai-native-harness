@@ -84,7 +84,11 @@ def plan(domain: str, subdomain: str, record_type: str, value: str, token: str) 
     status, names, payload = read_subdomains(domain, token)
     if status != 200:
         return {"ok": False, "error": payload, "http": status}, 1
-    actions = [{"action": "subdomain", "name": subdomain, "state": "exists" if subdomain in names or fqdn in names else "create"}]
+    exists = subdomain in names or fqdn in names
+    actions = [{"action": "subdomain", "name": subdomain, "state": "exists" if exists else "create"}]
+    if not exists:  # записей ещё нет: поддомен создаётся вместе с первой записью
+        actions.append({"action": "record", "type": record_type, "value": value, "state": "create"})
+        return {"ok": True, "domain": domain, "fqdn": fqdn, "noop": False, "actions": actions}, 0
     status, records, payload = read_records(fqdn, token)
     if status != 200:
         return {"ok": False, "error": payload, "http": status, "fqdn": fqdn}, 1
