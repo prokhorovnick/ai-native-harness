@@ -1,7 +1,7 @@
 import os
 ROOT = os.environ.get('MACOS_BUILDER_ROOT', os.path.expanduser('~/.local/share/manage-macos/builder'))
 import sys, importlib.util
-spec = importlib.util.spec_from_file_location('fm', os.path.join(ROOT, '/OSX-KVM/fetch-macOS-v2.py'))
+spec = importlib.util.spec_from_file_location('fm', os.path.join(ROOT, 'OSX-KVM/fetch-macOS-v2.py'))
 fm = importlib.util.module_from_spec(spec); spec.loader.exec_module(fm)
 class A: verbose=False
 s = fm.get_session(A())
