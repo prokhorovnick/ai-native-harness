@@ -3,20 +3,28 @@
     "id": "zephyr",
     "name": "Zephyr"
   },
-  "repository": {
-    "provider": "gitea",
-    "remote": "origin",
-    "defaultBranch": "main"
-  },
+  "profile": "library",
+  "repositories": [
+    {
+      "role": "product",
+      "provider": "gitea",
+      "remote": "origin",
+      "defaultBranch": "main"
+    }
+  ],
   "development": {
     "stack": "python",
-    "buildSystem": "unittest"
+    "buildSystem": "pip",
+    "commands": {
+      "test": "python3 -m unittest discover -s tests"
+    }
   },
   "platforms": [
-    "linux"
-  ],
-  "ci": {
-    "provider": "gitea-actions",
-    "maxActiveStands": 1
-  }
+    {
+      "platform": "linux",
+      "architectures": [
+        "x86_64"
+      ]
+    }
+  ]
 }

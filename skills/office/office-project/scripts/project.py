@@ -490,6 +490,8 @@ def environment_checks(root: Path, profile: dict) -> tuple[list[dict], dict[str,
 
 
 def stack_entry(stack: str | None) -> tuple | None:
+    if stack in JS_STACKS:
+        stack = "javascript"
     return next((item for item in STACKS if item[1] == stack), None)
 
 

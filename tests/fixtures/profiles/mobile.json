@@ -3,19 +3,47 @@
     "id": "zephyr",
     "name": "Zephyr"
   },
-  "repository": {
-    "provider": "gitea",
-    "remote": "origin",
-    "defaultBranch": "main"
-  },
+  "profile": "mobile",
+  "repositories": [
+    {
+      "role": "product",
+      "provider": "gitea",
+      "remote": "origin",
+      "defaultBranch": "main"
+    }
+  ],
   "development": {
     "stack": "rust",
-    "buildSystem": "cargo"
+    "buildSystem": "cargo",
+    "commands": {
+      "build": "cargo build",
+      "test": "cargo test"
+    }
   },
   "platforms": [
-    "linux",
-    "android",
-    "ios"
+    {
+      "platform": "linux",
+      "architectures": [
+        "x86_64"
+      ]
+    },
+    {
+      "platform": "android",
+      "architectures": [
+        "aarch64",
+        "x86_64"
+      ]
+    },
+    {
+      "platform": "ios",
+      "architectures": [
+        "x86_64"
+      ]
+    }
+  ],
+  "environments": [
+    "stand-linux",
+    "stand-macos"
   ],
   "ci": {
     "provider": "gitea-actions",

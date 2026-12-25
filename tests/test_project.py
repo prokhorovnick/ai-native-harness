@@ -171,6 +171,18 @@ class ProfileTest(unittest.TestCase):
                 self.assertIn(fragment, data["detail"])
             self.assertFalse((project / ".harness").exists())
 
+    def test_profile_fixtures(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            project = copy_fixture("empty", tmp)
+            profiles = FIXTURES.parent / "profiles"
+            for name in ("minimal", "web", "mobile"):
+                data = run("init", "--root", str(project), "--profile", str(profiles / f"{name}.json"), "--force")
+                self.assertTrue(data["ok"], (name, data.get("detail")))
+            broken = run("init", "--root", str(project), "--profile", str(profiles / "broken.json"), "--force")
+            self.assertFalse(broken["ok"])
+            for fragment in ("product.id", "product.name", "repositories", "platforms", "maxActiveStands", "extra"):
+                self.assertIn(fragment, broken["detail"])
+
     def test_environment_validation(self):
         with tempfile.TemporaryDirectory() as tmp:
             project = copy_fixture("python-service", tmp)
@@ -307,6 +319,22 @@ class DoctorTest(unittest.TestCase):
             self.assertEqual(data["limits"], {"maxActiveStands": 2, "source": "profile"})
             (project / ".gitea" / "workflows").mkdir(parents=True)
             self.assertEqual(statuses(run("doctor", "--root", str(project), "--ci"))["ci"], "ready")
+
+    def test_typescript_stack(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            project = copy_fixture("js-app", tmp)
+            (project / "tsconfig.json").write_text("{}\n", encoding="utf-8")
+            init_git(project)
+            profile = json.loads(json.dumps(VALID))
+            profile["development"] = {"stack": "typescript", "buildSystem": "npm",
+                                      "commands": {"build": "npm run build", "test": "npm run test"}}
+            write_profile(project, profile=profile, envs={})
+            found = statuses(run("doctor", "--root", str(project), "--build"))
+            self.assertEqual(found["stack"], "ready")
+            self.assertEqual(found["lock"], "ready")
+            self.assertEqual(found["tool:node"], "ready")
+            self.assertEqual(found["tool:npm"], "ready")
+            self.assertEqual(found["build-command"], "ready")
 
     def test_components(self):
         with tempfile.TemporaryDirectory() as tmp:

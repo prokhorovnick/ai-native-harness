@@ -3,25 +3,51 @@
     "id": "zephyr",
     "name": "Zephyr"
   },
-  "repository": {
-    "provider": "gitea",
-    "remote": "origin",
-    "defaultBranch": "main"
-  },
+  "profile": "web",
+  "repositories": [
+    {
+      "role": "product",
+      "provider": "gitea",
+      "remote": "origin",
+      "defaultBranch": "main"
+    }
+  ],
   "development": {
     "stack": "javascript",
-    "buildSystem": "npm"
+    "buildSystem": "npm",
+    "commands": {
+      "test": "npm run test",
+      "build": "npm run build"
+    },
+    "versions": {
+      "node": ">=20"
+    }
   },
   "platforms": [
-    "linux"
+    {
+      "platform": "linux",
+      "architectures": [
+        "x86_64"
+      ],
+      "artifact": "zephyr-linux-x86_64.tar.gz"
+    }
+  ],
+  "environments": [
+    "prod"
   ],
   "infrastructure": {
-    "provider": "openstack",
+    "provider": "<provider>",
     "profile": "<profile-name>",
     "domain": "<project-domain>"
   },
   "ci": {
     "provider": "gitea-actions",
     "maxActiveStands": 1
-  }
+  },
+  "secrets": [
+    {
+      "name": "GIT_TOKEN",
+      "store": "project"
+    }
+  ]
 }
