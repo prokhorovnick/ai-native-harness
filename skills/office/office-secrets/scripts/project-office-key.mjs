@@ -3,11 +3,12 @@
 // Ключ берётся только из записи текущего проекта (process.cwd()); записи других проектов не используются.
 // Контракт повторяет office-key: значение только в env команды, маскирование stdout/stderr,
 // запрет значения в аргументах, запрет чтения хранилища в аргументах, запись в журнал аудита без значений.
+// Для git — свои credential.helper и GIT_TERMINAL_PROMPT=0, отказ на -c, --config, --config-env и силовых флагах.
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { appendFileSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 
 let KEY_NAME = 'SERVERSPACE_TOKEN';
 const sepPre = process.argv.indexOf('--');
@@ -29,6 +30,28 @@ function findProjectSecret(data) {
   }
   // Ключ чужого проекта не подставляется: проектного ключа для текущего каталога нет.
   return null;
+}
+
+function gitProblem(command) {
+  for (const raw of command.slice(1)) {
+    const arg = String(raw);
+    if (arg === '-c' || arg === '--config' || arg.startsWith('--config=') || arg === '--config-env' || arg.startsWith('--config-env=')) {
+      return 'конфигурацию git задаёт механизм: параметры -c, --config и --config-env запрещены';
+    }
+    if (arg === '--force' || arg === '-f' || arg === '--force-with-lease' || arg.startsWith('--force-with-lease=')
+      || arg === '--force-if-includes' || arg === '--mirror') {
+      return 'силовые операции git запрещены';
+    }
+  }
+  return null;
+}
+
+function gitArgs(command, envName) {
+  return [
+    '-c', 'credential.helper=',
+    '-c', `credential.helper=!f() { echo username=x; echo password=$${envName}; }; f`,
+    ...command.slice(1),
+  ];
 }
 
 function buildVariants(value) {
@@ -82,10 +105,23 @@ async function main() {
     return 2;
   }
 
+  const isGit = basename(String(command[0])) === 'git';
+  let args = command.slice(1);
+  if (isGit) {
+    const refusal = gitProblem(command);
+    if (refusal) {
+      process.stderr.write(`fallback-office-key: отказ: ${refusal}\n`);
+      return 2;
+    }
+    args = gitArgs(command, KEY_NAME);
+  }
+  const childEnv = { ...process.env, [KEY_NAME]: secretValue };
+  if (isGit) childEnv.GIT_TERMINAL_PROMPT = '0';
+
   const result = await new Promise((resolve) => {
-    const child = execFile(command[0], command.slice(1), {
+    const child = execFile(command[0], args, {
       cwd: process.cwd(),
-      env: { ...process.env, [KEY_NAME]: secretValue },
+      env: childEnv,
       stdio: ['ignore', 'pipe', 'pipe'],
       maxBuffer: 32 * 1024 * 1024,
       timeout: 120000,

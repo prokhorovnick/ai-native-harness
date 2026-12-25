@@ -126,6 +126,35 @@ class OfficeKeyTest(unittest.TestCase):
         self.assertIn("[secret:SERVERSPACE_TOKEN]", result.stdout)
         self.assertNotIn(VALUE, result.stdout + result.stderr)
 
+    def test_project_key_serves_git_and_refuses_force(self):
+        project = self.home / "project"
+        project.mkdir()
+        own = "path_" + base64.b64encode(str(project).encode()).decode()
+        write_storage(self.home, projects={own: {"secrets": {"ZEPHYR_GIT_TOKEN": VALUE}}})
+        # временный каталог вне /tmp: системный /tmp смонтирован без права исполнения
+        fake = Path(tempfile.mkdtemp(prefix="secrets-test-", dir=ROOT))
+        self.addCleanup(shutil.rmtree, fake, True)
+        (fake / "git").write_text("#!/bin/sh\nprintf '%s\\n' \"$@\"\nprintf 'prompt=%s\\n' \"$GIT_TERMINAL_PROMPT\"\n"
+                                  "printf 'token=%s\\n' \"$ZEPHYR_GIT_TOKEN\"\n", encoding="utf-8")
+        (fake / "git").chmod(0o755)
+        env = {key: value for key, value in os.environ.items() if key != "OPENCODE_SESSION_ID"}
+        env["HOME"] = str(self.home)
+        env["PATH"] = f"{fake}{os.pathsep}{env.get('PATH', '')}"
+        script = str(SCRIPTS / "project-office-key.mjs")
+        result = subprocess.run(["node", script, "ZEPHYR_GIT_TOKEN", "--", "git", "push", "origin", "main"],
+                                env=env, cwd=project, capture_output=True, text=True, timeout=60)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("credential.helper=", result.stdout)
+        self.assertIn("prompt=0", result.stdout)
+        self.assertIn("token=[secret:ZEPHYR_GIT_TOKEN]", result.stdout)
+        self.assertNotIn(VALUE, result.stdout + result.stderr)
+        for args in (["git", "push", "--force", "origin", "main"], ["git", "-c", "core.sshCommand=x", "fetch"],
+                     ["git", "push", "-f", "origin", "main"]):
+            refused = subprocess.run(["node", script, "ZEPHYR_GIT_TOKEN", "--", *args], env=env, cwd=project,
+                                     capture_output=True, text=True, timeout=60)
+            self.assertEqual(refused.returncode, 2, args)
+            self.assertNotIn(VALUE, refused.stdout + refused.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()
