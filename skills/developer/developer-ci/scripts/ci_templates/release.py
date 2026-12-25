@@ -9,6 +9,8 @@ import re
 import shutil
 import sys
 import tarfile
+import urllib.error
+import urllib.request
 import zipfile
 from pathlib import Path
 
@@ -142,7 +144,18 @@ def find_release(tag: str) -> dict | None:
 
 
 def asset_bytes(release_id: int, asset_id: int) -> bytes:
-    return api("GET", f"/repos/{repo()}/releases/{release_id}/assets/{asset_id}", raw=True)
+    """Содержимое вложения: API отдаёт по идентификатору только метаданные, файл — по browser_download_url."""
+    asset = api("GET", f"/repos/{repo()}/releases/{release_id}/assets/{asset_id}")
+    url = asset.get("browser_download_url") if isinstance(asset, dict) else ""
+    if not url:
+        raise Failure(f"у вложения {asset_id} нет browser_download_url")
+    token = env("RELEASE_TOKEN") or env("GITHUB_TOKEN")
+    request = urllib.request.Request(url, headers={"Authorization": f"token {token}", "Accept": "application/octet-stream"})
+    try:
+        with urllib.request.urlopen(request, timeout=300) as response:
+            return response.read()
+    except urllib.error.HTTPError as error:
+        raise Failure(f"скачивание вложения {asset_id} -> HTTP {error.code}") from None
 
 
 def publish(tag: str, directory: Path) -> dict:

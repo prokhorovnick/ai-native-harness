@@ -69,7 +69,8 @@ class FakeApi:
         if method == "DELETE":
             return None
         if method == "GET" and "/releases/" in path and "/assets/" in path:
-            return self.assets[int(path.rsplit("/", 1)[1])]
+            # API отдаёт метаданные вложения; содержимое скачивается по browser_download_url
+            return {"browser_download_url": f"https://fake.invalid/assets/{int(path.rsplit('/', 1)[1])}"}
         raise AssertionError((method, path))
 
     def upload(self, release_id, name, path):
@@ -98,6 +99,26 @@ class ReleaseTest(unittest.TestCase):
         self.api = FakeApi()
         self.release.api = self.api
         self.release.upload_asset = self.api.upload
+
+        class FakeResponse:
+            def __init__(self, data):
+                self.data = data
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def read(self):
+                return self.data
+
+        def fake_urlopen(request, timeout=None):
+            return FakeResponse(self.api.assets[int(request.full_url.rsplit("/", 1)[1])])
+
+        original = self.release.urllib.request.urlopen
+        self.release.urllib.request.urlopen = fake_urlopen
+        self.addCleanup(setattr, self.release.urllib.request, "urlopen", original)
         self.api.failure = self.release.Failure
 
     def annotated(self, tag="v1.0.0", commit=COMMIT):
