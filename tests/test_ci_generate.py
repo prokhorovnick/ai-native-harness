@@ -7,6 +7,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -210,6 +211,23 @@ class TemplateCommonTest(unittest.TestCase):
         path.write_text("-----BEGIN RSA PRIVATE KEY-----\nabc\n", encoding="utf-8")
         with self.assertRaises(self.common.Failure):
             self.common.scan_secrets([path])
+
+    def test_prune_removes_stale_scopes_only_from_main(self):
+        base = Path(self.tmp.name) / "cache" / "owner-repo"
+        stale = base / "pr-1"
+        fresh = base / "pr-2"
+        for item in (stale, fresh):
+            item.mkdir(parents=True)
+        old = time.time() - 20 * 86400
+        os.utime(stale, (old, old))
+        env = {"GITHUB_REPOSITORY": "owner/repo", "CI_CACHE_DIR": str(Path(self.tmp.name) / "cache")}
+        with mock.patch.dict(os.environ, {**env, "GITHUB_EVENT_NAME": "pull_request", "GITHUB_REF": "refs/pull/3/head"}):
+            self.common.prune_cache()
+            self.assertTrue(stale.exists())
+        with mock.patch.dict(os.environ, {**env, "GITHUB_EVENT_NAME": "push"}):
+            self.common.prune_cache()
+            self.assertFalse(stale.exists())
+            self.assertTrue(fresh.exists())
 
 
 if __name__ == "__main__":
