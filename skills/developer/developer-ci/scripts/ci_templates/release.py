@@ -111,10 +111,11 @@ def check(tag: str) -> dict:
     compare = api("GET", f"/repos/{repo()}/compare/main...{info['commit']}")
     if compare.get("ahead_by"):
         raise Failure(f"коммит тега {tag} не принадлежит main (ahead_by={compare.get('ahead_by')})")
-    previous = previous_tag(tag)
-    if previous and semver(tag) < semver(previous):
-        raise Failure(f"тег {tag} меньше предыдущего релизного тега {previous}")
-    return {"tag": tag, "commit": info["commit"], "previous": previous}
+    tags = sorted(release_tags(), key=semver)
+    latest = tags[-1] if tags else None
+    if latest and semver(tag) < semver(latest):
+        raise Failure(f"тег {tag} меньше последнего релизного тега {latest}")
+    return {"tag": tag, "commit": info["commit"], "previous": previous_tag(tag)}
 
 
 def plan(tag: str) -> dict:
