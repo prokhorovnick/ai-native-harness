@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """iOS: сборка приложения симулятора и smoke на macOS-стенде.
-
 Сборка выполняется прямыми бинарниками Xcode (swiftc и SDK симулятора), симулятор запускается
 прямым бинарником CoreSimulator: шимы xcrun и xcodebuild на стенде могут зависать на проверке
 лицензии и сканировании защиты.
 """
+from __future__ import annotations
+
 import argparse
 import json
 import plistlib

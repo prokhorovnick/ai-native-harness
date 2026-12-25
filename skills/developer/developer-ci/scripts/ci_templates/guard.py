@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 """Ворота конвейера: Conventional Commits, тег релиза, формат, статический анализ, unit-тесты."""
+from __future__ import annotations
+
 import argparse
 import re
 import sys

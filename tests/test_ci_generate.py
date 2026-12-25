@@ -1,4 +1,5 @@
 """Генератор конвейера (developer-ci/scripts/ci_generate.py): профиль, workflow, скрипты."""
+import ast
 import copy
 import json
 import os
@@ -165,6 +166,19 @@ class GenerateTest(unittest.TestCase):
 
 class TemplateCommonTest(unittest.TestCase):
     """Общий модуль шаблонов: имена артефактов, область кэша, поиск секретов."""
+
+    def test_templates_support_python_39(self):
+        # На macOS-стенде системный python3 — 3.9: аннотации с «|» без future-импорта падают при определении функции.
+        for name in gen.SCRIPTS:
+            source = (TEMPLATES / name).read_text(encoding="utf-8")
+            tree = ast.parse(source, feature_version=(3, 9))
+            body = tree.body
+            docstring = isinstance(body[0], ast.Expr) and isinstance(getattr(body[0], "value", None), ast.Constant) and isinstance(body[0].value.value, str)
+            first = body[1] if docstring else body[0]
+            self.assertIsInstance(first, ast.ImportFrom, f"{name}: нет from __future__ import annotations")
+            self.assertEqual(first.module, "__future__", name)
+            self.assertIn("annotations", [alias.name for alias in first.names], name)
+            self.assertFalse(any(isinstance(node, ast.Match) for node in ast.walk(tree)), f"{name}: match не поддерживается Python 3.9")
 
     def setUp(self):
         import importlib.util

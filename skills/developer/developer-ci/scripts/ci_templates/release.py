@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 """Релиз: plan, check, notes, publish, verify, fetch и rollback потребителя."""
+from __future__ import annotations
+
 import argparse
 import hashlib
 import json

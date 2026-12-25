@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 """Android: сборка APK под архитектуру устройства и контейнера, запуск в redroid, проверка интерфейса."""
+from __future__ import annotations
+
 import argparse
 import shutil
 import subprocess
