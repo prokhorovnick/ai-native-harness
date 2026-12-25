@@ -13,6 +13,8 @@
 | git | системный | `git --version` |
 | Компилятор | Command Line Tools; для `xcodebuild` и симулятора нужен полный Xcode | `xcode-select -p`, `clang --version` |
 | Xcode | совместимый с архитектурой стенда и требуемым SDK | `xcodebuild -version`, `xcodebuild -showsdks` |
+| Браузер | Google Chrome: джобы настольных платформ отрисовывают интерфейс без окна; целостность установки — оценка Gatekeeper (подпись и нотаризация) | `google-chrome --version` |
+| Python | системный `python3` из Command Line Tools; скрипты CI продукта совместимы с этой версией | `python3 --version` |
 
 ### iOS-цель — скилл `infra-build-ios`
 
@@ -28,9 +30,10 @@
 PATH=<каталог инструментов>/cargo/bin:<каталог инструментов>/node/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
 RUSTUP_HOME=<каталог инструментов>/rustup
 CARGO_HOME=<каталог инструментов>/cargo
+XCODE_DEVELOPER_DIR=<Xcode>.app/Contents/Developer
 ```
 
-`CARGO_TARGET_DIR` в `runner.envs` не задаётся: он указывается на джобу в workflow. `DEVELOPER_DIR` в окружение раннера не задаётся: иначе системный `git` уходит в проверку лицензии Xcode.
+`CARGO_TARGET_DIR` в `runner.envs` не задаётся: он указывается на джобу в workflow. `DEVELOPER_DIR` в окружение задания не задаётся: иначе системный `git` уходит в проверку лицензии Xcode; скрипты iOS находят инструменты по `XCODE_DEVELOPER_DIR` и прямым бинарникам. В `PATH` демона раннера каталог `<Xcode>.app/Contents/Developer/usr/bin` ставится перед `/usr/bin`.
 
 ## Сборка и артефакты
 
