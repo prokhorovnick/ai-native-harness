@@ -136,6 +136,19 @@ class ReleaseTest(unittest.TestCase):
             self.release.check("v1.0.0")
         self.assertIn("не аннотированный", str(error.exception))
 
+    def test_check_accepts_reference_list(self):
+        # Gitea отдаёт /git/refs/tags/<тег> списком ссылок
+        self.annotated()
+        self.api.refs["v1.0.0"] = [{"ref": "refs/tags/v1.0.0", **self.api.refs["v1.0.0"]}]
+        self.assertEqual(self.release.check("v1.0.0")["commit"], COMMIT)
+
+    def test_check_rejects_reference_list_without_exact_tag(self):
+        self.annotated()
+        self.api.refs["v1.0.0"] = [{"ref": "refs/tags/v1.0.0-rc.1", "object": {"type": "tag", "sha": "tag-rc"}}]
+        with self.assertRaises(self.release.Failure) as error:
+            self.release.check("v1.0.0")
+        self.assertIn("не найден", str(error.exception))
+
     def test_check_rejects_commit_outside_main(self):
         self.annotated()
         self.api.compares[f"main...{COMMIT}"] = {"ahead_by": 3, "commits": []}

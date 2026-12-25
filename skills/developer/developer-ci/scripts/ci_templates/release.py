@@ -97,6 +97,11 @@ def expected_artifacts(tag: str) -> list[tuple[str, str, str]]:
 
 def tag_info(tag: str) -> dict:
     ref = api("GET", f"/repos/{repo()}/git/refs/tags/{tag}")
+    if isinstance(ref, list):
+        # Gitea отдаёт список ссылок: берётся точное совпадение с тегом.
+        ref = next((item for item in ref if item.get("ref") == f"refs/tags/{tag}"), None)
+        if ref is None:
+            raise Failure(f"тег {tag} не найден")
     obj = ref["object"]
     if obj.get("type") == "tag":
         annotated = api("GET", f"/repos/{repo()}/git/tags/{obj['sha']}")
