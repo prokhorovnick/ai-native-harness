@@ -4,6 +4,8 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
+# На macOS из /usr/local может существовать только sbin: каталоги создаются явно.
+install -d -m 755 /usr/local/bin /usr/local/sbin
 install -d -m 755 "/Library/Application Support/manage-macos"
 install -m 644 etc-manage-macos-idle-shutdown.json "/Library/Application Support/manage-macos/idle-shutdown.json"
 

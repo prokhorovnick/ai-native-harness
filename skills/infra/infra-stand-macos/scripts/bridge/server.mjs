@@ -24,6 +24,9 @@ const CONFIG_DIR = process.env.MANAGE_MACOS_CONFIG_DIR || path.join(os.homedir()
 const LOG_LEVEL = (process.env.MANAGE_MACOS_LOG_LEVEL || 'info').toLowerCase();
 const config = JSON.parse(fs.readFileSync(path.join(CONFIG_DIR, 'config.json'), 'utf8'));
 const secrets = JSON.parse(fs.readFileSync(path.join(CONFIG_DIR, 'secrets.json'), 'utf8'));
+// Файл известных хостов по умолчанию лежит рядом с конфигурацией: без него ssh писал бы в файл «undefined».
+config.ssh = config.ssh || {};
+if (!config.ssh.known_hosts) config.ssh.known_hosts = path.join(CONFIG_DIR, 'known_hosts');
 const TOOL_TIMEOUT_MS = Number(config.tool_timeout_ms || 3600000);
 
 function log(...a) {
