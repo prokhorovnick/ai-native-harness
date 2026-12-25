@@ -57,6 +57,9 @@ def instruction_files(base_root: Path, skills_root: Path) -> list[Path]:
         references = skill_md.parent / "references"
         if references.is_dir():
             files.extend(sorted(references.rglob("*.md")))
+    automation = base_root / "automation"
+    if automation.is_dir():
+        files.extend(sorted(automation.rglob("*.md")))
     return files
 
 

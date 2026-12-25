@@ -149,6 +149,8 @@ def check_project(spec: dict, base: Path, hire_script: Path, harness: Path, out:
     script = project / ".opencode" / "skills" / "office" / "office-project" / "scripts" / "project.py"
     if not script.is_file():
         raise SystemExit(f"{spec['name']}: установленный скилл office-project не найден")
+    if not (project / ".opencode" / "automation" / "contract.py").is_file():
+        raise SystemExit(f"{spec['name']}: общая CLI (automation/contract.py) не установлена")
 
     detect = run_project(script, project, "detect")
     profile_file = out / f"{spec['name']}.project.json"

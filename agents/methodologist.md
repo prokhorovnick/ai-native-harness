@@ -61,6 +61,15 @@ permissions:
     resource: "**/ai-native-harness/skills/**"
     effect: allow
   - action: "edit"
+    resource: "automation/**"
+    effect: allow
+  - action: "edit"
+    resource: ".opencode/automation/**"
+    effect: allow
+  - action: "edit"
+    resource: "**/ai-native-harness/automation/**"
+    effect: allow
+  - action: "edit"
     resource: "**/ai-native-harness/README.md"
     effect: allow
   - action: "edit"

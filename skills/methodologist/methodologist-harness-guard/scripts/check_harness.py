@@ -302,8 +302,10 @@ def check(root: Path) -> tuple[list[str], list[str], dict]:
         roles_info[name] = {"permissions": len(rules)}
 
         # --- edit на agents/skills
-        for probe in ("agents/unknown-role.md", f"agents/{name}.md", "skills/probe/SKILL.md"):
+        for probe in ("agents/unknown-role.md", f"agents/{name}.md", "skills/probe/SKILL.md", "automation/probe.py"):
             eff = effective_effect(rules, "edit", probe)
+            if probe == "automation/probe.py" and eff != ("allow" if name == "methodologist" else "deny"):
+                errors.append(f"{path}: edit {probe} должен быть {'allow' if name == 'methodologist' else 'deny'}, получено {eff}")
             if name == "methodologist":
                 if probe == "agents/unknown-role.md" and eff != "deny":
                     errors.append(f"{path}: edit {probe} должен быть deny, получено {eff}")

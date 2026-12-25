@@ -57,7 +57,13 @@ permissions:
     resource: "**/ai-native-harness/agents/**"
     effect: deny
   - action: "edit"
-    resource: "**/ai-native-harness/skills/**"
+    resource: "automation/**"
+    effect: deny
+  - action: "edit"
+    resource: ".opencode/automation/**"
+    effect: deny
+  - action: "edit"
+    resource: "**/ai-native-harness/automation/**"
     effect: deny
   - action: "edit"
     resource: "**/opencode.jsonc"

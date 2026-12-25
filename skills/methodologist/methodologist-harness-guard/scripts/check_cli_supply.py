@@ -2,8 +2,8 @@
 """Проверка поставки общей CLI.
 
 Правила:
-  * скрипты Python используют только стандартную библиотеку, локальные модули своего каталога и модули,
-    объявленные в `skills/tree.json` → `cli.external_modules`;
+  * скрипты Python в `skills/` и `automation/` используют только стандартную библиотеку, локальные модули
+    своего каталога и модули, объявленные в `skills/tree.json` → `cli.external_modules`;
   * Node-инструменты перечислены в `skills/tree.json` → `cli.node_tools` с причиной: новые общие инструменты
     пишутся на Python, рабочие платформенные Node-инструменты сохраняются;
   * в поставке нет `node_modules` и скомпилированных файлов;
@@ -59,7 +59,7 @@ def absolute_joins(tree: ast.AST) -> list[tuple[int, str]]:
 
 def tracked_files(root: Path) -> set[str] | None:
     try:
-        proc = subprocess.run(["git", "-C", str(root), "ls-files", "-z", "skills"], capture_output=True, text=True, timeout=60)
+        proc = subprocess.run(["git", "-C", str(root), "ls-files", "-z", "skills", "automation"], capture_output=True, text=True, timeout=60)
     except (OSError, subprocess.SubprocessError):
         return None
     if proc.returncode != 0:
@@ -98,7 +98,8 @@ def check(root: Path) -> tuple[list[dict], dict]:
         elif "__pycache__" in parts or name.endswith((".pyc", ".pyo")):
             errors.append(finding(name, 0, "compiled", "скомпилированный файл в поставке"))
     counts = {"python": 0, "node": 0, "shell": 0, "other": 0}
-    for path in sorted((root / "skills").rglob("*")):
+    candidates = [path for base in ("skills", "automation") if (root / base).is_dir() for path in sorted((root / base).rglob("*"))]
+    for path in candidates:
         if not path.is_file():
             continue
         relative = path.relative_to(root)

@@ -173,6 +173,8 @@ def load_markers(path: Path | None) -> tuple[list[str], list[str]]:
 
 def iter_files(root: Path, include_tests: bool) -> list[Path]:
     targets = [root / "agents", root / "skills", root / "README.md"]
+    if (root / "automation").is_dir():
+        targets.append(root / "automation")
     if include_tests:
         targets.append(root / "tests")
     files: list[Path] = []
