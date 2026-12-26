@@ -15,12 +15,14 @@ HTTP-сервер OpenCode, который поднимает OpenChamber ряд
 
 from __future__ import annotations
 
+import atexit
 import base64
 import errno
 import json
 import os
 import re
 import shutil
+import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -244,6 +246,51 @@ def api(method: str, path: str, body: dict | None = None, timeout: float = 300) 
         raise OcError(f"{method} {path} → ответ не JSON: {raw[:200]}") from error
 
 
+# ---------------------------------------------------------------- сессия-владелец прогонов
+
+_OWNER_SESSION_ID: str | None = None
+
+
+def owner_session(model_ref: str) -> str:
+    """Сесция-владелец прогонов: дочерняя для сессии агента, запустившей прогон.
+
+    Сессии прогона создаются дочерними для владельца, а не отдельными: в общем списке сессий они не
+    появляются, и сессия агента не получает отчёт о завершении каждого прогона. Владелец создаётся
+    один раз на процесс и удаляется при завершении процесса.
+    """
+    global _OWNER_SESSION_ID
+    if _OWNER_SESSION_ID:
+        return _OWNER_SESSION_ID
+    parent_id = os.environ.get("OPENCODE_SESSION_ID")
+    if not parent_id:
+        raise OcError("Не найдена родительская сессия (OPENCODE_SESSION_ID): прогон создаёт только дочерние сессии.")
+    provider, model_id = split_model(model_ref)
+    directory = Path(tempfile.gettempdir()) / "harness-run-owner"
+    directory.mkdir(parents=True, exist_ok=True)
+    session = api("POST", "/api/session", {
+        "location": {"directory": str(directory)},
+        "agent": "build",
+        "model": {"providerID": provider, "id": model_id},
+        "permissions": [{"action": "*", "resource": "*", "effect": "deny"}],
+        "parentID": parent_id,
+    })
+    session = session.get("data") or session
+    _OWNER_SESSION_ID = session["id"]
+    atexit.register(_close_owner_session)
+    return _OWNER_SESSION_ID
+
+
+def _close_owner_session() -> None:
+    global _OWNER_SESSION_ID
+    if not _OWNER_SESSION_ID:
+        return
+    try:
+        api("DELETE", f"/api/session/{_OWNER_SESSION_ID}", timeout=10)
+    except Exception:  # noqa: BLE001 — завершение процесса: ошибка удаления не важна
+        pass
+    _OWNER_SESSION_ID = None
+
+
 # ---------------------------------------------------------------- сессии
 
 
@@ -344,35 +391,49 @@ def prepare_workdir(
 # ---------------------------------------------------------------- права
 
 
+DENIED_ACTIONS = (
+    "shell", "patch", "webfetch", "websearch", "external_directory",
+    "question", "execute", "task", "subagent", "openchamber_*", "openchamber",
+    "opencode_session_*", "generate_*", "image", "video", "code_mode*",
+    # Встроенные инструменты сборки OpenCode: классификатор и реестр MCP/рабочих деревьев.
+    "classify", "search", "opencode_list_mcp_*", "opencode_read_mcp_*", "opencode_worktree_*", "opencode_models",
+    # Мосты и публичные MCP-серверы офиса: в прогоне их быть не должно.
+    "openstack_*", "gitea_*", "ssh_*", "linux_*", "windows_*", "macos_*",
+    "ios-simulator_*", "mobile_*", "mcp_*",
+)
+
+
 def permissions_for(profile: str, workdir: Path) -> list[dict]:
     """Набор правил прав для прогона.
 
-    Имена действий — как их видит OpenCode: `shell`, `edit`, `write`, `read`,
-    `subagent`, `webfetch`, `websearch`, `question`, `external_directory`.
+    Имена действий — как их видит OpenCode: `shell`, `edit`, `write`, `read`, `subagent`, `webfetch`,
+    `websearch`, `question`, `external_directory`, `execute`, имена инструментов плагинов (`openchamber*`,
+    `opencode_session_*`).
 
     read-only — прогон ничего не меняет (замер срабатывания описания);
     workdir — править можно только внутри каталога прогона;
     full — права агента без добавления.
+
+    Опасные действия перечислены явно: путь без правила в этом сервере разрешён по умолчанию.
+    Офисные инструменты, создание сессий и `execute` запрещены во всех профилях прогона, чтобы прогон
+    не создавал сессии, планы, формы и карточки секретов (состав — как `DENIED_ACTIONS` в `tests/harness_runner.py`).
     """
     if profile == "full":
         return []
-    denied = [
-        "shell",
-        "subagent",
-        "webfetch",
-        "websearch",
-        "question",
-        "external_directory",
+    rules: list[dict] = [
+        {"action": "read", "resource": "*", "effect": "allow"},
+        {"action": "glob", "resource": "*", "effect": "allow"},
+        {"action": "grep", "resource": "*", "effect": "allow"},
+        {"action": "skill", "resource": "*", "effect": "allow"},
     ]
-    rules: list[dict] = []
+    rules += [{"action": action, "resource": "*", "effect": "deny"} for action in DENIED_ACTIONS]
     if profile == "read-only":
-        denied += ["edit", "write"]
-    for action in denied:
-        rules.append({"action": action, "resource": "*", "effect": "deny"})
-    if profile == "workdir":
-        # Файлы прогона править можно: они и есть результат.
-        rules.append({"action": "edit", "resource": "**", "effect": "allow"})
-        rules.append({"action": "write", "resource": "**", "effect": "allow"})
+        rules += [{"action": action, "resource": "*", "effect": "deny"} for action in ("edit", "write")]
+    else:
+        rules += [{"action": action, "resource": "**", "effect": "allow"} for action in ("edit", "write")]
+        for action in ("edit", "write"):
+            for pattern in ("*..*", ".opencode/**", "**/.opencode/**"):
+                rules.append({"action": action, "resource": pattern, "effect": "deny"})
     return rules
 
 
@@ -405,6 +466,9 @@ def run(
 
     `permission_rules` — явные правила прав сессии вместо именованного профиля.
 
+    Сессии прогона — дочерние для сессии-владельца (`owner_session`), которая сама является дочерней
+    для сессии агента (`OPENCODE_SESSION_ID`): отдельные сессии не создаются.
+
     Возвращает: текст ответа, вызовы инструментов, сработавшие скиллы, токены, время.
     """
     workdir = prepare_workdir(workdir, skills, agents, transform_agent)
@@ -416,11 +480,13 @@ def run(
         raise OcError("Не задана модель: передай --model provider/id или запусти из сессии OpenCode.")
     provider, model_id = split_model(model_ref)
 
+    parent_id = owner_session(model_ref)
     body: dict = {
         "location": {"directory": str(workdir)},
         "agent": agent,
         "model": {"providerID": provider, "id": model_id},
         "permissions": permission_rules if permission_rules is not None else permissions_for(permissions, workdir),
+        "parentID": parent_id,
     }
     if title:
         body["title"] = title
