@@ -1,0 +1,88 @@
+2026-12-26T00:06:49.1147524Z zephyr-ci-linux(version:v6.2.1)
+2026-12-26T00:06:49.1147710Z ::group::Runner Information
+2026-12-26T00:06:49.1147775Z Runner labels: ci-linux
+2026-12-26T00:06:49.1147792Z Task: 114
+2026-12-26T00:06:49.1147803Z Job: build-android
+2026-12-26T00:06:49.1147819Z Repository: zephyr/zephyr
+2026-12-26T00:06:49.1147834Z Triggered by event: push
+2026-12-26T00:06:49.1147851Z ::endgroup::
+2026-12-26T00:06:49.1147870Z ::group::Operating System
+2026-12-26T00:06:49.1147905Z Debian GNU/Linux 13 (trixie)
+2026-12-26T00:06:49.1147918Z linux/amd64
+2026-12-26T00:06:49.1147932Z ::endgroup::
+2026-12-26T00:06:49.1159239Z workflow prepared
+2026-12-26T00:06:49.1176044Z A job started hook has been configured by the runner administrator
+2026-12-26T00:06:49.1176369Z ::group::Run '/home/ci/runner/hooks/job-started.sh'
+2026-12-26T00:06:49.1176434Z shell: bash -e {0}
+2026-12-26T00:06:49.1176466Z ::endgroup::
+2026-12-26T00:06:49.1275980Z Prepare all required actions
+2026-12-26T00:06:49.1369944Z Download action repository 'actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-12-26T00:06:49.1384158Z Complete job name: android
+2026-12-26T00:06:49.1409696Z ::group::Run set -euo pipefail
+2026-12-26T00:06:49.1409905Z set -euo pipefail
+2026-12-26T00:06:49.1410161Z curl -fsSL -H "Authorization: token $GITHUB_TOKEN" "$GITHUB_SERVER_URL/api/v1/repos/$GITHUB_REPOSITORY/archive/$GITHUB_SHA.tar.gz" | tar xz --strip-components=1
+2026-12-26T00:06:49.1410294Z shell: bash --noprofile --norc -e -o pipefail {0}
+2026-12-26T00:06:49.1410416Z ::endgroup::
+2026-12-26T00:06:49.3385985Z ::group::Run python3 scripts/ci/android.py
+2026-12-26T00:06:49.3386158Z python3 scripts/ci/android.py
+2026-12-26T00:06:49.3386238Z shell: bash --noprofile --norc -e -o pipefail {0}
+2026-12-26T00:06:49.3386397Z ::endgroup::
+2026-12-26T00:06:49.5066429Z [ci] $ cargo build --release -p zephyr-core --lib --target aarch64-linux-android
+2026-12-26T00:06:49.6495659Z    Compiling zephyr-core v0.1.0 (/home/ci/work/4e243444acddfaf1/hostexecutor/crates/core)
+2026-12-26T00:06:50.5322881Z     Finished `release` profile [optimized] target(s) in 0.99s
+2026-12-26T00:06:50.5463962Z [ci] $ javac -source 17 -target 17 -classpath /opt/android-sdk/platforms/android-35/android.jar -d /home/ci/work/4e243444acddfaf1/hostexecutor/build/android-aarch64/classes /home/ci/work/4e243444acddfaf1/hostexecutor/clients/android/src/com/zephyr/app/Forecast.java /home/ci/work/4e243444acddfaf1/hostexecutor/clients/android/src/com/zephyr/app/MainActivity.java
+2026-12-26T00:06:51.0983616Z warning: [options] system modules path not set in conjunction with -source 17
+2026-12-26T00:06:52.3641435Z 1 warning
+2026-12-26T00:06:52.4240185Z [ci] $ /opt/android-sdk/build-tools/35.0.0/d8 --lib /opt/android-sdk/platforms/android-35/android.jar --output /home/ci/work/4e243444acddfaf1/hostexecutor/build/android-aarch64/dex /home/ci/work/4e243444acddfaf1/hostexecutor/build/android-aarch64/classes/com/zephyr/app/Forecast.class /home/ci/work/4e243444acddfaf1/hostexecutor/build/android-aarch64/classes/com/zephyr/app/MainActivity.class
+2026-12-26T00:06:54.5741129Z [ci] $ /opt/android-sdk/build-tools/35.0.0/aapt2 link -o /home/ci/work/4e243444acddfaf1/hostexecutor/build/android-aarch64/unsigned.apk -I /opt/android-sdk/platforms/android-35/android.jar --manifest /home/ci/work/4e243444acddfaf1/hostexecutor/clients/android/AndroidManifest.xml --min-sdk-version 26 --target-sdk-version 35
+2026-12-26T00:06:55.1686394Z [ci] $ /opt/android-sdk/build-tools/35.0.0/zipalign -p -f 4 /home/ci/work/4e243444acddfaf1/hostexecutor/build/android-aarch64/unsigned.apk /home/ci/work/4e243444acddfaf1/hostexecutor/build/android-aarch64/aligned.apk
+2026-12-26T00:06:55.1820009Z [ci] $ /opt/android-sdk/build-tools/35.0.0/apksigner sign --ks /home/ci/.cache/ci/zephyr-zephyr/main/target/android-aarch64/debug.keystore -ks-pass pass:android -key-pass pass:android --ks-key-alias androiddebugkey --out /home/ci/work/4e243444acddfaf1/hostexecutor/dist/android/zephyr-android-arm64-v0.1.2-release.apk /home/ci/work/4e243444acddfaf1/hostexecutor/build/android-aarch64/aligned.apk
+2026-12-26T00:06:56.6496397Z [ci] $ cargo build --release -p zephyr-core --lib --target x86_64-linux-android
+2026-12-26T00:06:56.7533078Z    Compiling zephyr-core v0.1.0 (/home/ci/work/4e243444acddfaf1/hostexecutor/crates/core)
+2026-12-26T00:06:57.5215050Z     Finished `release` profile [optimized] target(s) in 0.84s
+2026-12-26T00:06:57.5377016Z [ci] $ javac -source 17 -target 17 -classpath /opt/android-sdk/platforms/android-35/android.jar -d /home/ci/work/4e243444acddfaf1/hostexecutor/build/android-x86_64/classes /home/ci/work/4e243444acddfaf1/hostexecutor/clients/android/src/com/zephyr/app/Forecast.java /home/ci/work/4e243444acddfaf1/hostexecutor/clients/android/src/com/zephyr/app/MainActivity.java
+2026-12-26T00:06:57.9591381Z warning: [options] system modules path not set in conjunction with -source 17
+2026-12-26T00:06:59.4298743Z 1 warning
+2026-12-26T00:06:59.4908455Z [ci] $ /opt/android-sdk/build-tools/35.0.0/d8 --lib /opt/android-sdk/platforms/android-35/android.jar --output /home/ci/work/4e243444acddfaf1/hostexecutor/build/android-x86_64/dex /home/ci/work/4e243444acddfaf1/hostexecutor/build/android-x86_64/classes/com/zephyr/app/Forecast.class /home/ci/work/4e243444acddfaf1/hostexecutor/build/android-x86_64/classes/com/zephyr/app/MainActivity.class
+2026-12-26T00:07:01.9141543Z [ci] $ /opt/android-sdk/build-tools/35.0.0/aapt2 link -o /home/ci/work/4e243444acddfaf1/hostexecutor/build/android-x86_64/unsigned.apk -I /opt/android-sdk/platforms/android-35/android.jar --manifest /home/ci/work/4e243444acddfaf1/hostexecutor/clients/android/AndroidManifest.xml --min-sdk-version 26 --target-sdk-version 35
+2026-12-26T00:07:02.1638197Z [ci] $ /opt/android-sdk/build-tools/35.0.0/zipalign -p -f 4 /home/ci/work/4e243444acddfaf1/hostexecutor/build/android-x86_64/unsigned.apk /home/ci/work/4e243444acddfaf1/hostexecutor/build/android-x86_64/aligned.apk
+2026-12-26T00:07:02.1690556Z [ci] $ /opt/android-sdk/build-tools/35.0.0/apksigner sign --ks /home/ci/.cache/ci/zephyr-zephyr/main/target/android-x86_64/debug.keystore -ks-pass pass:android -key-pass pass:android --ks-key-alias androiddebugkey --out /home/ci/work/4e243444acddfaf1/hostexecutor/dist/android/zephyr-android-x86_64.apk /home/ci/work/4e243444acddfaf1/hostexecutor/build/android-x86_64/aligned.apk
+2026-12-26T00:07:03.6261490Z [ci] $ adb connect localhost:5555
+2026-12-26T00:07:03.8186804Z [ci] $ adb devices
+2026-12-26T00:07:03.9740680Z [ci] $ adb -s emulator-5554 install -r /home/ci/work/4e243444acddfaf1/hostexecutor/dist/android/zephyr-android-x86_64.apk
+2026-12-26T00:07:04.3919502Z [ci] $ adb -s emulator-5554 shell am start -W -n com.zephyr.app/.MainActivity
+2026-12-26T00:07:08.2375448Z [ci] $ adb -s emulator-5554 shell uiautomator dump /sdcard/zephyr-ui.xml
+2026-12-26T00:07:11.7356235Z [ci] $ adb -s emulator-5554 shell cat /sdcard/zephyr-ui.xml
+2026-12-26T00:07:12.4424793Z CI-REPORT {"job": "build-android", "status": "passed", "artifact": "dist/android/zephyr-android-arm64-v0.1.2-release.apk", "serial": "emulator-5554", "ui": "ok", "screenshot": "dist/android/screen.png"}
+2026-12-26T00:07:12.4835041Z ::group::Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+2026-12-26T00:07:12.4835834Z with:
+2026-12-26T00:07:12.4837072Z   compression-level: 6
+2026-12-26T00:07:12.4837231Z   if-no-files-found: error
+2026-12-26T00:07:12.4837314Z   include-hidden-files: false
+2026-12-26T00:07:12.4837378Z   name: release-android
+2026-12-26T00:07:12.4837442Z   overwrite: false
+2026-12-26T00:07:12.4837528Z   path: dist/android
+2026-12-26T00:07:12.4837695Z     dist/*-android-*.apk
+2026-12-26T00:07:12.4837748Z     
+2026-12-26T00:07:12.4837811Z   retention-days: 30
+2026-12-26T00:07:12.4837951Z ::endgroup::
+2026-12-26T00:07:12.9790605Z (node:4547) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-26T00:07:12.9791063Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-26T00:07:12.9964922Z With the provided path, there will be 7 files uploaded
+2026-12-26T00:07:12.9975903Z Artifact name is valid!
+2026-12-26T00:07:12.9977710Z Root directory input is valid!
+2026-12-26T00:07:13.0992940Z Beginning upload of artifact content to blob storage
+2026-12-26T00:07:13.2479191Z (node:4547) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-26T00:07:13.2745515Z Uploaded bytes 463246
+2026-12-26T00:07:13.2926349Z Finished uploading artifact content to blob storage!
+2026-12-26T00:07:13.2926985Z SHA256 digest of uploaded artifact zip is 3b09a3a6e63040fec2cba9329243feb902e091f4bb59e16aae6b5cc177f0aa4a
+2026-12-26T00:07:13.2933462Z Finalizing artifact upload
+2026-12-26T00:07:13.3085402Z Artifact release-android.zip successfully finalized. Artifact ID 60
+2026-12-26T00:07:13.3085916Z Artifact release-android has been successfully uploaded! Final size is 463246 bytes. Artifact ID is 60
+2026-12-26T00:07:13.3094147Z Artifact download URL: https://gitea.zephyr.prokhorovnick.ru/zephyr/zephyr/actions/runs/34/artifacts/60
+2026-12-26T00:07:13.3260736Z A job completed hook has been configured by the runner administrator
+2026-12-26T00:07:13.3260824Z ::group::Run '/home/ci/runner/hooks/job-completed.sh'
+2026-12-26T00:07:13.3260881Z shell: bash -e {0}
+2026-12-26T00:07:13.3260928Z ::endgroup::
+2026-12-26T00:07:13.3345443Z Cleaning up container for job android
+2026-12-26T00:07:13.3557448Z Job succeeded

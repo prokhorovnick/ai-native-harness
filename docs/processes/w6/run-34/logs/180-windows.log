@@ -1,0 +1,71 @@
+2026-12-26T00:04:37.6230890Z zephyr-ci-windows(version:v6.2.1)
+2026-12-26T00:04:37.6230890Z ::group::Runner Information
+2026-12-26T00:04:37.6230890Z Runner labels: ci-windows
+2026-12-26T00:04:37.6230890Z Task: 111
+2026-12-26T00:04:37.6230890Z Job: build-windows
+2026-12-26T00:04:37.6230890Z Repository: zephyr/zephyr
+2026-12-26T00:04:37.6230890Z Triggered by event: push
+2026-12-26T00:04:37.6230890Z ::endgroup::
+2026-12-26T00:04:37.6230890Z ::group::Operating System
+2026-12-26T00:04:37.6230890Z windows/amd64
+2026-12-26T00:04:37.6230890Z ::endgroup::
+2026-12-26T00:04:37.6271320Z workflow prepared
+2026-12-26T00:04:37.6398459Z A job started hook has been configured by the runner administrator
+2026-12-26T00:04:37.6398459Z ::group::Run 'C:\ci\runner\hooks\job-started.cmd'
+2026-12-26T00:04:37.6398459Z ::endgroup::
+2026-12-26T00:04:38.9354477Z Prepare all required actions
+2026-12-26T00:04:39.0064424Z Download action repository 'actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-12-26T00:04:39.0069902Z Complete job name: windows
+2026-12-26T00:04:39.0145431Z ::group::Run $ErrorActionPreference = 'Stop'
+2026-12-26T00:04:39.0145431Z $ErrorActionPreference = 'Stop'
+2026-12-26T00:04:39.0145431Z $url = "$env:GITHUB_SERVER_URL/api/v1/repos/$env:GITHUB_REPOSITORY/archive/$env:GITHUB_SHA.tar.gz"
+2026-12-26T00:04:39.0145431Z Invoke-WebRequest -UseBasicParsing -Headers @{ Authorization = "token $env:GITHUB_TOKEN" } -Uri $url -OutFile repo.tar.gz
+2026-12-26T00:04:39.0145431Z tar -xzf repo.tar.gz --strip-components=1
+2026-12-26T00:04:39.0145431Z Remove-Item repo.tar.gz
+2026-12-26T00:04:39.0145431Z shell: powershell -command ". '{0}'"
+2026-12-26T00:04:39.0145431Z ::endgroup::
+2026-12-26T00:04:40.3656621Z ::group::Run python scripts/ci/desktop.py --platform windows
+2026-12-26T00:04:40.3657237Z python scripts/ci/desktop.py --platform windows
+2026-12-26T00:04:40.3657237Z shell: powershell -command ". '{0}'"
+2026-12-26T00:04:40.3657237Z ::endgroup::
+2026-12-26T00:04:42.3198155Z [ci] $ cargo build --release
+2026-12-26T00:04:44.2513031Z    Compiling zephyr-core v0.1.0 (C:\ci\work\70198dc69293e958\hostexecutor\crates\core)
+2026-12-26T00:04:44.2513753Z    Compiling zephyr-cli v0.1.0 (C:\ci\work\70198dc69293e958\hostexecutor\crates\cli)
+2026-12-26T00:04:49.0768794Z    Compiling zephyr-server v0.1.0 (C:\ci\work\70198dc69293e958\hostexecutor\crates\server)
+2026-12-26T00:04:50.7918719Z     Finished `release` profile [optimized] target(s) in 7.33s
+2026-12-26T00:04:53.6926268Z [ci] артефакт: dist\zephyr-windows-x86_64-v0.1.2-release.zip
+2026-12-26T00:04:54.6670377Z [ci] $ C:\ci\work\70198dc69293e958\hostexecutor\dist\windows\bin\zephyr-cli.exe --url http://127.0.0.1:50448 --city Москва
+2026-12-26T00:04:55.3688866Z [ci] $ C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe --headless=new --disable-gpu --no-sandbox --hide-scrollbars --virtual-time-budget=8000 --dump-dom http://127.0.0.1:50448/
+2026-12-26T00:04:58.9907698Z [ci] $ C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe --headless=new --disable-gpu --no-sandbox --hide-scrollbars --virtual-time-budget=8000 --window-size=1024,768 --screenshot=C:\ci\work\70198dc69293e958\hostexecutor\dist\windows\ui.png http://127.0.0.1:50448/
+2026-12-26T00:05:03.3792139Z CI-REPORT {"job": "build-windows", "status": "passed", "artifact": "dist\\zephyr-windows-x86_64-v0.1.2-release.zip", "health": "ok", "client_exit": 0, "ui": "ok", "screenshot": "dist\\windows\\ui.png"}
+2026-12-26T00:05:03.6222423Z ::group::Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+2026-12-26T00:05:03.6222423Z with:
+2026-12-26T00:05:03.6222423Z   compression-level: 6
+2026-12-26T00:05:03.6222423Z   if-no-files-found: error
+2026-12-26T00:05:03.6222423Z   include-hidden-files: false
+2026-12-26T00:05:03.6222423Z   name: release-windows
+2026-12-26T00:05:03.6222423Z   overwrite: false
+2026-12-26T00:05:03.6222423Z   path: dist/windows
+2026-12-26T00:05:03.6222423Z     dist/*-windows-*.zip
+2026-12-26T00:05:03.6222423Z     
+2026-12-26T00:05:03.6222423Z   retention-days: 30
+2026-12-26T00:05:03.6222423Z ::endgroup::
+2026-12-26T00:05:05.7267819Z (node:8708) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-26T00:05:05.7267819Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-26T00:05:05.7458295Z With the provided path, there will be 7 files uploaded
+2026-12-26T00:05:05.7470101Z Artifact name is valid!
+2026-12-26T00:05:05.7477081Z Root directory input is valid!
+2026-12-26T00:05:05.8588539Z Beginning upload of artifact content to blob storage
+2026-12-26T00:05:06.0074494Z (node:8708) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-26T00:05:06.0634197Z Uploaded bytes 363631
+2026-12-26T00:05:06.0842636Z Finished uploading artifact content to blob storage!
+2026-12-26T00:05:06.0842636Z SHA256 digest of uploaded artifact zip is debdc441c3eabdc48362a015300000e8ec63b588aa77aa1fbc58be15bf8b8720
+2026-12-26T00:05:06.0847925Z Finalizing artifact upload
+2026-12-26T00:05:06.1016103Z Artifact release-windows.zip successfully finalized. Artifact ID 58
+2026-12-26T00:05:06.1021298Z Artifact release-windows has been successfully uploaded! Final size is 363631 bytes. Artifact ID is 58
+2026-12-26T00:05:06.1055328Z Artifact download URL: https://gitea.zephyr.prokhorovnick.ru/zephyr/zephyr/actions/runs/34/artifacts/58
+2026-12-26T00:05:06.1564206Z A job completed hook has been configured by the runner administrator
+2026-12-26T00:05:06.1564206Z ::group::Run 'C:\ci\runner\hooks\job-completed.cmd'
+2026-12-26T00:05:06.1564206Z ::endgroup::
+2026-12-26T00:05:06.9180575Z Cleaning up container for job windows
+2026-12-26T00:05:07.0838718Z Job succeeded

@@ -1,0 +1,71 @@
+2026-12-26T00:18:33.7519507Z zephyr-ci-linux(version:v6.2.1)
+2026-12-26T00:18:33.7519799Z ::group::Runner Information
+2026-12-26T00:18:33.7519976Z Runner labels: ci-linux
+2026-12-26T00:18:33.7520009Z Task: 119
+2026-12-26T00:18:33.7520051Z Job: build-linux
+2026-12-26T00:18:33.7520086Z Repository: zephyr/zephyr
+2026-12-26T00:18:33.7520110Z Triggered by event: pull_request
+2026-12-26T00:18:33.7520138Z ::endgroup::
+2026-12-26T00:18:33.7520175Z ::group::Operating System
+2026-12-26T00:18:33.7520233Z Debian GNU/Linux 13 (trixie)
+2026-12-26T00:18:33.7520257Z linux/amd64
+2026-12-26T00:18:33.7520280Z ::endgroup::
+2026-12-26T00:18:33.7539643Z workflow prepared
+2026-12-26T00:18:33.7581686Z A job started hook has been configured by the runner administrator
+2026-12-26T00:18:33.7581847Z ::group::Run '/home/ci/runner/hooks/job-started.sh'
+2026-12-26T00:18:33.7581906Z shell: bash -e {0}
+2026-12-26T00:18:33.7581939Z ::endgroup::
+2026-12-26T00:18:33.7641864Z Prepare all required actions
+2026-12-26T00:18:33.7792591Z Download action repository 'actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-12-26T00:18:33.7793057Z Complete job name: linux
+2026-12-26T00:18:33.7800440Z ::group::Run set -euo pipefail
+2026-12-26T00:18:33.7800567Z set -euo pipefail
+2026-12-26T00:18:33.7800645Z curl -fsSL -H "Authorization: token $GITHUB_TOKEN" "$GITHUB_SERVER_URL/api/v1/repos/$GITHUB_REPOSITORY/archive/$GITHUB_SHA.tar.gz" | tar xz --strip-components=1
+2026-12-26T00:18:33.7800739Z shell: bash --noprofile --norc -e -o pipefail {0}
+2026-12-26T00:18:33.7800816Z ::endgroup::
+2026-12-26T00:18:33.9029275Z ::group::Run python3 scripts/ci/desktop.py --platform linux
+2026-12-26T00:18:33.9029408Z python3 scripts/ci/desktop.py --platform linux
+2026-12-26T00:18:33.9029482Z shell: bash --noprofile --norc -e -o pipefail {0}
+2026-12-26T00:18:33.9031043Z ::endgroup::
+2026-12-26T00:18:34.0462100Z [ci] $ cargo build --release
+2026-12-26T00:18:34.1854498Z    Compiling zephyr-core v0.1.0 (/home/ci/work/ecb1162ad44a5f53/hostexecutor/crates/core)
+2026-12-26T00:18:34.1854932Z    Compiling zephyr-cli v0.1.0 (/home/ci/work/ecb1162ad44a5f53/hostexecutor/crates/cli)
+2026-12-26T00:18:34.6684319Z    Compiling zephyr-server v0.1.0 (/home/ci/work/ecb1162ad44a5f53/hostexecutor/crates/server)
+2026-12-26T00:18:35.4547595Z     Finished `release` profile [optimized] target(s) in 1.38s
+2026-12-26T00:18:35.9653001Z [ci] артефакт: dist/zephyr-linux-x86_64-v0.0.0-check.tar.gz
+2026-12-26T00:18:35.9968308Z [ci] $ /home/ci/work/ecb1162ad44a5f53/hostexecutor/dist/linux/bin/zephyr-cli --url http://127.0.0.1:36321 --city Москва
+2026-12-26T00:18:36.0020360Z [ci] $ /usr/bin/chromium --headless=new --disable-gpu --no-sandbox --hide-scrollbars --virtual-time-budget=8000 --dump-dom http://127.0.0.1:36321/
+2026-12-26T00:18:37.7830125Z [ci] $ /usr/bin/chromium --headless=new --disable-gpu --no-sandbox --hide-scrollbars --virtual-time-budget=8000 --window-size=1024,768 --screenshot=/home/ci/work/ecb1162ad44a5f53/hostexecutor/dist/linux/ui.png http://127.0.0.1:36321/
+2026-12-26T00:18:39.1438757Z CI-REPORT {"job": "build-linux", "status": "passed", "artifact": "dist/zephyr-linux-x86_64-v0.0.0-check.tar.gz", "health": "ok", "client_exit": 0, "ui": "ok", "screenshot": "dist/linux/ui.png"}
+2026-12-26T00:18:39.1939495Z ::group::Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+2026-12-26T00:18:39.1939767Z with:
+2026-12-26T00:18:39.1939873Z   compression-level: 6
+2026-12-26T00:18:39.1939926Z   if-no-files-found: error
+2026-12-26T00:18:39.1939965Z   include-hidden-files: false
+2026-12-26T00:18:39.1940000Z   name: check-linux
+2026-12-26T00:18:39.1940038Z   overwrite: false
+2026-12-26T00:18:39.1940140Z   path: dist/linux
+2026-12-26T00:18:39.1940177Z     dist/*-linux-*.tar.gz
+2026-12-26T00:18:39.1940216Z     
+2026-12-26T00:18:39.1940252Z   retention-days: 7
+2026-12-26T00:18:39.1940302Z ::endgroup::
+2026-12-26T00:18:39.7347609Z (node:4101) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-26T00:18:39.7349560Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-26T00:18:39.7540756Z With the provided path, there will be 7 files uploaded
+2026-12-26T00:18:39.7553383Z Artifact name is valid!
+2026-12-26T00:18:39.7557869Z Root directory input is valid!
+2026-12-26T00:18:39.8510724Z Beginning upload of artifact content to blob storage
+2026-12-26T00:18:40.0299655Z (node:4101) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-26T00:18:40.0568972Z Uploaded bytes 854278
+2026-12-26T00:18:40.0794399Z Finished uploading artifact content to blob storage!
+2026-12-26T00:18:40.0795214Z SHA256 digest of uploaded artifact zip is 8d6809545156488e9af43f23a5970ea5ee3f15ed41f3f7f4ff0bef60796a1357
+2026-12-26T00:18:40.0799982Z Finalizing artifact upload
+2026-12-26T00:18:40.0991460Z Artifact check-linux.zip successfully finalized. Artifact ID 63
+2026-12-26T00:18:40.0992359Z Artifact check-linux has been successfully uploaded! Final size is 854278 bytes. Artifact ID is 63
+2026-12-26T00:18:40.1005096Z Artifact download URL: https://gitea.zephyr.prokhorovnick.ru/zephyr/zephyr/actions/runs/35/artifacts/63
+2026-12-26T00:18:40.1198999Z A job completed hook has been configured by the runner administrator
+2026-12-26T00:18:40.1199178Z ::group::Run '/home/ci/runner/hooks/job-completed.sh'
+2026-12-26T00:18:40.1199292Z shell: bash -e {0}
+2026-12-26T00:18:40.1199356Z ::endgroup::
+2026-12-26T00:18:40.1306443Z Cleaning up container for job linux
+2026-12-26T00:18:40.1443241Z Job succeeded

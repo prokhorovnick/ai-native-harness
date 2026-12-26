@@ -1,0 +1,75 @@
+2026-12-25T23:57:29.2075970Z zephyr-ci-macos(version:v6.2.1)
+2026-12-25T23:57:29.2076380Z ::group::Runner Information
+2026-12-25T23:57:29.2076610Z Runner labels: ci-macos
+2026-12-25T23:57:29.2076630Z Task: 106
+2026-12-25T23:57:29.2076650Z Job: build-ios
+2026-12-25T23:57:29.2076670Z Repository: zephyr/zephyr
+2026-12-25T23:57:29.2076690Z Triggered by event: pull_request
+2026-12-25T23:57:29.2076710Z ::endgroup::
+2026-12-25T23:57:29.2076730Z ::group::Operating System
+2026-12-25T23:57:29.2076780Z darwin/amd64
+2026-12-25T23:57:29.2076800Z ::endgroup::
+2026-12-25T23:57:29.2127570Z workflow prepared
+2026-12-25T23:57:29.2185200Z A job started hook has been configured by the runner administrator
+2026-12-25T23:57:29.2185450Z ::group::Run '/Users/ci/runner/hooks/job-started.sh'
+2026-12-25T23:57:29.2185520Z shell: bash -e {0}
+2026-12-25T23:57:29.2185540Z ::endgroup::
+2026-12-25T23:57:29.2645400Z Prepare all required actions
+2026-12-25T23:57:29.2713730Z Download action repository 'actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-12-25T23:57:29.2714130Z Complete job name: ios
+2026-12-25T23:57:29.2745980Z ::group::Run set -euo pipefail
+2026-12-25T23:57:29.2746330Z set -euo pipefail
+2026-12-25T23:57:29.2746520Z curl -fsSL -H "Authorization: token $GITHUB_TOKEN" "$GITHUB_SERVER_URL/api/v1/repos/$GITHUB_REPOSITORY/archive/$GITHUB_SHA.tar.gz" | tar xz --strip-components=1
+2026-12-25T23:57:29.2746640Z shell: bash --noprofile --norc -e -o pipefail {0}
+2026-12-25T23:57:29.2746780Z ::endgroup::
+2026-12-25T23:57:29.4897570Z ::group::Run python3 scripts/ci/ios.py
+2026-12-25T23:57:29.4897850Z python3 scripts/ci/ios.py
+2026-12-25T23:57:29.4897950Z shell: bash --noprofile --norc -e -o pipefail {0}
+2026-12-25T23:57:29.4898060Z ::endgroup::
+2026-12-25T23:57:30.0036630Z [ci] $ cargo build --release -p zephyr-core --lib --target x86_64-apple-ios
+2026-12-25T23:57:30.6205260Z    Compiling zephyr-core v0.1.0 (/Users/ci/work/0f3d327721a55a59/hostexecutor/crates/core)
+2026-12-25T23:57:31.6865960Z     Finished `release` profile [optimized] target(s) in 1.48s
+2026-12-25T23:57:31.6940540Z [ci] $ cargo build --release -p zephyr-core --lib
+2026-12-25T23:57:31.8562440Z    Compiling zephyr-core v0.1.0 (/Users/ci/work/0f3d327721a55a59/hostexecutor/crates/core)
+2026-12-25T23:57:32.9118170Z     Finished `release` profile [optimized] target(s) in 1.13s
+2026-12-25T23:57:32.9342370Z [ci] $ /Applications/Xcode-16.4.0.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -sdk /Applications/Xcode-16.4.0.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator.sdk -target x86_64-apple-ios15.0-simulator -import-objc-header /Users/ci/work/0f3d327721a55a59/hostexecutor/clients/ios/Sources/bridge.h -L /Users/ci/.cache/ci/zephyr-zephyr/pr-22/target/ios/x86_64-apple-ios/release -lzephyr_core -o /Users/ci/work/0f3d327721a55a59/hostexecutor/dist/ios/Zephyr.app/Zephyr /Users/ci/work/0f3d327721a55a59/hostexecutor/clients/ios/Sources/main.swift
+2026-12-25T23:57:35.5985780Z clang: warning: using sysroot for 'MacOSX' but targeting 'iPhone' [-Wincompatible-sysroot]
+2026-12-25T23:57:36.2807110Z [ci] артефакт: dist/zephyr-ios-simulator-x86_64-v0.0.0-check.app.zip
+2026-12-25T23:57:36.2821670Z [ci] $ /Library/Developer/PrivateFrameworks/CoreSimulator.framework/Versions/A/Resources/bin/simctl list devices booted -j
+2026-12-25T23:57:36.7713970Z [ci] $ /Library/Developer/PrivateFrameworks/CoreSimulator.framework/Versions/A/Resources/bin/simctl install BBEC55D2-3026-4319-8CC3-403EBA24C2B1 /Users/ci/work/0f3d327721a55a59/hostexecutor/dist/ios/Zephyr.app
+2026-12-25T23:57:38.9266090Z [ci] $ /Library/Developer/PrivateFrameworks/CoreSimulator.framework/Versions/A/Resources/bin/simctl launch BBEC55D2-3026-4319-8CC3-403EBA24C2B1 com.zephyr.app
+2026-12-25T23:57:46.2906230Z [ci] $ /Library/Developer/PrivateFrameworks/CoreSimulator.framework/Versions/A/Resources/bin/simctl io BBEC55D2-3026-4319-8CC3-403EBA24C2B1 screenshot /Users/ci/work/0f3d327721a55a59/hostexecutor/dist/ios/screen.png
+2026-12-25T23:57:47.4237380Z [ci] $ /Library/Developer/PrivateFrameworks/CoreSimulator.framework/Versions/A/Resources/bin/simctl get_app_container BBEC55D2-3026-4319-8CC3-403EBA24C2B1 com.zephyr.app data
+2026-12-25T23:57:48.2198540Z CI-REPORT {"job": "build-ios", "status": "passed", "artifact": "dist/zephyr-ios-simulator-x86_64-v0.0.0-check.app.zip", "udid": "BBEC55D2-3026-4319-8CC3-403EBA24C2B1", "ui": "ok", "screenshot": "dist/ios/screen.png"}
+2026-12-25T23:57:48.2758540Z ::group::Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+2026-12-25T23:57:48.2759910Z with:
+2026-12-25T23:57:48.2760010Z   compression-level: 6
+2026-12-25T23:57:48.2760060Z   if-no-files-found: error
+2026-12-25T23:57:48.2760100Z   include-hidden-files: false
+2026-12-25T23:57:48.2760140Z   name: check-ios
+2026-12-25T23:57:48.2760190Z   overwrite: false
+2026-12-25T23:57:48.2760240Z   path: dist/ios
+2026-12-25T23:57:48.2760280Z     dist/*-ios-*.zip
+2026-12-25T23:57:48.2760320Z     
+2026-12-25T23:57:48.2760360Z   retention-days: 7
+2026-12-25T23:57:48.2760440Z ::endgroup::
+2026-12-25T23:57:49.4636220Z (node:1633) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-25T23:57:49.4636810Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-25T23:57:49.5038250Z With the provided path, there will be 6 files uploaded
+2026-12-25T23:57:49.5057970Z Artifact name is valid!
+2026-12-25T23:57:49.5062590Z Root directory input is valid!
+2026-12-25T23:57:49.7635030Z Beginning upload of artifact content to blob storage
+2026-12-25T23:57:49.9663140Z (node:1633) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-25T23:57:50.0450370Z Uploaded bytes 73174
+2026-12-25T23:57:50.0718830Z Finished uploading artifact content to blob storage!
+2026-12-25T23:57:50.0719910Z SHA256 digest of uploaded artifact zip is 9bd71de8a1c4fba7f809f6fbc952fc0f6af9d4835379b5d77ce6448076503a2a
+2026-12-25T23:57:50.0723360Z Finalizing artifact upload
+2026-12-25T23:57:50.0919650Z Artifact check-ios.zip successfully finalized. Artifact ID 54
+2026-12-25T23:57:50.0921430Z Artifact check-ios has been successfully uploaded! Final size is 73174 bytes. Artifact ID is 54
+2026-12-25T23:57:50.0950630Z Artifact download URL: https://gitea.zephyr.prokhorovnick.ru/zephyr/zephyr/actions/runs/33/artifacts/54
+2026-12-25T23:57:50.1256070Z A job completed hook has been configured by the runner administrator
+2026-12-25T23:57:50.1256240Z ::group::Run '/Users/ci/runner/hooks/job-completed.sh'
+2026-12-25T23:57:50.1256330Z shell: bash -e {0}
+2026-12-25T23:57:50.1256380Z ::endgroup::
+2026-12-25T23:57:50.1960380Z Cleaning up container for job ios
+2026-12-25T23:57:50.3171650Z Job succeeded

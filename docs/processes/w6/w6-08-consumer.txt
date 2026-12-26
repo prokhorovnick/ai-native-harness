@@ -1,0 +1,13 @@
+=== 1. Установка v0.1.3 (fetch с проверкой контрольной суммы)
+CI-REPORT {"job": "release-fetch", "status": "passed", "tag": "v0.1.3", "version": "0.1.3", "archive": "/data/projects/zephyr/.harness/state/consumer/zephyr-linux-x86_64-v0.1.3-release.tar.gz", "dir": "/data/projects/zephyr/.harness/state/consumer/current"}
+установлен zephyr-server sha256: 0025f91fd8a61c245e897a76876fd57f77c412f505ab96cd6d48c57ccdb8bc73
+=== 2. Поведение v0.1.3: новый заголовок есть, прежнего нет
+{"health": {"status": "ok", "version": "0.1.0"}, "heading_present": true, "absent_ok": true, "cli": "Москва: -3 °C, дождь", "cli_ok": true, "ok": true}
+=== 3. Возврат к v0.1.2 (release.py rollback: скачивание, проверка суммы, установка, проверка поведения)
+[ci] $ cp -R /data/projects/zephyr/.harness/state/consumer/current/bin/. /data/projects/zephyr/.harness/state/consumer/install/
+[ci] $ python3 /tmp/opencode/w6/consumer_check.py --install /data/projects/zephyr/.harness/state/consumer/install --heading <h1>Zephyr</h1> --absent <h1>Zephyr — прогноз погоды</h1> --port 18080
+{"health": {"status": "ok", "version": "0.1.0"}, "heading_present": true, "absent_ok": true, "cli": "Москва: -3 °C, дождь", "cli_ok": true, "ok": true}
+CI-REPORT {"job": "release-rollback", "status": "passed", "tag": "v0.1.2", "version": "0.1.2", "archive": "/data/projects/zephyr/.harness/state/consumer/zephyr-linux-x86_64-v0.1.2-release.tar.gz", "dir": "/data/projects/zephyr/.harness/state/consumer/current"}
+установлен zephyr-server sha256: 20c8790fe3945507d8c4ef8297b6205ea4ee79fe9af20c5dc223434e96d643f8
+=== 4. Сверка с архивом v0.1.2
+sha256 установленного бинарника совпадает с архивом v0.1.2: True
