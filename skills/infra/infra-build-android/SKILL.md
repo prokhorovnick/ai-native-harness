@@ -1,6 +1,6 @@
 ---
 name: infra-build-android
-description: "Используй для сборки и проверки Android-приложения на стенде `<product>-vm-linux`: APK, запуск в redroid, снимок экрана, грабли libc++_shared.so."
+description: "Используй для сборки и проверки Android-приложения на стенде `<product>-vm-linux`: APK, запуск в redroid, снимок экрана, грабли libc++_shared.so. Не для стендов и раннеров (infra-stand), не для конвейера (developer-ci)."
 ---
 
 # Сборка и проверка Android

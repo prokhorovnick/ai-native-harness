@@ -1,0 +1,65 @@
+{
+  "product": {
+    "id": "zephyr",
+    "name": "Zephyr"
+  },
+  "profile": "web",
+  "repositories": [
+    {
+      "role": "product",
+      "provider": "gitea",
+      "remote": "origin",
+      "defaultBranch": "main"
+    }
+  ],
+  "development": {
+    "stack": "rust",
+    "buildSystem": "cargo",
+    "commands": {
+      "build": "cargo build --release",
+      "test": "cargo test",
+      "lint": "cargo clippy --all-targets",
+      "format": "cargo fmt --check"
+    },
+    "versions": {
+      "rustc": "1.83",
+      "cargo": "1.83"
+    }
+  },
+  "platforms": [
+    {
+      "platform": "linux",
+      "architectures": [
+        "x86_64"
+      ],
+      "artifact": "zephyr-linux-x86_64.tar.gz"
+    }
+  ],
+  "environments": [
+    "prod",
+    "stand-linux"
+  ],
+  "infrastructure": {
+    "provider": "cloudcore",
+    "profile": "ru-central",
+    "domain": "zephyr.example"
+  },
+  "ci": {
+    "provider": "gitea-actions",
+    "maxActiveStands": 1
+  },
+  "budget": {
+    "currency": "RUB",
+    "monthlyLimit": 30000
+  },
+  "secrets": [
+    {
+      "name": "GIT_TOKEN",
+      "store": "project"
+    },
+    {
+      "name": "OS_PASSWORD",
+      "store": "office"
+    }
+  ]
+}
