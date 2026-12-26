@@ -1,6 +1,6 @@
 ---
 name: infra-build-ios
-description: "Используй для сборки и проверки iOS-приложения на стенде `<product>-vm-macos`: Xcode, цель Rust, `.app` в симуляторе, запуск, снимок экрана. Не для стенда и раннера (infra-stand), не для конвейера (developer-ci); ошибки запуска — тоже сюда."
+description: "Используй для сборки iOS-приложения на `<product>-vm-macos`: Xcode, цель Rust, `.app` в симуляторе, запуск, снимок экрана, ошибки запуска (bad CPU type). Не для стенда и раннера (infra-stand), сборки по тегу и конвейера (developer-ci)."
 ---
 
 # Сборка и проверка iOS

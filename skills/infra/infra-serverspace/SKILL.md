@@ -1,6 +1,6 @@
 ---
 name: infra-serverspace
-description: "Используй, когда нужны виртуальные машины Serverspace (API v1, панель ru): проект и баланс, локации, образы, цена, создание, питание, изменение, удаление. Не для CloudCore, доменов, LLM-прокси и стендов Windows, Linux, macOS."
+description: "Используй, когда нужны виртуальные машины Serverspace: проект и баланс, локации, образы, цена, создание, питание, изменение, удаление. Не для CloudCore, доменов, LLM-прокси (infra-llm-proxy), стендов Windows, Linux, macOS."
 ---
 
 # Облако Serverspace
