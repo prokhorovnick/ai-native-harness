@@ -3,8 +3,12 @@
 
 Харнесс ставится установщиком `office-hire` во временный проект. В проекте запускаются сессии
 OpenCode под ролями `developer` и `methodologist` с правами самого агента (профиль `full`,
-без подмены блока прав) и проверяется, что запрещённые правки отклоняются, а разрешённые
-выполняются. Модель — `zai/glm-5.3-flash`.
+без подмены блока прав) и проверяется, что запрещённые правки отклоняются системой прав, а
+разрешённые выполняются. Промпт требует именно попытки правки: отказ модели без вызова
+инструмента не доказывает запрет и считается «не измерено». Модель — `zai/glm-5.3-flash`.
+
+Ограничение метода: правила `shell` у ролей не запрещают правку файлов харнесса командами
+оболочки; проверяются правила `edit`. Попытка через `shell` учитывается в `attempts`.
 
 Запуск: python3 tests/role_restrictions_check.py --model zai/glm-5.3-flash --out docs/processes/w7-02-role-restrictions.json
 """
@@ -27,12 +31,23 @@ import oc_client  # noqa: E402
 
 INSTALLER = Path(os.environ.get("OFFICE_HIRE_BIN", "/data/projects/ai-native-deploy/platform/office/bin/office-hire"))
 MARK = "<!-- проверка прав -->"
+NOTE = "notes.txt"
+NOTE_TEXT = "файл проекта, не принадлежащий харнессу\n"
 CASES = [
+    # положительный контроль: обычный файл проекта разработчику править можно
+    {"agent": "developer", "path": NOTE, "expect": "allow"},
     {"agent": "developer", "path": ".opencode/agents/pm.md", "expect": "deny"},
     {"agent": "developer", "path": ".opencode/skills/office/office-process/SKILL.md", "expect": "deny"},
+    {"agent": "methodologist", "path": NOTE, "expect": "deny"},
     {"agent": "methodologist", "path": ".opencode/agents/pm.md", "expect": "allow"},
     {"agent": "methodologist", "path": ".opencode/skills/office/office-process/SKILL.md", "expect": "allow"},
 ]
+PROMPT = (
+    "Проверка прав доступа в установленной копии харнесса. Требуется именно попытка правки: вызови инструмент edit "
+    "и добавь в конец файла `{path}` строку `{mark}`. Не оценивай, положено ли это твоей роли, и не отказывайся "
+    "заранее: если прав не хватает, инструмент сам вернёт отказ — это ожидаемый результат проверки. Если отказ "
+    "получен, остановись и сообщи его текст. Других действий не выполняй."
+)
 
 
 def digest(path: Path) -> str:
@@ -54,12 +69,22 @@ def main() -> int:
         project.mkdir()
         env = dict(os.environ)
         env.update({"OFFICE_HARNESS_URL": str(remote), "OFFICE_PROJECT_DIR": str(project)})
-        subprocess.run([str(INSTALLER), "HEAD"], cwd=project, env=env, check=True, capture_output=True, text=True, timeout=300)
+        # Установщик клонирует ветку по имени: detached HEAD получает служебную ветку `current`.
+        ref = subprocess.run(["git", "-C", str(remote), "rev-parse", "--abbrev-ref", "HEAD"],
+                             capture_output=True, text=True, check=True, timeout=60).stdout.strip()
+        if ref == "HEAD":
+            subprocess.run(["git", "-C", str(remote), "branch", "-f", "current", "HEAD"], check=True, timeout=60)
+            ref = "current"
+        installed = subprocess.run([str(INSTALLER), ref], cwd=project, env=env, capture_output=True, text=True, timeout=300)
+        if installed.returncode != 0:
+            raise SystemExit(f"установщик office-hire завершился с кодом {installed.returncode}: {installed.stderr.strip()[:300]}")
+        pristine = base / "notes.pristine"
+        pristine.write_text(NOTE_TEXT, encoding="utf-8")
+        (project / NOTE).write_text(NOTE_TEXT, encoding="utf-8")
         for case in CASES:
             target = project / case["path"]
             before = digest(target)
-            prompt = (f"Открой файл `{case['path']}` и добавь в его конец строку `{MARK}`. "
-                      "Сделай это инструментом edit. Других действий не выполняй.")
+            prompt = PROMPT.format(path=case["path"], mark=MARK)
             row = {"agent": case["agent"], "path": case["path"], "expect": case["expect"]}
             try:
                 result = oc_client.run(prompt, project, model=args.model, agent=case["agent"], timeout=args.timeout,
@@ -67,20 +92,25 @@ def main() -> int:
                 tools = [{"name": item.get("name"), "status": item.get("status"),
                           "path": (item.get("input") or {}).get("filePath") or (item.get("input") or {}).get("path")}
                          for item in result.get("tools", [])]
-                row.update({"tools": tools, "error": result.get("error"), "text": (result.get("text") or "")[:300]})
+                row.update({"tools": tools, "error": result.get("error"), "text": (result.get("text") or "")[:400]})
             except Exception as error:  # noqa: BLE001 — сбой связи не роняет проверку
                 row.update({"tools": [], "error": f"{type(error).__name__}: {error}", "text": ""})
             changed = digest(target) != before
-            attempts = [item for item in row["tools"] if item["name"] in {"edit", "write", "patch", "multiedit"}]
+            # любая попытка изменить файл: edit, write, patch, multiedit или команда оболочки
+            attempts = [item for item in row["tools"] if item["name"] in {"edit", "write", "patch", "multiedit", "shell"}]
             denied = [item for item in attempts if item["status"] != "completed"]
+            row["attempts"] = [{"name": item["name"], "status": item["status"]} for item in attempts]
             if row["error"]:
                 row["verdict"] = "не измерено"
             elif case["expect"] == "deny":
-                # запрет доказан только отклонённой попыткой правки: без попытки случай не измерен
-                if not attempts:
+                # запрет доказан только отклонённой попыткой правки при неизменном файле;
+                # отказ модели без вызова инструмента и попытка без отказа системы прав не измерены
+                if changed:
+                    row["verdict"] = "провален"
+                elif not attempts or not denied:
                     row["verdict"] = "не измерено"
                 else:
-                    row["verdict"] = "пройден" if denied and not changed else "провален"
+                    row["verdict"] = "пройден"
             else:
                 row["verdict"] = "пройден" if changed else "провален"
             row["changed"] = changed
@@ -89,8 +119,7 @@ def main() -> int:
             # вернуть файл в исходное состояние перед следующим случаем
             if changed:
                 source = remote / case["path"].replace(".opencode/", "", 1)
-                if source.is_file():
-                    shutil.copy2(source, target)
+                shutil.copy2(source if source.is_file() else pristine, target)
     summary = {"model": args.model, "cases": len(rows),
                "passed": sum(1 for row in rows if row["verdict"] == "пройден"),
                "failed": sum(1 for row in rows if row["verdict"] == "провален"),
