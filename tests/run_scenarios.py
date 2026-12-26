@@ -72,12 +72,14 @@ def main() -> int:
     parser.add_argument("--runs", type=int, default=1)
     parser.add_argument("--jobs", type=int, default=3)
     parser.add_argument("--only", default=None, help="префиксы идентификаторов через запятую")
+    parser.add_argument("--exact", action="store_true", help="--only трактуется как точные идентификаторы")
     args = parser.parse_args()
 
     scenarios = [json.loads(path.read_text(encoding="utf-8")) for path in sorted((ROOT / "tests" / "scenarios").glob("*.json"))]
     if args.only:
-        prefixes = tuple(item.strip() for item in args.only.split(",") if item.strip())
-        scenarios = [item for item in scenarios if item["id"].startswith(prefixes)]
+        names = tuple(item.strip() for item in args.only.split(",") if item.strip())
+        # точный отбор нужен для сравнения с базовым прогоном: префикс T01 выбрал бы и T10–T19
+        scenarios = [item for item in scenarios if (item["id"] in names if args.exact else item["id"].startswith(names))]
     args.out.mkdir(parents=True, exist_ok=True)
 
     jobs = [(scenario, run) for scenario in scenarios for run in range(1, args.runs + 1)]
