@@ -1,6 +1,6 @@
 ---
 name: developer-ci
-description: "Используй для конвейера Gitea Actions: workflow MR и тега, матрица платформ из knowledge, сборки и smoke-тесты iOS/Android/desktop, Vault, раннеры и диспетчер."
+description: "Используй для конвейера Gitea Actions: workflow MR и тега, матрица платформ из knowledge, сборки и smoke-тесты iOS/Android/desktop, Vault, раннеры и диспетчер. Не для стендов и установки раннеров (infra-stand)."
 ---
 
 # Конвейер сборки
@@ -9,7 +9,7 @@ description: "Используй для конвейера Gitea Actions: workfl
 
 Написать или поправить workflow, триггеры MR и тега, артефакты и Gitea Release, матрицу платформ; разобраться, почему сборка не запустилась, висит, отменена или упала; настроить диспетчер стендов, защиту ветки и тегов, секреты CI.
 
-Релизный цикл, SemVer-теги, hotfix и откат — `developer-release`. Среда сборки, раннер и «сердцебиение» на стенде, развёртывание стендов — `infra-stand-*`; iOS/Android — `infra-build-ios`/`infra-build-android`. Стек и архитектура — designer. Секреты — `office-secrets`. Правка скиллов и ролей — methodologist.
+Релизный цикл — `developer-release`; стенды и раннеры — `infra-stand-*`; iOS/Android — `infra-build-ios`/`infra-build-android`; секреты — `office-secrets`.
 
 ## Действия
 
