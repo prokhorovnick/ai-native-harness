@@ -88,5 +88,48 @@ class ApiRetryTest(unittest.TestCase):
         self.assertEqual(len(calls), 1)
 
 
+class SessionMessagesTest(unittest.TestCase):
+    def test_follows_cursor_and_sorts_by_time(self):
+        pages = {
+            "/api/session/s1/message?order=asc": {
+                "data": [{"id": "m1", "time": {"created": 2}}, {"id": "m2", "time": {"created": 3}}],
+                "cursor": {"next": "CUR"}},
+            "/api/session/s1/message?cursor=CUR": {
+                "data": [{"id": "m3", "time": {"created": 4}}, {"id": "m2", "time": {"created": 3}}],
+                "cursor": {"next": ""}},
+        }
+        calls = []
+        original = oc_client.api
+
+        def fake(method, path, body=None, timeout=300):
+            calls.append(path)
+            return pages[path]
+
+        oc_client.api = fake
+        try:
+            items = oc_client.session_messages("s1")
+        finally:
+            oc_client.api = original
+        self.assertEqual([item["id"] for item in items], ["m1", "m2", "m3"])
+        self.assertEqual(calls, ["/api/session/s1/message?order=asc", "/api/session/s1/message?cursor=CUR"])
+
+    def test_looping_cursor_stops_after_repeated_page(self):
+        page = {"data": [{"id": "m1", "time": {"created": 1}}], "cursor": {"next": "CUR"}}
+        calls = []
+        original = oc_client.api
+
+        def fake(method, path, body=None, timeout=300):
+            calls.append(path)
+            return page
+
+        oc_client.api = fake
+        try:
+            items = oc_client.session_messages("s1")
+        finally:
+            oc_client.api = original
+        self.assertEqual([item["id"] for item in items], ["m1"])
+        self.assertEqual(len(calls), 2)
+
+
 if __name__ == "__main__":
     unittest.main()

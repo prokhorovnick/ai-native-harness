@@ -242,8 +242,7 @@ def _collect_children(workdir: Path, exclude: str | None = None) -> list[dict]:
     for session in _sessions(workdir):
         if not session.get("parentID") or session["id"] == exclude:
             continue
-        payload = oc_client.api("GET", f"/api/session/{session['id']}/message?order=asc")
-        summary = oc_client._summarize(payload.get("data") or [], time.time())
+        summary = oc_client._summarize(oc_client.session_messages(session["id"]), time.time())
         children.append(
             {
                 "id": session["id"],
@@ -259,8 +258,7 @@ def _collect_children(workdir: Path, exclude: str | None = None) -> list[dict]:
 
 
 def _messages(session_id: str) -> list[dict]:
-    payload = oc_client.api("GET", f"/api/session/{session_id}/message?order=asc")
-    return payload.get("data") or []
+    return oc_client.session_messages(session_id)
 
 
 def _assistant_count(messages: list[dict]) -> int:

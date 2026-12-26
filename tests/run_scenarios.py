@@ -36,10 +36,14 @@ def is_infra_failure(result: dict) -> bool:
     return any(marker in text for marker in INFRA_MARKERS)
 
 
-def run_one(scenario: dict, tree: str, out: Path, model: str | None, run: int) -> dict:
+def run_one(scenario: dict, tree: str, out: Path, model: str | None, run: int, resume: bool = False) -> dict:
     run_dir = out / scenario["id"] / f"run-{run}"
     try:
-        trace = runner.run_scenario(scenario, tree, run_dir, model)
+        trace_file = run_dir / "trace.json"
+        if resume and trace_file.is_file():
+            trace = json.loads(trace_file.read_text(encoding="utf-8"))
+        else:
+            trace = runner.run_scenario(scenario, tree, run_dir, model)
         checks = runner.evaluate(trace, scenario.get("assert", []))
         violations = (trace.get("isolation") or {}).get("violations") or []
         if violations:
@@ -74,6 +78,7 @@ def main() -> int:
     parser.add_argument("--jobs", type=int, default=3)
     parser.add_argument("--only", default=None, help="префиксы идентификаторов через запятую")
     parser.add_argument("--exact", action="store_true", help="--only трактуется как точные идентификаторы")
+    parser.add_argument("--resume", action="store_true", help="не перезапускать прогоны, у которых уже есть trace.json")
     args = parser.parse_args()
 
     scenarios = [json.loads(path.read_text(encoding="utf-8")) for path in sorted((ROOT / "tests" / "scenarios").glob("*.json"))]
@@ -85,7 +90,7 @@ def main() -> int:
 
     jobs = [(scenario, run) for scenario in scenarios for run in range(1, args.runs + 1)]
     with ThreadPoolExecutor(max_workers=max(1, args.jobs)) as pool:
-        results = list(pool.map(lambda job: run_one(job[0], args.tree, args.out, args.model, job[1]), jobs))
+        results = list(pool.map(lambda job: run_one(job[0], args.tree, args.out, args.model, job[1], args.resume), jobs))
 
     by_scenario: dict[str, list[dict]] = {}
     for item in results:

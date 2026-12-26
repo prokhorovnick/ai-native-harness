@@ -23,6 +23,7 @@ import re
 import shutil
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -541,12 +542,37 @@ def run(
     return result
 
 
+def session_messages(session_id: str) -> list[dict]:
+    """Все сообщения сессии в порядке времени создания.
+
+    Сервер отдаёт не больше 50 сообщений на ответ: у более длинной сессии последние сообщения
+    лежат на следующей странице, а курсор нельзя сочетать с параметром `order`. Без догрузки
+    страниц сессия длиннее 50 сообщений выглядит незавершённой: последнего ответа в ней не видно.
+    """
+    payload = api("GET", f"/api/session/{session_id}/message?order=asc")
+    items: list[dict] = list(payload.get("data") or []) if isinstance(payload, dict) else list(payload or [])
+    seen = {message.get("id") for message in items}
+    cursor = (payload.get("cursor") or {}).get("next") if isinstance(payload, dict) else None
+    for _ in range(1000):  # страниц не больше числа сообщений; защита от зацикленного курсора
+        if not cursor:
+            break
+        page = api("GET", f"/api/session/{session_id}/message?cursor={urllib.parse.quote(str(cursor), safe='')}")
+        page_items = (page.get("data") or []) if isinstance(page, dict) else (page or [])
+        fresh = [message for message in page_items if message.get("id") not in seen]
+        if not fresh:
+            break
+        items.extend(fresh)
+        seen.update(message.get("id") for message in fresh)
+        cursor = (page.get("cursor") or {}).get("next") if isinstance(page, dict) else None
+    items.sort(key=lambda message: (message.get("time") or {}).get("created") or 0)
+    return items
+
+
 def _agent_missing(session_id: str, wait: float = 6.0) -> bool:
     """Сервер не нашёл агента в реестре проекта: сессию надо создать заново."""
     deadline = time.time() + wait
     while time.time() < deadline:
-        payload = api("GET", f"/api/session/{session_id}/message?order=asc")
-        for message in payload.get("data") or []:
+        for message in session_messages(session_id):
             error = message.get("error")
             # Ошибка провайдера может прийти строкой, а не объектом: тогда это не «агент не найден».
             detail = error.get("message") if isinstance(error, dict) else error
@@ -629,14 +655,13 @@ def _collect(
     gone = False
     while time.time() < deadline:
         try:
-            payload = api("GET", f"/api/session/{session_id}/message?order=asc")
+            messages = session_messages(session_id)
         except OcError as error:
             # Сессию удалили снаружи (чистка офиса) — сохраняем то, что собрали.
             if "404" in str(error):
                 gone = True
                 break
             raise
-        messages = payload.get("data") or []
         if stop_on_skill and _skill_in_messages(messages, stop_on_skill):
             result = _summarize(messages, started)
             result["stopped_early"] = True
