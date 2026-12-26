@@ -44,6 +44,7 @@ def run_single_query(
     all_skills: bool = False,
     prepare: bool = True,
     profile: str = "read-only",
+    stop_after_skills: int | None = None,
 ) -> dict:
     """Один прогон запроса: сработал скилл или нет.
 
@@ -69,6 +70,7 @@ def run_single_query(
             permissions=profile,
             stop_on_skill=skill_name,
             prepare=prepare,
+            stop_after_skills=stop_after_skills,
         )
         return {
             "triggered": oc_client.triggered(result, skill_name),

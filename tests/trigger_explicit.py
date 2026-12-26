@@ -48,7 +48,7 @@ def run_condition(query: str, skills: list[Path], model: str | None, timeout: fl
         if prepare:
             oc_client.prepare_workdir(directory, skills)
         result = oc_client.run(query, directory, model=model, agent="build", timeout=timeout,
-                               permissions="read-only", stop_on_tool=["skill"], prepare=prepare)
+                               permissions="skill-only", stop_on_tool=["skill"], prepare=prepare, stop_after_skills=1)
         return {"skills_used": result.get("skills_used", []), "error": result.get("error")}
     except Exception as error:  # noqa: BLE001 — сбой связи не должен ронять сравнение
         return {"skills_used": [], "error": f"{type(error).__name__}: {error}"}

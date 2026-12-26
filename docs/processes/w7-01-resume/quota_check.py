@@ -8,7 +8,7 @@ import json
 import sys
 from pathlib import Path
 
-MARKERS = ("usage limit", "quota", "rate limit", "квота")
+MARKERS = ("usage limit", "quota", "rate limit", "rate_limit", "too many requests", "429", "квота")
 stamp = Path(sys.argv[1]).stat().st_mtime
 
 

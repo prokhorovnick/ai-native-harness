@@ -9,7 +9,7 @@ from pathlib import Path
 LOG = Path("/tmp/opencode/runs/w7-driver.log")
 STATE = Path("/tmp/opencode/w7/last-report")
 DONE_FLAG = Path("/tmp/opencode/w7/done-wake-sent")
-PATTERNS = ("driver_takeover.sh", "driver_final.sh", "run_trigger_evals.py", "run_scenarios.py", "trigger_explicit.py", "topup_runs.py")
+PATTERNS = ("driver_m31_all.sh", "driver_m31_root.sh", "driver_m31b.sh", "driver_m31_final.sh", "driver_m31.sh", "driver_final.sh", "driver_takeover.sh", "run_trigger_evals.py", "run_scenarios.py", "trigger_explicit.py", "topup_runs.py")
 START = "драйвер-продолжение: старт"
 
 
@@ -41,13 +41,13 @@ class Handler(BaseHTTPRequestHandler):
         last = float(STATE.read_text()) if STATE.is_file() else 0.0
         tail = " | ".join(lines[-2:])[-300:]
         payload = {
-            "done": "EXPLICIT_DONE" in text and "TAKEOVER_DONE" in text and not DONE_FLAG.is_file(),
+            "done": "M31_ALL_DONE" in text and not DONE_FLAG.is_file(),
             "alive": alive(),
             "tail": tail,
-            "changed_sets": count("/tmp/opencode/runs/w7-triggers-final-changed/sets"),
-            "unchanged_sets": count("/tmp/opencode/runs/w7-triggers-final-unchanged/sets"),
+            "changed_sets": count("/tmp/opencode/runs/w7-triggers-m31-all/sets"),
+            "unchanged_sets": count("/tmp/opencode/runs/w7-triggers-m31-all-r4/sets"),
             "minutes_since_report": round((time.time() - last) / 60) if last else 999,
-            "quota_waiting": tail.count("квота провайдера исчерпана") > 0 and "завершён" not in tail,
+            "quota_waiting": ("ограничение провайдера" in tail or "квота провайдера" in tail) and "завершён" not in tail,
         }
         body = json.dumps(payload, ensure_ascii=False).encode()
         self.send_response(200)

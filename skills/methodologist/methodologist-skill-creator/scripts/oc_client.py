@@ -402,9 +402,10 @@ def permissions_for(profile: str, workdir: Path) -> list[dict]:
         return []
     if profile == "skill-only":
         # Только выбор скилла: модель не читает файлы и не вызывает инструменты, прогон заканчивается на решении.
+        # Побеждает последнее совпавшее правило: общий запрет стоит первым, разрешение скиллов — после него.
         return [
-            {"action": "skill", "resource": "*", "effect": "allow"},
             {"action": "*", "resource": "*", "effect": "deny"},
+            {"action": "skill", "resource": "*", "effect": "allow"},
         ]
     rules: list[dict] = [
         {"action": "read", "resource": "*", "effect": "allow"},
@@ -437,6 +438,7 @@ def run(
     keep_session: bool = False,
     title: str | None = None,
     prepare: bool = True,
+    stop_after_skills: int | None = None,
     attach_skills: list[str] | None = None,
     stop_on_skill: str | None = None,
     stop_on_tool: list[str] | None = None,
@@ -505,7 +507,7 @@ def run(
                 api("DELETE", f"/api/session/{session_id}")
                 time.sleep(2 + attempt * 3)
                 continue
-            result = _collect(session_id, started, timeout, stop_on_skill, stop_on_tool)
+            result = _collect(session_id, started, timeout, stop_on_skill, stop_on_tool, stop_after_skills)
             break
         except OcError:
             raise
@@ -605,6 +607,7 @@ def _collect(
     timeout: float,
     stop_on_skill: str | None = None,
     stop_on_tool: list[str] | None = None,
+    stop_after_skills: int | None = None,
 ) -> dict:
     """Ждёт конца ответа и разбирает транскрипт.
 
@@ -635,6 +638,11 @@ def _collect(
             raise
         messages = payload.get("data") or []
         if stop_on_skill and _skill_in_messages(messages, stop_on_skill):
+            result = _summarize(messages, started)
+            result["stopped_early"] = True
+            return result
+        if stop_after_skills and _skill_calls_in_messages(messages) >= stop_after_skills:
+            # Модель сделала первый выбор скиллов: дальше она только подгружает лишнее.
             result = _summarize(messages, started)
             result["stopped_early"] = True
             return result
@@ -671,6 +679,18 @@ def _skill_in_messages(messages: list[dict], skill_id: str) -> bool:
                 if _skill_of(entry) == skill_id:
                     return True
     return False
+
+
+def _skill_calls_in_messages(messages: list[dict]) -> int:
+    """Сколько раз модель вызывала инструмент загрузки скиллов."""
+    count = 0
+    for message in messages:
+        if message.get("type") != "assistant":
+            continue
+        for part in message.get("content") or []:
+            if part.get("type") == "tool" and (part.get("name") or "").lower() in ("skill", "skills"):
+                count += 1
+    return count
 
 
 def _tool_in_messages(messages: list[dict], names: list[str]) -> bool:

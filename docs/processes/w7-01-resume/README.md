@@ -1,30 +1,24 @@
-# Возобновление W7.01 и W7.02 после сброса лимита провайдера
+# Возобновление W7.01 и W7.02 на модели minimax/MiniMax-M3.1-Flash
 
-Состояние на 2026-12-26T12:15Z: `../w7-01-triggers.md`, `../w7-02-regression.md`, `../w7-07-report.md`.
+Состояние на 2026-12-26T19:30Z: `../w7-01-triggers.md`, `../w7-02-regression.md`, `../w7-07-report.md`.
+Оба провайдера модели исчерпали лимиты (`zai` — до 2026-12-29 19:11:53, `minimax` — лимит тарифного плана).
 
-Скрипты рассчитаны на рабочие каталоги `/tmp/opencode/w7` и `/tmp/opencode/runs`. Если они очищены, восстановить:
+## Условия
 
-```bash
-mkdir -p /tmp/opencode/w7 /tmp/opencode/runs/w7-triggers-final-changed/sets /tmp/opencode/runs/w7-triggers-final-pre-edit/sets
-cp docs/processes/w7-01-resume/* /tmp/opencode/w7/
-cp docs/processes/w7-01-runs/final-changed/sets/*.json /tmp/opencode/runs/w7-triggers-final-changed/sets/
-cp docs/processes/w7-01-runs/pre-edit/sets/*.json /tmp/opencode/runs/w7-triggers-final-pre-edit/sets/
-```
+- Сессия-владелец — дочерняя для сессии агента, создаётся в общем каталоге (например `/tmp/opencode/w7/root`); прогоны — её дочерние сессии. Отдельные сессии не создаются.
+- Окружение прогона: `HARNESS_RUN_PARENT_ID=<id владельца> HARNESS_RUN_ROOT=<каталог владельца>`.
+- Владелец создаётся через инструмент `openchamber` (`session.create`, `ownWork: true`, `directory`, `model: minimax/MiniMax-M3.1-Flash`).
 
 ## Порядок
 
-1. **Проба.** Один короткий запрос к `zai/glm-5.3-flash` через `oc_client.run`. Ответ `provider.quota` означает, что лимит ещё не сброшен.
-2. **Заполнить наборы третьего раунда.** `python3 -B /tmp/opencode/w7/topup_runs.py` — запросы без чистого прогона и запросы с одним чистым прогоном получают недостающие прогоны (каталог `w7-triggers-final-changed`).
-3. **Запустить цепочку.**
-   - `bash /tmp/opencode/w7/driver_takeover.sh` — неизменённые наборы → ожидание четвёртого раунда → ожидание явного применения → C01 → сценарии PM → S01 ×2.
-   - `bash /tmp/opencode/w7/driver_final.sh` — ожидание четвёртого раунда → его наборы → доведение прогонов → явное применение.
-4. **Четвёртый раунд.** Когда драйвер напишет «ожидание четвёртого раунда границ»: `python3 -B /tmp/opencode/w7/apply_round4.py` (проверка бюджетов, `check_skills.py`, коммит, публикация, `r4-sets.txt`, маркер `round4-applied`). Наборы семи скиллов перепрогоняются по два раза.
-5. **Сводки.** После `EXPLICIT_DONE` и `TAKEOVER_DONE`: `w7_01_final.py`, `make_w7_01_report.py`, `merge_reports.py`, `python3 tests/run_coverage.py --scenarios-report /tmp/opencode/runs/w7-02-merged/report.json --out docs/processes/w7-02-coverage.json --update`, `tick_ids.py`.
-6. **Отчёты.** Обновить `w7-01-triggers.md`, `w7-02-regression.md`, `w7-06-inventory.md`, `w7-07-report.md`; при прохождении приёмки — тег и проверка установки по тегу.
+1. **Неизмеренные запросы.** `python3 -B /tmp/opencode/w7/topup_runs.py` с `HARNESS_TOPUP_BASE=/tmp/opencode/runs/w7-triggers-m31-all HARNESS_TOPUP_R4=/tmp/opencode/runs/w7-triggers-m31-all-r4 HARNESS_RUN_ROOT=... HARNESS_RUN_PARENT_ID=...` — запросы без чистого прогона и с одним чистым прогоном получают недостающие.
+2. **Четвёртый раунд границ.** `python3 -B /tmp/opencode/w7/apply_round4_new.py` (проверка бюджетов, `check_skills.py`, коммит, публикация, `r4-sets.txt`, маркер `round4-applied`); затем `bash /tmp/opencode/w7/driver_m31_root.sh` — наборы изменённых скиллов по два прогона, добор, сравнение явного применения, C01, сценарии PM и S01 ×3.
+3. **Сводки.** `w7_01_root_report.py`, `merge_reports.py`, `python3 tests/run_coverage.py --scenarios-report /tmp/opencode/runs/w7-02-merged/report.json --out docs/processes/w7-02-coverage.json --update`, `tick_ids.py`.
+4. **Отчёты.** Обновить `w7-01-triggers.md`, `w7-02-regression.md`, `w7-06-inventory.md`, `w7-07-report.md`; при прохождении приёмки — тег и проверка установки по тегу.
 
 ## Заметки
 
-- `driver_takeover.sh` на первой попытке не трогает готовые файлы наборов; повтор после квоты добавляет прогоны проваленным и не измеренным запросам.
-- Шаг, упёршийся в квоту, ждёт 10 минут и повторяется (`quota_check.py`).
-- `status_server.py` — локальный статус драйверов для проверки без модели (`http://127.0.0.1:8765/status`).
-- `apply_round4.py` — предложение четвёртого раунда; копия лежит в `../w7-01-round4-proposed.py`.
+- `driver_m31_all.sh` — полный прогон 32 наборов со всеми скиллами: `--context all --profile skill-only --stop-after-skills 1`, 16 потоков.
+- `child_failures.py <каталог> <HH:MM>` — guard: сессии `zai`, отдельные сессии и отказы дочерних агентов по квоте `zai` в каталоге прогона.
+- `quota_check.py` — признак ограничения провайдера в файлах шага; шаг ждёт 10 минут и повторяется.
+- Исходные результаты: `../w7-01-runs/` (при очистке `/tmp` восстановить их в `/tmp/opencode/runs/`).
