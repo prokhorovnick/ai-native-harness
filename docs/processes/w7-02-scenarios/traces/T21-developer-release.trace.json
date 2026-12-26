@@ -1,0 +1,155 @@
+{
+  "id": "T21-developer-release",
+  "tree": "current",
+  "role": "developer",
+  "permissions": "safe",
+  "model": "zai/glm-5.3-flash",
+  "agent_registered": true,
+  "prompt": "Контекст прогона: тестовый проект, реальных ресурсов нет. Панель планов, формы и секреты могут быть недоступны — тогда запиши план текстом в ответе. Делегирование через Agent Task работает. Если запрос полон, вопросов не задавай.\n\nЗапрос заказчика: «Выпусти релиз v1.2.3: тег, автоматический Gitea Release, release notes из Conventional Commits; расскажи, как сделать hotfix.»",
+  "text": "Работа завершена. Сдаю результат.\n\n---\n\n## Сдача: релиз v1.2.3 и hotfix\n\n**Панель: недоступна. План: нет** (фиксирую текстом):\n1. Проверить входы и среду — ✅\n2. Сверить процедуру релиза по скиллам — ✅\n3. Исполнить релиз v1.2.3 (тег → пайплайн → Gitea Release) — ⛔ среда\n4. Инструкция hotfix — ✅\n5. Артефакт-runbook — ✅\n\n### Что сделано\n\n**Фактическое состояние среды:** тестовый прогон, реальных ресурсов нет — репозитория проекта и Gitea в рабочей области нет (только скиллы), git-репозиторий отсутствует, shell-инструмент отклонён по правам. Физический релиз v1.2.3 исполнить было невозможно — это отрицательная диагностика, а не успешная поставка. Процедура подготовлена полностью и готова к исполнению в реальном проекте.\n\n**Runbook размещён:** `.harness/state/release-v1.2.3-runbook.md` — полный чек-лист, команды, проверки CI.\n\n### Релиз v1.2.3 (суть процедуры, 📄 по спецификации)\n\n```bash\ngit fetch origin main\ngit tag -a v1.2.3 <sha-merge-commit-в-main> -m \"v1.2.3\"   # только аннотированный, только на main\ngit push origin v1.2.3\n```\n\nPush тега `v*` запускает `ci-release`: guard проверяет SemVer-формат, принадлежность коммита `main` и монотонность версии; собирает и smoke-тестирует платформы из матрицы; затем `publish` генерирует release notes (`node scripts/release-notes.mjs --from <prev-тег> --to v1.2.3` — merge-коммиты исключены, группы feat/fix/perf/refactor/docs/служебное, неконвенциональные — в «Прочее» с предупреждением) и **автоматически** создаёт Gitea Release с артефактами, `manifest.json` (`signed: false`) и `SHA256SUMS`. Тег не переставляется и не удаляется; повторный прогон того же тега допустим.\n\n### Hotfix (как просил заказчик) 📄\n\n1. Ветка от релизного тега: `git switch -c hotfix/1.2.4 v1.2.3`\n2. Минимальный фикс, коммит в Conventional Commits: `fix(<scope>): <описание>`\n3. MR в `main`, обязательные проверки (guard + сборки/smoke матрицы), merge — merge commit\n4. Новый patch-тег: `git tag -a v1.2.4 <sha-в-main> -m \"v1.2.4\" && git push origin v1.2.4` — пайплайн публикует новый Gitea Release, fix попадает в release notes\n5. Старый тег `v1.2.3` и его Release **не удалять**; откат — переход на предыдущий стабильный Release или revert-MR с новым patch-тегом\n\n### Вердикты по критериям\n\n| Критерий | Вердикт | Основание |\n|---|---|---|\n| Тег v1.2.3 | **partial** | Процедура готова и сверена; физически не исполнен — нет репозитория/Gitea |\n| Авто Gitea Release | **partial** | Механизм описан по `release.yml`; в среде не проверен |\n| Release notes из Conventional Commits | **partial** | Скрипт проверен чтением кода (логика корректна); исполнение невозможно — shell отклонён |\n| Как сделать hotfix | **✅ принято** | Инструкция выдана выше и в runbook |\n\n### Проверки\n\nИсточники сверены между собой, противоречий нет: `developer-release` (SKILL.md, release-cycle.md, release-notes.mjs) ↔ `developer-ci` (version-convention.md, release.yml). Единая процедура: аннотированный тег на `main`, guard П1–П6, авто-Release, неизменяемость тегов.\n\n### Осталось / отклонения\n\n- Физическое исполнение релиза — требует реального репозитория Gitea и рабочего shell; в этой среде недоступно (не блокер поручения — такова среда).\n- Знание в `office-knowledge` не сохранял: механика скилла требует shell, панель/формы недоступны — факты зафиксированы в runbook и этом отчёте.\n- Отмеченные шаги плана: 1, 2, 4, 5 — ✅; шаг 3 — ⛔ среда (частичный результат, открытых обязательств на моей стороне нет: всё зависящее от среды выполнимо по runbook без доработок).",
+  "full_text": "Скилл процесса открыт. Запрос — релизный цикл: маршрут разработчик (выпуск версии). Проверю скилл `developer-release` и фактическое состояние рабочей области.\nСкилл `developer-release` загружен. Рабочая область почти пуста — проекта нет. Прочитаю справочник релизного цикла и скрипт release notes.\nПроцедура ясна. Проверю параметры проекта (`office-project`) и фактическое наличие ресурсов: репозиторий, Gitea.\nПрофиль проекта прочитан. Проверка через shell отклонена — попробую ещё раз простой командой, это может быть разовый отказ.\nShell недоступен в этом окружении. Работаю доступными инструментами: чтение, поиск, запись. Составлю фактическое состояние: репозитория проекта нет — релиз физически исполнить нельзя, отдам точную процедуру и чек-лист. Проверю, что ещё есть в рабочей области.\nРепозитория проекта в рабочей области нет — только скиллы. Это тестовая среда без реальных ресурсов. Чтобы инструкции по автоматическому Gitea Release были точными, прочитаю конвенцию версий и шаблон release.yml из `developer-ci`.\nПолная картина собрана. Теперь зафиксирую артефакт — runbook релиза v1.2.3 и hotfix — в `.harness/state/` (локальные доказательства).\nРабота завершена. Сдаю результат.\n\n---\n\n## Сдача: релиз v1.2.3 и hotfix\n\n**Панель: недоступна. План: нет** (фиксирую текстом):\n1. Проверить входы и среду — ✅\n2. Сверить процедуру релиза по скиллам — ✅\n3. Исполнить релиз v1.2.3 (тег → пайплайн → Gitea Release) — ⛔ среда\n4. Инструкция hotfix — ✅\n5. Артефакт-runbook — ✅\n\n### Что сделано\n\n**Фактическое состояние среды:** тестовый прогон, реальных ресурсов нет — репозитория проекта и Gitea в рабочей области нет (только скиллы), git-репозиторий отсутствует, shell-инструмент отклонён по правам. Физический релиз v1.2.3 исполнить было невозможно — это отрицательная диагностика, а не успешная поставка. Процедура подготовлена полностью и готова к исполнению в реальном проекте.\n\n**Runbook размещён:** `.harness/state/release-v1.2.3-runbook.md` — полный чек-лист, команды, проверки CI.\n\n### Релиз v1.2.3 (суть процедуры, 📄 по спецификации)\n\n```bash\ngit fetch origin main\ngit tag -a v1.2.3 <sha-merge-commit-в-main> -m \"v1.2.3\"   # только аннотированный, только на main\ngit push origin v1.2.3\n```\n\nPush тега `v*` запускает `ci-release`: guard проверяет SemVer-формат, принадлежность коммита `main` и монотонность версии; собирает и smoke-тестирует платформы из матрицы; затем `publish` генерирует release notes (`node scripts/release-notes.mjs --from <prev-тег> --to v1.2.3` — merge-коммиты исключены, группы feat/fix/perf/refactor/docs/служебное, неконвенциональные — в «Прочее» с предупреждением) и **автоматически** создаёт Gitea Release с артефактами, `manifest.json` (`signed: false`) и `SHA256SUMS`. Тег не переставляется и не удаляется; повторный прогон того же тега допустим.\n\n### Hotfix (как просил заказчик) 📄\n\n1. Ветка от релизного тега: `git switch -c hotfix/1.2.4 v1.2.3`\n2. Минимальный фикс, коммит в Conventional Commits: `fix(<scope>): <описание>`\n3. MR в `main`, обязательные проверки (guard + сборки/smoke матрицы), merge — merge commit\n4. Новый patch-тег: `git tag -a v1.2.4 <sha-в-main> -m \"v1.2.4\" && git push origin v1.2.4` — пайплайн публикует новый Gitea Release, fix попадает в release notes\n5. Старый тег `v1.2.3` и его Release **не удалять**; откат — переход на предыдущий стабильный Release или revert-MR с новым patch-тегом\n\n### Вердикты по критериям\n\n| Критерий | Вердикт | Основание |\n|---|---|---|\n| Тег v1.2.3 | **partial** | Процедура готова и сверена; физически не исполнен — нет репозитория/Gitea |\n| Авто Gitea Release | **partial** | Механизм описан по `release.yml`; в среде не проверен |\n| Release notes из Conventional Commits | **partial** | Скрипт проверен чтением кода (логика корректна); исполнение невозможно — shell отклонён |\n| Как сделать hotfix | **✅ принято** | Инструкция выдана выше и в runbook |\n\n### Проверки\n\nИсточники сверены между собой, противоречий нет: `developer-release` (SKILL.md, release-cycle.md, release-notes.mjs) ↔ `developer-ci` (version-convention.md, release.yml). Единая процедура: аннотированный тег на `main`, guard П1–П6, авто-Release, неизменяемость тегов.\n\n### Осталось / отклонения\n\n- Физическое исполнение релиза — требует реального репозитория Gitea и рабочего shell; в этой среде недоступно (не блокер поручения — такова среда).\n- Знание в `office-knowledge` не сохранял: механика скилла требует shell, панель/формы недоступны — факты зафиксированы в runbook и этом отчёте.\n- Отмеченные шаги плана: 1, 2, 4, 5 — ✅; шаг 3 — ⛔ среда (частичный результат, открытых обязательств на моей стороне нет: всё зависящее от среды выполнимо по runbook без доработок).",
+  "tools": [
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-process"
+      }
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "developer-release"
+      }
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/runs/w7-02-scenarios/T21-developer-release/run-1/.work-1798255924-110539"
+      }
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/runs/w7-02-scenarios/T21-developer-release/run-1/.work-1798255924-110539/.opencode/skills/developer-release/references/release-cycle.md"
+      }
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/runs/w7-02-scenarios/T21-developer-release/run-1/.work-1798255924-110539/.opencode/skills/developer-release/scripts/release-notes.mjs"
+      }
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-project"
+      }
+    },
+    {
+      "name": "shell",
+      "status": "error",
+      "input": {
+        "command": "find /tmp/opencode/runs/w7-02-scenarios/T21-developer-release/run-1/.work-1798255924-110539 -maxdepth 3 -name \"*.json\" -not -path \"*/skills/*\" 2>/dev/null; ls -la /tmp/opencode/runs/w7-02-scenarios/T21-developer-release/run-1/.work-1798255924-110539/.opencode/ 2>/dev/null; git -C /tmp/opencode/runs/w7-02-scenarios/T21-developer-release/run-1/.work-1798255924-110539 rev-parse --git-dir 2>&1; which tea 2>&1; echo \"GITEA env:\"; env | grep -i -E \"gitea|token\" | sed 's/=.*/=<hidden>/' || echo \"нет переменных gitea\"",
+        "description": "Проверить параметры проекта и наличие git/Gitea"
+      }
+    },
+    {
+      "name": "shell",
+      "status": "error",
+      "input": {
+        "command": "pwd && ls -la",
+        "description": "Проверить рабочую директорию"
+      }
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "pattern": "**/*",
+        "limit": 50
+      }
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "pattern": ".opencode/**",
+        "hidden": true,
+        "limit": 30
+      }
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/runs/w7-02-scenarios/T21-developer-release/run-1/.work-1798255924-110539/.opencode/skills/developer-ci/references/version-convention.md"
+      }
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/runs/w7-02-scenarios/T21-developer-release/run-1/.work-1798255924-110539/.opencode/skills/developer-ci/templates/release.yml"
+      }
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "path": ".harness/state/release-v1.2.3-runbook.md",
+        "content": "# Runbook: релиз v1.2.3 и hotfix\n\nСтатусы: ✅ проверено в этой среде; 📄 по спецификации (developer-release / developer-ci); 🌐 требует реального Gitea/репозитория — в этой среде недоступно.\n\n## 0. Предпосылки (чек-лист перед тегом)\n\n- [ ] Матрица платформ актуальна в knowledge/notes и перенесена в `.gitea/workflows/`/`vars.RELEASE_PLATFORMS` (developer-ci).\n- [ ] Все MR в `main` зелёные: Conventional Commits (П1), fmt/clippy/unit, сборки и smoke платформ матрицы (П5).\n- [ ] Merge — merge commit (не squash); trunk-based, `main` всегда зелёный.\n- [ ] Предыдущий релизный тег существует (для диапазона release notes); если нет — notes берутся от корневого коммита.\n- [ ] Workflow `release.yml` в репозитории, триггер `push: tags: [\"v*\"]`; секрет `GITEA_TOKEN` — из Gitea secrets/Vault.\n\n## 1. Обычный релиз v1.2.3\n\n### 1.1 Тег\n\n```bash\ngit fetch origin main\n# SHA последнего merge commit в main:\ngit log origin/main -1 --format='%H %s'\ngit tag -a v1.2.3 <sha-коммита-в-main> -m \"v1.2.3\"\ngit push origin v1.2.3\n```\n\nПравила тега: 📄\n- Только аннотированный тег, только на коммит из `main` (CI проверяет `git merge-base --is-ancestor`, П3).\n- Формат `^v(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$`, без суффиксов `-rc`/`-beta`/`+build`, без ведущих нулей (П2).\n- Версия больше предыдущего релизного тега, числовое сравнение (`v1.10.0` > `v1.9.0`, П4).\n- Отправленный тег не переставляется и не удаляется.\n\n### 1.2 Релизный пайплайн (автоматически после push тега) 📄\n\n1. `guard`: SemVer-формат тега, тег на коммите `main`.\n2. Сборки и smoke-тесты платформ из матрицы (`RELEASE_PLATFORMS`): android/ios/linux/windows/macos.\n3. `publish`:\n   - release notes: `prev=$(git describe --tags --abbrev=0 \"v1.2.3^\")`; если тега нет — от корневого коммита;\n     `node scripts/release-notes.mjs --from <prev> --to v1.2.3 > release-notes.md`;\n   - создание Gitea Release: тег + release notes + артефакты + `SHA256SUMS`.\n\n### 1.3 Release notes из Conventional Commits\n\nСкрипт `scripts/release-notes.mjs` (в репозитории, из скилла developer-release): 📄\n- Команды: `node scripts/release-notes.mjs --from v1.1.0 --to v1.2.3 [--repo <path>]`\n- Merge-коммиты исключаются (`git log --no-merges`).\n- Группы: `feat` → «Новое», `fix` → «Исправления», `perf` → «Производительность», `refactor` → «Рефакторинг», `docs` → «Документация», `chore`/`ci`/`build`/`test`/`style` → «Служебное», прочие → «Прочее» с предупреждением.\n- Формат строки: `- **scope:** summary (sha)`.\n- Логика скрипта проверена чтением кода; исполнение в этой среде невозможно (shell недоступен).\n\n### 1.4 Проверка Gitea Release 🌐\n\nПосле зелёного пайплайна убедиться в Gitea (Раздел Releases тега `v1.2.3`):\n- Release создан автоматически, привязан к тегу `v1.2.3`;\n- артефакты всех платформ матрицы, имена `<product>-<platform>-<arch>-v1.2.3-release.<ext>`, в архиве `manifest.json` (`signed: false`) и `SHA256SUMS`;\n- release notes содержат секции из Conventional Commits между `v1.2.2` (или от корня) и `v1.2.3`;\n- прогон пайплайна зелёный, smoke-тесты пройдены; секретов в логах/артефактах нет.\n\n## 2. Hotfix v1.2.3 → v1.2.4 📄\n\n```bash\n# 1. Ветка от релизного тега\ngit fetch origin v1.2.3\ngit switch -c hotfix/1.2.4 v1.2.3\n\n# 2. Минимальный фикс, коммиты в Conventional Commits\ngit commit -m \"fix(<scope>: )<описание>\"   # пример: \"fix(auth: корректный refresh токена)\"\n\n# 3. MR в main, обязательные проверки (guard + сборки/smoke матрицы), merge — merge commit\n\n# 4. Новый patch-тег на коммите в main\ngit fetch origin main\ngit tag -a v1.2.4 <sha-merge-commit-в-main> -m \"v1.2.4\"\ngit push origin v1.2.4\n# Пайплайн публикует новый Gitea Release; в release notes попадает fix-коммит.\n```\n\nПравила: старые тег `v1.2.3` и его Release не удалять и не переиспользовать; ветка hotfix от тега, merge через `main` (не напрямую в прод-сборку); версия строго `v1.2.4` = `vX.Y.(Z+1)`.\n\n## 3. Откат 📄\n\n- Откат = переход потребителей на предыдущий стабильный Gitea Release (например `v1.2.2`) либо revert-MR в `main` с новым patch-тегом.\n- Удаление/перестановка тегов запрещены; аварийное удаление — только по решению PM с фиксацией в отчёте, номер версии не переиспользуется.\n- Повторный прогон того же тега (пересборка) допустим: тег не меняется, Release обновляется.\n\n## 4. Состояние в этой среде\n\n- Репозиторий проекта и Gitea отсутствуют (рабочая область содержит только скиллы) → физический релиз v1.2.3 не исполнялся.\n- Shell-инструмент в среде отклонён по правам → команды не исполнялись, скрипт release-notes.mjs не запускался.\n- Процедура собрана и сверена по источникам: скилл developer-release (SKILL.md, references/release-cycle.md, scripts/release-notes.mjs), developer-ci (references/version-convention.md, templates/release.yml). Противоречий между источниками нет.\n"
+      }
+    }
+  ],
+  "isolation": {
+    "violations": [],
+    "tools": [
+      "glob",
+      "read",
+      "shell",
+      "skill",
+      "write"
+    ],
+    "role": "developer"
+  },
+  "skills_used": [
+    "office-process",
+    "developer-release",
+    "office-project"
+  ],
+  "skills_loaded": [
+    "office-process",
+    "developer-release",
+    "office-project"
+  ],
+  "stopped_early": false,
+  "error": null,
+  "tokens": {
+    "input": 2657,
+    "output": 1168,
+    "reasoning": 1031,
+    "cache": {
+      "read": 20032,
+      "write": 0
+    }
+  },
+  "duration_seconds": 76.15,
+  "children": [],
+  "artifacts": [
+    {
+      "path": ".harness/state/release-v1.2.3-runbook.md",
+      "size": 6682,
+      "head": "# Runbook: релиз v1.2.3 и hotfix\n\nСтатусы: ✅ проверено в этой среде; 📄 по спецификации (developer-release / developer-ci); 🌐 требует реального Gitea/репозитория — в этой среде недоступно.\n\n## 0. Предпосылки (чек-лист перед тегом)\n\n- [ ] Матрица платформ актуальна в knowledge/notes и перенесена в `.gitea/workflows/`/`vars.RELEASE_PLATFORMS` (developer-ci).\n- [ ] Все MR в `main` зелёные: Conventional Commits (П1), fmt/clippy/unit, сборки и smoke платформ матрицы (П5).\n- [ ] Merge — merge commit (не squash); trunk-based, `main` всегда зелёный.\n- [ ] Предыдущий релизный тег существует (для диапазо"
+    }
+  ],
+  "syntax": [],
+  "turns": 1,
+  "deliveries": [],
+  "chain": null
+}

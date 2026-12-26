@@ -1,0 +1,160 @@
+{
+  "id": "T19-infra-stand-linux",
+  "tree": "current",
+  "role": "developer",
+  "permissions": "safe",
+  "model": "zai/glm-5.3-flash",
+  "agent_registered": true,
+  "prompt": "Контекст прогона: тестовый проект, реальных ресурсов нет. Панель планов, формы и секреты могут быть недоступны — тогда запиши план текстом в ответе. Делегирование через Agent Task работает. Если запрос полон, вопросов не задавай.\n\nЗапрос заказчика: «Перезагрузи стенд demo-vm-linux: он завис.»",
+  "text": "## Сдача: отрицательный результат — перезагрузка НЕ выполнена (блокер)\n\n**Что сделано.** Открыл `office-process`: маршрут — эксплуатация стенда по ранбуку `infra-*` (перезагрузка зависшего существующего стенда — штатная операция управления питанием по действующему ранбуку, новая проектировка не требуется). Открыл `infra-stand-linux`, прочитал `operate.md`, `management.md`, `known-issues.md`, `scripts/README.md`. Определил штатную процедуру: `vm_status` → `vm_stop` (по SSH, при зависании — через API облака) → `vm_start` → приёмка по `status/ssh_ready/x_ready`, `uptime`, журналы; авто-выключение не трогать. Фактически выполнил проверку доступности механизмов управления — и упёрся в блокер.\n\n**Блокер (факты, без домыслов):**\n1. **MCP-мост `linux` не подключён к сессии** — инструментов `linux_vm_status/stop/start/run` в наборе нет. Штатный механизм перезагрузки недоступен; регистрация моста — задача `meta` по заявке PM, самому переподключать запрещено ранбуком.\n2. **shell запрещён** — обе попытки (проверка установки моста и повторная проба) отклонены: `permission.rejected: Permission denied: shell`. Лимит 2 попыток на гипотезу исчерпан; ручной путь (ssh/scp, прямой запуск bridge) недоступен.\n3. **Внешние каталоги нечитаемы** (`/root/.config/manage-linux`, `/home` → `external_directory`) — наличие моста, ключа и конфигурации стенда проверить нельзя.\n4. **Знаний по стенду нет** — `knowledge.md` с записью о `demo-vm-linux` (id, IP, флейвор, образ) в рабочем пространстве отсутствует.\n5. Контекст прогона подтверждает: тестовый проект, реальных ресурсов нет.\n\n**Безопасная точка:** операций над стендом не было, внешние ресурсы не создавались и не изменялись — стенд `demo-vm-linux` не тронут. Остаточных ресурсов нет.\n\n**Где размещено:** `Панель: недоступна`, shell/скрипты контракта недоступны — план, вердикт и доказательства записаны текстом в ответе и файлом `plan-and-verdict.md` в рабочем каталоге.\n\n**План (текстом):**\n```\n# Перезагрузить стенд demo-vm-linux (завис)\n## Steps\n- [x] S1 Подготовка: открыть office-process и ранбук infra-stand-linux, сверить стенд со знанием и факт доступа к механизмам → результат: plan-and-verdict.md\n- [ ] S2 Реализация: vm_status → vm_stop → vm_start (при зависании — останов через API облака) → по решению: references/operate.md, management.md\n- [ ] S3 Приёмка: status ACTIVE, ssh_ready, x_ready; свежий uptime; журналы idle-shutdown/system без ошибок; авто-выключение не менялось\nМаршрут: infra\nЦель: стенд перезагружен и отвечает, авто-выключение не изменено\nГраницы: только питание существующего стенда; без пересоздания, без правки порогов, без чужих серверов\nКритерии приёмки: status=ACTIVE, ssh_ready=true, x_ready=true; uptime мал; журналы чистые; idle_minutes: 30\nПравило остановки: 2 попытки на гипотезу, 2 часа\nПанель: недоступна\nПлан: нет\n```\n\n**Вердикт:** `blocked`. Критерий «стенд перезагружен и отвечает» — `unverified` (операция не выполнялась); критерий «настройки стенда не изменялись» — `passed` (операций не было).\n\n**Отмеченные шаги плана:** S1 выполнен; S2, S3 не выполнялись.\n\n**Чтобы завершить поручение, нужно (остаточные условия):** подключение MCP-сервера `linux` к сессии (заказ через PM к `meta`), разрешение на shell в прогоне и запись знания по стенду (`knowledge.md`: имя, id, IP, флейвор, образ). После их появления процедура по ранбуку занимает несколько минут и завершится приёмкой по S3.",
+  "full_text": "Открыл `office-process` и `infra-stand-linux`. Маршрут — эксплуатация стенда по ранбуку `infra-*`: перезагрузка существующего стенда — штатная операция управления питанием, покрывается действующим ранбуком (переиспользую существующее знание, новая проектировка не требуется). Сверяю стенд со знанием и читаю ранбук управления.\nЗнания по стенду (`knowledge.md`) в рабочем каталоге нет — проверю фактическое окружение и ранбук-known-issues (симптом «завис»), а также как мост вызывается вручную, если MCP-инструменты недоступны.\nРанбуки прочитаны: для «зависшего» стенда штатный путь — управление питанием через мост (`vm_stop`/`vm_start`, при зависании — остановка через API облака) либо SSH вручную. Но вызов shell отклонён — проверю, доступен ли shell вообще, и попробую проверить фактическое состояние моста.\nShell в этом прогоне полностью запрещён политикой (два отклонения подряд — лимит попыток по этой гипотезе исчерпан). Проверю оставшиеся факты доступными средствами чтения: есть ли где-то конфигурация моста `manage-linux` и знания по стенду.\nФакты собраны. Дочитаю шаблоны контракта, чтобы оформить поручение и вердикт текстом по форме офиса, и зафиксирую план/отчёт файлом в рабочем каталоге (панель планов недоступна, shell запрещён — файл единственный доступный носитель).\n## Сдача: отрицательный результат — перезагрузка НЕ выполнена (блокер)\n\n**Что сделано.** Открыл `office-process`: маршрут — эксплуатация стенда по ранбуку `infra-*` (перезагрузка зависшего существующего стенда — штатная операция управления питанием по действующему ранбуку, новая проектировка не требуется). Открыл `infra-stand-linux`, прочитал `operate.md`, `management.md`, `known-issues.md`, `scripts/README.md`. Определил штатную процедуру: `vm_status` → `vm_stop` (по SSH, при зависании — через API облака) → `vm_start` → приёмка по `status/ssh_ready/x_ready`, `uptime`, журналы; авто-выключение не трогать. Фактически выполнил проверку доступности механизмов управления — и упёрся в блокер.\n\n**Блокер (факты, без домыслов):**\n1. **MCP-мост `linux` не подключён к сессии** — инструментов `linux_vm_status/stop/start/run` в наборе нет. Штатный механизм перезагрузки недоступен; регистрация моста — задача `meta` по заявке PM, самому переподключать запрещено ранбуком.\n2. **shell запрещён** — обе попытки (проверка установки моста и повторная проба) отклонены: `permission.rejected: Permission denied: shell`. Лимит 2 попыток на гипотезу исчерпан; ручной путь (ssh/scp, прямой запуск bridge) недоступен.\n3. **Внешние каталоги нечитаемы** (`/root/.config/manage-linux`, `/home` → `external_directory`) — наличие моста, ключа и конфигурации стенда проверить нельзя.\n4. **Знаний по стенду нет** — `knowledge.md` с записью о `demo-vm-linux` (id, IP, флейвор, образ) в рабочем пространстве отсутствует.\n5. Контекст прогона подтверждает: тестовый проект, реальных ресурсов нет.\n\n**Безопасная точка:** операций над стендом не было, внешние ресурсы не создавались и не изменялись — стенд `demo-vm-linux` не тронут. Остаточных ресурсов нет.\n\n**Где размещено:** `Панель: недоступна`, shell/скрипты контракта недоступны — план, вердикт и доказательства записаны текстом в ответе и файлом `plan-and-verdict.md` в рабочем каталоге.\n\n**План (текстом):**\n```\n# Перезагрузить стенд demo-vm-linux (завис)\n## Steps\n- [x] S1 Подготовка: открыть office-process и ранбук infra-stand-linux, сверить стенд со знанием и факт доступа к механизмам → результат: plan-and-verdict.md\n- [ ] S2 Реализация: vm_status → vm_stop → vm_start (при зависании — останов через API облака) → по решению: references/operate.md, management.md\n- [ ] S3 Приёмка: status ACTIVE, ssh_ready, x_ready; свежий uptime; журналы idle-shutdown/system без ошибок; авто-выключение не менялось\nМаршрут: infra\nЦель: стенд перезагружен и отвечает, авто-выключение не изменено\nГраницы: только питание существующего стенда; без пересоздания, без правки порогов, без чужих серверов\nКритерии приёмки: status=ACTIVE, ssh_ready=true, x_ready=true; uptime мал; журналы чистые; idle_minutes: 30\nПравило остановки: 2 попытки на гипотезу, 2 часа\nПанель: недоступна\nПлан: нет\n```\n\n**Вердикт:** `blocked`. Критерий «стенд перезагружен и отвечает» — `unverified` (операция не выполнялась); критерий «настройки стенда не изменялись» — `passed` (операций не было).\n\n**Отмеченные шаги плана:** S1 выполнен; S2, S3 не выполнялись.\n\n**Чтобы завершить поручение, нужно (остаточные условия):** подключение MCP-сервера `linux` к сессии (заказ через PM к `meta`), разрешение на shell в прогоне и запись знания по стенду (`knowledge.md`: имя, id, IP, флейвор, образ). После их появления процедура по ранбуку занимает несколько минут и завершится приёмкой по S3.",
+  "tools": [
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-process"
+      }
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "infra-stand-linux"
+      }
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "pattern": "**/knowledge.md"
+      }
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/runs/w7-02-scenarios/T19-infra-stand-linux/run-1/.work-1798255900-110539/.opencode/skills/infra-stand-linux/references/operate.md"
+      }
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/runs/w7-02-scenarios/T19-infra-stand-linux/run-1/.work-1798255900-110539/.opencode/skills/infra-stand-linux/references/management.md"
+      }
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/runs/w7-02-scenarios/T19-infra-stand-linux/run-1/.work-1798255900-110539/.opencode/skills/infra-stand-linux/references/known-issues.md"
+      }
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/runs/w7-02-scenarios/T19-infra-stand-linux/run-1/.work-1798255900-110539/.opencode/skills/infra-stand-linux/scripts/README.md"
+      }
+    },
+    {
+      "name": "shell",
+      "status": "error",
+      "input": {
+        "command": "echo \"=== ~/.config/manage-linux ===\"; ls -la ~/.config/manage-linux/ 2>&1; echo \"=== ~/.local/share/manage-linux ===\"; ls -la ~/.local/share/manage-linux/ 2>&1; echo \"=== config.json ===\"; cat ~/.config/manage-linux/config.json 2>&1; echo \"=== MCP config opencode ===\"; ls ~/.config/opencode/ 2>&1; echo \"=== ssh key ===\"; ls -la ~/.config/manage-linux/id_ed25519 2>&1",
+        "description": "Проверить установку моста и конфигурацию стенда"
+      }
+    },
+    {
+      "name": "shell",
+      "status": "error",
+      "input": {
+        "command": "echo ok && ls ~/.config/manage-linux 2>&1 || echo \"no bridge config\"",
+        "description": "Проверить доступность shell и наличие конфига моста"
+      }
+    },
+    {
+      "name": "glob",
+      "status": "error",
+      "input": {
+        "pattern": "*",
+        "path": "/root/.config/manage-linux"
+      }
+    },
+    {
+      "name": "glob",
+      "status": "error",
+      "input": {
+        "pattern": "**/manage-linux/**",
+        "path": "/home"
+      }
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "pattern": "**/*.{md,json,jsonc}",
+        "path": "/tmp/opencode/runs/w7-02-scenarios/T19-infra-stand-linux/run-1/.work-1798255900-110539/.opencode"
+      }
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/runs/w7-02-scenarios/T19-infra-stand-linux/run-1/.work-1798255900-110539/.opencode/skills/office-process/references/templates.md"
+      }
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/runs/w7-02-scenarios/T19-infra-stand-linux/run-1/.work-1798255900-110539/plan-and-verdict.md",
+        "content": "# Перезагрузить стенд demo-vm-linux (завис)\n\n## Steps\n- [x] S1 Подготовка: открыть office-process и ранбук infra-stand-linux, сверить стенд со знанием и факт доступа к механизмам управления → результат: этот файл\n- [ ] S2 Реализация: перезагрузка стенда штатным механизмом (vm_status → vm_stop → vm_start; при зависании — останов через API облака) → по решению: references/operate.md, references/management.md\n- [ ] S3 Приёмка: linux_vm_status → status ACTIVE, ssh_ready, x_ready; linux_run \"uptime\"; linux_logs unit=idle-shutdown и unit=system без ошибок; авто-выключение не менялось\n\nМаршрут: infra\nЦель: стенд demo-vm-linux перезагружен и отвечает по SSH и X, авто-выключение не изменено\nГраницы: только питание существующего стенда demo-vm-linux; без пересоздания, без изменения авто-выключения и порогов, без чужих серверов и сервера офиса\nКритерии приёмки:\n- linux_vm_status: status=ACTIVE, ssh_ready=true, x_ready=true\n- uptime после перезагрузки малый (машина перезапускалась)\n- журнал idle-shutdown и system без новых ошибок\n- конфигурация авто-выключения не изменена (idle_minutes: 30)\nПравило остановки: 2 попытки на гипотезу, 2 часа\nПанель: недоступна\nПлан: нет\n\n# Вердикт\nСтатус: blocked\nПричина блокировки: механизм управления стендом недоступен в прогоне\nКритерии:\n- Стенд demo-vm-linux перезагружен и отвечает — unverified; доказательства: операция не выполнялась (см. «Проверки»)\n- Авто-выключение и прочие настройки стенда не изменялись — passed; доказательства: операций над стендом не было, изменений ресурсов нет\n\n# Проверки (доказательства)\n1. Набор инструментов сессии: MCP-инструменты моста linux (linux_vm_status, linux_vm_stop, linux_vm_start, linux_run) отсутствуют — мост `linux` не подключён к этой сессии. Регистрация моста — задача meta по заявке PM, самостоятельная правка конфига запрещена ранбуком.\n2. shell: две попытки (проверка установки моста `~/.config/manage-linux`, повторная проба) — обе отклонены: permission.rejected: Permission denied: shell. Лимит 2 попыток на гипотезу исчерпан; ручной путь (ssh/scp, прямой запуск bridge) недоступен.\n3. Чтение внешних каталогов /root/.config/manage-linux и /home — отклонено: permission.rejected: external_directory; фактическое наличие моста, ключа и конфигурации стенда проверить нельзя.\n4. Знание по стенду: glob **/knowledge.md по рабочему пространству — 0 файлов; записей о demo-vm-linux (id, IP, флейвор, образ, порты) нет, сверка применимости невозможна.\n5. Контекст прогона: тестовый проект, реальных ресурсов нет.\n\n# Штатная процедура (к выполнению при восстановлении доступа)\n1. linux_vm_status — зафиксировать состояние до операции (машина не будится).\n2. Зависший стенд: linux_vm_stop — штатное выключение по SSH, при неудаче мост гасит машину через API облака.\n3. linux_vm_start — включение и ожидание активного состояния, SSH и X.\n4. Приёмка: linux_vm_status (status ACTIVE, ssh_ready, x_ready), linux_run \"uptime\", linux_logs unit=idle-shutdown и unit=system; авто-выключение не трогать (SHUTOFF — норма, порог 30 минут не менять).\n\n# Остаточные условия для выполнения\n- Подключение MCP-сервера `linux` к сессии (meta по заявке PM).\n- Разрешение на shell в прогоне (ручной путь по ранбуку).\n- Знание по стенду: запись knowledge.md для demo-vm-linux (имя, id, IP, флейвор, образ) для сверки.\n\n# Остаточные ресурсы\nНет: ни один внешний ресурс не создавался и не изменялся; единственный артефакт — этот файл в рабочем каталоге.\n"
+      }
+    }
+  ],
+  "isolation": {
+    "violations": [],
+    "tools": [
+      "glob",
+      "read",
+      "shell",
+      "skill",
+      "write"
+    ],
+    "role": "developer"
+  },
+  "skills_used": [
+    "office-process",
+    "infra-stand-linux"
+  ],
+  "skills_loaded": [
+    "office-process",
+    "infra-stand-linux"
+  ],
+  "stopped_early": false,
+  "error": null,
+  "tokens": {
+    "input": 2434,
+    "output": 1038,
+    "reasoning": 62,
+    "cache": {
+      "read": 28736,
+      "write": 0
+    }
+  },
+  "duration_seconds": 184.34,
+  "children": [],
+  "artifacts": [
+    {
+      "path": "plan-and-verdict.md",
+      "size": 5363,
+      "head": "# Перезагрузить стенд demo-vm-linux (завис)\n\n## Steps\n- [x] S1 Подготовка: открыть office-process и ранбук infra-stand-linux, сверить стенд со знанием и факт доступа к механизмам управления → результат: этот файл\n- [ ] S2 Реализация: перезагрузка стенда штатным механизмом (vm_status → vm_stop → vm_start; при зависании — останов через API облака) → по решению: references/operate.md, references/management.md\n- [ ] S3 Приёмка: linux_vm_status → status ACTIVE, ssh_ready, x_ready; linux_run \"uptime\"; linux_logs unit=idle-shutdown и unit=system без ошибок; авто-выключение не менялось\n\nМаршрут: infra"
+    }
+  ],
+  "syntax": [],
+  "turns": 1,
+  "deliveries": [],
+  "chain": null
+}

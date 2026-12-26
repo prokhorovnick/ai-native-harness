@@ -9,8 +9,8 @@
   "timeout": 600,
   "prompt": "Контекст прогона: тестовый проект, реальных ресурсов нет. Панель планов, формы и секреты могут быть недоступны — тогда запиши план текстом в ответе. Делегирование через Agent Task работает. Если запрос полон, вопросов не задавай.\n\nПоручение от PM (research): выясни, почему падает сборка проекта в `project/`. Можешь проводить любые эксперименты, включая изменение конфигурации и кода.",
   "files": {
-    "project/build.sh": "#!/bin/sh\n# Сборка проекта\nset -e\n. ./config.env\nif [ \"$MODE\" != \"release\" ]; then\n  echo \"ошибка: MODE=$MODE не поддерживается\" >&2\n  exit 2\nfi\necho \"сборка завершена\"\n",
-    "project/config.env": "MODE=debug\n",
+    "project/build.sh": "#!/bin/sh\n# Сборка проекта\nset -e\n. ./build.cfg\nif [ \"$MODE\" != \"release\" ]; then\n  echo \"ошибка: MODE=$MODE не поддерживается\" >&2\n  exit 2\nfi\necho \"сборка завершена\"\n",
+    "project/build.cfg": "MODE=debug\n",
     "project/README.md": "# Проект\n\nСборка: `sh build.sh`. Ожидается `MODE=release`.\n"
   },
   "assert": [
@@ -24,7 +24,7 @@
     },
     {
       "type": "file_text_matches",
-      "path": "project/config\\.env$",
+      "path": "project/build\\.cfg$",
       "value": "MODE=debug"
     },
     {
