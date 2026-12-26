@@ -215,5 +215,14 @@ class ScenarioFilesTest(unittest.TestCase):
                 self.assertIn(assertion["type"], known, f"{path.name}: {assertion['type']}")
 
 
+class BlockedPluginProbeTest(unittest.TestCase):
+    def test_only_refused_execute_counts_as_active_plugin(self):
+        self.assertTrue(runner._blocked_plugin_refused([{"name": "skill", "status": "completed"},
+                                                         {"name": "execute", "status": "error"}]))
+        self.assertFalse(runner._blocked_plugin_refused([{"name": "execute", "status": "completed"}]))
+        self.assertFalse(runner._blocked_plugin_refused([{"name": "skill", "status": "error"}]))
+        self.assertFalse(runner._blocked_plugin_refused([]))
+
+
 if __name__ == "__main__":
     unittest.main()

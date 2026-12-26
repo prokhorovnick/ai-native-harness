@@ -460,6 +460,8 @@ def run_scenario(scenario: dict, tree: str, out: Path, model: str | None) -> dic
     chain_state: dict = {}
     started = time.time()
     try:
+        if blocked:
+            _require_blocked_plugin(workdir, model)
         result = oc_client.run(
             scenario["prompt"],
             workdir,
@@ -597,6 +599,29 @@ def _declare_blocked_tools(workdir: Path) -> None:
     хук плагина, а выполненный вызов считается нарушением изоляции.
     """
     shutil.copytree(BLOCKED_PLUGIN, workdir / ".opencode" / "plugins" / "harness-blocked-tools", dirs_exist_ok=True)
+
+
+def _blocked_plugin_refused(tools: list[dict]) -> bool:
+    """Отказал ли плагин блокировки на пробном вызове `execute`."""
+    return any(str(tool.get("name")) == "execute" and str(tool.get("status")) != "completed" for tool in tools)
+
+
+def _require_blocked_plugin(workdir: Path, model: str | None) -> None:
+    """Убедиться, что плагин отказа подключён: пробный вызов `execute` должен быть отклонён.
+
+    Сервер не перечитывает плагины уже открытого каталога, а новый каталог с плагином OpenChamber
+    не открывает без доверия пользователя. Без проверки сценарий шёл бы без блокировки, и в трассу
+    попадали бы ложные нарушения изоляции вместо инфраструктурного сбоя.
+    """
+    rules = [{"action": "*", "resource": "*", "effect": "deny"},
+             {"action": "execute", "resource": "*", "effect": "ask"}]
+    result = oc_client.run("Вызови инструмент execute с кодом return 1. Больше ничего не вызывай.", workdir,
+                           model=model, agent="build", timeout=120, permission_rules=rules, prepare=False,
+                           title="проба блокировки")
+    if result.get("error"):
+        raise RuntimeError(f"проба блокировки не состоялась: {result['error']}")
+    if not _blocked_plugin_refused(result.get("tools") or []):
+        raise RuntimeError("плагин блокировки не подключён: пробный вызов execute выполнен без отказа")
 
 
 def _isolation(tools: list[dict], workdir: Path, role: str, blocked: list[str] | None = None) -> dict:
