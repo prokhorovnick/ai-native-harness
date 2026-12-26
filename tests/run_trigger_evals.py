@@ -42,6 +42,7 @@ INFRA_MARKERS = (
     "connectionreset", "connectionrefused", "connection refused", "remotedisconnected", "broken pipe",
     "urlopen error", "сервер недоступен", "http 5", "http 4", "agent not found", "skill not found",
     "session not found", "сессия удалена снаружи", "object has no attribute 'get'",
+    "connection lost", "und_err_socket", "provider.transport", "other side closed",
 )
 
 
