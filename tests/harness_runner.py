@@ -434,6 +434,17 @@ def run_scenario(scenario: dict, tree: str, out: Path, model: str | None) -> dic
         workdir = Path(root)
         for item in workdir.iterdir():
             if item.is_dir():
+                if item.name == ".opencode":
+                    # Плагины каталога не удаляем: сервер не перечитывает их на лету, и без плагина
+                    # отказа сценарий с запрещённым инструментом не пойдёт.
+                    for inner in item.iterdir():
+                        if inner.name == "plugins":
+                            continue
+                        if inner.is_dir():
+                            shutil.rmtree(inner, ignore_errors=True)
+                        else:
+                            inner.unlink(missing_ok=True)
+                    continue
                 shutil.rmtree(item, ignore_errors=True)
             else:
                 item.unlink(missing_ok=True)
