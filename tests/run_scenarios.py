@@ -23,7 +23,8 @@ import harness_runner as runner  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 
 
-INFRA_MARKERS = ("rate limit", "rate-limit", "quota", "timeout", "connection reset", "сбой прогона", "сервер недоступен", "http 5", "http 4")
+INFRA_MARKERS = ("rate limit", "rate-limit", "quota", "timeout", "connection reset", "сбой прогона", "сервер недоступен", "http 5", "http 4",
+                  "сессия удалена снаружи")
 
 
 def is_infra_failure(result: dict) -> bool:
