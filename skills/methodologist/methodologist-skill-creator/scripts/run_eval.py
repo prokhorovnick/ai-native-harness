@@ -43,6 +43,7 @@ def run_single_query(
     workdir_root: Path,
     all_skills: bool = False,
     prepare: bool = True,
+    profile: str = "read-only",
 ) -> dict:
     """Один прогон запроса: сработал скилл или нет.
 
@@ -65,7 +66,7 @@ def run_single_query(
             model=model,
             agent=agent,
             timeout=timeout,
-            permissions="read-only",
+            permissions=profile,
             stop_on_skill=skill_name,
             prepare=prepare,
         )

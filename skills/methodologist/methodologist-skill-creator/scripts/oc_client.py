@@ -390,6 +390,7 @@ def permissions_for(profile: str, workdir: Path) -> list[dict]:
     `opencode_session_*`).
 
     read-only — прогон ничего не меняет (замер срабатывания описания);
+    skill-only — разрешена только загрузка скиллов: измеряется выбор скилла, без чтения файлов;
     workdir — править можно только внутри каталога прогона;
     full — права агента без добавления.
 
@@ -399,6 +400,12 @@ def permissions_for(profile: str, workdir: Path) -> list[dict]:
     """
     if profile == "full":
         return []
+    if profile == "skill-only":
+        # Только выбор скилла: модель не читает файлы и не вызывает инструменты, прогон заканчивается на решении.
+        return [
+            {"action": "skill", "resource": "*", "effect": "allow"},
+            {"action": "*", "resource": "*", "effect": "deny"},
+        ]
     rules: list[dict] = [
         {"action": "read", "resource": "*", "effect": "allow"},
         {"action": "glob", "resource": "*", "effect": "allow"},

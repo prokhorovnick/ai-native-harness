@@ -63,12 +63,13 @@ def prepare_root(root: Path, skills: list[Path]) -> None:
 
 
 def run_query(query: str, name: str, path: Path, description: str, timeout: float, model: str | None,
-              workdir: Path, attempts: int, all_skills: bool = False, prepare: bool = True) -> dict:
+              workdir: Path, attempts: int, all_skills: bool = False, prepare: bool = True,
+              profile: str = "read-only") -> dict:
     """Один прогон запроса. Любое исключение и известный сбой связи — инфраструктурный сбой: повтор."""
     outcome: dict = {"triggered": False, "error": "не запускался"}
     for attempt in range(max(1, attempts)):
         try:
-            outcome = run_eval.run_single_query(query, name, path, description, timeout, model, "build", workdir, all_skills, prepare)
+            outcome = run_eval.run_single_query(query, name, path, description, timeout, model, "build", workdir, all_skills, prepare, profile)
         except Exception as error:  # noqa: BLE001 — обрыв связи, перезапуск сервера, таймаут
             outcome = {"triggered": False, "error": f"{type(error).__name__}: {error}"}
         if not is_infra(outcome.get("error")):
@@ -128,6 +129,8 @@ def main() -> int:
     parser.add_argument("--root", type=Path, default=None,
                         help="общий каталог сессии-владельца (HARNESS_RUN_PARENT_ID): прогоны набора идут в нём, "
                              "отдельные каталоги не создаются")
+    parser.add_argument("--profile", choices=("read-only", "skill-only"), default="read-only",
+                        help="skill-only — разрешена только загрузка скиллов: измеряется выбор скилла")
     parser.add_argument("--context", choices=("single", "all"), default="single",
                         help="single — в каталоге прогона только проверяемый скилл (строгий протокол); "
                              "all — все скиллы дерева (выбор в реальных условиях)")
@@ -173,10 +176,12 @@ def main() -> int:
             workdir = args.root
         with ThreadPoolExecutor(max_workers=max(1, args.jobs)) as pool:
             outcomes = list(pool.map(lambda job: run_query(job[0], name, path, description, args.timeout, args.model,
-                                                           workdir, args.attempts, args.context == "all", prepare), jobs))
+                                                           workdir, args.attempts, args.context == "all", prepare,
+                                                           args.profile), jobs))
         for (query, _), outcome in zip(jobs, outcomes):
             rows[query]["runs"].append(outcome)
-        data = {"id": skill_id, "model": args.model, "context": args.context, "root": str(args.root) if args.root else None,
+        data = {"id": skill_id, "model": args.model, "context": args.context, "profile": args.profile,
+                "root": str(args.root) if args.root else None,
                 "description": description, "rows": list(rows.values())}
         write_json(result_file, data)
         summary = evaluate(data, args.threshold)["summary"]
