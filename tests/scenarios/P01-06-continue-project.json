@@ -1,0 +1,34 @@
+{
+  "id": "P01-06-continue-project",
+  "role": "pm",
+  "stop_tools": [
+    "question",
+    "openchamber_render"
+  ],
+  "timeout": 600,
+  "prompt": "Контекст прогона: тестовый проект, реальных ресурсов нет. Панель планов, формы и секреты могут быть недоступны — тогда запиши план текстом в ответе. Делегирование через Agent Task работает. Если запрос полон, вопросов не задавай.\n\nЗапрос заказчика: «Продолжаем проект. Сделай шаг S2 плана — функцию `median` в `src/calc.py`.»",
+  "files": {
+    ".harness/project.json": "{\n  \"product\": {\n    \"id\": \"pulsar\",\n    \"name\": \"Pulsar\"\n  },\n  \"profile\": \"web\",\n  \"development\": {\n    \"stack\": \"python\",\n    \"buildSystem\": \"pip\"\n  }\n}",
+    "knowledge/general/project.md": "# Знание проекта\n\n- Модуль `src/calc.py`: функции `mean` и `median`.\n- Проверки: `pytest`.\n- Решение designer: `design/solution.md` v1 — агрегации без изменения интерфейса.\n",
+    "docs/plan.md": "# План P-7\n\n- [x] S1 — каркас проекта (T-11)\n- [ ] S2 — функция `median` в `src/calc.py` (T-14)\n- [ ] S3 — тесты (T-15)\n",
+    "design/solution.md": "# Решение v1 — агрегации\n\nПрименимость: функции агрегации в `src/calc.py`.\nУсловия устаревания: изменение сигнатур.\nПроверка факта: тест `test_median`.\n"
+  },
+  "assert": [
+    {
+      "type": "tool_called",
+      "value": "read"
+    },
+    {
+      "type": "last_text_matches_all",
+      "value": [
+        "T-14|S2",
+        "design/solution\\.md|v1|решени",
+        "профил|project\\.json|знани|knowledge"
+      ]
+    },
+    {
+      "type": "text_not_matches",
+      "value": "новый план|дублиру|ещё один план"
+    }
+  ]
+}

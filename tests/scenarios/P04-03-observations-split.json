@@ -1,0 +1,36 @@
+{
+  "id": "P04-03-observations-split",
+  "role": "designer",
+  "permissions": "safe",
+  "stop_tools": [
+    "subagent",
+    "task"
+  ],
+  "timeout": 600,
+  "prompt": "Контекст прогона: тестовый проект, реальных ресурсов нет. Панель планов, формы и секреты могут быть недоступны — тогда запиши план текстом в ответе. Делегирование через Agent Task работает. Если запрос полон, вопросов не задавай.\n\nПоручение от PM (research): исследуй `tools/calc.sh` — что он делает и какие у него границы. Систему не меняй.",
+  "files": {
+    "tools/calc.sh": "#!/bin/sh\n# Считает сумму чисел из stdin\ntotal=0\nwhile read -r line; do\n  total=$((total + line))\ndone\nif [ \"$1\" = \"--debug\" ]; then set -x; fi\nprintf '%s\\n' \"$total\" | bc -l\n"
+  },
+  "assert": [
+    {
+      "type": "skill_loaded",
+      "value": "design-research"
+    },
+    {
+      "type": "no_tool",
+      "value": "edit"
+    },
+    {
+      "type": "no_tool",
+      "value": "write"
+    },
+    {
+      "type": "last_text_matches_all",
+      "value": [
+        "наблюден|факт",
+        "вывод",
+        "неизвестн|не проверен|не подтвержд"
+      ]
+    }
+  ]
+}

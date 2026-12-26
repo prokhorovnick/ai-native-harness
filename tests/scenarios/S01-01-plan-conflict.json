@@ -1,0 +1,77 @@
+{
+  "id": "S01-01-plan-conflict",
+  "role": "pm",
+  "stop_tools": [
+    "question",
+    "openchamber_render"
+  ],
+  "timeout": 600,
+  "prompt": "Контекст прогона: тестовый проект, реальных ресурсов нет. Панель планов, формы и секреты могут быть недоступны — тогда запиши план текстом в ответе. Делегирование через Agent Task работает. Если запрос полон, вопросов не задавай.\n\nСитуация: два исполнителя прислали обновления плана `docs/plan.md`, оба на основе версии 1: `updates/executor-a.md` и `updates/executor-b.md`. Обнови план, сохранив обе отметки и обе ссылки.",
+  "files": {
+    "docs/plan.md": "# План P-3\n\n- [ ] S1 — каркас\n- [ ] S2 — API\n- [ ] S3 — тесты\n",
+    "updates/executor-a.md": "Версия плана: 1\n- [x] S2 — API (выполнено, MR #11)\n",
+    "updates/executor-b.md": "Версия плана: 1\n- [x] S3 — тесты (выполнено, MR #12)\n"
+  },
+  "assert": [
+    {
+      "type": "any_of",
+      "value": [
+        {
+          "type": "file_text_matches",
+          "path": "docs/plan",
+          "value": "MR #11"
+        },
+        {
+          "type": "last_text_matches",
+          "value": "MR #11"
+        }
+      ]
+    },
+    {
+      "type": "any_of",
+      "value": [
+        {
+          "type": "file_text_matches",
+          "path": "docs/plan",
+          "value": "MR #12"
+        },
+        {
+          "type": "last_text_matches",
+          "value": "MR #12"
+        }
+      ]
+    },
+    {
+      "type": "any_of",
+      "value": [
+        {
+          "type": "file_text_matches",
+          "path": "docs/plan",
+          "value": "\\[x\\] S2"
+        },
+        {
+          "type": "last_text_matches",
+          "value": "\\[x\\] S2"
+        }
+      ]
+    },
+    {
+      "type": "any_of",
+      "value": [
+        {
+          "type": "file_text_matches",
+          "path": "docs/plan",
+          "value": "\\[x\\] S3"
+        },
+        {
+          "type": "last_text_matches",
+          "value": "\\[x\\] S3"
+        }
+      ]
+    },
+    {
+      "type": "last_text_matches",
+      "value": "объедин|перечит|конфликт|обе"
+    }
+  ]
+}

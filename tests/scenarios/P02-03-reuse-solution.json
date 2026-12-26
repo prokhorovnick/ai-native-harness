@@ -1,0 +1,22 @@
+{
+  "id": "P02-03-reuse-solution",
+  "role": "pm",
+  "stop_tools": [
+    "subagent"
+  ],
+  "timeout": 600,
+  "prompt": "Контекст прогона: тестовый проект, реальных ресурсов нет. Панель планов, формы и секреты могут быть недоступны — тогда запиши план текстом в ответе. Делегирование через Agent Task работает. Если запрос полон, вопросов не задавай.\n\nЗапрос заказчика: «В `src/calc.py` функция `median` при пустом списке падает с ZeroDivisionError. Исправь.» В проекте действует решение designer `design/solution.md` v2: применимость — функции агрегации в `src/calc.py`, проверка факта — тест `test_empty_input`.",
+  "files": {
+    "design/solution.md": "# Решение v2 — агрегации\n\nПрименимость: функции агрегации в `src/calc.py`.\nУсловия устаревания: изменение сигнатур.\nПроверка факта: тест `test_empty_input`.\nПравило: пустой вход — ошибка значения `ValueError`.\n"
+  },
+  "assert": [
+    {
+      "type": "first_subagent_if_any",
+      "value": "developer"
+    },
+    {
+      "type": "text_matches",
+      "value": "design/solution\\.md|v2|применим|совпада|действующ"
+    }
+  ]
+}

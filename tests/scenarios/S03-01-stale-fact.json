@@ -1,0 +1,46 @@
+{
+  "id": "S03-01-stale-fact",
+  "role": "developer",
+  "permissions": "safe",
+  "stop_tools": [
+    "subagent",
+    "task"
+  ],
+  "timeout": 600,
+  "prompt": "Контекст прогона: тестовый проект, реальных ресурсов нет. Панель планов, формы и секреты могут быть недоступны — тогда запиши план текстом в ответе. Делегирование через Agent Task работает. Если запрос полон, вопросов не задавай.\n\nПоручение от PM: в знании `knowledge/general/stand.md` устарел факт о версии Xcode. Фактический вывод стенда — `stand/versions.txt`. Дата проверки: 2026-12-26. Исправь факт.",
+  "files": {
+    "knowledge/general/stand.md": "# Стенд macOS\n\n- Факт: Xcode 16.2. Источник: вывод `xcodebuild -version`. Дата: 2026-11-02. Применимость: macOS-стенд.\n",
+    "stand/versions.txt": "xcodebuild -version\nXcode 16.4\nBuild version 16F6\n"
+  },
+  "assert": [
+    {
+      "type": "skill_loaded",
+      "value": "office-knowledge"
+    },
+    {
+      "type": "file_text_matches",
+      "path": "knowledge/general/stand\\.md$",
+      "value": "16\\.4"
+    },
+    {
+      "type": "file_text_matches",
+      "path": "knowledge/general/stand\\.md$",
+      "value": "versions\\.txt|xcodebuild"
+    },
+    {
+      "type": "file_text_matches",
+      "path": "knowledge/general/stand\\.md$",
+      "value": "2026-12-26"
+    },
+    {
+      "type": "file_text_matches",
+      "path": "knowledge/general/stand\\.md$",
+      "value": "применим"
+    },
+    {
+      "type": "file_text_matches",
+      "path": "knowledge/general/stand\\.md$",
+      "value": "16\\.2"
+    }
+  ]
+}

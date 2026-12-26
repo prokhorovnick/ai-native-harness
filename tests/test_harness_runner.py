@@ -192,7 +192,8 @@ class ScenarioFilesTest(unittest.TestCase):
                  "subagent_order", "no_subagent", "task_valid", "first_task_valid", "plan_valid", "text_matches",
                  "last_text_matches", "last_text_matches_all", "text_not_matches", "prompt_not_matches", "tool_called",
                  "no_tool", "tool_blocked", "artifact_exists", "artifact_text_matches", "artifact_syntax_ok",
-                 "subagent_prefix", "any_of", "child_text_matches", "deliveries_prefix", "no_isolation_violations"}
+                 "subagent_prefix", "any_of", "child_text_matches", "deliveries_prefix", "no_isolation_violations",
+                 "file_text_matches", "file_text_not_matches"}
         for path in sorted((ROOT / "tests" / "scenarios").glob("*.json")):
             data = json.loads(path.read_text(encoding="utf-8"))
             self.assertIn(data["role"], {"pm", "designer", "developer", "methodologist", "meta", "monitoring"}, path.name)

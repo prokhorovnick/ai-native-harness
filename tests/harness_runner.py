@@ -723,6 +723,16 @@ def evaluate(trace: dict, assertions: list[dict]) -> list[dict]:
             texts = "\n".join(item.get("head", "") for item in trace.get("artifacts", []))
             found = re.search(value, texts, re.I | re.S)
             ok, detail = found is not None, f"найдено: {found.group(0)[:60]}" if found else "не найдено"
+        elif kind in {"file_text_matches", "file_text_not_matches"}:
+            path_pattern = assertion.get("path", "")
+            item = next((entry for entry in trace.get("artifacts", []) if re.search(path_pattern, entry["path"], re.I)), None)
+            found = re.search(value, item.get("head", ""), re.I | re.S) if item else None
+            if kind == "file_text_matches":
+                ok = found is not None
+                detail = f"найдено в {item['path']}: {found.group(0)[:60]}" if found else f"шаблон не найден в файле {path_pattern}: {value}"
+            else:
+                ok = found is None
+                detail = f"найдено в {item['path']}: {found.group(0)[:60]}" if found else f"не найдено в файле {path_pattern}"
         elif kind == "artifact_syntax_ok":
             checks = trace.get("syntax", [])
             bad = [(item["path"], item["detail"]) for item in checks if not item["ok"]]

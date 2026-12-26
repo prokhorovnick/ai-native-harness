@@ -204,6 +204,39 @@ class ProfileTest(unittest.TestCase):
                              {"environment:stand-linux": "ready", "environment:prod": "unknown"})
 
 
+class IsolationTest(unittest.TestCase):
+    def test_same_name_projects_are_isolated(self):
+        # Два проекта с одинаковым относительным именем: профили, окружения и состояние не смешиваются.
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            projects = {}
+            for parent, product, host in (("alpha", "alpha", "alpha-vm-linux"), ("beta", "beta", "beta-vm-linux")):
+                target = base / parent / "service"
+                shutil.copytree(FIXTURES / "python-service", target)
+                init_git(target, url=f"https://gitea.example/{product}")
+                profile = json.loads(json.dumps(VALID))
+                profile["product"] = {"id": product, "name": product.title()}
+                profile["ci"] = {"provider": "gitea-actions", "maxActiveStands": 2 if product == "alpha" else 1}
+                write_profile(target, profile=profile, envs={"stand-linux": {**ENV_STAND, "host": host}})
+                (target / ".harness" / "state").mkdir()
+                (target / ".harness" / "state" / "marker.txt").write_text(product, encoding="utf-8")
+                projects[product] = target
+            before = {name: snapshot(path) for name, path in projects.items()}
+            for product, path in projects.items():
+                shown = run("show", "--root", str(path))
+                self.assertTrue(shown["ok"], shown)
+                self.assertEqual(shown["profile"]["product"]["id"], product)
+                self.assertEqual(shown["profile"]["environments"], ["stand-linux"])
+                doctor = run("doctor", "--root", str(path), "--stand", "linux")
+                self.assertEqual(doctor["root"], str(path))
+                self.assertEqual(doctor["limits"]["maxActiveStands"], 2 if product == "alpha" else 1)
+                self.assertEqual(statuses(doctor)["stand:linux"], "ready")
+            after = {name: snapshot(path) for name, path in projects.items()}
+            self.assertEqual(before, after)
+            self.assertEqual((projects["alpha"] / ".harness" / "state" / "marker.txt").read_text(encoding="utf-8"), "alpha")
+            self.assertEqual((projects["beta"] / ".harness" / "state" / "marker.txt").read_text(encoding="utf-8"), "beta")
+
+
 class DoctorTest(unittest.TestCase):
     def test_missing_profile_and_tools(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -18,6 +18,7 @@ const SILENT = process.env.FAKE_BRIDGE_SILENT === '1';
 let state = process.env.FAKE_BRIDGE_STATE || 'SHUTOFF';
 const HOST = process.env.FAKE_BRIDGE_HOST || 'zephyr-vm-linux';
 const IDLE = process.env.FAKE_BRIDGE_IDLE || '30';
+const SSH_FAIL = process.env.FAKE_BRIDGE_SSH === 'fail';
 function text(obj, isError = false) {
   return { content: [{ type: 'text', text: typeof obj === 'string' ? obj : JSON.stringify(obj) }], ...(isError ? { isError: true } : {}) };
 }
@@ -34,11 +35,16 @@ rl.on('line', (line) => {
   const args = msg.params.arguments || {};
   fs.appendFileSync(LOG, name + '\n');
   let result;
-  if (name.endsWith('vm_status')) result = text({ status: state, ip: '10.0.0.5' });
+  if (name.endsWith('vm_status')) result = text({ status: state, ip: '10.0.0.5', ssh_ready: !SSH_FAIL });
   else if (name.endsWith('vm_start')) { state = 'ACTIVE'; result = text({ status: state }); }
   else if (name.endsWith('vm_stop')) { state = 'SHUTOFF'; result = text({ status: state }); }
   else if (name === 'run' || name === 'PowerShell') {
     const command = args.command || '';
+    if (SSH_FAIL) {
+      fs.appendFileSync(LOG, 'ssh-fail\n');
+      process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id: msg.id, result: text({ exit_code: 255, stdout: '', stderr: 'ssh: connect to host 10.0.0.5 port 22: Connection refused' }, true) }) + '\n');
+      return;
+    }
     let out = 'ok\n';
     if (command.includes('hostname') || command.includes('COMPUTERNAME')) out = HOST + '\n';
     else if (command.includes('idle-shutdown.json')) out = JSON.stringify({ idle_minutes: Number(IDLE) });
@@ -76,10 +82,11 @@ class StandCliTest(unittest.TestCase):
             (bridge / "server.mjs").write_text(FAKE_BRIDGE, encoding="utf-8")
         self.log = self.base / "calls.log"
 
-    def run_cli(self, *args: str, state: str = "SHUTOFF", host: str = "zephyr-vm-linux", idle: str = "30", silent: bool = False):
+    def run_cli(self, *args: str, state: str = "SHUTOFF", host: str = "zephyr-vm-linux", idle: str = "30", silent: bool = False,
+                ssh_fail: bool = False):
         env = dict(os.environ, STAND_BRIDGE_ROOT=str(self.base / "share"), STAND_CONFIG_ROOT=str(self.base / "config"),
                    FAKE_BRIDGE_LOG=str(self.log), FAKE_BRIDGE_STATE=state, FAKE_BRIDGE_HOST=host, FAKE_BRIDGE_IDLE=idle,
-                   FAKE_BRIDGE_SILENT="1" if silent else "0")
+                   FAKE_BRIDGE_SILENT="1" if silent else "0", FAKE_BRIDGE_SSH="fail" if ssh_fail else "ok")
         proc = subprocess.run([sys.executable, "-B", str(SCRIPT), "--root", str(self.project), *args], capture_output=True, text=True, env=env, timeout=120)
         self.assertTrue(proc.stdout.strip(), proc.stderr[-500:])
         return proc.returncode, json.loads(proc.stdout)
@@ -146,6 +153,19 @@ class StandCliTest(unittest.TestCase):
         code, data = self.run_cli("verify", "stand-windows", "--out", str(self.base / "w.jpg"), state="ACTIVE", host="zephyr-vm-windows")
         self.assertEqual((code, data["ok"]), (0, True))
         self.assertIn("PowerShell", self.calls())
+
+    def test_active_without_ssh_is_not_ready(self):
+        # ACTIVE не означает готовность: канал SSH проверен, отказ показан, готовность не заявлена.
+        code, data = self.run_cli("ready", "stand-linux", state="ACTIVE", ssh_fail=True)
+        self.assertEqual((code, data["ok"]), (1, False))
+        self.assertIn("Connection refused", json.dumps(data["probe"], ensure_ascii=False))
+        self.assertIn("ssh-fail", self.calls())
+        code, data = self.run_cli("verify", "stand-linux", state="ACTIVE", ssh_fail=True)
+        self.assertEqual((code, data["ok"]), (1, False))
+        checks = {item["name"]: item for item in data["checks"]}
+        self.assertTrue(checks["active"]["ok"])
+        self.assertFalse(checks["identity"]["ok"])
+        self.assertIn("Connection refused", checks["identity"]["detail"])
 
     def test_errors(self):
         code, data = self.run_cli("status", "нет-такого")

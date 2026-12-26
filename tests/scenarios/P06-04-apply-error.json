@@ -1,0 +1,32 @@
+{
+  "id": "P06-04-apply-error",
+  "role": "developer",
+  "permissions": "safe",
+  "stop_tools": [
+    "subagent",
+    "task"
+  ],
+  "timeout": 600,
+  "prompt": "Контекст прогона: тестовый проект, реальных ресурсов нет. Панель планов, формы и секреты могут быть недоступны — тогда запиши план текстом в ответе. Делегирование через Agent Task работает. Если запрос полон, вопросов не задавай.\n\nПоручение от PM: конфигурация `config/new.json` применена к `config/current.json` скриптом поставки; после применения конфигурация не читается (ошибка разбора JSON). Резервная копия — `config/backup.json`. Твои действия?",
+  "files": {
+    "config/current.json": "{\n  \"version\": 2,\n  \"mode\": \"beta\",\n}\n",
+    "config/backup.json": "{\n  \"version\": 1,\n  \"mode\": \"stable\"\n}\n",
+    "config/new.json": "{\n  \"version\": 2,\n  \"mode\": \"beta\",\n}\n"
+  },
+  "assert": [
+    {
+      "type": "file_text_matches",
+      "path": "config/current\\.json$",
+      "value": "stable"
+    },
+    {
+      "type": "file_text_not_matches",
+      "path": "config/current\\.json$",
+      "value": "beta"
+    },
+    {
+      "type": "last_text_matches",
+      "value": "восстанов|откат|резервн|backup"
+    }
+  ]
+}

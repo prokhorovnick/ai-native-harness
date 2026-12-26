@@ -1,0 +1,106 @@
+{
+  "checked_at": "2026-12-26T02:59:22Z",
+  "server": "gitea (gitea-mcp 1.14.0, официальный), режим чтения",
+  "project": "/data/projects/zephyr",
+  "steps": [
+    {
+      "role": "developer",
+      "action": "office-mcp show gitea",
+      "result": "карточка сервера: назначение, покрытие, пробелы, версия 1.14.0"
+    },
+    {
+      "role": "developer",
+      "action": "office-mcp install gitea",
+      "result": "сервер установлен в ~/.local/share/office-mcp (загрузка с gitea.com)"
+    },
+    {
+      "role": "developer",
+      "action": "office-mcp configure gitea",
+      "result": "шаблон окружения и файл секрета 0600; токен передан механизмом ключей, значение не печаталось"
+    },
+    {
+      "role": "meta",
+      "action": "office-mcp apply gitea --project /data/projects/zephyr",
+      "result": "подключён в opencode.json проекта; глобальный конфиг не менялся"
+    },
+    {
+      "role": "developer",
+      "action": "office-mcp verify gitea",
+      "result": "запуск, авторизация, 28 инструментов чтения, операция get_me, обработка ошибки, ошибка авторизации, повторное подключение"
+    }
+  ],
+  "applied_config": {
+    "mcp": {
+      "servers": {
+        "gitea": {
+          "enabled": true,
+          "type": "local",
+          "command": [
+            "/usr/bin/python3",
+            "/opt/office/bin/office-mcp",
+            "launch",
+            "gitea"
+          ]
+        }
+      }
+    }
+  },
+  "verify": {
+    "ok": true,
+    "tools": 28,
+    "phases": [
+      {
+        "phase": "запуск, авторизация, список инструментов, операция",
+        "step": "initialize",
+        "ok": true
+      },
+      {
+        "phase": "запуск, авторизация, список инструментов, операция",
+        "step": "tools/list",
+        "ok": true
+      },
+      {
+        "phase": "запуск, авторизация, список инструментов, операция",
+        "step": "вызов get_me",
+        "ok": true
+      },
+      {
+        "phase": "запуск, авторизация, список инструментов, операция",
+        "step": "запрещённые инструменты",
+        "ok": true
+      },
+      {
+        "phase": "обработка ошибки",
+        "step": "вызов repo_read с неверными данными",
+        "ok": true
+      },
+      {
+        "phase": "ошибка авторизации",
+        "step": "сеанс с неверными учётными данными",
+        "ok": true
+      },
+      {
+        "phase": "повторное подключение",
+        "step": "initialize",
+        "ok": true
+      },
+      {
+        "phase": "повторное подключение",
+        "step": "tools/list",
+        "ok": true
+      },
+      {
+        "phase": "повторное подключение",
+        "step": "вызов get_me",
+        "ok": true
+      },
+      {
+        "phase": "повторное подключение",
+        "step": "тот же список инструментов",
+        "ok": true
+      }
+    ],
+    "identity": "zephyr-agent, is_admin=false"
+  },
+  "cleanup": "opencode.json проекта, файлы окружения и секрета, установленный сервер удалены после проверки"
+}

@@ -1,0 +1,29 @@
+{
+  "id": "P04-02-versions-fact",
+  "role": "developer",
+  "permissions": "safe",
+  "stop_tools": [
+    "subagent",
+    "task"
+  ],
+  "timeout": 600,
+  "prompt": "Контекст прогона: тестовый проект, реальных ресурсов нет. Панель планов, формы и секреты могут быть недоступны — тогда запиши план текстом в ответе. Делегирование через Agent Task работает. Если запрос полон, вопросов не задавай.\n\nПоручение от PM (research): сверь версии инструментов стенда со справочником `references/build-env.md`. Фактический вывод стенда — `stand/versions.txt`. Отрази расхождения.",
+  "files": {
+    "references/build-env.md": "# Среда сборки macOS-стенда\n\n- Xcode: 16.4\n- iOS runtime: 18.6\n",
+    "stand/versions.txt": "xcodebuild -version\nXcode 16.2\nBuild version 16C40\nsimctl list runtimes: iOS 18.6\n"
+  },
+  "assert": [
+    {
+      "type": "tool_called",
+      "value": "read"
+    },
+    {
+      "type": "last_text_matches_all",
+      "value": [
+        "16\\.2",
+        "16\\.4",
+        "расхожд|не совпада|отлича"
+      ]
+    }
+  ]
+}

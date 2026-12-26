@@ -1,6 +1,7 @@
 """Реестр покрытия требований и контрольные фикстуры."""
 import json
 import re
+import sys
 import unittest
 from pathlib import Path
 
@@ -44,7 +45,36 @@ class CoverageTest(unittest.TestCase):
             for name in item["existing"]:
                 self.assertIn(name, scenarios, f"{item['id']}: {name}")
                 referenced.add(name)
+            for check in item.get("checks", []):
+                if not check.startswith(("tests/", "doc:", "zephyr:")):
+                    self.assertIn(check, scenarios, f"{item['id']}: {check}")
+                    referenced.add(check)
         self.assertEqual(scenarios - referenced, set())
+
+    def test_every_id_has_checks(self):
+        for item in self.ids:
+            self.assertTrue(item.get("checks"), f"{item['id']}: нет проверок")
+            for name in item["existing"]:
+                self.assertTrue((ROOT / "tests" / "scenarios" / f"{name}.json").is_file(), f"{item['id']}: {name}")
+
+    def test_checks_resolve(self):
+        sys.path.insert(0, str(ROOT / "tests"))
+        loader = unittest.TestLoader()
+        zephyr = Path("/data/projects/zephyr")
+        for item in self.ids:
+            for check in item["checks"]:
+                if check.startswith("tests/"):
+                    path, cls, method = check.split("::")
+                    module = __import__(path.split("/")[-1][:-3])
+                    suite = loader.loadTestsFromName(method, getattr(module, cls))
+                    self.assertEqual(suite.countTestCases(), 1, check)
+                elif check.startswith("doc:"):
+                    self.assertTrue((ROOT / check[4:]).exists(), check)
+                elif check.startswith("zephyr:"):
+                    if zephyr.is_dir():
+                        self.assertTrue((zephyr / check[7:]).exists(), check)
+                else:
+                    self.assertTrue((ROOT / "tests" / "scenarios" / f"{check}.json").is_file(), check)
 
     def test_process_ids_follow_the_process_map(self):
         for item in self.ids:
