@@ -1,0 +1,91 @@
+=== 1. поток ORDERS и бакет ORDERS_CACHE
+key_value ORDERS_CACHE удалён
+stream ORDERS удалён
+=== 2. объекты orders-*
+deployment.apps "orders-api" deleted from zephyr namespace
+Error from server (NotFound): deployments.apps "svc" not found
+Error from server (NotFound): deployments.apps "orders-api" not found
+Error from server (NotFound): deployments.apps "job" not found
+Error from server (NotFound): deployments.apps "orders-migrate" not found
+Error from server (NotFound): deployments.apps "cm" not found
+Error from server (NotFound): deployments.apps "orders-code" not found
+Error from server (NotFound): deployments.apps "cm" not found
+Error from server (NotFound): deployments.apps "orders-sql" not found
+=== 3. БД orders
+DROP DATABASE
+=== 4. проверка
+NAME                   READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/app    1/1     1            1           25h
+deployment.apps/nats   1/1     1            1           25h
+
+NAME                        READY   AGE
+statefulset.apps/postgres   1/1     25h
+
+NAME                 TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)        AGE
+service/app          NodePort    10.43.170.157   <none>        80:30080/TCP   25h
+service/nats         ClusterIP   10.43.3.150     <none>        4222/TCP       25h
+service/orders-api   ClusterIP   10.43.236.134   <none>        8000/TCP       89m
+service/postgres     ClusterIP   10.43.126.32    <none>        5432/TCP       25h
+
+NAME                       STATUS     COMPLETIONS   DURATION   AGE
+job.batch/orders-migrate   Complete   1/1           4s         89m
+
+NAME                         DATA   AGE
+configmap/kube-root-ca.crt   1      25h
+configmap/orders-code        8      89m
+configmap/orders-sql         2      89m
+
+NAME                             READY   STATUS        RESTARTS        AGE
+pod/app-67c5f5897c-lnd2d         1/1     Running       2 (6h42m ago)   25h
+pod/nats-7c6dffdb77-2bp54        1/1     Running       2 (6h42m ago)   25h
+pod/orders-api-b5f7948d9-tvx4h   1/1     Terminating   0               68m
+pod/orders-migrate-srk6p         0/1     Completed     0               89m
+pod/postgres-0                   1/1     Running       2 (6h42m ago)   25h
+--- базы:
+postgres
+zephyr
+--- потоки NATS:
+streams: 0 | names: []
+--- app:
+app_http=200
+03:08:54Z
+=== 5. оставшиеся объекты orders-*
+service "orders-api" deleted from zephyr namespace
+job.batch "orders-migrate" deleted from zephyr namespace
+configmap "orders-code" deleted from zephyr namespace
+configmap "orders-sql" deleted from zephyr namespace
+No resources found
+=== 6. проверка
+NAME                   READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/app    1/1     1            1           25h
+deployment.apps/nats   1/1     1            1           25h
+
+NAME                        READY   AGE
+statefulset.apps/postgres   1/1     25h
+
+NAME               TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)        AGE
+service/app        NodePort    10.43.170.157   <none>        80:30080/TCP   25h
+service/nats       ClusterIP   10.43.3.150     <none>        4222/TCP       25h
+service/postgres   ClusterIP   10.43.126.32    <none>        5432/TCP       25h
+
+NAME                         DATA   AGE
+configmap/kube-root-ca.crt   1      25h
+
+NAME                        READY   STATUS    RESTARTS        AGE
+pod/app-67c5f5897c-lnd2d    1/1     Running   2 (6h43m ago)   25h
+pod/nats-7c6dffdb77-2bp54   1/1     Running   2 (6h43m ago)   25h
+pod/postgres-0              1/1     Running   2 (6h43m ago)   25h
+--- базы:
+postgres
+zephyr
+--- потоки NATS:
+streams: 0 | names: []
+--- секреты и pvc:
+NAME               TYPE     DATA   AGE
+secret/zephyr-db   Opaque   2      25h
+
+NAME                                  STATUS   VOLUME                                     
+persistentvolumeclaim/postgres-data   Bound    pvc-d96cbff8-064b-4a60-a2fb-745c2be72925   
+--- app:
+app_http=200
+03:09:05Z
