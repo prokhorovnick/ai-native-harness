@@ -64,13 +64,33 @@ OpenCode читает из каталога проекта:
 ```
 python3 skills/methodologist/methodologist-harness-guard/scripts/check_harness.py
 python3 skills/methodologist/methodologist-harness-guard/scripts/check_skills.py
+python3 skills/methodologist/methodologist-harness-guard/scripts/check_references.py
+python3 skills/methodologist/methodologist-harness-guard/scripts/check_version_policy.py
+python3 skills/methodologist/methodologist-harness-guard/scripts/check_script_contracts.py
+python3 skills/methodologist/methodologist-harness-guard/scripts/check_cli_supply.py
+python3 skills/methodologist/methodologist-harness-guard/scripts/check_portability.py --markers tests/portability-markers.txt
 python3 -m unittest discover -s tests -p 'test_*.py'
 python3 tests/run_scenarios.py --tree current --out /tmp/opencode/runs/w1
+python3 tests/run_trigger_evals.py --model <модель> --out /tmp/opencode/runs/triggers
+python3 tests/trigger_explicit.py --model <модель> --out docs/processes/triggers/explicit-vs-autonomous.json
+python3 tests/office_hire_check.py
 python3 tests/build_docs.py --check
 ```
 
 Сценарии идут в изолированном каталоге с безопасными правами: без записи, shell, сети, форм, секретов и планов в панели.
+Триггеры скиллов проверяются наборами `tests/skills/<id>/trigger-set.json`; `trigger_explicit.py` отдельно сравнивает явное
+применение скилла и самостоятельный выбор (доля явного применения не является показателем качества выбора).
+
+## Эксплуатация
+
+- Установка и обновление — `office-hire [версия]` в каталоге проекта: версия — тег харнесса или `main`. Повторный запуск
+  обновляет управляемые файлы, чужие не трогает; откат — установка прежней версии.
+- Версия харнесса — тег `vГГГГ-ММ-ДД` или `vГГГГ-ММ-ДД-<суффикс>`; опубликованный тег не переставляется.
+- После правки ролей, скиллов или README: проверки из раздела «Проверки» и `python3 tests/build_docs.py` — дерево
+  `skills/TREE.md` и блок скиллов в README генерируются из `skills/tree.json`.
+- Доказательства испытаний — `docs/processes/` (описание процессов, отчёты волн, каталоги `w4-08/`, `w6/`, `w7-*`);
+  навигация по документам — `docs/processes/README.md`.
 
 ## История
 
-Правки харнесса — коммитом в `main`, с тегом для фиксации версии в проекте.
+Правки харнесса — коммитом в `main`, с тегом для фиксации версии в проекте. Миграция с прежней версии — `docs/migration/README.md`.

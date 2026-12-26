@@ -91,8 +91,21 @@ Monitoring не отвечает за заказчика, не расширяе�
 
 ## Навигация
 
+Описание процессов (действующая карта):
+
 - [Контракты, состояния и обеспечивающие процедуры](contracts.md).
 - [Подробные процессы P01–P08](processes.md).
 - [Сквозные сценарии проверки проекта процессов](scenarios.md).
+- [Привязка процессов к скиллам](core-mapping.md).
+
+Доказательства текущей версии харнесса:
+
+- `../migration/baseline/` — исходные измерения W0; `../migration/w2-install/` — установка и `doctor` (W2); `../migration/w5/` — инфраструктура (W5);
+- `w4-08/` — доказательства W4.08; `w6/` — W6 (статусы MR, релиз, платформы, hotfix, замеры); `w7-*.md` — W7 (сквозные испытания, office-hire).
+
+Архив прежней версии харнесса (отчёты 2026-12-23–24, модель `zai/glm-4.5-air`, пилотные стенды) — исторические материалы, не инструкции:
+`case-*-report.md`, `chain-report.*`, `cloud-phase-report.md`, `final-report.md`, `phase-b-report.md`, `pilot-ci-report.md`,
+`release-ci-report.md`, `autonomous-report.md`, `review.md`, `baseline*.md`, `w1-report.md`, `w2-report.md`, `w1-clean-table.md`,
+`w2-clean-table.md`, `w4-sweep-report.*`, `w4-confirm*.json`, `assumptions.md`, `facts-dropped.md`, `decision-*.md`, `mcp-verify-*.json`, `state/pilot/`.
 
 Следующий этап после приёмки процессов — привязать шаги к ролям, скиллам, инструментам и автоматическим проверкам. Дерево скиллов выводится из этих обязанностей, а не определяет их.
