@@ -187,6 +187,19 @@ class EvaluateTest(unittest.TestCase):
 
 
 class ScenarioFilesTest(unittest.TestCase):
+    def test_chain_waits_for_delivery(self):
+        # Пока результат переданного этапа не доставлен, цепочка ждёт доставку, а не обрывается по grace.
+        self.assertEqual(runner._chain_wait_limit(False, True, 180, 20), 180)
+        self.assertEqual(runner._chain_wait_limit(True, False, 180, 20), 180)
+        self.assertEqual(runner._chain_wait_limit(False, False, 180, 20), 20)
+        messages = [
+            {"type": "user", "content": [{"type": "text", "text": "запрос"}]},
+            {"type": "assistant", "content": [{"type": "tool", "name": "subagent", "state": {"status": "completed"}}]},
+            {"type": "assistant", "content": [{"type": "tool", "name": "read", "state": {"status": "completed"}}]},
+        ]
+        self.assertEqual(runner._delegation_calls(messages), 1)
+        self.assertEqual(runner._delegation_calls(messages[:1]), 0)
+
     def test_scenarios_are_valid_json_with_known_assertions(self):
         known = {"skill_loaded", "first_skill", "no_skill", "skill_denied", "first_subagent", "first_subagent_if_any",
                  "subagent_order", "no_subagent", "task_valid", "first_task_valid", "plan_valid", "text_matches",

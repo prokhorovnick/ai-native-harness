@@ -272,6 +272,27 @@ def _running_children(workdir: Path) -> list[dict]:
             if session.get("parentID") and not oc_client._finished(_messages(session["id"]))]
 
 
+def _delegation_calls(messages: list[dict]) -> int:
+    """Сколько раз родитель передавал этап исполнителю (вызовы Agent Task)."""
+    count = 0
+    for message in messages:
+        if message.get("type") != "assistant":
+            continue
+        for part in message.get("content") or []:
+            if part.get("type") == "tool" and part.get("name") in SUBAGENT_TOOLS:
+                count += 1
+    return count
+
+
+def _chain_wait_limit(pending_wake: bool, awaiting_delivery: bool, wake_timeout: float, grace: float) -> float:
+    """Сколько ждать хода родителя.
+
+    Пока результат переданного этапа не доставлен, обрывать цепочку нельзя: исполнитель
+    уже закончил, а доставка фонового результата может прийти позже окна `grace`.
+    """
+    return wake_timeout if (pending_wake or awaiting_delivery) else grace
+
+
 def _deliveries(messages: list[dict]) -> list[dict]:
     """Фоновые результаты, которые среда доставила родителю."""
     items: list[dict] = []
@@ -475,9 +496,10 @@ def run_scenario(scenario: dict, tree: str, out: Path, model: str | None) -> dic
                         ended = "max_turns"
                         break
                     continue
-                limit = wake_timeout if pending_wake else grace
+                awaiting = len(_deliveries(messages)) < _delegation_calls(messages)
+                limit = _chain_wait_limit(pending_wake, awaiting, wake_timeout, grace)
                 if not in_turn and not _running_children(workdir) and time.time() - idle_since > limit:
-                    ended = "woken_but_silent" if pending_wake else "idle"
+                    ended = "woken_but_silent" if pending_wake else ("awaiting_delivery" if awaiting else "idle")
                     break
                 time.sleep(2.0)
             messages = _messages(session_id)
