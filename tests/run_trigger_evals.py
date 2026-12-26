@@ -55,12 +55,12 @@ def skill_path(skill_id: str) -> Path | None:
 
 
 def run_query(query: str, name: str, path: Path, description: str, timeout: float, model: str | None,
-              workdir: Path, attempts: int) -> dict:
+              workdir: Path, attempts: int, all_skills: bool = False) -> dict:
     """Один прогон запроса. Любое исключение и известный сбой связи — инфраструктурный сбой: повтор."""
     outcome: dict = {"triggered": False, "error": "не запускался"}
     for attempt in range(max(1, attempts)):
         try:
-            outcome = run_eval.run_single_query(query, name, path, description, timeout, model, "build", workdir)
+            outcome = run_eval.run_single_query(query, name, path, description, timeout, model, "build", workdir, all_skills)
         except Exception as error:  # noqa: BLE001 — обрыв связи, перезапуск сервера, таймаут
             outcome = {"triggered": False, "error": f"{type(error).__name__}: {error}"}
         if not is_infra(outcome.get("error")):
@@ -70,7 +70,8 @@ def run_query(query: str, name: str, path: Path, description: str, timeout: floa
             # чтобы следующая попытка нашла сервер заново.
             oc_client._SERVER_URL_CACHE = None
             time.sleep(min(60, 15 * (attempt + 1)))
-    return {"triggered": bool(outcome.get("triggered")), "error": outcome.get("error")}
+    return {"triggered": bool(outcome.get("triggered")), "error": outcome.get("error"),
+            "skills_used": outcome.get("skills_used") or [], "workdir": outcome.get("workdir")}
 
 
 def evaluate(data: dict, threshold: float) -> dict:
@@ -116,6 +117,9 @@ def main() -> int:
     parser.add_argument("--exact", action="store_true", help="--only трактуется как точные идентификаторы")
     parser.add_argument("--rerun-failed", action="store_true", help="добавить по прогону проваленным запросам")
     parser.add_argument("--force", action="store_true", help="перезапустить наборы, у которых уже есть файл")
+    parser.add_argument("--context", choices=("single", "all"), default="single",
+                        help="single — в каталоге прогона только проверяемый скилл (строгий протокол); "
+                             "all — все скиллы дерева (выбор в реальных условиях)")
     args = parser.parse_args()
 
     sets = sorted((ROOT / "tests" / "skills").glob("*/trigger-set.json"))
@@ -153,10 +157,11 @@ def main() -> int:
             continue
         with ThreadPoolExecutor(max_workers=max(1, args.jobs)) as pool:
             outcomes = list(pool.map(lambda job: run_query(job[0], name, path, description, args.timeout, args.model,
-                                                           workdir, args.attempts), jobs))
+                                                           workdir, args.attempts, args.context == "all"), jobs))
         for (query, _), outcome in zip(jobs, outcomes):
             rows[query]["runs"].append(outcome)
-        data = {"id": skill_id, "model": args.model, "description": description, "rows": list(rows.values())}
+        data = {"id": skill_id, "model": args.model, "context": args.context, "description": description,
+                "rows": list(rows.values())}
         write_json(result_file, data)
         summary = evaluate(data, args.threshold)["summary"]
         print(f"{skill_id}: {summary['status']}; запросов {summary['queries']}, провалено {summary['failed']}, "
@@ -181,7 +186,8 @@ def main() -> int:
     }
     write_json(args.out / "report.json", summary)
     lines = ["# Триггерные наборы скиллов", "",
-             f"Модель: {args.model or 'модель сессии'}; наборов: {summary['sets']}; запросов: {summary['queries']}; "
+             f"Модель: {args.model or 'модель сессии'}; контекст: {'все скиллы дерева' if args.context == 'all' else 'только проверяемый скилл'}; "
+             f"наборов: {summary['sets']}; запросов: {summary['queries']}; "
              f"прогонов: {summary['runs']}; провалено: {summary['failed']}; не измерено: {summary['unmeasured']}; "
              f"инфра-сбоев: {summary['infra_failures']}", "",
              "| Скилл | Запросов | Пройдено | Провалено | Не измерено | Инфра-сбоев | Статус |", "|---|---|---|---|---|---|---|"]

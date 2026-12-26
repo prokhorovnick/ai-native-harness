@@ -29,6 +29,9 @@ import oc_client  # noqa: E402
 from utils import parse_skill_md, set_description  # noqa: E402
 
 
+SKILLS_ROOT = Path(__file__).resolve().parents[3] / "skills"
+
+
 def run_single_query(
     query: str,
     skill_name: str,
@@ -38,11 +41,19 @@ def run_single_query(
     model: str | None,
     agent: str,
     workdir_root: Path,
+    all_skills: bool = False,
 ) -> dict:
-    """Один прогон запроса: сработал скилл или нет."""
+    """Один прогон запроса: сработал скилл или нет.
+
+    `all_skills` кладёт в каталог прогона все скиллы дерева: так измеряется выбор в реальных условиях.
+    По умолчанию в каталоге лежит только проверяемый скилл — строгий протокол.
+    """
     workdir = workdir_root / uuid.uuid4().hex
     try:
-        oc_client.prepare_workdir(workdir, [skill_path])
+        skills = [skill_path]
+        if all_skills:
+            skills = sorted(path.parent for path in SKILLS_ROOT.rglob("SKILL.md"))
+        oc_client.prepare_workdir(workdir, skills)
         skill_md = workdir / ".opencode" / "skills" / skill_name / "SKILL.md"
         if skill_md.exists():
             set_description(skill_md, description)
@@ -62,6 +73,7 @@ def run_single_query(
             "tokens": result.get("tokens", {}),
             "duration_seconds": result.get("duration_seconds"),
             "error": result.get("error"),
+            "workdir": result.get("workdir"),
         }
     except oc_client.OcError as error:
         return {"triggered": False, "text": "", "skills_used": [], "tokens": {},

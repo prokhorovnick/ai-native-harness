@@ -284,6 +284,21 @@ def split_model(model: str) -> tuple[str, str]:
 # ---------------------------------------------------------------- рабочий каталог
 
 
+RUN_AGENT_MODES = {"build": "primary", "explore": "subagent", "general": "subagent"}
+
+
+def write_run_agent_cards(workdir: Path) -> None:
+    """Карточки агентов каталога прогона без поля `model`.
+
+    Дочерний агент без настроенной модели наследует модель родительской сессии. Карточка каталога прогона
+    перекрывает глобальную карточку оператора того же имени; поле `model` в карточках не задаётся.
+    """
+    agents_dir = workdir / ".opencode" / "agents"
+    agents_dir.mkdir(parents=True, exist_ok=True)
+    for name, mode in RUN_AGENT_MODES.items():
+        (agents_dir / f"{name}.md").write_text(f"---\nmode: {mode}\n---\n", encoding="utf-8")
+
+
 def prepare_workdir(
     workdir: Path,
     skills: list[Path] | None = None,
@@ -300,6 +315,9 @@ def prepare_workdir(
 
     `transform_agent(path)` вызывается для каждой скопированной роли: прогон
     может заменить блок прав на безопасный профиль, не меняя текст инструкции.
+
+    В каталог прогона также кладутся карточки `build`, `explore`, `general` без поля `model`
+    (`write_run_agent_cards`): дочерний агент без настроенной модели наследует модель родителя.
     """
     workdir = Path(workdir).expanduser().resolve()
     workdir.mkdir(parents=True, exist_ok=True)
@@ -319,6 +337,7 @@ def prepare_workdir(
             shutil.copy2(role, target)
             if transform_agent is not None:
                 transform_agent(target)
+    write_run_agent_cards(workdir)
     return workdir
 
 
