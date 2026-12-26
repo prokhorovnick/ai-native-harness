@@ -18,6 +18,7 @@ os_region, os_user_domain, os_project_domain_id. Значения секрето
 from __future__ import annotations
 
 import argparse
+import ipaddress
 import base64
 import json
 import os
@@ -328,6 +329,24 @@ def check_prefix(name: str, prefix: str | None, action: str) -> None:
         raise GuardError(f"имя «{name}» не начинается с префикса «{prefix}»: действие «{action}» отклонено")
 
 
+def check_cidr(value: str | None, source: str) -> str:
+    """Адрес источника правила безопасности: обязателен и проверяется до сетевых изменений.
+
+    Правило без явного адреса не создаётся: открывать доступ всем по умолчанию нельзя,
+    а подставлять чужой адрес вместо отсутствующего — значит выдумывать доступ.
+    """
+    text = (value or "").strip()
+    if not text:
+        raise GuardError(f"{source}: нужен адрес источника (CIDR); без явного адреса правила не создаются")
+    try:
+        network = ipaddress.ip_network(text, strict=False)
+    except ValueError as error:
+        raise GuardError(f"{source}: неверный CIDR «{text}»") from error
+    if network.version != 4:
+        raise GuardError(f"{source}: поддерживается только IPv4, получено «{text}»")
+    return text
+
+
 def parse_group_rule(text: str) -> tuple[str, tuple[str, int | None, int | None], str]:
     """`<группа>=tcp:22@<cidr>` → (группа, (протокол, порт от, порт до), cidr)."""
     group, _, rest = text.partition("=")
@@ -335,7 +354,7 @@ def parse_group_rule(text: str) -> tuple[str, tuple[str, int | None, int | None]
     if not group.strip() or not rule.strip():
         raise GuardError(f"правило «{text}»: ожидается ГРУППА=протокол[:порты][@cidr]")
     protocol, port_min, port_max = parse_rule(rule)
-    return group.strip(), (protocol, port_min, port_max), (cidr.strip() or "0.0.0.0/0")
+    return group.strip(), (protocol, port_min, port_max), check_cidr(cidr, f"правило «{text}»")
 
 
 def format_rule(protocol: str, port_min: int | None, port_max: int | None, cidr: str) -> str:
@@ -535,7 +554,7 @@ def main(argv: list[str] | None = None) -> int:
     secgroup = sub.add_parser("secgroup-ensure")
     secgroup.add_argument("--name", required=True)
     secgroup.add_argument("--rule", action="append", required=True, help="tcp:22 | tcp:8000-9000 | icmp")
-    secgroup.add_argument("--cidr", default="0.0.0.0/0")
+    secgroup.add_argument("--cidr", help="адрес источника правил (CIDR), обязателен")
     secgroup.add_argument("--description", default="")
 
     inspect_parser = sub.add_parser("inspect")
@@ -619,6 +638,7 @@ def main(argv: list[str] | None = None) -> int:
             created = client.keypair_create(args.name, public_key)
             emit({"name": args.name, "exists": False, "fingerprint": created.get("fingerprint")}, args.json)
         elif args.command == "secgroup-ensure":
+            cidr = check_cidr(args.cidr, "--cidr")
             rules = [parse_rule(item) for item in args.rule]
             group = next((item for item in client.secgroups() if item.get("name") == args.name), None)
             created = group is None
@@ -632,11 +652,11 @@ def main(argv: list[str] | None = None) -> int:
                     item.get("protocol") == protocol
                     and item.get("port_range_min") == port_min
                     and item.get("port_range_max") == port_max
-                    and item.get("remote_ip_prefix") == args.cidr
+                    and item.get("remote_ip_prefix") == cidr
                     for item in current
                 )
                 if not exists:
-                    client.secgroup_rule_create(group_id, protocol, port_min, port_max, args.cidr)
+                    client.secgroup_rule_create(group_id, protocol, port_min, port_max, cidr)
                     added.append(f"{protocol}:{port_min}-{port_max}" if port_min is not None else protocol)
             emit({"name": args.name, "id": group_id, "created": created, "rules_added": added}, args.json)
         elif args.command == "quota":

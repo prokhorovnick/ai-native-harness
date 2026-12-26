@@ -194,6 +194,8 @@ class Delete(unittest.TestCase):
             code, out, err = run(["delete", "--id", "s0", "--prefix", "demo-", "--confirm"], fake)
             self.assertEqual(code, cc.EXIT_OK)
             self.assertTrue(any(call[0] == "DELETE" for call in fake.calls))
+            # разрешённый случай: сервера больше нет в списке
+            self.assertEqual(fake.servers, [])
             fake2 = Fake(servers=[{"id": "s9", "name": "broker-vm-linux", "status": "ACTIVE", "addresses": {}}])
             code, out, err = run(["delete", "--id", "s9", "--prefix", "demo-", "--confirm"], fake2)
             self.assertEqual(code, cc.EXIT_GUARD)
@@ -227,7 +229,8 @@ class Access(unittest.TestCase):
 
     def test_secgroup_rules_are_idempotent(self):
         fake = Fake()
-        argv = ["--json", "secgroup-ensure", "--name", "demo-sg", "--rule", "tcp:22", "--rule", "tcp:443", "--rule", "icmp"]
+        argv = ["--json", "secgroup-ensure", "--name", "demo-sg", "--cidr", "10.0.0.1/32",
+                "--rule", "tcp:22", "--rule", "tcp:443", "--rule", "icmp"]
         code, out, err = self._run(fake, argv)
         self.assertEqual(code, cc.EXIT_OK)
         self.assertIn('"created": true', out)
@@ -240,13 +243,43 @@ class Access(unittest.TestCase):
         self.assertEqual(len(fake.rules), 3)
 
     def test_bad_rule_is_refused(self):
-        code, out, err = self._run(Fake(), ["secgroup-ensure", "--name", "demo-sg", "--rule", "sctp:22"])
+        code, out, err = self._run(Fake(), ["secgroup-ensure", "--name", "demo-sg", "--cidr", "10.0.0.1/32", "--rule", "sctp:22"])
         self.assertEqual(code, cc.EXIT_GUARD)
+        self.assertIn("неизвестный протокол", err)
+
+    def test_missing_cidr_is_refused_before_any_call(self):
+        # Адрес источника обязателен: без него правила не создаются и ни одного запроса к API не уходит.
+        fake = Fake()
+        code, out, err = self._run(fake, ["secgroup-ensure", "--name", "demo-sg", "--rule", "tcp:22"])
+        self.assertEqual(code, cc.EXIT_GUARD)
+        self.assertIn("нужен адрес источника", err)
+        self.assertEqual(fake.calls, [])
+        fake = Fake()
+        code, out, err = self._run(fake, ["apply", "--name", "demo-tools", "--flavor", "skyhost.vds-2", "--image", "Debian-12-amd64",
+                                         "--network", "Internet-01", "--secgroup", "demo-sg", "--rule", "demo-sg=tcp:22",
+                                         "--prefix", "demo-"])
+        self.assertEqual(code, cc.EXIT_GUARD)
+        self.assertIn("нужен адрес источника", err)
+        # аутентификация — единственный POST; изменений ресурсов нет
+        self.assertFalse([call for call in fake.calls if call[0] in {"POST", "PUT", "DELETE"} and not call[1].endswith("/auth/tokens")])
+
+    def test_invalid_cidr_is_refused(self):
+        for cidr in ("10.0.0.1/33", "не-адрес", "2001:db8::/32"):
+            fake = Fake()
+            code, out, err = self._run(fake, ["secgroup-ensure", "--name", "demo-sg", "--cidr", cidr, "--rule", "tcp:22"])
+            self.assertEqual(code, cc.EXIT_GUARD, cidr)
+            self.assertEqual(fake.calls, [], cidr)
+
+    def test_explicit_cidr_is_used(self):
+        fake = Fake()
+        code, out, err = self._run(fake, ["--json", "secgroup-ensure", "--name", "demo-sg", "--cidr", "10.0.0.7/32", "--rule", "tcp:22"])
+        self.assertEqual(code, cc.EXIT_OK)
+        self.assertEqual([rule["remote_ip_prefix"] for rule in fake.rules], ["10.0.0.7/32"])
 
     def test_secgroup_uses_neutron_api(self):
         # Устаревшие адреса Nova в CloudCore не работают: группы и правила — только через Neutron.
         fake = Fake()
-        code, out, err = self._run(fake, ["--json", "secgroup-ensure", "--name", "demo-sg", "--rule", "tcp:22"])
+        code, out, err = self._run(fake, ["--json", "secgroup-ensure", "--name", "demo-sg", "--cidr", "10.0.0.1/32", "--rule", "tcp:22"])
         self.assertEqual(code, cc.EXIT_OK)
         self.assertFalse([call for call in fake.calls if "os-security-group" in call[1]])
         posted = [call for call in fake.calls if call[0] == "POST" and call[1].endswith("/v2.0/security-group-rules")]
