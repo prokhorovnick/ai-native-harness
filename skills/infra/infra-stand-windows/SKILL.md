@@ -1,6 +1,6 @@
 ---
 name: infra-stand-windows
-description: "Используй, когда нужен тестовый Windows-стенд `<product>-vm-windows`: развернуть или пересоздать стенд из образа, скриншот, команды, файлы, приложения, раннер, авто-выключение. Не для Linux, macOS и отдельных серверов."
+description: "Используй для Windows-стенда `<product>-vm-windows`: развернуть из образа, скриншот, команды, файлы, приложения, раннер, авто-выключение. Не для Linux и macOS (infra-stand-linux, infra-stand-macos), серверов CloudCore и Serverspace."
 ---
 
 # Windows-стенд

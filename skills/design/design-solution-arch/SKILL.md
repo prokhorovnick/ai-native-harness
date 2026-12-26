@@ -1,6 +1,6 @@
 ---
 name: design-solution-arch
-description: "Используй для проектирования архитектуры решения: состав компонентов и связи, выбор стека, варианты и рекомендация. Не для серверов, кластеров и доменов (design-enterprise), устройства (design-component-specs), кода (developer-implement)."
+description: "Используй для архитектуры решения: компоненты и связи, стек, варианты. Не для слоёв, моделей и эндпоинтов сервиса (design-component-specs), дизайна экранов (design-ui), серверов и доменов (design-enterprise), кода (developer-implement)."
 ---
 
 # Архитектура решения

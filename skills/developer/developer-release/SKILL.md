@@ -1,6 +1,6 @@
 ---
 name: developer-release
-description: "Используй для релизного цикла проекта: SemVer-теги, merge commit, Conventional Commits, release notes, Gitea Releases, hotfix и откат. Не для настройки workflow и конвейера (developer-ci), MR (developer-git), стендов и развёртывания."
+description: "Используй для релизного цикла проекта: SemVer-теги, Conventional Commits, release notes, Gitea Releases, hotfix и откат. Не для настройки workflow, конвейера и сбоев сборки (developer-ci), MR (developer-git), стендов и развёртывания."
 ---
 
 # Релизный цикл

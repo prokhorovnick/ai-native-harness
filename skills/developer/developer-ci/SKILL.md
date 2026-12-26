@@ -1,6 +1,6 @@
 ---
 name: developer-ci
-description: "Используй для конвейера Gitea Actions: workflow MR и тега, матрица платформ из knowledge, сборки и smoke-тесты iOS/Android/desktop, Vault, раннеры и диспетчер. Не для стендов и установки раннеров (infra-stand)."
+description: "Используй для конвейера Gitea Actions: workflow MR и тега, матрица платформ, сборки и smoke-тесты iOS/Android/desktop, Vault, раннеры и диспетчер. Не для стендов, установки раннеров и пересоздания macOS (infra-stand, infra-stand-macos)."
 ---
 
 # Конвейер сборки
