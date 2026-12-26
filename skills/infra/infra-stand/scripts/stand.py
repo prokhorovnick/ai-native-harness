@@ -162,6 +162,12 @@ def stdout_of(result: dict) -> str:
     return text
 
 
+def stderr_of(result: dict) -> str:
+    """Ошибка канала: при недоступном SSH именно она объясняет, почему готовность не заявлена."""
+    data = result.get("data")
+    return str(data.get("stderr", "")).strip() if isinstance(data, dict) else ""
+
+
 def run_tool(bridge: Bridge, tools: dict, command: str, as_root: bool = False) -> dict:
     if bridge.platform == "windows":
         result = bridge.call(tools["run"], {"command": command})
@@ -236,7 +242,7 @@ def operate(stand: dict, operation: str, args) -> dict:
             if checks[0]["ok"]:
                 host = run_tool(bridge, tools, HOSTNAME[platform], as_root=False)
                 checks.append({"name": "identity", "ok": host["ok"] and stdout_of(host).lower() == str(stand.get("host", "")).lower(),
-                               "detail": stdout_of(host)})
+                               "detail": stdout_of(host) or stderr_of(host)[:200]})
                 idle = run_tool(bridge, tools, IDLE_CONFIG[platform], as_root=True)
                 try:
                     idle_minutes = json.loads(stdout_of(idle)).get("idle_minutes")

@@ -31,11 +31,12 @@ print(data[key])
 PRELUDE = "\n".join([
     'ioreg() { printf \'    "HIDIdleTime" = %d\\n\' "$(( $(date +%s) * 1000000000 - IDLE_TEST_HID_NS ))"; }',
     'netstat() { [ -n "$IDLE_TEST_SSH" ] && printf \'%s\\n\' "$IDLE_TEST_SSH"; return 0; }',
-    'sysctl() { case "$2" in hw.ncpu) echo "${IDLE_TEST_CORES:-4}";; vm.loadavg) echo "{ ${IDLE_TEST_LOAD:-0.10} 0.00 0.00 }";; esac; }',
+    'sysctl() { case "$2" in hw.ncpu) echo "${IDLE_TEST_CORES:-4}";; esac; }',
+    'ps() { printf "%s\\n" "${IDLE_TEST_PS:-root 0.0}"; }',
     'stat() { command stat -c %Y "$3"; }',
     PLUTIL,
     'wall() { return 0; }',
-    'export -f ioreg netstat sysctl stat plutil wall',
+    'export -f ioreg netstat sysctl stat plutil wall ps',
     f'exec bash "{SCRIPT}"',
 ])
 
@@ -56,7 +57,7 @@ class IdleShutdownMacosTest(unittest.TestCase):
         config.update(overrides)
         self.config.write_text(json.dumps(config), encoding="utf-8")
 
-    def run_script(self, *, ssh=False, hid_idle=3600, load=0.10, cores=4, config=True):
+    def run_script(self, *, ssh=False, hid_idle=3600, load=0.10, cores=4, config=True, ps_output="root 0.0"):
         env = dict(os.environ)
         env.update({
             "MANAGE_MACOS_IDLE_CONFIG": str(self.config) if config else str(self.base / "missing.json"),
@@ -67,6 +68,7 @@ class IdleShutdownMacosTest(unittest.TestCase):
             "IDLE_TEST_HID_NS": str((int(time.time()) - int(hid_idle)) * 1000000000),
             "IDLE_TEST_LOAD": str(load),
             "IDLE_TEST_CORES": str(cores),
+            "IDLE_TEST_PS": ps_output,
         })
         return subprocess.run(["bash", "-c", PRELUDE], env=env, capture_output=True, text=True, timeout=60)
 
@@ -203,19 +205,26 @@ class IdleShutdownMacosTest(unittest.TestCase):
         self.assert_idle(result, 600)
         self.assert_no_poweroff()
 
-    def test_cpu_load_above_threshold_counts_as_live_activity(self):
+    def test_work_cpu_above_threshold_counts_as_live_activity(self):
+        # Сборка под ci: 300 % одного ядра при 4 ядрах и пороге 70 % (280 %) — живая работа.
         self.write_config(cpu_threshold_percent=70)
-        self.set_state(last_age=5000)
-        result = self.run_script(load=3.2, cores=4)
-        self.assertIn("activity detected ( cpu-load(3.2>=2.80)", result.stdout)
-        self.assert_no_poweroff()
+        result = self.run_script(ps_output="ci 250.0\ntester 50.0\nroot 900.0", cores=4)
+        self.assertIn("work-cpu", result.stdout)
+        self.assertNotIn("idle ", result.stdout)
 
-    def test_cpu_load_below_threshold_does_not_count(self):
+    def test_work_cpu_below_threshold_does_not_count(self):
         self.write_config(cpu_threshold_percent=70)
-        self.set_state(last_age=600)
-        result = self.run_script(load=1.0, cores=4)
-        self.assert_idle(result, 600)
-        self.assert_no_poweroff()
+        result = self.run_script(ps_output="ci 40.0\ntester 3.0\nroot 900.0", cores=4)
+        self.assertNotIn("work-cpu", result.stdout)
+
+    def test_system_daemons_do_not_keep_machine_on(self):
+        # Регрессия: системные демоны (tccd, apfsd, sandboxd) держат загрузку системы выше порога часами.
+        # Рабочие процессы ci и tester при этом простаивают — стенд должен выключаться.
+        self.write_config(cpu_threshold_percent=70)
+        self.set_state(last_age=31 * 60)
+        result = self.run_script(ps_output="root 153.0\nci 0.0\ntester 0.0", cores=4)
+        self.assertIn("idle threshold reached", result.stdout)
+        self.assertFalse(self.off.exists())
 
     def test_active_file_with_live_pid_holds_machine(self):
         self.set_state(last_age=5000)

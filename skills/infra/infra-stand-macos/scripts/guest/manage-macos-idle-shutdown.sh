@@ -106,15 +106,22 @@ if [ -f "$KEEPALIVE" ]; then
     fi
 fi
 
-# 5. CPU load average (1 minute) >= cpu_threshold_percent of the core count.
-load1=$(sysctl -n vm.loadavg 2>/dev/null | awk '{print $2}')
+# 5. Рабочая нагрузка: суммарная загрузка процессов пользователей ci (раннер) и tester (сессия агента)
+#    >= cpu_threshold_percent от числа ядер. Системные демоны (tccd, apfsd, sandboxd, diagnosticd)
+#    в расчёт не входят: после сборок они держат среднюю загрузку системы выше порога часами,
+#    хотя работа не идёт, и стенд не выключился бы никогда. Порог не меняется — меняется величина:
+#    считается нагрузка рабочих процессов, а не всей системы.
+WORK_USERS="${MANAGE_MACOS_WORK_USERS:-ci tester}"
 cores=$(sysctl -n hw.ncpu 2>/dev/null)
 case "$cores" in ''|*[!0-9]*) cores=4 ;; esac
-case "$load1" in ''|*[!0-9.]*) load1="" ;; esac
-if [ -n "$load1" ] && awk -v l="$load1" -v c="$cores" -v t="$CPU_THRESHOLD" 'BEGIN { exit !(l >= c * t / 100.0) }'; then
+work_cpu=$(ps -A -o user=,pcpu= 2>/dev/null | awk -v users="$WORK_USERS" 'BEGIN { n = split(users, list, " "); for (i = 1; i <= n; i++) want[list[i]] = 1 }
+    want[$1] { total += $2 } END { printf "%.2f", total + 0 }')
+case "$work_cpu" in ''|*[!0-9.]*) work_cpu="" ;; esac
+# work_cpu — в процентах одного ядра (pcpu), порог — cores * cpu_threshold_percent.
+if [ -n "$work_cpu" ] && awk -v l="$work_cpu" -v c="$cores" -v t="$CPU_THRESHOLD" 'BEGIN { exit !(l >= c * t) }'; then
     active=1
     live=1
-    why="$why cpu-load($load1>=$(awk -v c="$cores" -v t="$CPU_THRESHOLD" 'BEGIN{printf "%.2f", c*t/100}'))"
+    why="$why work-cpu($work_cpu>=$(awk -v c="$cores" -v t="$CPU_THRESHOLD" 'BEGIN{printf "%.2f", c*t}'))"
 fi
 
 if [ "$active" = 1 ]; then
