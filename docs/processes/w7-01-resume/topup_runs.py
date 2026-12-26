@@ -21,15 +21,16 @@ R4 = Path(os.environ.get("HARNESS_TOPUP_R4", "/tmp/opencode/runs/w7-triggers-m31
 RUN_ROOT = Path(os.environ["HARNESS_RUN_ROOT"]) if os.environ.get("HARNESS_RUN_ROOT") else None
 MODEL = "minimax/MiniMax-M3.1-Flash"
 WANT = 2
-JOBS = 8
+JOBS = 16
 
 
 def clean_runs(row: dict) -> list:
     return [run for run in row["runs"] if not evals.is_infra(run.get("error"))]
 
 
-r4_skills = {path.stem for path in R4.glob("*.json")} if (R4 / "sets").is_dir() else set()
-sources = [directory / "sets" for directory in (BASE, R4) if (directory / "sets").is_dir()]
+# Наборы итоговой конфигурации (R4) заменяют наборы первого прогона: добор идёт только по ним.
+r4_skills = {path.stem for path in (R4 / "sets").glob("*.json")} if (R4 / "sets").is_dir() else set()
+sources = [R4 / "sets"] if r4_skills else [BASE / "sets"]
 groups: dict[Path, list] = defaultdict(list)
 for path in sorted(path for directory in sources for path in directory.glob("*.json")):
     if path.stem in r4_skills and path.parent != R4 / "sets":

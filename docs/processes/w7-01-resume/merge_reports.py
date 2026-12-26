@@ -14,6 +14,8 @@ PRE_FIX_OK = {"S02-skill-denied", "S03-skill-allowed"}  # не зависят о
 
 # (отчёт, дерево после уточнения pm-process); порядок — приоритет
 SOURCES = [
+    ("/tmp/opencode/runs/w7-02-pm-m31/report.json", True),
+    ("/tmp/opencode/runs/w7-02-c01-m31/report.json", True),
     ("/tmp/opencode/runs/w7-02-pm-rerun2/report.json", True),
     ("/tmp/opencode/runs/w7-02-c01-rerun2/report.json", True),
     ("/tmp/opencode/runs/w7-02-s01/report.json", True),

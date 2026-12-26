@@ -96,6 +96,7 @@ def mean(value: int, count: int) -> str:
 
 base, r4 = load(BASE), load(R4)
 final = {**base, **r4}
+from_base = sorted(set(base) - set(r4))
 limitations = json.loads(LIMITATIONS.read_text(encoding="utf-8")) if LIMITATIONS.is_file() else {}
 guard = json.loads(GUARD.read_text(encoding="utf-8")) if GUARD.is_file() else {}
 explicit = json.loads(EXPLICIT.read_text(encoding="utf-8")) if EXPLICIT.is_file() else {}
@@ -183,6 +184,7 @@ lines = [
     f"- Наборов: {totals['sets']}; запросов: {totals['queries']} ({totals['pos']} положительных, {totals['neg']} отрицательных); прогонов: {totals['runs']}, чистых: {totals['clean']}, инфраструктурных сбоев: {totals['infra']}.",
     f"- Измерение: чисто — {totals['clean_measured']}; с ограничением — {totals['limited']}; не измерено — {totals['not_measured']}; инфраструктурный сбой без чистого прогона — {totals['infra_only']}.",
     f"- Поведение по основной метрике (первый выбор): пройдено {totals['passed']}; ложных срабатываний {totals['false_positive']}; пропусков {totals['miss']}; нестабильных {totals['unstable']}.",
+    f"- На итоговой конфигурации (после четвёртого раунда границ) измерено наборов: {len(r4)}; измерены до четвёртого раунда и не перепрогонялись: {len(from_base)} ({', '.join('`' + item + '`' for item in from_base) or 'нет'}).",
     f"- Вторая метрика (целевой скилл загружен среди прочих): отрицательных запросов, где целевой скилл попал в список загруженных, — {totals['loaded_false_positive']} из {totals['neg']}; в среднем скиллов на прогон — {mean(totals['skills_total'], totals['clean'])}.",
     "",
     "| Скилл | Запросов | Положительных | Отрицательных | Чистых прогонов | Измерено чисто | С ограничением | Не измерено | Инфра-сбой | Ложных срабатываний | Пропусков | Нестабильных |",
@@ -234,7 +236,7 @@ if explicit and "MiniMax-M3.1-Flash" in str(explicit.get("model")):
     ]
 elif explicit:
     es = explicit["summary"]
-    lines.append(f"- На новой модели сравнение не выполнялось (лимит провайдера). Прежняя модель `zai/glm-5.3-flash`, описания второго раунда: самостоятельный выбор — ожидаемый скилл в {es['autonomous_expected']:.1%} запросов, явное применение — в {es['explicit_expected']:.1%}, лишние скиллы при явном применении — в {es['explicit_extra_skills']:.1%} (`w7-01-explicit-vs-autonomous-glm-5.3-flash.json`).")
+    lines.append(f"- На новой модели сравнение не выполнялось: приоритет отдан триггерным наборам. Прежняя модель `zai/glm-5.3-flash`, описания второго раунда: самостоятельный выбор — ожидаемый скилл в {es['autonomous_expected']:.1%} запросов, явное применение — в {es['explicit_expected']:.1%}, лишние скиллы при явном применении — в {es['explicit_extra_skills']:.1%} (`w7-01-explicit-vs-autonomous-glm-5.3-flash.json`).")
 else:
     lines.append("- Сравнение не выполнялось.")
 lines += [
@@ -247,7 +249,8 @@ if totals["false_positive"] == 0 and totals["miss"] == 0 and totals["not_measure
 else:
     lines += [
         f"- По основной метрике (первый выбор) пройдено {totals['passed']} из {totals['queries']} запросов; ложных срабатываний {totals['false_positive']}, пропусков {totals['miss']}, без чистого прогона {totals['not_measured'] + totals['infra_only']}. W7.01 не закрыта: критерий «положительные и близкие отрицательные триггеры у всех 32 скиллов» выполнен не полностью.",
-        "- Перечень — в разделе 2. Условие возобновления: решение заказчика (принять с перечнем исключений или сменить модель) либо устойчивое снижение доли ошибок первого выбора.",
+        "- Перечень — в разделе 2. Наборы, измеренные до четвёртого раунда, в итоговую конфигурацию не входят: для полного зачёта их нужно перепрогнать.",
+        "- Условие возобновления: пятый раунд границ по перечисленным строкам с перепрогоном изменённых наборов и перепрогон остальных наборов на итоговой конфигурации; либо решение заказчика принять с перечнем исключений.",
     ]
 (ROOT / "docs/processes/w7-01-triggers.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 print("отчёт записан:", ROOT / "docs/processes/w7-01-triggers.md")

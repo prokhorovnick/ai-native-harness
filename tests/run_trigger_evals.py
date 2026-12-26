@@ -131,6 +131,8 @@ def main() -> int:
     parser.add_argument("--root", type=Path, default=None,
                         help="общий каталог сессии-владельца (HARNESS_RUN_PARENT_ID): прогоны набора идут в нём, "
                              "отдельные каталоги не создаются")
+    parser.add_argument("--no-prepare", action="store_true",
+                        help="не пересобирать скиллы общего каталога (они уже на месте): нужно для параллельных проходов")
     parser.add_argument("--stop-after-skills", type=int, default=None,
                         help="остановить прогон, когда модель загрузила указанное число скиллов (первый выбор)")
     parser.add_argument("--profile", choices=("read-only", "skill-only"), default="read-only",
@@ -176,7 +178,8 @@ def main() -> int:
         prepare = args.root is None
         if args.root is not None:
             skills = [path] if args.context == "single" else sorted(item.parent for item in (ROOT / "skills").rglob("SKILL.md"))
-            prepare_root(args.root, skills)
+            if not args.no_prepare:
+                prepare_root(args.root, skills)
             workdir = args.root
         with ThreadPoolExecutor(max_workers=max(1, args.jobs)) as pool:
             outcomes = list(pool.map(lambda job: run_query(job[0], name, path, description, args.timeout, args.model,
