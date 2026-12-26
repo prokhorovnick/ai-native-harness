@@ -471,8 +471,10 @@ def _agent_missing(session_id: str, wait: float = 6.0) -> bool:
     while time.time() < deadline:
         payload = api("GET", f"/api/session/{session_id}/message?order=asc")
         for message in payload.get("data") or []:
-            error = message.get("error") or {}
-            if "Agent not found" in str(error.get("message") or ""):
+            error = message.get("error")
+            # Ошибка провайдера может прийти строкой, а не объектом: тогда это не «агент не найден».
+            detail = error.get("message") if isinstance(error, dict) else error
+            if "Agent not found" in str(detail or ""):
                 return True
         time.sleep(1.0)
     return False

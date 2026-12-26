@@ -40,7 +40,7 @@ INFRA_MARKERS = (
     "rate limit", "rate-limit", "quota", "timeout", "timed out", "таймаут", "connection reset",
     "connectionreset", "connectionrefused", "connection refused", "remotedisconnected", "broken pipe",
     "urlopen error", "сервер недоступен", "http 5", "http 4", "agent not found", "skill not found",
-    "session not found", "сессия удалена снаружи",
+    "session not found", "сессия удалена снаружи", "object has no attribute 'get'",
 )
 
 
