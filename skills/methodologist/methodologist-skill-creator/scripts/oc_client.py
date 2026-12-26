@@ -16,6 +16,7 @@ HTTP-сервер OpenCode, который поднимает OpenChamber ряд
 from __future__ import annotations
 
 import base64
+import errno
 import json
 import os
 import re
@@ -187,22 +188,50 @@ def _auth_header() -> str:
 # ---------------------------------------------------------------- HTTP
 
 
-def api(method: str, path: str, body: dict | None = None, timeout: float = 300) -> dict:
-    """Запрос к API сервера OpenCode. Возвращает тело ответа."""
-    url = server_url() + path
-    data = json.dumps(body).encode() if body is not None else None
+def _build_request(url: str, method: str, data: bytes | None) -> urllib.request.Request:
     request = urllib.request.Request(url, data=data, method=method)
     request.add_header("Authorization", _auth_header())
     if data is not None:
         request.add_header("Content-Type", "application/json")
+    return request
+
+
+def _read(url: str, method: str, data: bytes | None, timeout: float) -> str:
+    with urllib.request.urlopen(_build_request(url, method, data), timeout=timeout) as response:
+        return response.read().decode()
+
+
+def api(method: str, path: str, body: dict | None = None, timeout: float = 300) -> dict:
+    """Запрос к API сервера OpenCode. Возвращает тело ответа.
+
+    Если соединение отклонено, адрес сервера переоткрывается и запрос повторяется один раз:
+    управляемый экземпляр OpenCode может быть перезапущен на другом порту, а длинный прогон
+    держит адрес в кеше процесса. Повтор возможен только при отказе соединения — запрос
+    до сервера не дошёл; таймаут чтения не повторяется, чтобы не дублировать отправку.
+    """
+    global _SERVER_URL_CACHE
+    data = json.dumps(body).encode() if body is not None else None
+    url = server_url() + path
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
-            raw = response.read().decode()
+        raw = _read(url, method, data, timeout)
     except urllib.error.HTTPError as error:
         detail = error.read().decode(errors="replace")[:400]
         raise OcError(f"{method} {path} → HTTP {error.code}: {detail}") from error
     except urllib.error.URLError as error:
-        raise OcError(f"{method} {path} → сервер недоступен ({server_url()}): {error.reason}") from error
+        refused = isinstance(error.reason, OSError) and error.reason.errno in (errno.ECONNREFUSED, errno.ECONNRESET)
+        if not refused or os.environ.get("OPENCODE_SERVER_URL"):
+            raise OcError(f"{method} {path} → сервер недоступен ({server_url()}): {error.reason}") from error
+        _SERVER_URL_CACHE = None
+        retry = server_url() + path
+        if retry == url:
+            raise OcError(f"{method} {path} → сервер недоступен ({server_url()}): {error.reason}") from error
+        try:
+            raw = _read(retry, method, data, timeout)
+        except urllib.error.HTTPError as error2:
+            detail = error2.read().decode(errors="replace")[:400]
+            raise OcError(f"{method} {path} → HTTP {error2.code}: {detail}") from error2
+        except urllib.error.URLError as error2:
+            raise OcError(f"{method} {path} → сервер недоступен ({server_url()}): {error2.reason}") from error2
     if not raw:
         return {}
     try:
