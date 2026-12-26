@@ -67,9 +67,9 @@ def main() -> int:
         legacy.write_text("---\nname: office-legacy\ndescription: Устаревший скилл прежней версии.\n---\n\n# Office legacy\n", encoding="utf-8")
         run(["git", "add", "-A"], cwd=remote)
         run(["git", "commit", "-q", "-m", "test: устаревший управляемый файл"], cwd=remote)
-        old_tree = {k: v for k, v in tree(remote).items() if k.startswith(("agents/", "skills/"))}
+        old_tree = {k: v for k, v in tree(remote).items() if k.startswith(("agents/", "skills/", "automation/"))}
         run(["git", "checkout", "-q", "new"], cwd=remote)
-        new_tree = {k: v for k, v in tree(remote).items() if k.startswith(("agents/", "skills/"))}
+        new_tree = {k: v for k, v in tree(remote).items() if k.startswith(("agents/", "skills/", "automation/"))}
         check("ветка old содержит устаревший управляемый файл", LEGACY_SKILL in old_tree and LEGACY_SKILL not in new_tree)
 
         # 1. Чистый проект
