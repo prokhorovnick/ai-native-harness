@@ -17,6 +17,13 @@
 - `test_trigger_sets.py` — полнота триггерных наборов и соответствие доступам (домены и роли).
 - `trigger_diag.py` — ложные срабатывания при всех скиллах сразу; `trigger_explicit.py` — сравнение явного применения скилла и самостоятельного выбора.
 - `office_hire_check.py` — установка, повторная установка, обновление со старой версии, чужие файлы, откат.
+- `install_check.py` — установка и инициализация профиля в двух проектах с разными путями и стеками.
+- `role_restrictions_check.py` — живые права ролей в установленной копии: запрет доказывается только отклонённой попыткой правки.
+- `test_roles.py` — ровно шесть ролей и архитектурная компетенция designer; `test_project.py` — профиль, `doctor` и изоляция проектов.
+- `test_build_docs.py` — свежесть сгенерированного дерева скиллов и блока README.
+- `run_coverage.py` — проверки всех ID реестра `coverage.json`: unit-тесты, сценарии, живые доказательства.
+- `final_audit.py` — секреты, привязки, переносимость, чистота дерева и совпадение с удалённой веткой.
+- `compare_baseline.py` — сравнение прогона сценариев с базовым прогоном W0.
 - `build_roles.py`, `build_docs.py` — генераторы блока прав инструментов в ролях и дерева/README из `skills/tree.json`; `--check` сверяет файлы с манифестом.
 - `skills/methodologist/methodologist-harness-guard/scripts/check_*.py` — проверки состава и прав, дерева скиллов, ссылок, контрактов ранбуков, переносимости, политики версий и поставки CLI; запускаются из корня репозитория.
 
@@ -28,6 +35,9 @@ python3 tests/run_scenarios.py --tree current --model <provider/id> --out /tmp/o
 python3 tests/run_scenarios.py --tree ref:<sha> --model <provider/id> --out /tmp/opencode/runs/baseline
 python3 tests/build_docs.py --check
 python3 tests/run_trigger_evals.py --model <provider/id> --out /tmp/opencode/runs/triggers --jobs 1 --runs 2
+python3 tests/run_scenarios.py --tree current --model <provider/id> --only C01-full-chain,G01-product-designer-first --exact --jobs 1 --out /tmp/opencode/runs/w7-05
+python3 tests/run_coverage.py --scenarios-report /tmp/opencode/runs/w7-05/report.json --out docs/processes/w7-02-coverage.json --update
+python3 tests/final_audit.py --repo .
 ```
 
 ## Границы

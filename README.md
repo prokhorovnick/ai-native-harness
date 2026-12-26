@@ -74,8 +74,17 @@ python3 tests/run_scenarios.py --tree current --out /tmp/opencode/runs/w1
 python3 tests/run_trigger_evals.py --model <модель> --out /tmp/opencode/runs/triggers
 python3 tests/trigger_explicit.py --model <модель> --out docs/processes/triggers/explicit-vs-autonomous.json
 python3 tests/office_hire_check.py
+python3 tests/install_check.py --deploy <репозиторий ядра> --out docs/processes/w7-02-install
+python3 tests/role_restrictions_check.py --model <модель> --out docs/processes/w7-02-role-restrictions.json
+python3 tests/run_coverage.py --scenarios-report <отчёт сценариев> --out docs/processes/w7-02-coverage.json
+python3 tests/compare_baseline.py --baseline docs/migration/baseline/report.json --current <отчёт сценариев> --out docs/processes/w7-05-comparison.md
+python3 tests/final_audit.py --repo <репозиторий>
 python3 tests/build_docs.py --check
 ```
+
+`run_coverage.py` выполняет проверки каждого ID реестра `tests/coverage.json`; `final_audit.py` ищет секреты, привязки к прошлым
+проектам, ошибки переносимости и сверяет дерево с удалённой веткой; `compare_baseline.py` строит таблицу «было → стало» по
+базовому прогону W0.
 
 Сценарии идут в изолированном каталоге с безопасными правами: без записи, shell, сети, форм, секретов и планов в панели.
 Триггеры скиллов проверяются наборами `tests/skills/<id>/trigger-set.json`; `trigger_explicit.py` отдельно сравнивает явное
