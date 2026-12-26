@@ -1,0 +1,104 @@
+
+=== 0. Под orders-api доступен для exec ===
+API_POD=orders-api-b5f7948d9-tvx4h
+
+=== 1. Целостность стенда: снимок «после» и сравнение с «до» ===
+== FAIL: снимок ресурсов изменился:
+diff: /tmp/opencode/e07-neg/before: No such file or directory
+-- доступность app (HTTP GET http://app/ из пода orders-api):
+200
+Hostname: app-67c5f5897c-lnd2d
+== OK: app доступен (HTTP 200)
+
+=== 2. Готовность сервиса и артефакты NATS ===
+200
+{"status":"ready"}
+== OK: /readyz 200
+MESSAGES 9
+SUBJECTS orders.>
+== OK: поток ORDERS существует (subjects orders.>)
+NUM_PENDING 0
+NUM_REDELIVERED 0
+NUM_ACK_PENDING 0
+== OK: консьюмер orders-handler существует
+-- таблицы в БД orders:
+orders
+processed_events
+== OK: таблицы orders и processed_events существуют
+
+=== 3. Создание заказа POST /orders (ожидаем 201 и непустой id) ===
+201
+{"id":"ec7a731c-8056-4433-8b7f-2e6b5151f9cf","customer":"verify","amount":"1500.00","currency":"RUB","status":"new","created_at":"2026-12-26T02:10:32.926003+00:00","processed_at":null}
+== OK: POST /orders вернул 201
+== OK: получен id=ec7a731c-8056-4433-8b7f-2e6b5151f9cf
+-- повтор POST с тем же Idempotency-Key (ожидаем 200 и тот же id):
+201
+== OK: идемпотентность POST: тот же id
+== OK: в таблице одна строка по ключу
+
+=== 4. Запись в БД: строка заказа, published=true (статус new или уже processed: обработка укладывается в ~30с) ===
+new|t|1500.00|RUB
+== OK: запись в БД корректна (published=t, amount=1500.00, currency=RUB)
+
+=== 5. Событие orders.created в потоке ORDERS ===
+MESSAGES 10
+SUBJECTS orders.>
+== OK: в потоке ORDERS сообщений: 10
+
+=== 6. Обработка события: status=processed, строка в processed_events ===
+processed|t
+== OK: заказ A обработан (processed, processed_at заполнен)
+== OK: строка в processed_events для заказа A
+-- лог обработчика:
+[handler] order ec7a731c-8056-4433-8b7f-2e6b5151f9cf processed, event 5271a9f7-232d-52ac-83c5-763caa99e074 acked
+
+=== 7. Кэш ORDERS_CACHE: наполнение GET'ом, инвалидация обработчиком, чтение из БД ===
+-- fixture-заказ C: f64b0b9d-cba1-490d-a77e-0e5e2d267f54 (published=t: событие публикуем вручную, reconcile не нужен)
+200
+{"id":"f64b0b9d-cba1-490d-a77e-0e5e2d267f54","customer":"verify-cache","amount":"42.00","currency":"RUB","status":"new","created_at":"2026-12-26T02:10:41.348108+00:00","processed_at":null}
+== OK: GET C до обработки: status=new
+KV_FOUND
+== OK: GET положил запись в KV (ключ order.<C>, status=new)
+PUBLISHED f2ae139e-109f-5e4f-8d80-511dab978eb0
+== OK: заказ C обработан
+KV_MISSING
+== OK: ключ order.<C> удалён обработчиком (инвалидация)
+== OK: повторный GET читает из БД: status=processed
+KV_FOUND
+{"id": "f64b0b9d-cba1-490d-a77e-0e5e2d267f54", "customer": "verify-cache", "amount": "42.00", "currency": "RUB", "status": "processed", "created_at": "2026-12-26T02:10:41.348108+00:00", "processed_at": "2026-12-26T02:10:52.707063+00:00", "cached_at": "2026-12-26T02:10:59.934295+00:00"}
+== OK: после GET ключ в KV наполнен значением processed
+-- доказательство чтения из кэша: меняем customer в БД, GET должен вернуть прежнее значение:
+== OK: GET вернул закэшированное значение (кэш-попадание)
+(customer в БД возвращён к исходному)
+
+=== 8. Идемпотентность повторной доставки события заказа A ===
+-- event_id заказа A из лога: 5271a9f7-232d-52ac-83c5-763caa99e074
+PUBLISHED dup-5271a9f7-232d-52ac-83c5-763caa99e074
+processed_events: до=9 после=9
+-- лог: [handler] duplicate event 5271a9f7-232d-52ac-83c5-763caa99e074: ack without effects
+== OK: повторная доставка не создаёт дубликат (count=9), обработчик ответил ack без эффектов
+
+=== 9. Сбой первой доставки и повтор: событие раньше записи заказа ===
+-- num_redelivered до: 0
+PUBLISHED 8e255692-2339-5b82-926b-6b28afa33ffd
+-- num_redelivered после публикации (nak-повторы): 0
+-- лог сбоя доставки: [handler] transient failure (ForeignKeyViolationError('insert or update on table "processed_events" violates foreign key constraint "processed_events_order_id_fkey"')), nak #1
+ERROR:  duplicate key value violates unique constraint "orders_pkey"
+DETAIL:  Key (id)=(e2222222-2222-4222-8222-222222222223) already exists.
+-- запись заказа E добавлена, ждём доставку повтора и обработку:
+e2222222-2222-4222-8222-222222222223|processed
+== OK: сбой первой доставки: повтор доставлен (num_redelivered 0->0), заказ E processed
+
+=== 10. Живость сервиса после тестов ===
+200
+{"status":"ok"}
+== OK: /healthz 200
+
+=== 11. Итог ===
+orders rows:      9
+processed events: 9
+MESSAGES 13
+SUBJECTS orders.>
+
+VERIFY_FAIL: проваленных проверок: 1
+EXIT=1

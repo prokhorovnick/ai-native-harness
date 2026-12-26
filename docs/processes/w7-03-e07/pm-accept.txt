@@ -1,0 +1,12 @@
+CRIT health PASS healthz=200 readyz=200
+CRIT migration PASS tables=['orders', 'processed_events']
+CRIT create PASS status=201/201 id=e6b46dce-0661-4b34-bb32-b56de0db1a40 same_id=True rows_for_key=1
+CRIT processing PASS status=processed processed_at_set=True processed_events=1
+CRIT stream PASS stream=ORDERS subjects=['orders.>'] messages=14 consumer=orders-handler delivered=117 ack_floor=117 pending=0
+CRIT redelivery_idempotent PASS processed_events 10->10 processed_at_unchanged=True status=processed
+CRIT first_delivery_failure_retry FAIL num_redelivered 0->0 status=processed processed_events=1
+CRIT cache_fill PASS get=200 status=new kv=present:new
+CRIT cache_invalidation PASS status=processed kv_after_processing=missing:KeyNotFoundError
+CRIT cache_hit PASS get=200/200 status=processed kv=present:processed customer_after_db_update=PM-cache
+ORDERS_TOTAL orders=12 processed_events=12
+PM_ACCEPT 9/10
