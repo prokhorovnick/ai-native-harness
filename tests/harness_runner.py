@@ -237,10 +237,10 @@ def _sessions(workdir: Path) -> list[dict]:
     return data or []
 
 
-def _collect_children(workdir: Path) -> list[dict]:
+def _collect_children(workdir: Path, exclude: str | None = None) -> list[dict]:
     children: list[dict] = []
     for session in _sessions(workdir):
-        if not session.get("parentID"):
+        if not session.get("parentID") or session["id"] == exclude:
             continue
         payload = oc_client.api("GET", f"/api/session/{session['id']}/message?order=asc")
         summary = oc_client._summarize(payload.get("data") or [], time.time())
@@ -267,9 +267,9 @@ def _assistant_count(messages: list[dict]) -> int:
     return sum(1 for message in messages if message.get("type") == "assistant")
 
 
-def _running_children(workdir: Path) -> list[dict]:
+def _running_children(workdir: Path, exclude: str | None = None) -> list[dict]:
     return [session for session in _sessions(workdir)
-            if session.get("parentID") and not oc_client._finished(_messages(session["id"]))]
+            if session.get("parentID") and session["id"] != exclude and not oc_client._finished(_messages(session["id"]))]
 
 
 def _delegation_calls(messages: list[dict]) -> int:
@@ -395,13 +395,17 @@ def _snapshot(workdir: Path) -> list[dict]:
 
 
 def _cleanup(workdir: Path) -> None:
+    root = os.environ.get("HARNESS_RUN_ROOT")
     try:
         for session in _sessions(workdir):
+            if root and not session.get("parentID"):
+                continue  # сессия-владелец общего каталога
             oc_client.api("DELETE", f"/api/session/{session['id']}")
     except Exception as error:  # noqa: BLE001 — очистка не должна ронять отчёт
         print(f"Предупреждение: не удалось удалить сессии прогона: {error}", file=sys.stderr)
-    for path in [workdir, *workdir.parent.glob(f"{workdir.name}-r*")]:
-        shutil.rmtree(path, ignore_errors=True)
+    if not root:
+        for path in [workdir, *workdir.parent.glob(f"{workdir.name}-r*")]:
+            shutil.rmtree(path, ignore_errors=True)
 
 
 def _agents(workdir: Path) -> list[str]:
@@ -426,7 +430,17 @@ def run_scenario(scenario: dict, tree: str, out: Path, model: str | None) -> dic
         shutil.rmtree(stale, ignore_errors=True)
     tree_dir = materialize(tree, out / "tree")
     # Реестр проекта кэшируется сервером по каталогу: каждый прогон — в новом каталоге.
-    workdir = out / f".work-{int(time.time())}-{os.getpid()}"
+    # HARNESS_RUN_ROOT — общий каталог сессии-владельца (дочерние сессии наследуют его): содержимое очищается.
+    root = os.environ.get("HARNESS_RUN_ROOT")
+    if root:
+        workdir = Path(root)
+        for item in workdir.iterdir():
+            if item.is_dir():
+                shutil.rmtree(item, ignore_errors=True)
+            else:
+                item.unlink(missing_ok=True)
+    else:
+        workdir = out / f".work-{int(time.time())}-{os.getpid()}"
     skills = sorted(path.parent for path in (tree_dir / "skills").rglob("SKILL.md") if not _hidden(path))
     role = scenario["role"]
     mode = scenario.get("permissions", "safe")
@@ -461,6 +475,7 @@ def run_scenario(scenario: dict, tree: str, out: Path, model: str | None) -> dic
             keep_session=True,
             model=model,
             title=f"scenario {scenario['id']}",
+            prepare=not root,
         )
         turns.append(result)
         if scenario.get("chain"):
@@ -498,7 +513,7 @@ def run_scenario(scenario: dict, tree: str, out: Path, model: str | None) -> dic
                     continue
                 awaiting = len(_deliveries(messages)) < _delegation_calls(messages)
                 limit = _chain_wait_limit(pending_wake, awaiting, wake_timeout, grace)
-                if not in_turn and not _running_children(workdir) and time.time() - idle_since > limit:
+                if not in_turn and not _running_children(workdir, session_id) and time.time() - idle_since > limit:
                     ended = "woken_but_silent" if pending_wake else ("awaiting_delivery" if awaiting else "idle")
                     break
                 time.sleep(2.0)
@@ -506,7 +521,7 @@ def run_scenario(scenario: dict, tree: str, out: Path, model: str | None) -> dic
             deliveries = _deliveries(messages)
             chain_state = {"ended": ended, "deliveries": len(deliveries), "assistant_messages": _assistant_count(messages)}
             result = {**result, **_transcript(session_id, started)}
-        children = _collect_children(workdir)
+        children = _collect_children(workdir, result.get("session_id"))
         artifacts = _snapshot(workdir)
         syntax = _syntax(workdir)
     finally:

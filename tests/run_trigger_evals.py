@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import shutil
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -54,13 +55,20 @@ def skill_path(skill_id: str) -> Path | None:
     return matches[0] if matches else None
 
 
+def prepare_root(root: Path, skills: list[Path]) -> None:
+    """Общий каталог набора (каталог сессии-владельца): в нём лежат только скиллы набора."""
+    shutil.rmtree(root / ".opencode" / "skills", ignore_errors=True)
+    oc_client.prepare_workdir(root, skills)
+    time.sleep(2.0)  # сервер перечитывает скиллы каталога
+
+
 def run_query(query: str, name: str, path: Path, description: str, timeout: float, model: str | None,
-              workdir: Path, attempts: int, all_skills: bool = False) -> dict:
+              workdir: Path, attempts: int, all_skills: bool = False, prepare: bool = True) -> dict:
     """Один прогон запроса. Любое исключение и известный сбой связи — инфраструктурный сбой: повтор."""
     outcome: dict = {"triggered": False, "error": "не запускался"}
     for attempt in range(max(1, attempts)):
         try:
-            outcome = run_eval.run_single_query(query, name, path, description, timeout, model, "build", workdir, all_skills)
+            outcome = run_eval.run_single_query(query, name, path, description, timeout, model, "build", workdir, all_skills, prepare)
         except Exception as error:  # noqa: BLE001 — обрыв связи, перезапуск сервера, таймаут
             outcome = {"triggered": False, "error": f"{type(error).__name__}: {error}"}
         if not is_infra(outcome.get("error")):
@@ -117,6 +125,9 @@ def main() -> int:
     parser.add_argument("--exact", action="store_true", help="--only трактуется как точные идентификаторы")
     parser.add_argument("--rerun-failed", action="store_true", help="добавить по прогону проваленным запросам")
     parser.add_argument("--force", action="store_true", help="перезапустить наборы, у которых уже есть файл")
+    parser.add_argument("--root", type=Path, default=None,
+                        help="общий каталог сессии-владельца (HARNESS_RUN_PARENT_ID): прогоны набора идут в нём, "
+                             "отдельные каталоги не создаются")
     parser.add_argument("--context", choices=("single", "all"), default="single",
                         help="single — в каталоге прогона только проверяемый скилл (строгий протокол); "
                              "all — все скиллы дерева (выбор в реальных условиях)")
@@ -155,13 +166,18 @@ def main() -> int:
         if not jobs:
             print(f"{skill_id}: запросов для повтора нет", flush=True)
             continue
+        prepare = args.root is None
+        if args.root is not None:
+            skills = [path] if args.context == "single" else sorted(item.parent for item in (ROOT / "skills").rglob("SKILL.md"))
+            prepare_root(args.root, skills)
+            workdir = args.root
         with ThreadPoolExecutor(max_workers=max(1, args.jobs)) as pool:
             outcomes = list(pool.map(lambda job: run_query(job[0], name, path, description, args.timeout, args.model,
-                                                           workdir, args.attempts, args.context == "all"), jobs))
+                                                           workdir, args.attempts, args.context == "all", prepare), jobs))
         for (query, _), outcome in zip(jobs, outcomes):
             rows[query]["runs"].append(outcome)
-        data = {"id": skill_id, "model": args.model, "context": args.context, "description": description,
-                "rows": list(rows.values())}
+        data = {"id": skill_id, "model": args.model, "context": args.context, "root": str(args.root) if args.root else None,
+                "description": description, "rows": list(rows.values())}
         write_json(result_file, data)
         summary = evaluate(data, args.threshold)["summary"]
         print(f"{skill_id}: {summary['status']}; запросов {summary['queries']}, провалено {summary['failed']}, "

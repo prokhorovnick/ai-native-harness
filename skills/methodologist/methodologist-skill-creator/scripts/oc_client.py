@@ -15,14 +15,12 @@ HTTP-сервер OpenCode, который поднимает OpenChamber ряд
 
 from __future__ import annotations
 
-import atexit
 import base64
 import errno
 import json
 import os
 import re
 import shutil
-import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -246,49 +244,30 @@ def api(method: str, path: str, body: dict | None = None, timeout: float = 300) 
         raise OcError(f"{method} {path} → ответ не JSON: {raw[:200]}") from error
 
 
-# ---------------------------------------------------------------- сессия-владелец прогонов
-
-_OWNER_SESSION_ID: str | None = None
+# ---------------------------------------------------------------- родитель сессий прогона
 
 
-def owner_session(model_ref: str) -> str:
-    """Сесция-владелец прогонов: дочерняя для сессии агента, запустившей прогон.
+def run_parent_id(workdir: Path) -> str | None:
+    """Родитель сессий прогона. Дочерняя сессия наследует каталог родителя.
 
-    Сессии прогона создаются дочерними для владельца, а не отдельными: в общем списке сессий они не
-    появляются, и сессия агента не получает отчёт о завершении каждого прогона. Владелец создаётся
-    один раз на процесс и удаляется при завершении процесса.
+    По умолчанию прогон создаёт только дочерние сессии: родитель — `HARNESS_RUN_PARENT_ID` или сессия
+    агента `OPENCODE_SESSION_ID`; каталог прогона обязан совпадать с каталогом родителя, иначе скиллы
+    и роли прогона не попадут в сессию. `HARNESS_RUN_SESSIONS=separate` — отдельные сессии в своих каталогах.
     """
-    global _OWNER_SESSION_ID
-    if _OWNER_SESSION_ID:
-        return _OWNER_SESSION_ID
-    parent_id = os.environ.get("OPENCODE_SESSION_ID")
-    if not parent_id:
-        raise OcError("Не найдена родительская сессия (OPENCODE_SESSION_ID): прогон создаёт только дочерние сессии.")
-    provider, model_id = split_model(model_ref)
-    directory = Path(tempfile.gettempdir()) / "harness-run-owner"
-    directory.mkdir(parents=True, exist_ok=True)
-    session = api("POST", "/api/session", {
-        "location": {"directory": str(directory)},
-        "agent": "build",
-        "model": {"providerID": provider, "id": model_id},
-        "permissions": [{"action": "*", "resource": "*", "effect": "deny"}],
-        "parentID": parent_id,
-    })
-    session = session.get("data") or session
-    _OWNER_SESSION_ID = session["id"]
-    atexit.register(_close_owner_session)
-    return _OWNER_SESSION_ID
-
-
-def _close_owner_session() -> None:
-    global _OWNER_SESSION_ID
-    if not _OWNER_SESSION_ID:
-        return
-    try:
-        api("DELETE", f"/api/session/{_OWNER_SESSION_ID}", timeout=10)
-    except Exception:  # noqa: BLE001 — завершение процесса: ошибка удаления не важна
-        pass
-    _OWNER_SESSION_ID = None
+    if os.environ.get("HARNESS_RUN_SESSIONS") == "separate":
+        return None
+    parent = os.environ.get("HARNESS_RUN_PARENT_ID") or os.environ.get("OPENCODE_SESSION_ID")
+    if not parent:
+        raise OcError("Не найдена родительская сессия (HARNESS_RUN_PARENT_ID или OPENCODE_SESSION_ID): прогон создаёт только дочерние сессии.")
+    info = api("GET", f"/api/session/{parent}")
+    info = info.get("data") or info
+    parent_dir = (info.get("location") or {}).get("directory")
+    if parent_dir and Path(parent_dir).resolve() != workdir.resolve():
+        raise OcError(
+            f"Каталог прогона {workdir} не совпадает с каталогом родительской сессии {parent_dir}: "
+            "дочерняя сессия наследует каталог родителя."
+        )
+    return parent
 
 
 # ---------------------------------------------------------------- сессии
@@ -450,6 +429,7 @@ def run(
     permissions: str = "read-only",
     keep_session: bool = False,
     title: str | None = None,
+    prepare: bool = True,
     attach_skills: list[str] | None = None,
     stop_on_skill: str | None = None,
     stop_on_tool: list[str] | None = None,
@@ -466,12 +446,13 @@ def run(
 
     `permission_rules` — явные правила прав сессии вместо именованного профиля.
 
-    Сессии прогона — дочерние для сессии-владельца (`owner_session`), которая сама является дочерней
-    для сессии агента (`OPENCODE_SESSION_ID`): отдельные сессии не создаются.
+    Сессии прогона — дочерние для родителя (`run_parent_id`): отдельные сессии не создаются.
+    `prepare=False` — каталог уже подготовлен вызывающим (общий каталог набора).
 
     Возвращает: текст ответа, вызовы инструментов, сработавшие скиллы, токены, время.
     """
-    workdir = prepare_workdir(workdir, skills, agents, transform_agent)
+    if prepare:
+        workdir = prepare_workdir(workdir, skills, agents, transform_agent)
     # Реестр агентов и скиллов проекта наполняется по каталогу: даём серверу
     # время увидеть скопированные файлы до создания сессии.
     time.sleep(1.5)
@@ -480,14 +461,15 @@ def run(
         raise OcError("Не задана модель: передай --model provider/id или запусти из сессии OpenCode.")
     provider, model_id = split_model(model_ref)
 
-    parent_id = owner_session(model_ref)
+    parent_id = run_parent_id(workdir)
     body: dict = {
         "location": {"directory": str(workdir)},
         "agent": agent,
         "model": {"providerID": provider, "id": model_id},
         "permissions": permission_rules if permission_rules is not None else permissions_for(permissions, workdir),
-        "parentID": parent_id,
     }
+    if parent_id:
+        body["parentID"] = parent_id
     if title:
         body["title"] = title
 
@@ -503,8 +485,8 @@ def run(
     # сервер отвечает «Agent not found». Реестр каталога кэшируется, поэтому
     # повтор идёт в свежем каталоге — там реестр собирается заново.
     for attempt in range(4):
-        attempt_dir = workdir if attempt == 0 else workdir.parent / f"{workdir.name}-r{attempt}"
-        if attempt:
+        attempt_dir = workdir if attempt == 0 or not prepare else workdir.parent / f"{workdir.name}-r{attempt}"
+        if attempt and prepare:
             prepare_workdir(attempt_dir, skills, agents, transform_agent)
             body["location"]["directory"] = str(attempt_dir)
         session = api("POST", "/api/session", body)

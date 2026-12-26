@@ -17,7 +17,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import shutil
+import time
 import sys
 import uuid
 from concurrent.futures import ThreadPoolExecutor
@@ -39,17 +41,20 @@ def positive_query(skill_id: str) -> str | None:
     return None
 
 
-def run_condition(query: str, skills: list[Path], model: str | None, timeout: float, workdir: Path) -> dict:
-    directory = workdir / uuid.uuid4().hex
+def run_condition(query: str, skills: list[Path], model: str | None, timeout: float, workdir: Path,
+                  prepare: bool = True) -> dict:
+    directory = workdir / uuid.uuid4().hex if prepare else workdir
     try:
-        oc_client.prepare_workdir(directory, skills)
+        if prepare:
+            oc_client.prepare_workdir(directory, skills)
         result = oc_client.run(query, directory, model=model, agent="build", timeout=timeout,
-                               permissions="read-only", stop_on_tool=["skill"])
+                               permissions="read-only", stop_on_tool=["skill"], prepare=prepare)
         return {"skills_used": result.get("skills_used", []), "error": result.get("error")}
     except Exception as error:  # noqa: BLE001 — сбой связи не должен ронять сравнение
         return {"skills_used": [], "error": f"{type(error).__name__}: {error}"}
     finally:
-        shutil.rmtree(directory, ignore_errors=True)
+        if prepare:
+            shutil.rmtree(directory, ignore_errors=True)
 
 
 def main() -> int:
@@ -68,11 +73,18 @@ def main() -> int:
     items = [(skill_id, positive_query(skill_id)) for skill_id in active]
     items = [(skill_id, query) for skill_id, query in items if query]
     args.workdir.mkdir(parents=True, exist_ok=True)
+    # HARNESS_RUN_ROOT — общий каталог сессии-владельца: все скиллы готовятся в нём один раз.
+    root = os.environ.get("HARNESS_RUN_ROOT")
+    prepare = not root
+    if root:
+        args.workdir = Path(root)
+        oc_client.prepare_workdir(args.workdir, skills)
+        time.sleep(2.0)
 
     def one(item: tuple[str, str]) -> dict:
         skill_id, query = item
-        autonomous = run_condition(query, skills, args.model, args.timeout, args.workdir)
-        explicit = run_condition(f"{query}\n\nИспользуй скилл {skill_id}.", skills, args.model, args.timeout, args.workdir)
+        autonomous = run_condition(query, skills, args.model, args.timeout, args.workdir, prepare)
+        explicit = run_condition(f"{query}\n\nИспользуй скилл {skill_id}.", skills, args.model, args.timeout, args.workdir, prepare)
         row = {"skill": skill_id, "query": query, "autonomous": autonomous["skills_used"],
                "explicit": explicit["skills_used"], "autonomous_error": autonomous["error"], "explicit_error": explicit["error"]}
         print(json.dumps(row, ensure_ascii=False), flush=True)

@@ -42,21 +42,23 @@ def run_single_query(
     agent: str,
     workdir_root: Path,
     all_skills: bool = False,
+    prepare: bool = True,
 ) -> dict:
     """Один прогон запроса: сработал скилл или нет.
 
     `all_skills` кладёт в каталог прогона все скиллы дерева: так измеряется выбор в реальных условиях.
     По умолчанию в каталоге лежит только проверяемый скилл — строгий протокол.
     """
-    workdir = workdir_root / uuid.uuid4().hex
+    workdir = workdir_root / uuid.uuid4().hex if prepare else workdir_root
     try:
-        skills = [skill_path]
-        if all_skills:
-            skills = sorted(path.parent for path in SKILLS_ROOT.rglob("SKILL.md"))
-        oc_client.prepare_workdir(workdir, skills)
-        skill_md = workdir / ".opencode" / "skills" / skill_name / "SKILL.md"
-        if skill_md.exists():
-            set_description(skill_md, description)
+        if prepare:
+            skills = [skill_path]
+            if all_skills:
+                skills = sorted(path.parent for path in SKILLS_ROOT.rglob("SKILL.md"))
+            oc_client.prepare_workdir(workdir, skills)
+            skill_md = workdir / ".opencode" / "skills" / skill_name / "SKILL.md"
+            if skill_md.exists():
+                set_description(skill_md, description)
         result = oc_client.run(
             query,
             workdir,
@@ -65,6 +67,7 @@ def run_single_query(
             timeout=timeout,
             permissions="read-only",
             stop_on_skill=skill_name,
+            prepare=prepare,
         )
         return {
             "triggered": oc_client.triggered(result, skill_name),
@@ -79,7 +82,8 @@ def run_single_query(
         return {"triggered": False, "text": "", "skills_used": [], "tokens": {},
                 "duration_seconds": None, "error": str(error)}
     finally:
-        shutil.rmtree(workdir, ignore_errors=True)
+        if prepare:
+            shutil.rmtree(workdir, ignore_errors=True)
 
 
 def run_eval(
