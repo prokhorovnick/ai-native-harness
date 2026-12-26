@@ -32,9 +32,19 @@ class ServerPasswordTest(unittest.TestCase):
         import os
         import subprocess
         import sys
+        import time
         child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"],
                                  env={**os.environ, "OPENCODE_SERVER_PASSWORD": "proc-value"})
         try:
+            # Дочерний процесс до exec сохраняет окружение родителя: ждём, пока появится своё.
+            deadline = time.time() + 5
+            while time.time() < deadline:
+                try:
+                    if b"proc-value" in Path(f"/proc/{child.pid}/environ").read_bytes():
+                        break
+                except OSError:
+                    pass
+                time.sleep(0.02)
             original = oc_client._server_pids
             oc_client._server_pids = lambda: [child.pid]
             os.environ["OPENCODE_SERVER_PASSWORD"] = "env-value"
