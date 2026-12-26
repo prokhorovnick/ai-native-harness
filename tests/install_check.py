@@ -191,7 +191,7 @@ def check_project(spec: dict, base: Path, hire_script: Path, harness: Path, out:
 
 
 def render(report: dict) -> str:
-    lines = ["# Установка и инициализация в двух проектах (W2.07)", "",
+    lines = ["# Установка и инициализация в двух проектах", "",
              f"Установщик: `{report['hire']}`. Источник харнесса: `{report['harness']}` (SHA `{report['harness_sha']}`).",
              "Офис не затрагивался: проекты созданы во временном каталоге.", ""]
     for item in report["projects"]:
