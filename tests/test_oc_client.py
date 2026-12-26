@@ -27,6 +27,27 @@ class _Response:
         return self.payload.encode()
 
 
+class ServerPasswordTest(unittest.TestCase):
+    def test_live_server_environment_wins_over_inherited_value(self):
+        import os
+        import subprocess
+        import sys
+        child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"],
+                                 env={**os.environ, "OPENCODE_SERVER_PASSWORD": "proc-value"})
+        try:
+            original = oc_client._server_pids
+            oc_client._server_pids = lambda: [child.pid]
+            os.environ["OPENCODE_SERVER_PASSWORD"] = "env-value"
+            try:
+                self.assertEqual(oc_client.server_password(), "proc-value")
+            finally:
+                oc_client._server_pids = original
+                os.environ.pop("OPENCODE_SERVER_PASSWORD", None)
+        finally:
+            child.terminate()
+            child.wait(timeout=10)
+
+
 class ApiRetryTest(unittest.TestCase):
     def setUp(self):
         self.original = (oc_client.urllib.request.urlopen, oc_client._auth_header,

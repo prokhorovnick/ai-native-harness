@@ -159,11 +159,11 @@ def server_url() -> str:
 
 
 def server_password() -> str | None:
-    """Пароль сервера OpenCode (Basic-аутентификация)."""
-    for name in ("OPENCODE_SERVER_PASSWORD", "OPENCODE_PASSWORD"):
-        value = os.environ.get(name)
-        if value:
-            return value
+    """Пароль сервера OpenCode (Basic-аутентификация).
+
+    Сначала читается окружение самого работающего сервера: при перезапуске управляемого
+    экземпляра пароль может смениться, а у долгого прогона в окружении остаётся прежний.
+    """
     for pid in _server_pids():
         try:
             raw = (Path("/proc") / str(pid) / "environ").read_bytes().decode("utf-8", "replace")
@@ -172,6 +172,10 @@ def server_password() -> str | None:
         for item in raw.split("\0"):
             if item.startswith("OPENCODE_SERVER_PASSWORD="):
                 return item.split("=", 1)[1]
+    for name in ("OPENCODE_SERVER_PASSWORD", "OPENCODE_PASSWORD"):
+        value = os.environ.get(name)
+        if value:
+            return value
     return None
 
 
