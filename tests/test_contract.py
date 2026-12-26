@@ -129,6 +129,18 @@ class ContractTest(unittest.TestCase):
         self.assertEqual(validate("task", parse_text("task", noted)), [])
         self.assertEqual(parse_text("task", noted)["inputs"], [{"path": "design/weather.md", "revision": "r1"}])
 
+    def test_no_inputs_marker_is_accepted(self):
+        def inputs_line(line: str) -> str:
+            return text_of(TASK, ("- design/weather.md (r1)", line))
+        # У первого поручения входов нет: пометка означает пустой список, а не артефакт без версии.
+        for line in ("- нет", "- отсутствуют", "- отсутствуют (новый продукт; профиля ещё нет)", "- не требуется"):
+            text = inputs_line(line)
+            self.assertEqual(validate("task", parse_text("task", text)), [], line)
+            self.assertEqual(parse_text("task", text)["inputs"], [], line)
+        self.assertEqual(validate("task", {**TASK, "inputs": [{"path": "отсутствуют", "revision": None}], "_source": "json"}), [])
+        # настоящий артефакт без версии по-прежнему отклоняется
+        self.assertIn("без версии", validate("task", parse_text("task", inputs_line("- design/weather.md")))[0])
+
     def test_inputs_must_be_versioned_artifacts(self):
         def inputs_line(line: str) -> str:
             return text_of(TASK, ("- design/weather.md (r1)", line))

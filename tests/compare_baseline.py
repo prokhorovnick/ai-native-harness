@@ -21,8 +21,21 @@ METRICS = [
     ("output", "Выходные токены"),
     ("reasoning", "Рассуждения"),
     ("cache", "Кэш (чтение)"),
+    ("tool_calls", "Вызовы инструментов"),
+    ("turns", "Ходы PM"),
+    ("assistant_messages", "Сообщений модели PM"),
 ]
 NOT_MEASURED = "не измерено"
+
+
+def trace_metrics(path: Path | None) -> dict:
+    """Метрики из трассы: вызовы инструментов с дочерними сессиями, ходы, сообщения модели PM."""
+    if path is None or not path.is_file():
+        return {}
+    data = json.loads(path.read_text(encoding="utf-8"))
+    tools = len(data.get("tools") or []) + sum(len(child.get("tools") or []) for child in data.get("children") or [])
+    chain = data.get("chain") or {}
+    return {"tool_calls": tools, "turns": data.get("turns"), "assistant_messages": chain.get("assistant_messages")}
 
 
 def load(path: Path) -> dict:
@@ -34,6 +47,15 @@ def clean_run(report: dict, scenario_id: str) -> dict | None:
     return runs[0] if runs else None
 
 
+def with_trace(report: dict, report_path: Path, scenario_id: str) -> dict | None:
+    """Чистый прогон, дополненный метриками трассы (базовая трасса лежит рядом с отчётом)."""
+    run = clean_run(report, scenario_id)
+    if run is None:
+        return None
+    trace = Path(run["trace"]) if run.get("trace") else report_path.parent / f"{scenario_id}.trace.json"
+    return {**run, **trace_metrics(trace)}
+
+
 def value(run: dict | None, metric: str):
     if run is None:
         return None
@@ -42,6 +64,8 @@ def value(run: dict | None, metric: str):
     tokens = run.get("tokens") or {}
     if metric == "cache":
         return (tokens.get("cache") or {}).get("read")
+    if metric in {"tool_calls", "turns", "assistant_messages"}:
+        return run.get(metric)
     return tokens.get(metric)
 
 
@@ -96,7 +120,7 @@ def main() -> int:
     unmeasured = []
     passed_before = passed_after = 0
     for scenario_id in ids:
-        before, after = clean_run(baseline, scenario_id), clean_run(current, scenario_id)
+        before, after = with_trace(baseline, args.baseline, scenario_id), with_trace(current, args.current, scenario_id)
         row = [scenario_id, f"{status(before)} → {status(after)}"]
         for metric, name in METRICS:
             first, second = value(before, metric), value(after, metric)
@@ -113,7 +137,9 @@ def main() -> int:
               "- Один прогон на сценарий: разница длительности и токенов показывает порядок величины, а не статистическую значимость; "
               "на длительность влияет задержка провайдера модели.",
               "- Длительность и токены сравнимы только при одинаковой модели, тех же задачах, ресурсах и кэшах; "
-              "условия прогона указаны выше."]
+              "условия прогона указаны выше.",
+              "- Вызовы инструментов считаны по трассам вместе с дочерними сессиями; сообщения модели PM сохранены только "
+              "для сквозного сценария C01 — в остальных трассах W0 этого счётчика нет."]
     lines += ["", "## Не измерено", ""]
     lines += [f"- {item}" for item in unmeasured] or ["- Нет: все метрики таблицы измерены в обоих прогонах."]
     args.out.parent.mkdir(parents=True, exist_ok=True)

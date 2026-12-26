@@ -29,6 +29,8 @@ STATUSES = ("accepted", "partial", "blocked", "cancelled", "rework")
 VERDICTS = ("passed", "failed", "unverified")
 CHANGE_ROUTES = ("product", "infra")
 EMPTY = {"", "-", "—", "нет", "не требуется", "n/a", "none"}
+# Входов у первого поручения нет: «нет» и «отсутствуют» (с пояснением в скобках) означают пустой список, а не артефакт.
+EMPTY_INPUTS = EMPTY | {"отсутствуют", "нет входов", "без входов"}
 LABELS = {
     "plan": ("Маршрут", "Цель", "Границы", "Критерии приёмки", "Правило остановки", "Основание", "Панель"),
     "task": ("ID", "Маршрут", "Исполнитель", "Масштаб", "Цель", "Границы", "Критерии приёмки", "Входы",
@@ -159,7 +161,8 @@ def parse_text(kind: str, text: str) -> dict:
         put("scope", "Границы", _split_list(_first(fields, "Границы")))
         put("criteria", "Критерии приёмки", _split_list(_first(fields, "Критерии приёмки")))
         model["_criteria_list"] = bool(_items(_first(fields, "Критерии приёмки")))
-        put("inputs", "Входы", [_reference(item) for item in _items(_first(fields, "Входы"))])
+        put("inputs", "Входы", [item for item in (_reference(raw) for raw in _items(_first(fields, "Входы")))
+                                if str(item.get("path", "")).strip().lower() not in EMPTY_INPUTS])
         design = _line(_first(fields, "Решение designer"))
         if "Решение designer" in fields and design and design.lower() not in EMPTY:
             model["design"] = {**_reference(design), "author": "designer"}
@@ -275,6 +278,8 @@ def _validate_task(model: dict, errors: list[str]) -> None:
     if inputs is not None and not isinstance(inputs, list):
         errors.append("входы должны быть списком")
     for item in inputs or []:
+        if isinstance(item, dict) and str(item.get("path", "")).strip().lower() in EMPTY_INPUTS:
+            continue  # явная пометка «входов нет», а не артефакт без версии
         if not isinstance(item, dict) or not item.get("path"):
             errors.append("вход без файла артефакта")
         elif not item.get("revision") or not REVISION_REF.search(str(item["revision"])):

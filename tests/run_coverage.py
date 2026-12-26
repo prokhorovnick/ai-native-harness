@@ -13,6 +13,7 @@ ID считается пройденным, только если пройден
 
 Запуск:
     python3 tests/run_coverage.py --scenarios-report /tmp/opencode/runs/w7-02/report.json \
+        [--scenarios-report /tmp/opencode/runs/w7-05/report.json] \
         --out docs/processes/w7-02-coverage.json [--zephyr-root /data/projects/zephyr] [--update]
 """
 from __future__ import annotations
@@ -85,14 +86,18 @@ def evidence_verdicts(checks: list[str], zephyr_root: Path) -> dict[str, str]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--scenarios-report", type=Path)
+    parser.add_argument("--scenarios-report", type=Path, action="append", default=[],
+                        help="отчёт прогонов сценариев; можно указать несколько (базовые и остальные)")
     parser.add_argument("--zephyr-root", type=Path, default=Path("/data/projects/zephyr"))
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--update", action="store_true", help="записать статусы пройденных и проваленных ID в реестр")
     args = parser.parse_args()
     data = json.loads(COVERAGE.read_text(encoding="utf-8"))
     ids = data["ids"]
-    report = json.loads(args.scenarios_report.read_text(encoding="utf-8")) if args.scenarios_report and args.scenarios_report.is_file() else None
+    report = {"results": []}
+    for path in args.scenarios_report:
+        if path.is_file():
+            report["results"] += json.loads(path.read_text(encoding="utf-8")).get("results", [])
 
     unit_checks = sorted({check for item in ids for check in item["checks"] if check.startswith("tests/")})
     scenario_checks = sorted({check for item in ids for check in item["checks"] if not check.startswith(("tests/", "doc:", "zephyr:"))})
@@ -109,7 +114,7 @@ def main() -> int:
     summary = {"ids": len(rows), PASSED: sum(1 for row in rows if row["verdict"] == PASSED),
                FAILED: sum(1 for row in rows if row["verdict"] == FAILED),
                UNMEASURED: sum(1 for row in rows if row["verdict"] == UNMEASURED),
-               "scenarios_report": str(args.scenarios_report) if report else None}
+               "scenarios_reports": [str(path) for path in args.scenarios_report if path.is_file()]}
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps({"summary": summary, "rows": rows}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     if args.update:

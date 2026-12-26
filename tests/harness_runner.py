@@ -366,7 +366,7 @@ def _snapshot(workdir: Path) -> list[dict]:
         head = ""
         try:
             if path.stat().st_size <= 20000:
-                head = path.read_text(encoding="utf-8", errors="replace")[:600]
+                head = path.read_text(encoding="utf-8", errors="replace")[:6000]
         except OSError:
             head = ""
         items.append({"path": str(path.relative_to(workdir)), "size": path.stat().st_size, "head": head})
