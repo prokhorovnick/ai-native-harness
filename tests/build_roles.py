@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Генерация блока прав инструментов в файлах ролей по манифесту `skills/tree.json`.
 
-Переписываются только правила инструментов: скиллы, делегирование, `execute`, сессии и офисные
-инструменты. Остальные правила, описание, режим, шаги и тело роли сохраняются без изменений,
-дубли правил удаляются. Повторный запуск не меняет файлы.
+Переписываются правила инструментов (скиллы, делегирование, `execute`, сессии и офисные инструменты)
+и правила защиты файлов харнесса от правки командами оболочки. Остальные правила, описание, режим,
+шаги и тело роли сохраняются без изменений, дубли правил удаляются. Повторный запуск не меняет файлы.
 
 Использование: python3 tests/build_roles.py [--check]
 """
@@ -23,6 +23,39 @@ TOOL_ACTIONS = ("skill", "subagent", "execute", "openchamber")
 
 def is_tool_rule(action: str) -> bool:
     return action in TOOL_ACTIONS or action.startswith(("opencode_session_", "openchamber_"))
+
+
+# Вектор записи в команде оболочки, затем путь харнесса: шаблон `*<вектор><путь>*`.
+WRITE_VECTORS = (
+    ">*", "tee *", "cp *", "mv *", "rm *", "install *", "rsync *", "ln *", "patch *", "truncate *",
+    "sed -i*", "perl -i*", "dd *of=*", "python*-c*", "node -e*", "bash -c*", "sh -c*",
+    "git*checkout*", "git*restore*", "git*apply*", "git rm*", "git mv*",
+)
+HARNESS_PATHS = ("agents/", "skills/", "automation/", ".opencode/", "opencode.jsonc")
+HARNESS_DIRS = ("agents", "skills", "automation", ".opencode")
+DIR_VECTORS = ("rm *", "mv *")
+
+
+def harness_write_rules() -> list[dict]:
+    """Запрет правки файлов харнесса командами оболочки.
+
+    Правила `edit` запрещают ролям править файлы харнесса, а команды оболочки их не касались:
+    `echo > .opencode/agents/pm.md`, `cp`, `sed -i`, `python3 -c`, `git checkout` обходили запрет.
+    Запуск скриптов харнесса (`python3 …/skills/…/scripts/x.py`) под шаблоны не попадает.
+    """
+    rules = [{"action": "shell", "resource": f"*{vector}{path}*", "effect": "deny"}
+             for path in HARNESS_PATHS for vector in WRITE_VECTORS]
+    rules += [{"action": "shell", "resource": f"*{vector}{path}*", "effect": "deny"}
+              for path in HARNESS_DIRS for vector in DIR_VECTORS]
+    return rules
+
+
+HARNESS_WRITE_PATTERNS = {rule["resource"] for rule in harness_write_rules()}
+
+
+def is_generated(rule: dict) -> bool:
+    return is_tool_rule(rule["action"]) or (
+        rule["action"] == "shell" and rule.get("effect") == "deny" and rule.get("resource") in HARNESS_WRITE_PATTERNS)
 
 
 def parse(text: str) -> tuple[list[str], list[dict], str]:
@@ -87,10 +120,10 @@ def build(role: str, manifest: dict) -> str:
     head, rules, body = parse((AGENTS / f"{role}.md").read_text(encoding="utf-8"))
     kept: list[dict] = []
     for rule in rules:
-        if is_tool_rule(rule["action"]) or rule in kept:
+        if is_generated(rule) or rule in kept:
             continue
         kept.append(rule)
-    return render(head, kept + tool_rules(role, manifest), body)
+    return render(head, kept + tool_rules(role, manifest) + harness_write_rules(), body)
 
 
 def main() -> int:

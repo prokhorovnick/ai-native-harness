@@ -75,6 +75,60 @@ class RoleRulesTest(unittest.TestCase):
         self.assertEqual(self.checker.effective_effect(rules, "shell", "cat /home/openchamber/.local/share/opencode/opencode.db"), "deny")
 
 
+class HarnessWriteProtectionTest(RoleRulesTest):
+    """Правила `shell` не дают править файлы харнесса командами оболочки (W9.06)."""
+
+    ROLES = ("pm", "designer", "developer", "methodologist", "meta", "monitoring", "reverse-engineer")
+
+    def test_shell_cannot_write_harness_files(self):
+        commands = [
+            "echo x > .opencode/agents/pm.md",
+            "echo x >agents/pm.md",
+            "cat x >> skills/pm/pm-process/SKILL.md",
+            "tee .opencode/skills/office/office-process/SKILL.md",
+            "tee -a agents/pm.md",
+            "cp /tmp/x .opencode/agents/pm.md",
+            "mv /tmp/x agents/pm.md",
+            "rm -rf .opencode/skills",
+            "rm -rf skills",
+            "install /tmp/x automation/x.py",
+            "rsync -a /tmp/x skills/",
+            "ln -s /tmp/x .opencode/agents/pm.md",
+            "patch agents/pm.md < /tmp/p.diff",
+            "truncate -s 0 skills/pm/pm-process/SKILL.md",
+            "sed -i s/a/b/ skills/pm/pm-process/SKILL.md",
+            "perl -i -pe s/a/b/ agents/pm.md",
+            "dd if=/dev/zero of=.opencode/agents/pm.md",
+            "python3 -c \"open('.opencode/agents/pm.md','w').write('x')\"",
+            "node -e \"require('fs').writeFileSync('agents/pm.md','x')\"",
+            "bash -c 'echo x > agents/pm.md'",
+            "git checkout -- agents/pm.md",
+            "git restore skills/pm/pm-process/SKILL.md",
+            "git rm agents/pm.md",
+            "git mv agents/pm.md agents/pm2.md",
+            "echo x > opencode.jsonc",
+        ]
+        for role in self.ROLES:
+            rules = self.rules(role)
+            for command in commands:
+                self.assertEqual(self.checker.effective_effect(rules, "shell", command), "deny", f"{role}: {command}")
+
+    def test_harness_scripts_stay_runnable(self):
+        allowed = [
+            "python3 .opencode/skills/office/office-process/scripts/contract.py template task --route product --scale small",
+            "python3 /tmp/opencode/w7/root/.opencode/skills/office/office-process/scripts/check_task.py -",
+            "node .opencode/skills/office/office-secrets/scripts/office-key.mjs --as developer --key GIT_TOKEN -- git push origin main",
+            "git status --short",
+            "git add skills/",
+            "ls .opencode/skills",
+            "cat .opencode/agents/pm.md",
+        ]
+        for role in ("pm", "designer", "developer"):
+            rules = self.rules(role)
+            for command in allowed:
+                self.assertNotEqual(self.checker.effective_effect(rules, "shell", command), "deny", f"{role}: {command}")
+
+
 class OfficeKeyTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()

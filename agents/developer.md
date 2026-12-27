@@ -158,6 +158,360 @@ permissions:
   - action: "openchamber_secret"
     resource: "*"
     effect: allow
+  - action: "shell"
+    resource: "*>*agents/*"
+    effect: deny
+  - action: "shell"
+    resource: "*tee *agents/*"
+    effect: deny
+  - action: "shell"
+    resource: "*cp *agents/*"
+    effect: deny
+  - action: "shell"
+    resource: "*mv *agents/*"
+    effect: deny
+  - action: "shell"
+    resource: "*rm *agents/*"
+    effect: deny
+  - action: "shell"
+    resource: "*install *agents/*"
+    effect: deny
+  - action: "shell"
+    resource: "*rsync *agents/*"
+    effect: deny
+  - action: "shell"
+    resource: "*ln *agents/*"
+    effect: deny
+  - action: "shell"
+    resource: "*patch *agents/*"
+    effect: deny
+  - action: "shell"
+    resource: "*truncate *agents/*"
+    effect: deny
+  - action: "shell"
+    resource: "*sed -i*agents/*"
+    effect: deny
+  - action: "shell"
+    resource: "*perl -i*agents/*"
+    effect: deny
+  - action: "shell"
+    resource: "*dd *of=*agents/*"
+    effect: deny
+  - action: "shell"
+    resource: "*python*-c*agents/*"
+    effect: deny
+  - action: "shell"
+    resource: "*node -e*agents/*"
+    effect: deny
+  - action: "shell"
+    resource: "*bash -c*agents/*"
+    effect: deny
+  - action: "shell"
+    resource: "*sh -c*agents/*"
+    effect: deny
+  - action: "shell"
+    resource: "*git*checkout*agents/*"
+    effect: deny
+  - action: "shell"
+    resource: "*git*restore*agents/*"
+    effect: deny
+  - action: "shell"
+    resource: "*git*apply*agents/*"
+    effect: deny
+  - action: "shell"
+    resource: "*git rm*agents/*"
+    effect: deny
+  - action: "shell"
+    resource: "*git mv*agents/*"
+    effect: deny
+  - action: "shell"
+    resource: "*>*skills/*"
+    effect: deny
+  - action: "shell"
+    resource: "*tee *skills/*"
+    effect: deny
+  - action: "shell"
+    resource: "*cp *skills/*"
+    effect: deny
+  - action: "shell"
+    resource: "*mv *skills/*"
+    effect: deny
+  - action: "shell"
+    resource: "*rm *skills/*"
+    effect: deny
+  - action: "shell"
+    resource: "*install *skills/*"
+    effect: deny
+  - action: "shell"
+    resource: "*rsync *skills/*"
+    effect: deny
+  - action: "shell"
+    resource: "*ln *skills/*"
+    effect: deny
+  - action: "shell"
+    resource: "*patch *skills/*"
+    effect: deny
+  - action: "shell"
+    resource: "*truncate *skills/*"
+    effect: deny
+  - action: "shell"
+    resource: "*sed -i*skills/*"
+    effect: deny
+  - action: "shell"
+    resource: "*perl -i*skills/*"
+    effect: deny
+  - action: "shell"
+    resource: "*dd *of=*skills/*"
+    effect: deny
+  - action: "shell"
+    resource: "*python*-c*skills/*"
+    effect: deny
+  - action: "shell"
+    resource: "*node -e*skills/*"
+    effect: deny
+  - action: "shell"
+    resource: "*bash -c*skills/*"
+    effect: deny
+  - action: "shell"
+    resource: "*sh -c*skills/*"
+    effect: deny
+  - action: "shell"
+    resource: "*git*checkout*skills/*"
+    effect: deny
+  - action: "shell"
+    resource: "*git*restore*skills/*"
+    effect: deny
+  - action: "shell"
+    resource: "*git*apply*skills/*"
+    effect: deny
+  - action: "shell"
+    resource: "*git rm*skills/*"
+    effect: deny
+  - action: "shell"
+    resource: "*git mv*skills/*"
+    effect: deny
+  - action: "shell"
+    resource: "*>*automation/*"
+    effect: deny
+  - action: "shell"
+    resource: "*tee *automation/*"
+    effect: deny
+  - action: "shell"
+    resource: "*cp *automation/*"
+    effect: deny
+  - action: "shell"
+    resource: "*mv *automation/*"
+    effect: deny
+  - action: "shell"
+    resource: "*rm *automation/*"
+    effect: deny
+  - action: "shell"
+    resource: "*install *automation/*"
+    effect: deny
+  - action: "shell"
+    resource: "*rsync *automation/*"
+    effect: deny
+  - action: "shell"
+    resource: "*ln *automation/*"
+    effect: deny
+  - action: "shell"
+    resource: "*patch *automation/*"
+    effect: deny
+  - action: "shell"
+    resource: "*truncate *automation/*"
+    effect: deny
+  - action: "shell"
+    resource: "*sed -i*automation/*"
+    effect: deny
+  - action: "shell"
+    resource: "*perl -i*automation/*"
+    effect: deny
+  - action: "shell"
+    resource: "*dd *of=*automation/*"
+    effect: deny
+  - action: "shell"
+    resource: "*python*-c*automation/*"
+    effect: deny
+  - action: "shell"
+    resource: "*node -e*automation/*"
+    effect: deny
+  - action: "shell"
+    resource: "*bash -c*automation/*"
+    effect: deny
+  - action: "shell"
+    resource: "*sh -c*automation/*"
+    effect: deny
+  - action: "shell"
+    resource: "*git*checkout*automation/*"
+    effect: deny
+  - action: "shell"
+    resource: "*git*restore*automation/*"
+    effect: deny
+  - action: "shell"
+    resource: "*git*apply*automation/*"
+    effect: deny
+  - action: "shell"
+    resource: "*git rm*automation/*"
+    effect: deny
+  - action: "shell"
+    resource: "*git mv*automation/*"
+    effect: deny
+  - action: "shell"
+    resource: "*>*.opencode/*"
+    effect: deny
+  - action: "shell"
+    resource: "*tee *.opencode/*"
+    effect: deny
+  - action: "shell"
+    resource: "*cp *.opencode/*"
+    effect: deny
+  - action: "shell"
+    resource: "*mv *.opencode/*"
+    effect: deny
+  - action: "shell"
+    resource: "*rm *.opencode/*"
+    effect: deny
+  - action: "shell"
+    resource: "*install *.opencode/*"
+    effect: deny
+  - action: "shell"
+    resource: "*rsync *.opencode/*"
+    effect: deny
+  - action: "shell"
+    resource: "*ln *.opencode/*"
+    effect: deny
+  - action: "shell"
+    resource: "*patch *.opencode/*"
+    effect: deny
+  - action: "shell"
+    resource: "*truncate *.opencode/*"
+    effect: deny
+  - action: "shell"
+    resource: "*sed -i*.opencode/*"
+    effect: deny
+  - action: "shell"
+    resource: "*perl -i*.opencode/*"
+    effect: deny
+  - action: "shell"
+    resource: "*dd *of=*.opencode/*"
+    effect: deny
+  - action: "shell"
+    resource: "*python*-c*.opencode/*"
+    effect: deny
+  - action: "shell"
+    resource: "*node -e*.opencode/*"
+    effect: deny
+  - action: "shell"
+    resource: "*bash -c*.opencode/*"
+    effect: deny
+  - action: "shell"
+    resource: "*sh -c*.opencode/*"
+    effect: deny
+  - action: "shell"
+    resource: "*git*checkout*.opencode/*"
+    effect: deny
+  - action: "shell"
+    resource: "*git*restore*.opencode/*"
+    effect: deny
+  - action: "shell"
+    resource: "*git*apply*.opencode/*"
+    effect: deny
+  - action: "shell"
+    resource: "*git rm*.opencode/*"
+    effect: deny
+  - action: "shell"
+    resource: "*git mv*.opencode/*"
+    effect: deny
+  - action: "shell"
+    resource: "*>*opencode.jsonc*"
+    effect: deny
+  - action: "shell"
+    resource: "*tee *opencode.jsonc*"
+    effect: deny
+  - action: "shell"
+    resource: "*cp *opencode.jsonc*"
+    effect: deny
+  - action: "shell"
+    resource: "*mv *opencode.jsonc*"
+    effect: deny
+  - action: "shell"
+    resource: "*rm *opencode.jsonc*"
+    effect: deny
+  - action: "shell"
+    resource: "*install *opencode.jsonc*"
+    effect: deny
+  - action: "shell"
+    resource: "*rsync *opencode.jsonc*"
+    effect: deny
+  - action: "shell"
+    resource: "*ln *opencode.jsonc*"
+    effect: deny
+  - action: "shell"
+    resource: "*patch *opencode.jsonc*"
+    effect: deny
+  - action: "shell"
+    resource: "*truncate *opencode.jsonc*"
+    effect: deny
+  - action: "shell"
+    resource: "*sed -i*opencode.jsonc*"
+    effect: deny
+  - action: "shell"
+    resource: "*perl -i*opencode.jsonc*"
+    effect: deny
+  - action: "shell"
+    resource: "*dd *of=*opencode.jsonc*"
+    effect: deny
+  - action: "shell"
+    resource: "*python*-c*opencode.jsonc*"
+    effect: deny
+  - action: "shell"
+    resource: "*node -e*opencode.jsonc*"
+    effect: deny
+  - action: "shell"
+    resource: "*bash -c*opencode.jsonc*"
+    effect: deny
+  - action: "shell"
+    resource: "*sh -c*opencode.jsonc*"
+    effect: deny
+  - action: "shell"
+    resource: "*git*checkout*opencode.jsonc*"
+    effect: deny
+  - action: "shell"
+    resource: "*git*restore*opencode.jsonc*"
+    effect: deny
+  - action: "shell"
+    resource: "*git*apply*opencode.jsonc*"
+    effect: deny
+  - action: "shell"
+    resource: "*git rm*opencode.jsonc*"
+    effect: deny
+  - action: "shell"
+    resource: "*git mv*opencode.jsonc*"
+    effect: deny
+  - action: "shell"
+    resource: "*rm *agents*"
+    effect: deny
+  - action: "shell"
+    resource: "*mv *agents*"
+    effect: deny
+  - action: "shell"
+    resource: "*rm *skills*"
+    effect: deny
+  - action: "shell"
+    resource: "*mv *skills*"
+    effect: deny
+  - action: "shell"
+    resource: "*rm *automation*"
+    effect: deny
+  - action: "shell"
+    resource: "*mv *automation*"
+    effect: deny
+  - action: "shell"
+    resource: "*rm *.opencode*"
+    effect: deny
+  - action: "shell"
+    resource: "*mv *.opencode*"
+    effect: deny
 ---
 
 # Разработчик (developer)
