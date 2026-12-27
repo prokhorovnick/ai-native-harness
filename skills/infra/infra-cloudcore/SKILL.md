@@ -1,6 +1,6 @@
 ---
 name: infra-cloudcore
-description: "Используй, когда нужны серверы у хостеров с OpenStack API (CloudCore, RocketCloud, HostVDS): вход, список, создание, питание, удаление, консоль. Не для виртуальных машин Serverspace, доменов, LLM-прокси и стендов Windows, Linux, macOS."
+description: "Используй для серверов у хостеров с OpenStack API (CloudCore, RocketCloud, HostVDS): вход, список, создание, питание, удаление. Не для установки macOS и стендов (infra-stand-macos, infra-stand), машин Serverspace, доменов и LLM-прокси."
 ---
 
 # Облако на OpenStack API
