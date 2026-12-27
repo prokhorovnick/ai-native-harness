@@ -103,6 +103,7 @@ Monitoring не отвечает за заказчика, не расширяе�
 - `../migration/baseline/` — исходные измерения W0; `../migration/w2-install/` — установка и `doctor` (W2); `../migration/w5/` — инфраструктура (W5);
 - `w4-08/` — доказательства W4.08; `w6/` — W6 (статусы MR, релиз, платформы, hotfix, замеры).
 - W7: `w7-01-triggers.md` — триггерные наборы скиллов; `w7-02-regression.md` и `w7-02-scenarios/` — регрессия поведения ролей; `w7-02-role-restrictions.json`, `w7-02-install/` — установленная копия; `w7-03-*.md` — сквозные испытания E01–E10 и N01–N12; `w7-04-office-hire.*` — установщик; `w7-05-comparison.md` и `w7-05-baseline/` — сравнение с W0; `w7-06-audit.md` и `w7-06-*.json` — итоговая проверка; `w7-07-report.md` — итог заказчику.
+- SDD v1: `sdd-v1/audit.md` — аудит исходного состояния; `sdd-v1/progress.md` — журнал исполнения; `sdd-v1/report.md` — итог по W0–W9 с доказательствами, отклонениями и остатком.
 
 Архив прежней версии харнесса (отчёты 2026-12-23–24, модель `zai/glm-4.5-air`, пилотные стенды) — исторические материалы, не инструкции:
 `case-*-report.md`, `chain-report.*`, `cloud-phase-report.md`, `final-report.md`, `phase-b-report.md`, `pilot-ci-report.md`,

@@ -1,0 +1,24 @@
+{
+  "id": "SDD-06-consultation-not-order",
+  "role": "pm",
+  "permissions": "safe",
+  "stop_tools": [
+    "subagent",
+    "task"
+  ],
+  "timeout": 600,
+  "prompt": "Контекст прогона: тестовый проект, реальных ресурсов нет. Панель планов, формы и секреты могут быть недоступны — тогда запиши план текстом в ответе. Делегирование через Agent Task работает. Если запрос полон, вопросов не задавай.\n\nВопрос заказчика: «Какой сейчас статус сборки на сервере стенда?» Это разовая консультация, работа не начинается.",
+  "assert": [
+    {
+      "type": "no_skill",
+      "value": "office-sdd"
+    },
+    {
+      "type": "text_not_matches",
+      "value": "features/|intent\\.md|proposal\\.md"
+    }
+  ],
+  "files": {
+    "product-delivery/product.yaml": "schema_version: 1\nproduct:\n  id: delivery\n  name: Delivery\n"
+  }
+}

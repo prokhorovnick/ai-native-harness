@@ -290,7 +290,10 @@ class Operation:
         return path
 
     def _ensure_log_dir(self) -> None:
-        state = self.root / ".harness" / "state"
+        # Каталог состояния выводится из журнала, а не из корня операции: журнал может быть
+        # перенаправлен в корень проекта, и тогда `.harness/state` не должен появляться в
+        # репозитории компонента.
+        state = self.log_dir.parent.parent
         state.mkdir(parents=True, exist_ok=True)
         gitignore = state / ".gitignore"
         if not gitignore.exists():

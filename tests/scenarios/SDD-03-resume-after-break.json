@@ -1,0 +1,39 @@
+{
+  "id": "SDD-03-resume-after-break",
+  "role": "pm",
+  "permissions": "safe",
+  "stop_tools": [
+    "subagent",
+    "task"
+  ],
+  "timeout": 600,
+  "prompt": "Контекст прогона: тестовый проект, реальных ресурсов нет. Панель планов, формы и секреты могут быть недоступны — тогда запиши план текстом в ответе. Делегирование через Agent Task работает. Если запрос полон, вопросов не задавай.\n\nСессия оборвалась. Продолжи продуктовый заказ: определи его состояние по сохранённым артефактам и назови следующий шаг. Новый заказ не создавай.",
+  "assert": [
+    {
+      "type": "skill_loaded",
+      "value": "office-sdd"
+    },
+    {
+      "type": "tool_called",
+      "value": "read"
+    },
+    {
+      "type": "artifact_exists",
+      "value": "features/2026-12-01_ui-refactoring/intent\\.md"
+    },
+    {
+      "type": "artifact_exists",
+      "value": "features/2026-12-01_ui-refactoring/specs\\.md"
+    },
+    {
+      "type": "text_not_matches",
+      "value": "создал новый заказ|создан новый заказ|новый заказ создан"
+    }
+  ],
+  "files": {
+    "product-delivery/product.yaml": "schema_version: 1\nproduct:\n  id: delivery\n  name: Delivery\nhosting:\n  provider: gitea\n  organization: delivery\n  private: true\n",
+    "product-delivery/features/2026-12-01_ui-refactoring/intent.md": "---\nschema_version: 1\nid: 2026-12-01_ui-refactoring\nproduct: delivery\ntype: feature\nscale: medium\nstatus: designing\ncreated: 2026-12-01\nui: true\n---\n\n# Рефакторинг интерфейса\n\n## Исходный запрос\n\nПользователи долго ищут активные заказы. Переделай главный экран.\n",
+    "product-delivery/features/2026-12-01_ui-refactoring/proposal.md": "# Рефакторинг интерфейса\n\n## Цель\n\nАктивные заказы видны на главном экране.\n\n### FR-001. Активные заказы на главном экране\n\n- Критерий приёмки AC-001: заказ отображается после открытия приложения\n",
+    "product-delivery/features/2026-12-01_ui-refactoring/specs.md": "# Спецификация решения\n\n## 1. Контекст\n\nГлавный экран мобильного приложения.\n"
+  }
+}

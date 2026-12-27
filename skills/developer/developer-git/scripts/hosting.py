@@ -23,7 +23,9 @@ NAME_RE = re.compile(r"^[A-Za-z0-9._-]+$")
 HOST_RE = re.compile(r"^[A-Za-z0-9.-]+(?::\d+)?$")
 ENV_RE = re.compile(r"^[A-Z][A-Z0-9_]{0,63}$")
 PATH_RE = re.compile(r"^/[A-Za-z0-9._~!$&'()*+,;=:@%/?&-]*$")
-API_BASE_RE = re.compile(r"^https?://[A-Za-z0-9.-]+(?::\d+)?/api/v1/repos/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$")
+API_BASE_RE = re.compile(
+    r"^https?://[A-Za-z0-9.-]+(?::\d+)?/api/v1(/[A-Za-z0-9._-]+)*$"
+)
 METHODS = ("GET", "POST", "PATCH", "PUT", "DELETE")
 
 
@@ -80,7 +82,7 @@ def main() -> int:
     parser.add_argument("--timeout", type=float, default=30.0)
     args = parser.parse_args()
     if not API_BASE_RE.fullmatch(args.api_base):
-        parser.error("--api-base: ожидается адрес вида https://<хост>/api/v1/repos/<владелец>/<репозиторий>")
+        parser.error("--api-base: ожидается адрес вида https://<хост>/api/v1[/repos/<владелец>/<репозиторий>]")
     if not PATH_RE.fullmatch(args.path) or ".." in args.path:
         parser.error("--path: недопустимый путь API")
     if not ENV_RE.fullmatch(args.token_env):

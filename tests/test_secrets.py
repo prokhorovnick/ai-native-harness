@@ -49,7 +49,7 @@ class RoleRulesTest(unittest.TestCase):
         return self.checker.parse_permissions(frontmatter)
 
     def test_agents_do_not_read_secret_stores(self):
-        for role in ("pm", "designer", "developer", "methodologist", "meta", "monitoring"):
+        for role in ("pm", "designer", "developer", "methodologist", "meta", "monitoring", "reverse-engineer"):
             rules = self.rules(role)
             for action in ("read", "grep", "glob"):
                 self.assertEqual(self.checker.effective_effect(rules, action, STORAGE), "deny", f"{role}: {action} хранилища")
@@ -60,7 +60,7 @@ class RoleRulesTest(unittest.TestCase):
 
     def test_key_mechanism_stays_available(self):
         mech = f"node {ROOT}/skills/office/office-secrets/scripts/office-key.mjs --as developer --key GIT_TOKEN -- git push origin main"
-        for role in ("pm", "designer", "developer", "methodologist", "meta", "monitoring"):
+        for role in ("pm", "designer", "developer", "methodologist", "meta", "monitoring", "reverse-engineer"):
             self.assertNotEqual(self.checker.effective_effect(self.rules(role), "shell", mech), "deny", role)
 
     def test_service_script_with_secrets_argument_stays_available(self):

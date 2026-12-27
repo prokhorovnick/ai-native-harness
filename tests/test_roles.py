@@ -4,15 +4,15 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-ROLES = ["designer", "developer", "meta", "methodologist", "monitoring", "pm"]
+ROLES = ["designer", "developer", "meta", "methodologist", "monitoring", "pm", "reverse-engineer"]
 
 
 class RolesTest(unittest.TestCase):
     def setUp(self):
         self.tree = json.loads((ROOT / "skills" / "tree.json").read_text(encoding="utf-8"))
 
-    def test_exactly_six_roles(self):
-        # Попытка добавить архитектора не проходит: ролей ровно шесть, новых ролей нет.
+    def test_exactly_seven_roles(self):
+        # Состав ролей фиксирован: семь ролей, утверждённых заказчиком, новых ролей нет.
         self.assertEqual(sorted(path.stem for path in (ROOT / "agents").glob("*.md")), ROLES)
 
     def test_architect_is_designer(self):

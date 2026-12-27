@@ -21,13 +21,14 @@ import sys
 from datetime import date
 from pathlib import Path
 
-APPROVED = ["pm", "designer", "developer", "methodologist", "meta", "monitoring"]
+APPROVED = ["pm", "designer", "developer", "methodologist", "meta", "monitoring", "reverse-engineer"]
 APPROVED_SET = set(APPROVED)
 
 # Ожидаемые allow-списки subagent по ролям (пустой набор — субагентов не запускает).
 SUBAGENT_ALLOW = {
-    "pm": {"designer", "developer", "methodologist", "meta", "monitoring"},
-    "methodologist": {"pm", "designer", "developer", "meta", "monitoring"},
+    "pm": {"designer", "developer", "methodologist", "meta", "monitoring", "reverse-engineer"},
+    "methodologist": {"pm", "designer", "developer", "meta", "monitoring", "reverse-engineer"},
+    "reverse-engineer": {"reverse-engineer"},
     "designer": set(),
     "developer": set(),
     "meta": set(),
@@ -99,6 +100,10 @@ MUST_STAY_DENY = {
     ],
     "monitoring": COMMON_DENY + [
         ("read", "/home/openchamber/.config/opencode/opencode.jsonc"),
+    ],
+    "reverse-engineer": COMMON_DENY + [
+        ("read", "/home/openchamber/.config/opencode/opencode.jsonc"),
+        ("read", "/home/openchamber/.config/opencode/agents/pm.md"),
     ],
 }
 

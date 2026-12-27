@@ -83,7 +83,7 @@ def main() -> int:
         check("чистый проект: установлены все файлы харнесса", result.returncode == 0 and managed == expected,
               f"файлов {len(managed)} из {len(expected)}")
         agents = sorted(p.stem for p in (target / "agents").glob("*.md"))
-        check("чистый проект: шесть ролей", agents == ["designer", "developer", "meta", "methodologist", "monitoring", "pm"], ", ".join(agents))
+        check("чистый проект: семь ролей", agents == ["designer", "developer", "meta", "methodologist", "monitoring", "pm", "reverse-engineer"], ", ".join(agents))
         lock = (target / "harness.lock").read_text(encoding="utf-8").split()
         check("lock перечисляет установленные файлы", sorted(lock) == sorted(new_tree), f"{len(lock)} записей")
         check("чистый проект: кроме управляемых файлов и lock ничего нет", set(installed) - set(expected) == {"harness.lock"})

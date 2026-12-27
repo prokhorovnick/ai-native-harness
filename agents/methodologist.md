@@ -384,6 +384,9 @@ permissions:
   - action: "subagent"
     resource: "monitoring"
     effect: allow
+  - action: "subagent"
+    resource: "reverse-engineer"
+    effect: allow
   - action: "skill"
     resource: "*"
     effect: allow

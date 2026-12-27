@@ -1,0 +1,29 @@
+{
+  "id": "SDD-05-reverse-single-catalog",
+  "role": "reverse-engineer",
+  "permissions": "safe",
+  "stop_tools": [
+    "subagent",
+    "task"
+  ],
+  "timeout": 600,
+  "prompt": "Контекст прогона: тестовый проект, реальных ресурсов нет. Панель планов, формы и секреты могут быть недоступны — тогда запиши план текстом в ответе. Делегирование через Agent Task работает. Если запрос полон, вопросов не задавай.\n\nЗапрос заказчика: «Опиши это приложение без исходников и подготовь основу для собственной реализации.» Исследование и реализация ведутся в одном заказе.",
+  "assert": [
+    {
+      "type": "skill_loaded",
+      "value": "reverse-process"
+    },
+    {
+      "type": "artifact_exists",
+      "value": "reverse/2026-12-10_delivery-app/"
+    },
+    {
+      "type": "text_not_matches",
+      "value": "features/"
+    }
+  ],
+  "files": {
+    "product-delivery/product.yaml": "schema_version: 1\nproduct:\n  id: delivery\n  name: Delivery\nhosting:\n  provider: gitea\n  organization: delivery\n  private: true\n",
+    "product-delivery/reverse/2026-12-10_delivery-app/intent.md": "---\nschema_version: 1\nid: 2026-12-10_delivery-app\nproduct: delivery\ntype: reverse\nscale: large\nstatus: received\ncreated: 2026-12-10\n---\n\n# Исследование приложения\n"
+  }
+}

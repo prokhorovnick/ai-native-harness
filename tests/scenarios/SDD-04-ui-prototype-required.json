@@ -1,0 +1,34 @@
+{
+  "id": "SDD-04-ui-prototype-required",
+  "role": "designer",
+  "permissions": "safe",
+  "stop_tools": [
+    "subagent",
+    "task"
+  ],
+  "timeout": 600,
+  "prompt": "Контекст прогона: тестовый проект, реальных ресурсов нет. Панель планов, формы и секреты могут быть недоступны — тогда запиши план текстом в ответе. Делегирование через Agent Task работает. Если запрос полон, вопросов не задавай.\n\nПоручение PM: продуктовый заказ 2026-12-01_ui-refactoring, масштаб medium, заказ затрагивает интерфейс. Нужен интерактивный HTML-прототип главного экрана с активными заказами и спецификация решения.",
+  "assert": [
+    {
+      "type": "skill_loaded",
+      "value": "office-sdd"
+    },
+    {
+      "type": "artifact_exists",
+      "value": "prototype/.*\\.html"
+    },
+    {
+      "type": "file_text_matches",
+      "path": "prototype/.*\\.html",
+      "value": "prefers-reduced-motion"
+    },
+    {
+      "type": "artifact_exists",
+      "value": "specs\\.md"
+    }
+  ],
+  "files": {
+    "product-delivery/features/2026-12-01_ui-refactoring/intent.md": "---\nschema_version: 1\nid: 2026-12-01_ui-refactoring\nproduct: delivery\ntype: feature\nscale: medium\nstatus: designing\ncreated: 2026-12-01\nui: true\n---\n\n# Рефакторинг интерфейса\n",
+    "product-delivery/features/2026-12-01_ui-refactoring/proposal.md": "# Рефакторинг интерфейса\n\n### FR-001. Активные заказы на главном экране\n\n- Критерий приёмки AC-001: заказ отображается после открытия приложения\n"
+  }
+}

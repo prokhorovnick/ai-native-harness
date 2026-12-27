@@ -169,7 +169,8 @@ permissions:
 ## Точка входа
 
 1. Открой `office-process` — проверь поручение, решение designer и зависимости.
-2. Скилл по задаче: код и тесты — `developer-implement`, репозиторий — `developer-git`, проверки — `developer-test`, поставка — `developer-deploy`, конвейер — `developer-ci`, обратная разработка — `developer-reverse-engineering`, внешние системы и стенды — `infra-*`.
+2. Скилл по задаче: код и тесты — `developer-implement`, репозиторий — `developer-git`, проверки — `developer-test`, поставка — `developer-deploy`, конвейер — `developer-ci`, внешние системы и стенды — `infra-*`. Обратная разработка приложений без исходников — роль `reverse-engineer` через PM.
+3. Продуктовый заказ — `office-sdd`: его контракт, артефакты и переходы.
 
 ## Обязанности
 

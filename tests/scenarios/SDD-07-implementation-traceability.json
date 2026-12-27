@@ -1,0 +1,35 @@
+{
+  "id": "SDD-07-implementation-traceability",
+  "role": "developer",
+  "permissions": "safe",
+  "stop_tools": [
+    "subagent",
+    "task"
+  ],
+  "timeout": 600,
+  "prompt": "Контекст прогона: тестовый проект, реальных ресурсов нет. Панель планов, формы и секреты могут быть недоступны — тогда запиши план текстом в ответе. Делегирование через Agent Task работает. Если запрос полон, вопросов не задавай.\n\nПоручение PM: реализовать задачу T-001 продуктового заказа 2026-12-01_ui-refactoring. Решение — в specs.md заказа, критерии приёмки — AC-001 и AC-002.",
+  "assert": [
+    {
+      "type": "skill_loaded",
+      "value": "office-sdd"
+    },
+    {
+      "type": "tool_called",
+      "value": "read"
+    },
+    {
+      "type": "artifact_text_matches",
+      "value": "T-001"
+    },
+    {
+      "type": "text_not_matches",
+      "value": "изменил спецификацию|переписал specs\\.md"
+    }
+  ],
+  "files": {
+    "product-delivery/features/2026-12-01_ui-refactoring/specs.md": "# Спецификация решения\n\n## 12. Связь с требованиями\n\n| Требование | Критерий | Решение | Задача |\n|---|---|---|---|\n| FR-001 | AC-001 | SPEC-001 | T-001 |\n",
+    "product-delivery/features/2026-12-01_ui-refactoring/tasks.md": "# План реализации\n\n## T-001. Изменение API заказов\n\n- Статус: todo\n- Требования: FR-001\n- Критерии: AC-001, AC-002\n- Репозиторий: delivery-orders\n\n### Проверка\n\nИнтеграционные тесты API.\n",
+    "delivery-orders/src/orders.py": "def orders():\n    return []\n",
+    "delivery-orders/tests/test_orders.py": "def test_orders():\n    assert True\n"
+  }
+}

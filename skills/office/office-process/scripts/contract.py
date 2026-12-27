@@ -22,8 +22,8 @@ from pathlib import Path
 
 KINDS = ("plan", "task", "solution", "verdict")
 KIND_NAMES = {"plan": "плане", "task": "поручении", "solution": "решении", "verdict": "вердикте"}
-ROUTES = ("product", "infra", "research", "harness", "office")
-ROLES = ("pm", "designer", "developer", "methodologist", "meta", "monitoring")
+ROUTES = ("product", "infra", "research", "reverse", "harness", "office")
+ROLES = ("pm", "designer", "developer", "methodologist", "meta", "monitoring", "reverse-engineer")
 SCALES = ("small", "medium", "large")
 STATUSES = ("accepted", "partial", "blocked", "cancelled", "rework")
 VERDICTS = ("passed", "failed", "unverified")

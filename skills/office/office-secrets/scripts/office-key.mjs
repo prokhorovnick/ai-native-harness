@@ -28,7 +28,7 @@ const AUDIT_PATH = join(AUDIT_DIR, 'audit.jsonl');
 
 const ROLE_RE = /^[a-z][a-z0-9-]{0,31}$/;
 const NAME_RE = /^[A-Z][A-Z0-9_]{0,63}$/;
-const APPROVED_ROLES = ['pm', 'designer', 'developer', 'methodologist', 'meta', 'monitoring'];
+const APPROVED_ROLES = ['pm', 'designer', 'developer', 'methodologist', 'meta', 'monitoring', 'reverse-engineer'];
 
 const EXIT_REFUSED = 2;
 const EXIT_NO_KEY = 3;

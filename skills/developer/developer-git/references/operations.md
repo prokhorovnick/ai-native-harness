@@ -43,3 +43,21 @@ MR для ветки задачи в Gitea: открытый MR для ветк�
 ## Секреты и журнал
 
 Если профиль проекта указывает секрет репозитория (`repositories[].secret` → `secrets[].name`, хранилище `office` или `project`), команды к remote и запросы к API выполняются через механизм `office-secrets`: значение ключа только в окружении команды. Полный вывод — в `.harness/state/<taskId>/<operation>/`, в конверте — ограниченный хвост.
+
+## hosting_admin
+
+Операции `hosting_admin.py` управляют хостингом продукта в Gitea: `org`, `repo`, `clone`, `status`.
+
+| Операция | Действие | Идемпотентность |
+|---|---|---|
+| `org` | Создать приватную организацию продукта: `POST /orgs` | Повторный вызов при существующей организации — `organization` без изменения |
+| `repo` | Создать приватный репозиторий в организации: `POST /orgs/<org>/repos` с `auto_init` | Повторный вызов — `repository`; публичный репозиторий — блокер `repository-public` |
+| `clone` | Клонировать репозиторий в рабочую директорию проекта | Непустой каталог — `clone` без изменения |
+| `status` | Показать организации пользователя и её репозитории | Только чтение |
+
+Общие аргументы: `--organization`, `--name`, `--path`, `--remote`; для мутирующих — `--apply`. Организация
+и репозиторий берутся из `hosting.organization` профиля, если не переданы явно. Блокеры: `provider-unsupported`,
+`remote-unreadable`, `remote-unparsed`, `bad-organization`, `bad-repository-name`, `bad-target`,
+`secret-unavailable`, `api-failed`, `api-rejected`, `repository-public`, `clone-failed`.
+
+Создание организации требует прав администратора Gitea: отказ 403 — блокер `api-rejected`, а не обход.

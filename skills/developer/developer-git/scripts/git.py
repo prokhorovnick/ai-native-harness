@@ -40,8 +40,21 @@ def git(op, *args: str, label: str | None = None, capture: bool = True, inspect=
     return op.run(["git", "--no-optional-locks", *args], label=label or f"git-{args[0]}", capture=capture, env=GIT_ENV, inspect=inspect)
 
 
+def project_root(start: Path) -> Path:
+    """Корень проекта: ближайший каталог вверх с `.harness/project.json`.
+
+    Компонентные репозитории продукта лежат внутри проекта рядом с `.opencode/` и `.harness/`,
+    поэтому профиль ищется вверх по дереву, а не только в корне репозитория.
+    """
+    for candidate in [start, *start.parents]:
+        if (candidate / ".harness" / "project.json").is_file():
+            return candidate
+    return start
+
+
 def load_profile(root: Path) -> dict:
-    path = root / ".harness" / "project.json"
+    base = project_root(root)
+    path = base / ".harness" / "project.json"
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
@@ -49,10 +62,12 @@ def load_profile(root: Path) -> dict:
     if not isinstance(data, dict):
         data = {}
     repositories = [item for item in data.get("repositories", []) if isinstance(item, dict)]
-    product = next((item for item in repositories if item.get("role") == "product"), repositories[0] if repositories else {})
+    product = next((item for item in repositories if item.get("role") == "product"),
+                   repositories[0] if repositories else {})
     secrets = {item.get("name"): item.get("store") for item in data.get("secrets", []) if isinstance(item, dict)}
     return {"exists": path.is_file(), "remote": product.get("remote") or "origin", "base": product.get("defaultBranch") or "main",
-            "provider": product.get("provider") or "other", "secret": product.get("secret"), "secrets": secrets}
+            "provider": product.get("provider") or "other", "secret": product.get("secret"), "secrets": secrets,
+            "project": str(base)}
 
 
 def resolve_scope(args, task) -> list[str] | None:
@@ -171,20 +186,37 @@ def conflicts_with(op, ref: str) -> list[str] | None:
     return None
 
 
+def secret_script(op, profile: dict) -> Path | None:
+    """Файл механизма секретов: ищется в корне проекта и в корне репозитория."""
+    base = Path(profile.get("project") or op.root)
+    for candidate in (base, op.root):
+        script = candidate / SECRET_SCRIPTS
+        if script.is_dir():
+            return script
+    return None
+
+
 def remote_git(op, profile: dict, args: list[str], label: str):
     """Git-команда к удалённому репозиторию: через механизм секретов, если профиль указывает ключ."""
     name = profile.get("secret")
     if not name:
         return git(op, *args, label=label)
     store = profile["secrets"].get(name)
-    script = SECRET_SCRIPTS / ("office-key.mjs" if store == "office" else "project-office-key.mjs")
-    if store not in ("office", "project") or not (op.root / script).is_file():
+    directory = secret_script(op, profile)
+    script = (directory / ("office-key.mjs" if store == "office" else "project-office-key.mjs")) if directory else None
+    if store not in ("office", "project") or script is None or not script.is_file():
         op.blocker("secret-unavailable", f"ключ `{name}` недоступен: хранилище `{store}` или механизм секретов не найдены",
                    "указать секрет репозитория в профиле проекта или настроить механизм `office-secrets`")
         return None
-    prefix = ["node", str(op.root / script)]
+    prefix = ["node", str(script)]
     prefix += ["--as", "developer", "--key", name] if store == "office" else [name]
-    return op.run(prefix + ["--", "git", *args], label=label, capture=True, env=GIT_ENV)
+    # Проектный механизм ключей ищет запись по текущему каталогу: он должен быть корнем проекта.
+    # Git при этом работает в своём репозитории — путь задаётся через -C.
+    if store == "project" and profile.get("project"):
+        prefix += ["--", "git", "-C", str(op.root), *args]
+        return op.run(prefix, label=label, capture=True, env=GIT_ENV, cwd=Path(profile["project"]))
+    prefix += ["--", "git", *args]
+    return op.run(prefix, label=label, capture=True, env=GIT_ENV)
 
 
 def fetch(op, profile: dict, remote: str) -> bool:
@@ -285,9 +317,11 @@ def op_start(op, args, ctx: dict) -> None:
     state, profile, remote = ctx["state"], ctx["profile"], ctx["remote"]
     base = args.base or ctx["base"]
     name = args.branch or (f"task/{op.task_id}" if op.task_id else None)
+    if args.order and name is None:
+        name = f"{args.order_type}/{args.order}"
     if not name or not SAFE_NAME.fullmatch(name) or ".." in name or name.endswith(("/", ".lock")):
         op.blocker("bad-branch-name", f"недопустимое имя ветки: {name!r}",
-                   "использовать имя вида `task/<id>` из латинских букв, цифр, точки, дефиса и косой черты")
+                   "использовать имя вида `task/<id>` или `feature/<id заказа>` из латинских букв, цифр, точки, дефиса и косой черты")
         return
     if name == base:
         op.blocker("branch-is-base", f"имя ветки задачи совпадает с базовой веткой `{base}`", "задать другое имя через `--branch`")
@@ -594,18 +628,20 @@ def api_call(op, ctx: dict, method: str, path: str, body: dict | None = None, ex
     profile = ctx["profile"]
     name = profile.get("secret")
     store = profile["secrets"].get(name) if name else None
-    script = SECRET_SCRIPTS / ("office-key.mjs" if store == "office" else "project-office-key.mjs")
-    if not name or store not in ("office", "project") or not (op.root / script).is_file():
+    directory = secret_script(op, profile)
+    script = (directory / ("office-key.mjs" if store == "office" else "project-office-key.mjs")) if directory else None
+    if not name or store not in ("office", "project") or script is None or not script.is_file():
         op.blocker("secret-unavailable", f"ключ `{name}` недоступен: хранилище `{store}` или механизм секретов не найдены",
                    "указать секрет репозитория в профиле проекта или настроить механизм `office-secrets`")
         return None
-    argv = ["node", str(op.root / script)]
+    argv = ["node", str(script)]
     argv += ["--as", "developer", "--key", name] if store == "office" else [name]
     argv += ["--", sys.executable, "-B", str(Path(__file__).resolve().parent / "hosting.py"), "request", "--api-base", base,
              "--method", method, "--path", path, "--token-env", name, "--expect", ",".join(str(code) for code in expect)]
     if body is not None:
         argv += ["--body-file", str(op.write_private("api-body.json", json.dumps(body, ensure_ascii=False)))]
-    result = op.run(argv, label=f"api-{method.lower()}", capture=True, env=GIT_ENV)
+    cwd = Path(profile["project"]) if store == "project" and profile.get("project") else op.root
+    result = op.run(argv, label=f"api-{method.lower()}", capture=True, env=GIT_ENV, cwd=cwd)
     if result.error or result.timed_out:
         op.blocker("api-failed", f"{method} {path}: {result.error or 'превышен таймаут'}", "проверить доступность сервера")
         return None
@@ -790,6 +826,11 @@ HANDLERS = {"status": op_status, "sync": op_sync, "start": op_start, "check": op
 def handle(op, args) -> None:
     """Операции Git: состояние, синхронизация, ветка задачи, проверка перед сдачей."""
     profile = load_profile(op.root)
+    # Журнал операции — в состоянии проекта: корень репозитория компонента чужая ветка Git.
+    base = Path(profile["project"]) if profile.get("project") else op.root
+    if base != op.root:
+        task = re.sub(r"[^A-Za-z0-9._-]+", "-", op.task_id) if op.task_id else "local"
+        op.log_dir = base / ".harness" / "state" / task / op.name.replace(".", "-")
     remote = args.remote or profile["remote"]
     base = args.base or profile["base"]
     if not SAFE_NAME.fullmatch(remote) or not SAFE_NAME.fullmatch(base):
@@ -808,6 +849,9 @@ def arguments(parser) -> None:
     parser.add_argument("--base", default=None, help="базовая ветка (по умолчанию из профиля проекта)")
     parser.add_argument("--remote", default=None, help="имя remote (по умолчанию из профиля проекта)")
     parser.add_argument("--branch", default=None, help="имя ветки задачи для start (по умолчанию task/<id>)")
+    parser.add_argument("--order", default=None, help="идентификатор продуктового заказа: ветка <тип>/<id>")
+    parser.add_argument("--order-type", default="feature", choices=("feature", "reverse"),
+                        help="тип заказа для имени ветки")
     parser.add_argument("--message", default=None, help="сообщение коммита (Conventional Commits)")
     parser.add_argument("--message-file", default=None, help="файл с сообщением коммита")
     parser.add_argument("--file", action="append", default=None, help="файл к коммиту (можно повторять; по умолчанию — изменения в границах)")

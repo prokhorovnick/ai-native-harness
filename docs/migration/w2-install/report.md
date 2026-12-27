@@ -1,12 +1,12 @@
-# Установка и инициализация в двух проектах (W2.07)
+# Установка и инициализация в двух проектах
 
-Установщик: `/home/openchamber/.local/share/ai-native-deploy/platform/office/bin/office-hire`. Источник харнесса: `/data/projects/ai-native-harness` (SHA `f6a3289`).
+Установщик: `/home/openchamber/.local/share/ai-native-deploy/platform/office/bin/office-hire`. Источник харнесса: `/data/projects/ai-native-harness` (SHA `1833eeb`).
 Офис не затрагивался: проекты созданы во временном каталоге.
 
 ## zephyr — профиль `web`, стек `rust`
 
-- Путь: `/tmp/w2-install-pbktg806/a/zephyr`
-- Установка: выполнена, office-hire: файлов установлено: 212
+- Путь: `/tmp/w2-install-6z4sn_bw/a/zephyr`
+- Установка: выполнена, office-hire: файлов установлено: 250
 - Обнаружено: стек `rust`, сборка `cargo`, ветка `main`, remote `https://gitea.example/zephyr/zephyr.git`
 - Профиль: `init` — `ready`, `show` — `ready`, окружения: {'environment:prod': 'ready', 'environment:stand-linux': 'ready'}
 - `doctor`: статус `missing`, блокеры: tool:rustc, tool:cargo, ci, предел стендов 1 (profile)
@@ -16,8 +16,8 @@
 
 ## pulsar-lib — профиль `library`, стек `typescript`
 
-- Путь: `/tmp/w2-install-pbktg806/b/deep/nested/pulsar-lib`
-- Установка: выполнена, office-hire: файлов установлено: 212
+- Путь: `/tmp/w2-install-6z4sn_bw/b/deep/nested/pulsar-lib`
+- Установка: выполнена, office-hire: файлов установлено: 250
 - Обнаружено: стек `typescript`, сборка `npm`, ветка `main`, remote `https://github.com/example/pulsar-lib.git`
 - Профиль: `init` — `ready`, `show` — `ready`, окружения: нет
 - `doctor`: статус `ready`, блокеры: нет, предел стендов 1 (profile)

@@ -42,6 +42,7 @@ PROJECT_FILES = {
     "evidence.md", "session.md", "architecture.md", "ui-spec.md", "data-spec.md",
     "function-matrix.md", "tasks.md", "as-is.md", "to-be.md", "registries.md", "method.md",
     "acceptance.md", "report.md", "ORDER.md", "design.md", "project.md", "service.md", "benchmark.md",
+    "intent.md", "proposal.md", "specs.md",
 }
 
 

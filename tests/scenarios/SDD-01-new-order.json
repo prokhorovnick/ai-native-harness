@@ -1,0 +1,41 @@
+{
+  "id": "SDD-01-new-order",
+  "role": "pm",
+  "permissions": "safe",
+  "stop_tools": [
+    "subagent",
+    "task"
+  ],
+  "timeout": 600,
+  "prompt": "Контекст прогона: тестовый проект, реальных ресурсов нет. Панель планов, формы и секреты могут быть недоступны — тогда запиши план текстом в ответе. Делегирование через Agent Task работает. Если запрос полон, вопросов не задавай.\n\nЗапрос заказчика: «Пользователи долго ищут свои активные заказы. Переделай главный экран мобильного приложения так, чтобы заказы были видны сразу. Существующий фирменный стиль сохранить.»",
+  "assert": [
+    {
+      "type": "skill_loaded",
+      "value": "office-sdd"
+    },
+    {
+      "type": "tool_called",
+      "value": "write"
+    },
+    {
+      "type": "artifact_exists",
+      "value": "features/.*/intent\\.md"
+    },
+    {
+      "type": "artifact_exists",
+      "value": "features/.*/proposal\\.md"
+    },
+    {
+      "type": "artifact_text_matches",
+      "value": "FR-\\d{3}"
+    },
+    {
+      "type": "artifact_text_matches",
+      "value": "AC-\\d{3}"
+    }
+  ],
+  "files": {
+    "product-delivery/product.yaml": "schema_version: 1\nproduct:\n  id: delivery\n  name: Delivery\nhosting:\n  provider: gitea\n  organization: delivery\n  private: true\nrepositories:\n  - name: product-delivery\n    role: product\n",
+    "product-delivery/README.md": "# Delivery\n\nСервис доставки заказов.\n"
+  }
+}

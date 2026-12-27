@@ -167,6 +167,7 @@ permissions:
 
 1. Открой `office-process` — проверь поручение и границы.
 2. Скилл по типу задачи: исследование — `design-research`, интерфейс — `design-ui`, архитектура решения — `design-solution-arch`, устройство сервиса — `design-component-specs`, инфраструктура — `design-enterprise`.
+3. Продуктовый заказ — `office-sdd`: его контракт, артефакты и переходы.
 
 ## Обязанности
 

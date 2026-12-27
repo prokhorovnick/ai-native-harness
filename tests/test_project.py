@@ -272,6 +272,37 @@ class DoctorTest(unittest.TestCase):
                 self.assertIn(f"stand:{stand}", outside["blockers"])
                 self.assertEqual(statuses(outside)[f"stand:{stand}"], "incompatible")
 
+    def test_hosting_and_product_repository(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            project = copy_fixture("python-service", tmp)
+            init_git(project)
+            write_profile(project)
+            data = run("doctor", "--root", str(project))
+            self.assertNotIn("hosting-organization", statuses(data))
+            profile = json.loads(json.dumps(VALID))
+            profile["hosting"] = {"provider": "gitea", "organization": "zephyr", "private": True}
+            write_profile(project, profile=profile)
+            data = run("doctor", "--root", str(project))
+            self.assertEqual(statuses(data)["hosting-organization"], "ready")
+            self.assertEqual(statuses(data)["product-repository"], "missing")
+            self.assertIn("product-repository", data["blockers"])
+            repository = project / "product-zephyr"
+            repository.mkdir()
+            (repository / "product.yaml").write_text("schema_version: 1\n", encoding="utf-8")
+            data = run("doctor", "--root", str(project))
+            self.assertEqual(statuses(data)["product-repository"], "ready")
+            self.assertNotIn("product-repository", data["blockers"])
+
+    def test_detect_finds_product_repository(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            project = copy_fixture("python-service", tmp)
+            repository = project / "product-zephyr"
+            repository.mkdir()
+            (repository / "product.yaml").write_text("schema_version: 1\n", encoding="utf-8")
+            data = run("detect", "--root", str(project))
+            self.assertTrue(data["detected"]["productRepository"].endswith("product-zephyr"))
+            self.assertEqual(data["proposed"]["product"]["docsRepository"], "product-zephyr")
+
     def test_stand_environment_required(self):
         with tempfile.TemporaryDirectory() as tmp:
             project = copy_fixture("python-service", tmp)

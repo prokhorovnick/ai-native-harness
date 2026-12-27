@@ -87,6 +87,8 @@ A_STAND_MATRIX = "Платформа не входит в матрицу про�
 A_STAND_ENV = "Описать стенд в `.harness/environments/<id>.json` (kind=stand, platform=<ОС>) и указать его в `environments` профиля."
 A_STAND_ACCESS = "Указать `host` и `access` стенда в файле окружения."
 A_LOCK = "Создать lock-файл менеджером пакетов: без него сборка не воспроизводима."
+A_HOSTING_UNKNOWN = "Задать `hosting.organization` и `hosting.private` в профиле."
+A_PRODUCT_REPO = "Создать продуктовый репозиторий: `sdd.py product init`; он хранит знания продукта и историю заказов."
 
 
 def emit(payload: dict) -> int:
@@ -280,12 +282,24 @@ def provider_of(url: str) -> str:
     return label if label in ("github", "gitlab", "gitea") else "other"
 
 
+def find_product_repository(root: Path, product_id: str | None = None) -> Path | None:
+    """Каталог продуктового репозитория: `product-<id>` с паспортом `product.yaml`."""
+    if product_id:
+        candidate = root / f"product-{product_id}"
+        return candidate if (candidate / "product.yaml").is_file() else None
+    for child in sorted(root.iterdir()) if root.is_dir() else []:
+        if child.is_dir() and child.name.startswith("product-") and (child / "product.yaml").is_file():
+            return child
+    return None
+
+
 def detect(root: Path) -> dict:
     stack = stack_of(root)
     components = [] if stack else find_components(root)
     git = git_info(root)
     remote = "origin" if "origin" in git["remotes"] else (next(iter(git["remotes"]), None) or "origin")
     provider = provider_of(git["remotes"][remote]) if git["remotes"] else "other"
+    product_repo = find_product_repository(root)
     proposed: dict = {
         "product": {"id": slugify(root.name, "project"), "name": root.name},
         "profile": "custom",
@@ -305,8 +319,12 @@ def detect(root: Path) -> dict:
         proposed["components"] = [{"id": slugify(Path(item["path"]).name, "component"), "path": item["path"],
                                    "stack": item["stack"], "buildSystem": item["buildSystem"]} for item in components]
         notes.append("обнаружены компоненты в подкаталогах: определить основной стек и состав компонентов")
+    if product_repo is not None:
+        proposed["product"]["docsRepository"] = product_repo.name
+        notes.append(f"продуктовый репозиторий {product_repo.name}: продуктовые знания ведутся в нём")
     return {"ok": True, "operation": "detect", "root": str(root), "detected": {
         "stack": stack, "components": components, "git": git,
+        "productRepository": str(product_repo) if product_repo else None,
         "ci": {name: all((root / part).exists() for part in parts) for name, parts in CI_PATHS.items()},
         "docs": {"knowledge": (root / "knowledge.md").is_file(), "design": (root / "design").is_dir(),
                  "readme": (root / "README.md").is_file()},
@@ -575,12 +593,29 @@ def doctor(root: Path, build: bool, ci: bool, stand: str | None) -> dict:
             checks.append(check(f"component:{component.get('id')}", "missing", f"нет файла сборки {marker}", path / marker, A_STACK))
     git = git_info(root)
     repositories = profile.get("repositories") if isinstance(profile.get("repositories"), list) else []
-    product_repo = next((item for item in repositories if isinstance(item, dict) and item.get("role") == "product"),
-                        repositories[0] if repositories and isinstance(repositories[0], dict) else None)
+    product_repo_entry = next((item for item in repositories if isinstance(item, dict) and item.get("role") == "product"),
+                              repositories[0] if repositories and isinstance(repositories[0], dict) else None)
+    product_id = (profile.get("product") or {}).get("id") if isinstance(profile.get("product"), dict) else None
+    docs_repository = find_product_repository(root, product_id)
+    hosting = profile.get("hosting") if isinstance(profile.get("hosting"), dict) else {}
+    if hosting:
+        # Продуктовая организация объявлена: продуктовый репозиторий обязателен.
+        if docs_repository is not None:
+            checks.append(check("product-repository", "ready",
+                                f"продуктовый репозиторий {docs_repository.name}", docs_repository / "product.yaml"))
+        else:
+            checks.append(check("product-repository", "missing", "продуктовый репозиторий не найден в корне проекта",
+                                root, A_PRODUCT_REPO))
+        checks.append(check("hosting-organization", "ready",
+                            f"организация {hosting.get('organization')}, приватность: {hosting.get('private', True)}",
+                            root / PROFILE_REL))
+    elif hosting:
+        checks.append(check("hosting-organization", "unknown", "организация хостинга не задана профилем",
+                            root / PROFILE_REL, A_HOSTING_UNKNOWN))
     if not git["repository"]:
         checks.append(check("repository", "missing", "в корне проекта нет `.git`", root / ".git", A_REPO))
     else:
-        remote = (product_repo or {}).get("remote", "origin")
+        remote = (product_repo_entry or {}).get("remote", "origin")
         if remote in git["remotes"]:
             checks.append(check("repository", "ready", f"ветка {git['branch'] or '—'}, remote {remote} → {git['remotes'][remote]}",
                                 root / ".git"))

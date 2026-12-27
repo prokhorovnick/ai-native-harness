@@ -96,7 +96,7 @@ class SafeRulesTest(unittest.TestCase):
         rules = runner.safe_rules("pm", self.workdir, "safe")
         self.assertEqual(allowed(rules, "skill")[0]["resource"], "*")
         self.assertEqual([rule["resource"] for rule in allowed(rules, "subagent")],
-                         ["designer", "developer", "methodologist", "meta", "monitoring"])
+                         ["designer", "developer", "methodologist", "meta", "monitoring", "reverse-engineer"])
         self.assertEqual(allowed(runner.safe_rules("developer", self.workdir, "safe"), "subagent"), [])
 
     def test_transform_matrix_drops_office_allows(self):
@@ -209,7 +209,7 @@ class ScenarioFilesTest(unittest.TestCase):
                  "file_text_matches", "file_text_not_matches"}
         for path in sorted((ROOT / "tests" / "scenarios").glob("*.json")):
             data = json.loads(path.read_text(encoding="utf-8"))
-            self.assertIn(data["role"], {"pm", "designer", "developer", "methodologist", "meta", "monitoring"}, path.name)
+            self.assertIn(data["role"], {"pm", "designer", "developer", "methodologist", "meta", "monitoring", "reverse-engineer"}, path.name)
             self.assertIn(data.get("permissions", "safe"), {"safe", "matrix"}, path.name)
             for assertion in data.get("assert", []):
                 self.assertIn(assertion["type"], known, f"{path.name}: {assertion['type']}")

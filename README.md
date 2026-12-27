@@ -12,16 +12,18 @@ docs/processes/             — карта бизнес-процессов, ко
 tests/                      — проверки: контракты, сценарии ворот, раннер, генераторы
 ```
 
-Шесть ролей: `pm` (вход заказчика), `designer`, `developer`, `methodologist`, `meta`, `monitoring`.
+Семь ролей: `pm` (вход заказчика), `designer`, `developer`, `reverse-engineer` (исследование приложений без исходников),
+`methodologist`, `meta`, `monitoring`.
 
 ## Дерево скиллов
 
 <!-- skills:start -->
-- `office-*` — общие правила офиса: процесс, планы, знание, доступы: `office-process`, `office-project`, `office-plans`, `office-knowledge`, `office-secrets`.
+- `office-*` — общие правила офиса: процесс, планы, знание, доступы: `office-process`, `office-project`, `office-plans`, `office-knowledge`, `office-secrets`, `office-sdd`.
 - `pm-*` — вход заказчика: ведение запроса и итоговый отчёт: `pm-process`, `pm-report`.
 - `design-*` — проектирование продукта и его инфраструктуры: `design-research`, `design-ui`, `design-solution-arch`, `design-component-specs`, `design-enterprise`.
-- `developer-*` — реализация, поставка и конвейер: `developer-implement`, `developer-git`, `developer-test`, `developer-deploy`, `developer-ci`, `developer-release`, `developer-reverse-engineering`.
+- `developer-*` — реализация, поставка и конвейер: `developer-implement`, `developer-git`, `developer-test`, `developer-deploy`, `developer-ci`, `developer-release`.
 - `infra-*` — внешние системы и стенды: эксплуатация по решению designer: `infra-cloudcore`, `infra-serverspace`, `infra-domains`, `infra-llm-proxy`, `infra-stand`, `infra-stand-linux`, `infra-stand-windows`, `infra-stand-macos`, `infra-build-android`, `infra-build-ios`.
+- `reverse-*` — обратная разработка: исследование приложений без исходников: `reverse-process`, `reverse-registries`, `reverse-lab`, `reverse-acceptance`.
 - `methodologist-*` — харнесс: роли, скиллы, проверки и испытания: `methodologist-skill-creator`, `methodologist-harness-guard`, `methodologist-process-tests`.
 <!-- skills:end -->
 
@@ -51,9 +53,9 @@ OpenCode читает из каталога проекта:
 - План работ и to-do — в панели OpenChamber (скилл `office-plans`); знание проекта — в `knowledge.md` (скилл `office-knowledge`).
 - Серверы, стенды во внешних системах и эксплуатационные доступы — `developer` (спецификация инфраструктуры — `designer`,
   развёртывание — `developer`); конфиг OpenCode и сервер офиса — `meta`; роли и скиллы — `methodologist`.
-- **Состав ролей утверждён заказчиком и фиксирован:** `pm`, `designer`, `developer`, `methodologist`, `meta`,
-  `monitoring`. Агент не создаёт новых агентов и файлы `agents/*.md` вне состава. Права: у methodologist `edit`
-  на `agents/` открыт точечно только на шесть утверждённых файлов; у остальных `edit` на `agents/**` и `skills/**`
+- **Состав ролей утверждён заказчиком и фиксирован:** `pm`, `designer`, `developer`, `reverse-engineer`,
+  `methodologist`, `meta`, `monitoring`. Агент не создаёт новых агентов и файлы `agents/*.md` вне состава. Права: у methodologist `edit`
+  на `agents/` открыт точечно только на семь утверждённых файлов; у остальных `edit` на `agents/**` и `skills/**`
   закрыт; `subagent` разрешён только по именам ролей из состава.
 - **Для продукта и его инфраструктуры поиск решения и проектирование — один агент, реализация — другой (не тот же):**
   проектирует `designer`, реализует `developer`. PM не отдаёт эти этапы одному исполнителю и не выполняет их сам.

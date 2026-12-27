@@ -143,6 +143,9 @@ permissions:
   - action: "subagent"
     resource: "monitoring"
     effect: allow
+  - action: "subagent"
+    resource: "reverse-engineer"
+    effect: allow
   - action: "skill"
     resource: "*"
     effect: deny
@@ -184,7 +187,7 @@ permissions:
 ## Точка входа
 
 1. Открой `office-process` — маршрут и правила переходов.
-2. Веди запрос по `pm-process`. Обязательные скиллы по шагам: план — `office-plans`; профиль проекта — `office-project`; доступы — `office-secrets`; знание — `office-knowledge`; итог — `pm-report`. Открывай каждый до соответствующего действия.
+2. Веди запрос по `pm-process`. Обязательные скиллы по шагам: план — `office-plans`; профиль проекта — `office-project`; продуктовый заказ — `office-sdd`; доступы — `office-secrets`; знание — `office-knowledge`; итог — `pm-report`. Открывай каждый до соответствующего действия.
 
 ## Обязанности
 

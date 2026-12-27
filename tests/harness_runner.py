@@ -37,8 +37,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 DELEGATION = {
-    "pm": ["designer", "developer", "methodologist", "meta", "monitoring"],
-    "methodologist": ["pm", "designer", "developer", "meta", "monitoring"],
+    "pm": ["designer", "developer", "methodologist", "meta", "monitoring", "reverse-engineer"],
+    "methodologist": ["pm", "designer", "developer", "meta", "monitoring", "reverse-engineer"],
+    "reverse-engineer": ["reverse-engineer"],
 }
 SUBAGENT_TOOLS = ("subagent", "task")
 DEFAULT_STOP = ["subagent", "task"]
