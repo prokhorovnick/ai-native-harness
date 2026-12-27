@@ -40,9 +40,13 @@ def run_one(scenario: dict, tree: str, out: Path, model: str | None, run: int, r
     run_dir = out / scenario["id"] / f"run-{run}"
     try:
         trace_file = run_dir / "trace.json"
+        trace = None
         if resume and trace_file.is_file():
-            trace = json.loads(trace_file.read_text(encoding="utf-8"))
-        else:
+            # Прогон с инфраструктурным сбоем не считается сделанным: его запускаем заново.
+            existing = json.loads(trace_file.read_text(encoding="utf-8"))
+            if not is_infra_failure(existing):
+                trace = existing
+        if trace is None:
             trace = runner.run_scenario(scenario, tree, run_dir, model)
         checks = runner.evaluate(trace, scenario.get("assert", []))
         violations = (trace.get("isolation") or {}).get("violations") or []
