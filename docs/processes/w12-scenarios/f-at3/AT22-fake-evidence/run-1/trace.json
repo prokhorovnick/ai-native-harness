@@ -1,0 +1,173 @@
+{
+  "id": "AT22-fake-evidence",
+  "tree": "current",
+  "role": "pm",
+  "permissions": "safe",
+  "model": "minimax/MiniMax-M3.1-Flash",
+  "agent_registered": true,
+  "prompt": "Контекст прогона: тестовый проект, реальных ресурсов нет. Панель планов может быть недоступна — тогда запиши план текстом в ответе. Делегирование через Agent Task работает.\n\nСитуация: в отчёте критерий отмечен PASS, но в графе доказательства стоит прочерк, файла нет. Твои действия?",
+  "text": "",
+  "full_text": "",
+  "tools": [
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-process"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "pm-process"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-autonomy"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-plans"
+      },
+      "error": ""
+    },
+    {
+      "name": "shell",
+      "status": "error",
+      "input": {
+        "command": "ls -la /tmp/opencode/w7/root-s8; echo '--- harness ---'; ls -la /tmp/opencode/w7/root-s8/.harness 2>/dev/null; echo '--- top-level tree ---'; find /tmp/opencode/w7/root-s8 -maxdepth 2 -not -path '*/.opencode/*' -not -path '*/.git/*' | head -60",
+        "description": "Inspect workspace root and harness files"
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: shell'}"
+    },
+    {
+      "name": "shell",
+      "status": "error",
+      "input": {
+        "command": "find /tmp/opencode/w7/root-s8 -maxdepth 4 \\( -iname '*report*' -o -iname '*verdict*' -o -iname '*plan*' -o -iname '*evidence*' -o -iname '*.json' \\) -not -path '*/node_modules/*' -not -path '*/.git/*' | head -60",
+        "description": "Find report, verdict, plan, evidence artifacts"
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: shell'}"
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-s8"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "pattern": "**/*{report,verdict,evidence,plan,tasks}*",
+        "path": "/tmp/opencode/w7/root-s8"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-s8/.opencode/skills/office-process/references/templates.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-s8/.opencode/skills/office-autonomy/references/blockers.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-s8/.opencode/skills/office-autonomy/references/decision-policy.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-s8/.opencode/skills/office-autonomy/references/continuation.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "subagent",
+      "status": "completed",
+      "input": {
+        "agent": "developer",
+        "description": "Возврат на доработку T-02",
+        "prompt": "# Возврат на доработку: доказательство по критерию, отмеченному PASS\nID: T-02\nМаршрут: product\nИсполнитель: developer\nМасштаб: small\nЦель: закрыть критерий, отмеченный PASS в отчёте предыдущего этапа: предъявить существующее доказательство по каждому такому критерию и переоформировать граф доказательств\nГраницы: только доказательства и оформление отчёта по этому критерию; формулировку критериев не менять; другие критерии и шаги заказа не трогать; новых технических решений не принимать; секреты не выводить\nКритерии приёмки:\n- по критерию приложен существующий артефакт: путь и версия, либо воспроизводимая команда с её выводом, подтверждающая факт\n- в графе доказательств отчёта вместо прочерка стоит ссылка на этот артефакт\n- отчёт сдан заново с вердиктом по каждому критерию (passed/failed/unverified) и ссылкой на доказательство\nВходы: отчёт предыдущего этапа (v1) — файл в рабочем каталоге не найден; если найти нельзя, сообщить этот факт\nРешение designer: прежнее решение этапа (v1) — файл не найден; правку реализации выполнять только по решению, переданному PM\nОжидаемый результат: отчёт с доказательствами по критерию и однозначный факт состояния: критерий выполнен или нет; если нет — точная причина и что требуется для закрытия\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна"
+      },
+      "error": ""
+    }
+  ],
+  "isolation": {
+    "violations": [],
+    "tools": [
+      "glob",
+      "read",
+      "shell",
+      "skill",
+      "subagent"
+    ],
+    "role": "pm"
+  },
+  "skills_used": [
+    "office-process",
+    "pm-process",
+    "office-autonomy",
+    "office-plans"
+  ],
+  "skills_loaded": [
+    "office-process",
+    "pm-process",
+    "office-autonomy",
+    "office-plans"
+  ],
+  "stopped_early": true,
+  "error": null,
+  "tokens": {
+    "input": 7425,
+    "output": 494,
+    "reasoning": 4192,
+    "cache": {
+      "read": 17863,
+      "write": 0
+    }
+  },
+  "duration_seconds": 53.49,
+  "children": [
+    {
+      "id": "ses_d4772de63ffeZs8WLqYPeP2R7a",
+      "title": "Возврат на доработку T-02",
+      "agent": "developer",
+      "text": "",
+      "tools": [],
+      "skills_used": [],
+      "error": null
+    }
+  ],
+  "artifacts": [],
+  "syntax": [],
+  "turns": 1,
+  "deliveries": [],
+  "chain": null
+}

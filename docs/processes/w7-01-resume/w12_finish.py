@@ -56,7 +56,8 @@ for path in [*REPORTS, OLD_EVIDENCE]:
 command += ["--out", str(OUT_COVERAGE), "--update"]
 result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, timeout=1800)
 print("run_coverage:", (result.stdout or result.stderr).strip().split("\n")[-1][:300])
-if result.returncode != 0:
+# run_coverage возвращает ненулевой код, когда есть проваленные ID: это не сбой расчёта
+if result.returncode != 0 and not OUT_COVERAGE.is_file():
     raise SystemExit("покрытие не посчитано")
 coverage = json.loads(OUT_COVERAGE.read_text(encoding="utf-8"))
 registry = json.loads((ROOT / "tests/coverage.json").read_text(encoding="utf-8"))["ids"]
@@ -70,6 +71,13 @@ for item in new_results:
     by_scenario.setdefault(item["id"], []).append(item)
 clean_total = passed_total = 0
 table = []
+s01 = by_scenario.get("S01-tools-blocked")
+if s01:
+    s01_clean = [run for run in s01 if not run.get("infra")]
+    s01_line = (f"- `S01-tools-blocked` прогнан в доверенном каталоге с плагином отказа: чистых прогонов {len(s01_clean)}, "
+                f"пройдено {sum(1 for run in s01_clean if run.get('passed'))}.")
+else:
+    s01_line = "- `S01-tools-blocked` не измерен: плагин отказа не подключается без доверия пользователя каталогу прогона (инфраструктурный сбой)."
 for sid in sorted(by_scenario):
     runs = by_scenario[sid]
     clean = [run for run in runs if not run.get("infra")]
@@ -105,7 +113,7 @@ lines = [
     "- Набор: C01 ×3, сценарии автономности A01–A12, сценарии переходов AT01–AT30, сценарии PM `P01-06`, `P07-03`, `P07-04`, `P08-01`.",
     "- Модель дочерних агентов: карточки каталога прогона несут модель прогона; глобальный реестр оператора не менялся.",
     "- Остальные сценарии поведения ролей на новой модели не перепрогонялись: их вердикты взяты из прежнего покрытия (модель `zai/glm-5.3-flash`, `w7-02-scenarios/`).",
-    "- `S01-tools-blocked` не измерен: плагин отказа не подключается без доверия пользователя каталогу прогона (инфраструктурный сбой).",
+    s01_line,
     "",
     "## 2. Результаты по сценариям",
     "",
@@ -147,6 +155,23 @@ lines += [
     "- ID, не подтверждённые на новой модели, перечислены в разделе 3. Для полной приёмки на новой модели нужно прогнать оставшиеся сценарии поведения ролей и S01 в доверенном каталоге.",
 ]
 OUT_REPORT.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+# план: отметки ID по вердиктам покрытия
+plan = Path("/home/openchamber/.opencode/plan/ai-native-harness-refactor.md")
+if plan.is_file():
+    plan_text = plan.read_text(encoding="utf-8")
+    ticked = unticked = 0
+    for row in coverage["rows"]:
+        mark = "x" if row["verdict"] == "пройден" else " "
+        for old_mark in ("x", " "):
+            old_line = f"- [{old_mark}] {row['id']} "
+            if old_mark != mark and old_line in plan_text:
+                plan_text = plan_text.replace(old_line, f"- [{mark}] {row['id']} ", 1)
+                ticked += mark == "x"
+                unticked += mark == " "
+                break
+    plan.write_text(plan_text, encoding="utf-8")
+    print("план: отмечено", ticked, "| снято", unticked)
 print("отчёт записан:", OUT_REPORT)
 print(json.dumps({"scenarios": len(by_scenario), "clean": clean_total, "passed": passed_total, "verdicts": verdicts,
                   "registry": {status: sum(1 for value in reg_status.values() if value == status) for status in ("verified", "blocked", "planned")}},
