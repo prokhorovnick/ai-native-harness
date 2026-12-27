@@ -18,6 +18,8 @@ description: "Используй для работы с исследовател
 - `references/known-issues.md` — симптомы и лечение.
 - `scripts/lab.py` — управление лабораториями.
 - `scripts/install-lab.sh` — установка и самопроверка на машине.
+- `scripts/rea_session.py` — сессия REA по плану: проверка схем, таймауты, экспорт доказательств, закрытие цели.
+- `scripts/web-capture.js` — вход в комнату через веб-клиент в браузере с перехватом сообщений.
 
 ## Действия
 
@@ -25,8 +27,10 @@ description: "Используй для работы с исследовател
 2. Установить инструментарий: `python3 scripts/lab.py install --research-id <id>`.
 3. Проверить готовность: `python3 scripts/lab.py selfcheck --research-id <id>`.
 4. Подключить REA: `python3 scripts/lab.py mcp-config --research-id <id>` — конфигурацию MCP-сервера добавляет `meta`.
-5. Работать: `run`, `upload`, `download`, `status`; питание — `start` и `stop`.
-6. Следить за местом на диске исследования и состоянием машины.
+5. Вести сессию REA: `python3 scripts/rea_session.py --server <конфигурация> --plan <план> --out <каталог>`.
+6. Работать: `run`, `upload`, `download`, `status`; питание — `start` и `stop`.
+7. Наблюдать за веб-клиентом: `PLAYWRIGHT_CORE=<путь> node scripts/web-capture.js <ссылка> <имя> <файл.jsonl> [снимок]`.
+8. Следить за местом на диске исследования и состоянием машины.
 
 ## Правила
 

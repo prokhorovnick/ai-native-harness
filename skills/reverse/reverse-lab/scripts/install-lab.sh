@@ -159,7 +159,7 @@ prepare_dirs() {
 }
 
 check() {
-  local missing=() node java ghidra rea doctor disk mem
+  local missing=() node java ghidra rea doctor probe disk mem
   node="$(node_version 2>/dev/null || echo)"
   java="$(java_major 2>/dev/null || echo)"
   ghidra="$(ghidra_version 2>/dev/null || echo)"
@@ -177,15 +177,26 @@ check() {
       missing+=("rea-doctor")
     fi
   fi
+  probe="skipped"
+  if [ -n "${rea}" ]; then
+    install -d -m 0777 "${RESEARCH_ROOT}/tmp"
+    cp -f /bin/true "${RESEARCH_ROOT}/tmp/rea-probe.elf" 2>/dev/null
+    if REA_GHIDRA_CHECKPOINT_DIR="${CHECKPOINT_DIR}" JAVA_HOME="${JDK_DIR}" timeout 600 rea inspect-artifact "${RESEARCH_ROOT}/tmp/rea-probe.elf" 2>/dev/null | head -c 4000 | grep -q "sha256"; then
+      probe="ok"
+    else
+      probe="failed"
+      missing+=("rea-probe")
+    fi
+  fi
   disk="$(df -BG --output=avail "${RESEARCH_ROOT}" 2>/dev/null | tail -1 | tr -dc '0-9')"
   mem="$(awk '/MemTotal/ {printf "%d", $2/1048576}' /proc/meminfo)"
   [ -d "${RESEARCH_ROOT}" ] || missing+=("research-root")
   [ -d "${CHECKPOINT_DIR}" ] || missing+=("checkpoint-dir")
   local ok="false"
   [ "${#missing[@]}" -eq 0 ] && ok="true"
-  printf '{"ok":%s,"missing":%s,"node":"%s","java":"%s","ghidra":"%s","rea":"%s","rea_doctor":"%s","disk_free_gb":"%s","mem_gb":"%s","checkpoint_dir":"%s","research_root":"%s"}\n' \
+  printf '{"ok":%s,"missing":%s,"node":"%s","java":"%s","ghidra":"%s","rea":"%s","rea_doctor":"%s","rea_probe":"%s","disk_free_gb":"%s","mem_gb":"%s","checkpoint_dir":"%s","research_root":"%s"}\n' \
     "${ok}" "$(printf '"%s",' "${missing[@]:-}" | sed 's/,$//; s/^""$//; s/^/[/; s/$/]/')" \
-    "${node}" "${java}" "${ghidra}" "${rea}" "${doctor}" "${disk:-0}" "${mem:-0}" "${CHECKPOINT_DIR}" "${RESEARCH_ROOT}"
+    "${node}" "${java}" "${ghidra}" "${rea}" "${doctor}" "${probe}" "${disk:-0}" "${mem:-0}" "${CHECKPOINT_DIR}" "${RESEARCH_ROOT}"
   [ "${ok}" = "true" ]
 }
 
