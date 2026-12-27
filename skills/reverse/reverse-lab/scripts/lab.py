@@ -340,7 +340,8 @@ def run(args: argparse.Namespace) -> int:
     if not command:
         return fail("команда не указана", 2)
     user = args.as_user or lab.get("research_user", RESEARCH_USER)
-    process = ssh(lab, f"{elevate(lab)}runuser -u {shlex.quote(user)} -- bash -c {shlex.quote(command)}")
+    prefix = "" if user == lab["ssh_user"] else f"{elevate(lab)}runuser -u {shlex.quote(user)} -- "
+    process = ssh(lab, f"{prefix}bash -c {shlex.quote(command)}")
     sys.stdout.write(process.stdout)
     sys.stderr.write(process.stderr)
     return process.returncode
