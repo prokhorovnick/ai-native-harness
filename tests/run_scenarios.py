@@ -24,7 +24,8 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 INFRA_MARKERS = ("rate limit", "rate-limit", "quota", "timeout", "connection reset", "сбой прогона", "сервер недоступен", "http 5", "http 4",
-                  "сессия удалена снаружи", "connection lost", "und_err_socket", "provider.transport", "other side closed")
+                  "сессия удалена снаружи", "connection lost", "und_err_socket", "provider.transport", "other side closed",
+                  "не найден в реестре проекта", "agent not found")
 
 
 def is_infra_failure(result: dict) -> bool:
