@@ -1,6 +1,6 @@
 ---
 name: office-sdd
-description: "Используй для ведения продуктового заказа по spec-driven development: intent, proposal, specs, tasks, report и переходы. Не для создания скиллов (methodologist-skill-creator), документов (design-*) и кода (developer-implement)."
+description: "Используй для ведения продуктового заказа (SDD) и обратной разработки: intent, proposal, specs, tasks, report, переходы. Не для исследования приложения (reverse-process), скиллов (methodologist-skill-creator), кода (developer-implement)."
 ---
 
 # Продуктовый заказ

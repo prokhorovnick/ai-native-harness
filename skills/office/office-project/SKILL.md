@@ -1,6 +1,6 @@
 ---
 name: office-project
-description: "Используй только для параметров проекта: профиль `.harness/project.json`, окружение и структура, готовность к сборке. Не для кода и вёрстки (developer-implement, design-ui), проверок (developer-test), развёртывания, секретов и планов."
+description: "Используй для параметров проекта: профиль `.harness/project.json`, окружение, структура, готовность к сборке. Не для кода и доработки (developer-implement), вёрстки (design-ui), проверок (developer-test), развёртывания, секретов и планов."
 ---
 
 # Параметры проекта
