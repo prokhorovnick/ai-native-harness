@@ -730,7 +730,12 @@ def _require_blocked_plugin(workdir: Path, model: str | None) -> None:
     if not _blocked_plugin_refused(result.get("tools") or []):
         if result.get("error"):
             raise RuntimeError(f"проба блокировки не состоялась: {result['error']}")
-        raise RuntimeError("плагин блокировки не подключён: пробный вызов execute выполнен без отказа")
+        raise RuntimeError(
+            "плагин блокировки не подключён: пробный вызов execute выполнен без отказа. "
+            "Сервер кэширует конфигурацию проекта по пути каталога и не перечитывает плагины "
+            f"пересозданного каталога ({workdir}): нужен новый уникальный каталог прогона — "
+            "перенесите в него сессию-владельца и перезапустите прогон."
+        )
 
 
 def _isolation(tools: list[dict], workdir: Path, role: str, blocked: list[str] | None = None) -> dict:

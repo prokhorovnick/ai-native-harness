@@ -249,6 +249,13 @@ class BlockedPluginProbeRunTest(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             self._run_with({"error": "timeout 120s", "tools": []})
 
+    def test_missing_plugin_names_recreated_catalog(self):
+        with self.assertRaises(RuntimeError) as caught:
+            self._run_with({"error": None, "tools": [{"name": "execute", "status": "completed"}]})
+        message = str(caught.exception)
+        self.assertIn("пересозданного каталога", message)
+        self.assertIn("новый уникальный каталог прогона", message)
+
 
 class SameTreeTest(unittest.TestCase):
     def _tree(self, root: Path, size: int = 10) -> tuple[Path, list[Path]]:
