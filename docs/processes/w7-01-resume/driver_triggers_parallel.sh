@@ -78,8 +78,8 @@ topup() {
   HARNESS_TOPUP_R4="$OUT" python3 -B docs/processes/w7-01-resume/topup_runs.py >> "$OUT.topup.log" 2>&1
 }
 
-say "M31_RESUME_START: триггерные наборы, $INSTANCES экземпляров по 16 потоков, $OUT"
+say "TRIG_START: триггерные наборы, $INSTANCES экземпляров по 16 потоков, $OUT"
 run_until_ok "trig-pass" "$OUT" pass_parallel
 say "M31_PASS_DONE"
 run_until_ok "trig-topup" "$OUT" topup
-say "M31_RESUME_DONE"
+say "TRIG_DONE"
