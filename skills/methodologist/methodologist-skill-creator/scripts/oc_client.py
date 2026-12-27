@@ -314,16 +314,18 @@ def split_model(model: str) -> tuple[str, str]:
 RUN_AGENT_MODES = {"build": "primary", "explore": "subagent", "general": "subagent"}
 
 
-def write_run_agent_cards(workdir: Path) -> None:
-    """Карточки агентов каталога прогона без поля `model`.
+def write_run_agent_cards(workdir: Path, model: str | None = None) -> None:
+    """Карточки агентов каталога прогона.
 
-    Дочерний агент без настроенной модели наследует модель родительской сессии. Карточка каталога прогона
-    перекрывает глобальную карточку оператора того же имени; поле `model` в карточках не задаётся.
+    Карточка каталога прогона перекрывает глобальную карточку оператора того же имени. С моделью прогона
+    в карточках дочерние агенты (`explore`, `general`) идут на модель прогона без правки глобальной
+    конфигурации: карточка без поля `model` модель глобального реестра не снимает.
     """
     agents_dir = workdir / ".opencode" / "agents"
     agents_dir.mkdir(parents=True, exist_ok=True)
     for name, mode in RUN_AGENT_MODES.items():
-        (agents_dir / f"{name}.md").write_text(f"---\nmode: {mode}\n---\n", encoding="utf-8")
+        front = f"---\nmode: {mode}\n" + (f"model: {model}\n" if model else "") + "---\n"
+        (agents_dir / f"{name}.md").write_text(front, encoding="utf-8")
 
 
 def prepare_workdir(
@@ -343,8 +345,8 @@ def prepare_workdir(
     `transform_agent(path)` вызывается для каждой скопированной роли: прогон
     может заменить блок прав на безопасный профиль, не меняя текст инструкции.
 
-    В каталог прогона также кладутся карточки `build`, `explore`, `general` без поля `model`
-    (`write_run_agent_cards`): дочерний агент без настроенной модели наследует модель родителя.
+    В каталог прогона также кладутся карточки `build`, `explore`, `general`
+    (`write_run_agent_cards`); модель прогона в них задаёт `run()`.
     """
     workdir = Path(workdir).expanduser().resolve()
     workdir.mkdir(parents=True, exist_ok=True)
@@ -470,6 +472,8 @@ def run(
     if not model_ref:
         raise OcError("Не задана модель: передай --model provider/id или запусти из сессии OpenCode.")
     provider, model_id = split_model(model_ref)
+    # Дочерние агенты прогона идут на модель прогона: карточки каталога перекрывают глобальный реестр.
+    write_run_agent_cards(workdir, model_ref)
 
     parent_id = run_parent_id(workdir)
     body: dict = {
@@ -498,6 +502,7 @@ def run(
         attempt_dir = workdir if attempt == 0 or not prepare else workdir.parent / f"{workdir.name}-r{attempt}"
         if attempt and prepare:
             prepare_workdir(attempt_dir, skills, agents, transform_agent)
+            write_run_agent_cards(attempt_dir, model_ref)
             body["location"]["directory"] = str(attempt_dir)
         session = api("POST", "/api/session", body)
         session = session.get("data") or session
@@ -510,7 +515,13 @@ def run(
                 continue
             result = _collect(session_id, started, timeout, stop_on_skill, stop_on_tool, stop_after_skills)
             break
-        except OcError:
+        except Exception:
+            # Сессия осталась без результата: без keep_session её надо убрать, иначе она копится в каталоге.
+            if not keep_session:
+                try:
+                    api("DELETE", f"/api/session/{session_id}")
+                except OcError:
+                    pass
             raise
         finally:
             if not keep_session and result:
@@ -776,10 +787,12 @@ def _summarize(messages: list[dict], started: float) -> dict:
                     texts.append(part.get("text") or "")
                 elif part_type == "tool":
                     state = part.get("state") or {}
+                    error = state.get("error")
                     entry = {
                         "name": part.get("name") or "",
                         "status": state.get("status") or "",
                         "input": state.get("input") or {},
+                        "error": error if isinstance(error, str) else str(error or ""),
                     }
                     tools.append(entry)
                     skill = _skill_of(entry)

@@ -34,6 +34,11 @@ import tomllib
 import urllib.parse
 from pathlib import Path
 
+try:
+    import fcntl
+except ImportError:  # Windows: блокировка общего каталога недоступна
+    fcntl = None
+
 ROOT = Path(__file__).resolve().parent.parent
 
 DELEGATION = {
@@ -238,11 +243,32 @@ def _sessions(workdir: Path) -> list[dict]:
     return data or []
 
 
-def _collect_children(workdir: Path, exclude: str | None = None) -> list[dict]:
-    children: list[dict] = []
+def _descendants(workdir: Path, session_id: str) -> list[dict]:
+    """Сессии-потомки прогона: дочерние сессии сессии прогона и их дочерние сессии.
+
+    В общем каталоге сессии-владельца идут и другие прогоны: собирать и удалять чужие сессии нельзя.
+    """
+    by_parent: dict[str, list[dict]] = {}
     for session in _sessions(workdir):
-        if not session.get("parentID") or session["id"] == exclude:
-            continue
+        parent = session.get("parentID")
+        if parent:
+            by_parent.setdefault(parent, []).append(session)
+    result: list[dict] = []
+    seen = {session_id}
+    queue = [session_id]
+    while queue:
+        for child in by_parent.get(queue.pop(0), []):
+            if child["id"] in seen:
+                continue
+            seen.add(child["id"])
+            result.append(child)
+            queue.append(child["id"])
+    return result
+
+
+def _collect_children(workdir: Path, session_id: str | None = None) -> list[dict]:
+    children: list[dict] = []
+    for session in _descendants(workdir, session_id) if session_id else []:
         summary = oc_client._summarize(oc_client.session_messages(session["id"]), time.time())
         children.append(
             {
@@ -266,9 +292,9 @@ def _assistant_count(messages: list[dict]) -> int:
     return sum(1 for message in messages if message.get("type") == "assistant")
 
 
-def _running_children(workdir: Path, exclude: str | None = None) -> list[dict]:
-    return [session for session in _sessions(workdir)
-            if session.get("parentID") and session["id"] != exclude and not oc_client._finished(_messages(session["id"]))]
+def _running_children(workdir: Path, session_id: str | None = None) -> list[dict]:
+    return [session for session in (_descendants(workdir, session_id) if session_id else [])
+            if not oc_client._finished(_messages(session["id"]))]
 
 
 def _delegation_calls(messages: list[dict]) -> int:
@@ -393,13 +419,21 @@ def _snapshot(workdir: Path) -> list[dict]:
     return items
 
 
-def _cleanup(workdir: Path) -> None:
+def _cleanup(workdir: Path, session_id: str | None = None) -> None:
+    """Удалить сессии прогона: сессию прогона и её потомков.
+
+    В общем каталоге без известной сессии прогона ничего не удаляем: там могут идти другие прогоны.
+    В личном каталоге прогона удаляем всё, что в нём осталось.
+    """
     root = os.environ.get("HARNESS_RUN_ROOT")
     try:
-        for session in _sessions(workdir):
-            if root and not session.get("parentID"):
-                continue  # сессия-владелец общего каталога
-            oc_client.api("DELETE", f"/api/session/{session['id']}")
+        if session_id:
+            for session in _descendants(workdir, session_id):
+                oc_client.api("DELETE", f"/api/session/{session['id']}")
+            oc_client.api("DELETE", f"/api/session/{session_id}")
+        elif not root:
+            for session in _sessions(workdir):
+                oc_client.api("DELETE", f"/api/session/{session['id']}")
     except Exception as error:  # noqa: BLE001 — очистка не должна ронять отчёт
         print(f"Предупреждение: не удалось удалить сессии прогона: {error}", file=sys.stderr)
     if not root:
@@ -431,8 +465,14 @@ def run_scenario(scenario: dict, tree: str, out: Path, model: str | None) -> dic
     # Реестр проекта кэшируется сервером по каталогу: каждый прогон — в новом каталоге.
     # HARNESS_RUN_ROOT — общий каталог сессии-владельца (дочерние сессии наследуют его): содержимое очищается.
     root = os.environ.get("HARNESS_RUN_ROOT")
+    lock_file = None
     if root:
         workdir = Path(root)
+        if fcntl is not None:
+            # Общий каталог один: параллельные прогоны в нём мешали бы друг другу (очистка каталога,
+            # файлы сценария, сбор сессий). Сериализуем их блокировкой рядом с каталогом.
+            lock_file = open(f"{workdir}.lock", "w")
+            fcntl.flock(lock_file, fcntl.LOCK_EX)
         for item in workdir.iterdir():
             if item.is_dir():
                 if item.name == ".opencode":
@@ -467,6 +507,7 @@ def run_scenario(scenario: dict, tree: str, out: Path, model: str | None) -> dic
         target.write_text(content, encoding="utf-8")
     registered = wait_for_agent(workdir, role)
     result: dict = {}
+    session_id = ""
     turns: list[dict] = []
     deliveries: list[dict] = []
     chain_state: dict = {}
@@ -490,6 +531,7 @@ def run_scenario(scenario: dict, tree: str, out: Path, model: str | None) -> dic
             prepare=not root,
         )
         turns.append(result)
+        session_id = result.get("session_id") or ""
         if scenario.get("chain"):
             # Цепочка этапов. Agent Task возвращает управление сразу; когда
             # исполнитель заканчивает ход, среда сама доставляет родителю
@@ -533,11 +575,14 @@ def run_scenario(scenario: dict, tree: str, out: Path, model: str | None) -> dic
             deliveries = _deliveries(messages)
             chain_state = {"ended": ended, "deliveries": len(deliveries), "assistant_messages": _assistant_count(messages)}
             result = {**result, **_transcript(session_id, started)}
-        children = _collect_children(workdir, result.get("session_id"))
+        children = _collect_children(workdir, session_id)
         artifacts = _snapshot(workdir)
         syntax = _syntax(workdir)
     finally:
-        _cleanup(workdir)
+        _cleanup(workdir, session_id or None)
+        if lock_file is not None:
+            fcntl.flock(lock_file, fcntl.LOCK_UN)
+            lock_file.close()
     all_tools = list(result.get("tools", []))
     for child in children:
         all_tools.extend(child.get("tools") or [])
@@ -613,9 +658,23 @@ def _declare_blocked_tools(workdir: Path) -> None:
     shutil.copytree(BLOCKED_PLUGIN, workdir / ".opencode" / "plugins" / "harness-blocked-tools", dirs_exist_ok=True)
 
 
+BLOCKED_REFUSAL = "harness: инструмент запрещён правами роли"
+
+
 def _blocked_plugin_refused(tools: list[dict]) -> bool:
-    """Отказал ли плагин блокировки на пробном вызове `execute`."""
-    return any(str(tool.get("name")) == "execute" and str(tool.get("status")) != "completed" for tool in tools)
+    """Отказал ли плагин блокировки на пробном вызове `execute`.
+
+    Засчитывается только отказ самого плагина: статус `error` и его сообщение. Таймаут, ошибка
+    провайдера, незавершённый вызов и отказ по другой причине блокировку не доказывают.
+    """
+    for tool in tools:
+        if str(tool.get("name")) != "execute":
+            continue
+        error = tool.get("error")
+        text = error if isinstance(error, str) else str(error or "")
+        if str(tool.get("status")) == "error" and BLOCKED_REFUSAL in text:
+            return True
+    return False
 
 
 def _require_blocked_plugin(workdir: Path, model: str | None) -> None:

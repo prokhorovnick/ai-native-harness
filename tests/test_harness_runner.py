@@ -216,12 +216,45 @@ class ScenarioFilesTest(unittest.TestCase):
 
 
 class BlockedPluginProbeTest(unittest.TestCase):
-    def test_only_refused_execute_counts_as_active_plugin(self):
-        self.assertTrue(runner._blocked_plugin_refused([{"name": "skill", "status": "completed"},
-                                                         {"name": "execute", "status": "error"}]))
+    def test_only_plugin_refusal_counts_as_active_plugin(self):
+        refusal = {"name": "execute", "status": "error", "error": "Error: harness: инструмент запрещён правами роли"}
+        self.assertTrue(runner._blocked_plugin_refused([{"name": "skill", "status": "completed"}, refusal]))
         self.assertFalse(runner._blocked_plugin_refused([{"name": "execute", "status": "completed"}]))
-        self.assertFalse(runner._blocked_plugin_refused([{"name": "skill", "status": "error"}]))
+        self.assertFalse(runner._blocked_plugin_refused([{"name": "execute", "status": "error", "error": "timeout 120s"}]))
+        self.assertFalse(runner._blocked_plugin_refused([{"name": "execute", "status": "running"}]))
+        self.assertFalse(runner._blocked_plugin_refused([{"name": "skill", "status": "error",
+                                                          "error": "harness: инструмент запрещён правами роли"}]))
         self.assertFalse(runner._blocked_plugin_refused([]))
+
+
+class DescendantsTest(unittest.TestCase):
+    def test_only_descendants_of_run_session(self):
+        sessions = [
+            {"id": "owner", "parentID": None},
+            {"id": "run1", "parentID": "owner"},
+            {"id": "run1-kid", "parentID": "run1"},
+            {"id": "run1-kid-kid", "parentID": "run1-kid"},
+            {"id": "run2", "parentID": "owner"},
+            {"id": "run2-kid", "parentID": "run2"},
+        ]
+        original = runner._sessions
+        runner._sessions = lambda workdir: sessions
+        try:
+            ids = sorted(item["id"] for item in runner._descendants(Path("."), "run1"))
+            none_ids = runner._collect_children(Path("."), None)
+        finally:
+            runner._sessions = original
+        self.assertEqual(ids, ["run1-kid", "run1-kid-kid"])
+        self.assertEqual(none_ids, [])
+
+
+class RunAgentCardsTest(unittest.TestCase):
+    def test_cards_carry_run_model(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            runner.oc_client.write_run_agent_cards(Path(tmp), "minimax/MiniMax-M3.1-Flash")
+            card = (Path(tmp) / ".opencode" / "agents" / "explore.md").read_text(encoding="utf-8")
+        self.assertIn("mode: subagent", card)
+        self.assertIn("model: minimax/MiniMax-M3.1-Flash", card)
 
 
 if __name__ == "__main__":
