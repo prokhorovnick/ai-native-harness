@@ -102,13 +102,20 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--baseline", type=Path, required=True)
     parser.add_argument("--current", type=Path, required=True)
+    parser.add_argument("--exclude", action="append", default=[],
+                        help="сценарий, исключённый из парных сумм (с причиной в формате id=причина)")
     args = parser.parse_args()
     base_report = json.loads(args.baseline.read_text(encoding="utf-8"))
     cur_report = json.loads(args.current.read_text(encoding="utf-8"))
     base = clean_runs(base_report, args.baseline)
     cur = clean_runs(cur_report, args.current)
 
-    paired = [sid for sid in base if sid in cur]
+    excluded: dict[str, str] = {}
+    for item in args.exclude:
+        scenario_id, _, reason = item.partition("=")
+        excluded[scenario_id] = reason or "исключён из парных сумм"
+
+    paired = [sid for sid in base if sid in cur and sid not in excluded]
     base_only = sorted(set(base) - set(cur))
     cur_only = sorted(set(cur) - set(base))
 
@@ -163,6 +170,14 @@ def main() -> int:
             item["id"] for item in base_report.get("results", []) if item.get("infra")
         } else "нет чистого прогона"
         lines.append(f"- {scenario_id}: базовый прогон — {reason}; метрики не измерены.")
+    for scenario_id, reason in excluded.items():
+        before = base.get(scenario_id, {})
+        after = cur.get(scenario_id, {})
+        lines.append(
+            f"- {scenario_id}: исключён из парных сумм — {reason}. "
+            f"База: {before.get('duration')} с, входных {before.get('input')}; "
+            f"итог: {after.get('duration')} с, входных {after.get('input')}."
+        )
     print("\n".join(lines))
     return 0
 

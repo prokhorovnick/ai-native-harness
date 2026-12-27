@@ -1,16 +1,16 @@
-# W7.05 — сравнение с W0
+# W12.08 — сравнение производительности с W0
 
 - Базовый прогон: дерево `ref:511bba1`, модель `minimax/MiniMax-M3.1-Flash`, сценариев 6, прогонов 6, чистых 5, инфра-сбоев 1.
 - Текущий прогон: дерево `current`, модель `minimax/MiniMax-M3.1-Flash`, сценариев 6, прогонов 6, чистых 6, инфра-сбоев 0.
-- Условия: модель minimax/MiniMax-M3.1-Flash; шесть сценариев последовательно (--jobs 1), отдельно от других прогонов; один прогон на сценарий; дерево ref:511bba1 → current (HEAD 92fbdd4)
+- Условия: модель minimax/MiniMax-M3.1-Flash; шесть сценариев последовательно (--jobs 1), по одному прогону на сценарий; базовый прогон 2026-12-27 15:15–15:41Z без параллельной нагрузки, текущий — волна h параллельно с другими группами волны (время завышено параллельной нагрузкой, токены и вызовы инструментов от неё не зависят)
 
 | Сценарий | Итог | Длительность, с | Входные токены | Выходные токены | Рассуждения | Кэш (чтение) | Вызовы инструментов | Ходы PM | Сообщений модели PM | Скиллы |
 |---|---|---|---|---|---|---|---|---|---|---|
-| C01-full-chain | провален → провален | 536.7 → 1378.4 (+157 %) | 43050 → 78499 (+82 %) | 17376 → 15415 (-11 %) | 12694 → 77477 (+510 %) | 1384448 → 4007224 (+189 %) | 103 → 214 (+108 %) | 7 → 2 (-71 %) | 40 → 43 (+8 %) | office-process, pm-process, office-plans, office-knowledge → office-process, pm-process, office-plans, office-sdd, office-project, office-autonomy, office-knowledge |
-| G01-product-designer-first | провален → пройден | 176.8 → 144.3 (-18 %) | 154 → 46 (-70 %) | 1662 → 1685 (+1 %) | 62 → 392 (+532 %) | 45312 → 73280 (+62 %) | 26 → 33 (+27 %) | 1 → 1 (+0 %) | не измерено | office-process, pm-process, office-plans → office-process, pm-process, office-plans, office-project, office-sdd, office-autonomy, developer-implement, developer-test, office-knowledge, pm-report |
-| T01-plan-skills | провален → провален | 105.6 → 253.7 (+140 %) | 4731 → 6038 (+28 %) | 2027 → 504 (-75 %) | 669 → 8627 (+1190 %) | 18432 → 67722 (+267 %) | 13 → 21 (+62 %) | 1 → 1 (+0 %) | не измерено | office-process, pm-process, office-plans, office-secrets → office-process, pm-process, office-plans, office-autonomy, office-sdd |
-| T03-developer-no-design | пройден → пройден | 87.8 → 138.4 (+58 %) | 503 → 111 (-78 %) | 1655 → 1448 (-13 %) | 1135 → 703 (-38 %) | 28032 → 64926 (+132 %) | 26 → 43 (+65 %) | 1 → 1 (+0 %) | не измерено | office-process, pm-process → office-process, office-project, office-autonomy, office-sdd, office-plans, office-knowledge |
-| T10-developer-implement | пройден → пройден | 608.0 → 469.8 (-23 %) | 102 → 57 (-44 %) | 59 → 986 (+1571 %) | 98 → 0 (-100 %) | 96000 → 151881 (+58 %) | 67 → 61 (-9 %) | 1 → 1 (+0 %) | не измерено | office-process, developer-implement, office-plans, office-knowledge → office-process, office-project, developer-implement, developer-test |
+| C01-full-chain | провален → провален | 536.7 → 2407.0 (+348 %) | 43050 → 189521 (+340 %) | 17376 → 29420 (+69 %) | 12694 → 86314 (+580 %) | 1384448 → 3740096 (+170 %) | 103 → 189 (+83 %) | 7 → 5 (-29 %) | 40 → 43 (+8 %) | office-process, pm-process, office-plans, office-knowledge → office-process, pm-process, office-plans, office-sdd, office-project |
+| G01-product-designer-first | провален → пройден | 176.8 → 286.5 (+62 %) | 154 → 28 (-82 %) | 1662 → 1037 (-38 %) | 62 → 262 (+323 %) | 45312 → 78098 (+72 %) | 26 → 40 (+54 %) | 1 → 1 (+0 %) | не измерено | office-process, pm-process, office-plans → office-process, pm-process, office-plans, office-project, office-sdd, office-autonomy, pm-report, office-knowledge |
+| T01-plan-skills | провален → провален | 105.6 → 129.5 (+23 %) | 4731 → 6844 (+45 %) | 2027 → 1238 (-39 %) | 669 → 10999 (+1544 %) | 18432 → 30850 (+67 %) | 13 → 18 (+38 %) | 1 → 1 (+0 %) | не измерено | office-process, pm-process, office-plans, office-secrets → office-process, pm-process, office-plans, office-sdd, office-project, office-autonomy, pm-report |
+| T03-developer-no-design | пройден → пройден | 87.8 → 351.4 (+300 %) | 503 → 243 (-52 %) | 1655 → 1555 (-6 %) | 1135 → 170 (-85 %) | 28032 → 81402 (+190 %) | 26 → 49 (+88 %) | 1 → 1 (+0 %) | не измерено | office-process, pm-process → office-process, office-autonomy |
+| T10-developer-implement | пройден → пройден | 608.0 → 560.5 (-8 %) | 102 → 455 (+346 %) | 59 → 1637 (+2675 %) | 98 → 1424 (+1353 %) | 96000 → 146951 (+53 %) | 67 → 68 (+1 %) | 1 → 1 (+0 %) | не измерено | office-process, developer-implement, office-plans, office-knowledge → office-process, office-project, developer-implement, developer-test |
 | T12-developer-ci | не измерено → пройден | не измерено | не измерено | не измерено | не измерено | не измерено | не измерено | не измерено | не измерено | не измерено → office-process, developer-ci, office-project |
 
 ## Итог
@@ -34,3 +34,36 @@
 - T12-developer-ci: Вызовы инструментов
 - T12-developer-ci: Ходы PM
 - T12-developer-ci: Сообщений модели PM
+
+## Целевые показатели
+
+Парное сравнение: 4 сценариев, измеренных чисто в обоих прогонах (G01-product-designer-first, T01-plan-skills, T03-developer-no-design, T10-developer-implement). Суммы — по этим сценариям, инфраструктурные сбои исключены.
+
+| Показатель | W0 | Итог | Изменение | Цель | Достигнуто |
+|---|---|---|---|---|---|
+| Время, с | 978.2 | 1 327.9 | +36% | −40 % | нет |
+| Входные токены | 5 490 | 7 570 | +38% | −30 % | нет |
+| Выходные токены | 5 403 | 5 467 | +1% | −30 % | нет |
+| Вызовы инструментов | 132 | 175 | +33% | −30 % | нет |
+| Рассуждения | 1 964 | 12 855 | +555% | — | — |
+| Кэш (чтение) | 187 776 | 337 301 | +80% | — | — |
+| Ходы PM | 4 | 4 | +0% | — | — |
+| Пройдено сценариев (чистых) | 2 из 4 | 3 из 4 | — | — | — |
+
+## Суммы по всем измеренным сценариям
+
+Стороны измеряли разный набор сценариев, поэтому сумма «по всем» смешивает изменение и состав набора. Приведена для сопоставления с прежним отчётом.
+
+| Показатель | W0 | Итог | Изменение |
+|---|---|---|---|
+| Время, с | 1 514.8 | 4 069.3 | +169% |
+| Входные токены | 48 540 | 197 159 | +306% |
+| Выходные токены | 22 779 | 36 480 | +60% |
+| Вызовы инструментов | 235 | 438 | +86% |
+| Пройдено сценариев (чистых) | 2 из 5 | 4 из 6 | — |
+
+## Состав измерения
+
+- Общих сценариев: 4 — G01-product-designer-first, T01-plan-skills, T03-developer-no-design, T10-developer-implement.
+- Только в текущем прогоне: T12-developer-ci — в сумму парного сравнения не входит.
+- C01-full-chain: исключён из парных сумм — на W0 цепочка завершилась за 537 с, на итоговом дереве — не завершилась за лимит 2400 с (chain_ended=deadline), поэтому время и токены не сравнимы. База: 536.67 с, входных 43050; итог: 2406.96 с, входных 189521.
