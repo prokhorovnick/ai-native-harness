@@ -22,6 +22,10 @@ def checks(envelope: dict) -> dict:
     return {item["name"]: item["status"] for item in envelope["checks"]}
 
 
+def details(envelope: dict) -> dict:
+    return {item["name"]: item["detail"] for item in envelope["checks"]}
+
+
 class SddTestCase(unittest.TestCase):
     """Общая подготовка: каталог проекта с продуктом."""
 
@@ -178,8 +182,28 @@ class ValidateTests(SddTestCase):
         (order / "tasks.md").unlink()
         envelope = run("order", "validate", "--root", str(self.root), "--id", "2026-12-01_ui-refactoring",
                        "--product", "delivery")
-        self.assertEqual(envelope["status"], "failed")
+        self.assertEqual(envelope["status"], "ok", envelope)
+        self.assertNotIn("document:tasks.md", checks(envelope))
+        envelope = run("order", "validate", "--root", str(self.root), "--id", "2026-12-01_ui-refactoring",
+                       "--product", "delivery", "--stage", "ready")
+        self.assertEqual(envelope["status"], "failed", envelope)
         self.assertEqual(checks(envelope)["document:tasks.md"], "failed")
+
+    def test_validate_ready_gate_blocks_without_specs(self):
+        order = self.make_order()
+        (order / "specs.md").unlink()
+        (order / "tasks.md").unlink()
+        envelope = run("order", "validate", "--root", str(self.root), "--id", "2026-12-01_ui-refactoring",
+                       "--product", "delivery", "--ready")
+        self.assertEqual(envelope["status"], "failed", envelope)
+        self.assertEqual(checks(envelope)["ready-for-implementation"], "failed")
+
+    def test_validate_ready_gate_passes_with_specs(self):
+        self.make_order()
+        envelope = run("order", "validate", "--root", str(self.root), "--id", "2026-12-01_ui-refactoring",
+                       "--product", "delivery", "--ready")
+        self.assertEqual(envelope["status"], "ok", envelope)
+        self.assertEqual(checks(envelope)["ready-for-implementation"], "ok")
 
     def test_validate_requires_prototype_for_ui_order(self):
         self.make_order(ui=True)
@@ -386,6 +410,189 @@ class UsageTests(SddTestCase):
         for field in ("taskId", "operation", "status", "duration", "retryability", "dryRun",
                       "checks", "evidence", "artifacts", "changes", "blockers", "commands", "limits"):
             self.assertIn(field, envelope)
+
+
+class PassportTests2(unittest.TestCase):
+    """Паспорт продукта: только известные по факту сведения."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.addCleanup(self.tmp.cleanup)
+
+    def test_passport_has_no_placeholders(self):
+        envelope = run("product", "init", "--root", str(self.root), "--id", "delivery", "--name", "Delivery",
+                      "--description", "Сервис доставки заказов", "--org", "delivery", "--task-id", "T-1", "--apply")
+        self.assertEqual(envelope["status"], "ok", envelope)
+        text = (self.root / "product-delivery" / "product.yaml").read_text(encoding="utf-8")
+        self.assertIn("name: Delivery", text)
+        self.assertIn("description: Сервис доставки заказов", text)
+        self.assertIn("organization: delivery", text)
+        self.assertNotIn("<за", text)
+        self.assertNotIn("example", text)
+
+    def test_passport_lists_only_product_repository(self):
+        run("product", "init", "--root", str(self.root), "--id", "delivery", "--name", "Delivery",
+            "--org", "delivery", "--task-id", "T-1", "--apply")
+        text = (self.root / "product-delivery" / "product.yaml").read_text(encoding="utf-8")
+        self.assertIn("name: product-delivery", text)
+        self.assertNotIn("delivery-api", text)
+        self.assertNotIn("delivery-web", text)
+
+    def test_passport_takes_host_from_profile(self):
+        (self.root / ".harness").mkdir()
+        (self.root / ".harness" / "project.json").write_text(json.dumps({
+            "product": {"id": "delivery", "name": "Delivery"},
+            "hosting": {"provider": "gitea", "host": "https://gitea.example", "organization": "delivery"},
+        }), encoding="utf-8")
+        run("product", "init", "--root", str(self.root), "--id", "delivery", "--name", "Delivery",
+            "--task-id", "T-1", "--apply")
+        text = (self.root / "product-delivery" / "product.yaml").read_text(encoding="utf-8")
+        self.assertIn("host: https://gitea.example", text)
+        self.assertIn("organization: delivery", text)
+
+
+class IdentifierTests(unittest.TestCase):
+    """Коллизия идентификатора и выбор заказа при нескольких активных."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.addCleanup(self.tmp.cleanup)
+        run("product", "init", "--root", str(self.root), "--id", "delivery", "--name", "Delivery",
+            "--org", "delivery", "--task-id", "T-1", "--apply")
+
+    def order(self, order_id: str, scale: str = "medium"):
+        envelope = run("order", "create", "--root", str(self.root), "--id", order_id, "--scale", scale,
+                       "--type", "feature", "--product", "delivery", "--task-id", "T-1", "--apply")
+        return envelope
+
+    def test_collision_allocates_suffix(self):
+        self.order("2026-12-01_ui-refactoring")
+        envelope = run("order", "create", "--root", str(self.root), "--id", "2026-12-01_ui-refactoring",
+                       "--scale", "medium", "--type", "feature", "--product", "delivery", "--new",
+                       "--task-id", "T-1", "--apply")
+        self.assertEqual(envelope["status"], "ok", envelope)
+        self.assertIn("выделен", details(envelope)["identifier"])
+        self.assertTrue((self.root / "product-delivery" / "features" / "2026-12-01_ui-refactoring-2").is_dir())
+
+    def test_same_order_is_continuation(self):
+        self.order("2026-12-01_ui-refactoring")
+        envelope = self.order("2026-12-01_ui-refactoring")
+        self.assertIn("уже зарегистрирован", details(envelope)["order"])
+
+    def test_resume_picks_latest_of_several_active(self):
+        self.order("2026-12-01_ui-refactoring")
+        self.order("2026-12-05_fix-order-status", scale="small")
+        envelope = run("order", "resume", "--root", str(self.root), "--product", "delivery")
+        self.assertEqual(envelope["status"], "ok", envelope)
+        self.assertIn("2026-12-05_fix-order-status", details(envelope)["order"])
+
+
+class StageTests(unittest.TestCase):
+    """Комплект проверяется по этапу: будущие документы не требуются."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.addCleanup(self.tmp.cleanup)
+        run("product", "init", "--root", str(self.root), "--id", "delivery", "--name", "Delivery",
+            "--org", "delivery", "--task-id", "T-1", "--apply")
+        run("order", "create", "--root", str(self.root), "--id", "2026-12-01_ui-refactoring", "--scale", "medium",
+            "--type", "feature", "--product", "delivery", "--task-id", "T-1", "--apply")
+
+    def test_missing_proposal_blocks_designing_stage(self):
+        order = self.root / "product-delivery" / "features" / "2026-12-01_ui-refactoring"
+        (order / "proposal.md").unlink()
+        envelope = run("order", "validate", "--root", str(self.root), "--id", "2026-12-01_ui-refactoring",
+                       "--product", "delivery", "--stage", "designing")
+        self.assertEqual(envelope["status"], "failed", envelope)
+        self.assertEqual(checks(envelope)["document:proposal.md"], "failed")
+
+    def test_later_documents_are_reported_as_info(self):
+        envelope = run("order", "validate", "--root", str(self.root), "--id", "2026-12-01_ui-refactoring",
+                       "--product", "delivery")
+        self.assertEqual(envelope["status"], "ok", envelope)
+        self.assertIn("появятся на своём этапе", details(envelope)["later-documents"])
+
+    def test_small_order_can_be_extended(self):
+        envelope = run("order", "create", "--root", str(self.root), "--id", "2026-12-05_small", "--scale", "small",
+                       "--type", "feature", "--product", "delivery", "--task-id", "T-1", "--apply")
+        self.assertEqual(envelope["status"], "ok", envelope)
+        for name in ("proposal.md", "tasks.md"):
+            envelope = run("artifact", "create", "--root", str(self.root), "--id", "2026-12-05_small",
+                           "--product", "delivery", "--name", name, "--task-id", "T-1", "--apply")
+            self.assertEqual(envelope["status"], "ok", envelope)
+
+
+class PrototypeAccessibilityTests(unittest.TestCase):
+    """Прототип обязан учитывать доступность: фокус и reduced motion."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.addCleanup(self.tmp.cleanup)
+        run("product", "init", "--root", str(self.root), "--id", "delivery", "--name", "Delivery",
+            "--org", "delivery", "--task-id", "T-1", "--apply")
+        run("order", "create", "--root", str(self.root), "--id", "2026-12-01_ui-refactoring", "--scale", "medium",
+            "--type", "feature", "--product", "delivery", "--ui", "--task-id", "T-1", "--apply")
+        self.order = self.root / "product-delivery" / "features" / "2026-12-01_ui-refactoring"
+
+    def test_prototype_without_accessibility_markers_fails(self):
+        (self.order / "prototype").mkdir()
+        (self.order / "prototype" / "index.html").write_text("<html><body>экран</body></html>", encoding="utf-8")
+        envelope = run("order", "validate", "--root", str(self.root), "--id", "2026-12-01_ui-refactoring",
+                       "--product", "delivery")
+        self.assertEqual(envelope["status"], "failed", envelope)
+        self.assertEqual(checks(envelope)["prototype-accessibility"], "failed")
+
+    def test_prototype_with_markers_passes(self):
+        (self.order / "prototype").mkdir()
+        (self.order / "prototype" / "index.html").write_text(
+            "<style>:focus{outline:2px solid}@media (prefers-reduced-motion:reduce){*{transition:none}}</style>",
+            encoding="utf-8")
+        envelope = run("order", "validate", "--root", str(self.root), "--id", "2026-12-01_ui-refactoring",
+                       "--product", "delivery")
+        self.assertEqual(envelope["status"], "ok", envelope)
+        self.assertEqual(checks(envelope)["prototype-accessibility"], "ok")
+
+
+class RegistrationTests(unittest.TestCase):
+    """R18: структура, созданная в обход инструмента, обнаруживается на проверке."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.addCleanup(self.tmp.cleanup)
+        run("product", "init", "--root", str(self.root), "--id", "delivery", "--name", "Delivery",
+            "--org", "delivery", "--task-id", "T-1", "--apply")
+        run("order", "create", "--root", str(self.root), "--id", "2026-12-01_ui-refactoring", "--scale", "medium",
+            "--type", "feature", "--product", "delivery", "--task-id", "T-1", "--apply")
+        self.order = self.root / "product-delivery" / "features" / "2026-12-01_ui-refactoring"
+
+    def test_registered_order_passes(self):
+        envelope = run("order", "validate", "--root", str(self.root), "--id", "2026-12-01_ui-refactoring",
+                       "--product", "delivery")
+        self.assertEqual(envelope["status"], "ok", envelope)
+        self.assertEqual(checks(envelope)["registered"], "ok")
+        self.assertEqual(checks(envelope)["unexpected-artifacts"], "ok")
+
+    def test_manual_structure_is_detected(self):
+        (self.order / "plan.md").write_text("# План\n", encoding="utf-8")
+        (self.order / "assignments").mkdir()
+        envelope = run("order", "validate", "--root", str(self.root), "--id", "2026-12-01_ui-refactoring",
+                       "--product", "delivery")
+        self.assertEqual(envelope["status"], "failed", envelope)
+        self.assertEqual(checks(envelope)["unexpected-artifacts"], "failed")
+        self.assertIn("plan.md", details(envelope)["unexpected-artifacts"])
+        self.assertIn("assignments/", details(envelope)["unexpected-artifacts"])
+
+    def test_order_without_metadata_is_detected(self):
+        (self.order / "intent.md").write_text("# Заказ\n\nТекст без метаданных.\n", encoding="utf-8")
+        envelope = run("order", "validate", "--root", str(self.root), "--id", "2026-12-01_ui-refactoring",
+                       "--product", "delivery")
+        self.assertEqual(envelope["status"], "failed", envelope)
+        self.assertEqual(checks(envelope)["registered"], "failed")
 
 
 if __name__ == "__main__":

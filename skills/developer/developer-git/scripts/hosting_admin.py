@@ -61,8 +61,8 @@ def load_profile(root: Path) -> dict:
     return {"remote": product.get("remote") or "origin", "provider": product.get("provider") or "other",
             "secret": product.get("secret"), "secrets": secrets,
             "organization": hosting.get("organization"), "private": hosting.get("private", True),
-            "defaultBranch": product.get("defaultBranch") or "main", "profile": data.get("profile"),
-            "project": str(base)}
+            "host": hosting.get("host"), "defaultBranch": product.get("defaultBranch") or "main",
+            "profile": data.get("profile"), "project": str(base)}
 
 
 def api_base_from_remote(op, profile: dict, remote: str) -> str | None:
@@ -83,6 +83,19 @@ def api_base_from_remote(op, profile: dict, remote: str) -> str | None:
     return base[: base.index("/api/v1")] + "/api/v1"
 
 
+def secret_script(op, profile: dict) -> Path | None:
+    """Каталог механизма секретов: корень проекта, установленная копия `.opencode/` и корень репозитория."""
+    base = Path(profile.get("project") or op.root)
+    candidates = []
+    for root in (base, op.root):
+        candidates.append(root / SECRET_SCRIPTS)
+        candidates.append(root / ".opencode" / SECRET_SCRIPTS)
+    for candidate in candidates:
+        if candidate.is_dir():
+            return candidate
+    return None
+
+
 def secret_prefix(op, profile: dict, name: str | None) -> list[str] | None:
     """Префикс вызова механизма секретов: значение ключа попадает только в окружение команды."""
     if not name:
@@ -90,12 +103,13 @@ def secret_prefix(op, profile: dict, name: str | None) -> list[str] | None:
                    "указать `repositories[].secret` в профиле проекта")
         return None
     store = profile["secrets"].get(name)
-    script = SECRET_SCRIPTS / ("office-key.mjs" if store == "office" else "project-office-key.mjs")
-    if store not in ("office", "project") or not (op.root / script).is_file():
+    directory = secret_script(op, profile)
+    script = (directory / ("office-key.mjs" if store == "office" else "project-office-key.mjs")) if directory else None
+    if store not in ("office", "project") or script is None or not script.is_file():
         op.blocker("secret-unavailable", f"ключ `{name}` недоступен: хранилище `{store}` или механизм секретов не найдены",
                    "указать секрет репозитория в профиле проекта или настроить механизм `office-secrets`")
         return None
-    prefix = ["node", str(op.root / script)]
+    prefix = ["node", str(script)]
     prefix += ["--as", "developer", "--key", name] if store == "office" else [name]
     return prefix
 
@@ -270,6 +284,27 @@ def op_status(op, args, profile: dict, base: str) -> None:
         op.check("repositories", True, f"репозиториев в организации: {len(items)}")
 
 
+def api_base(op, profile: dict, remote: str) -> str | None:
+    """Адрес API Gitea: из адреса remote, а при его отсутствии — из поля хостинга в профиле."""
+    url = op.run(["git", "--no-optional-locks", "remote", "get-url", remote], label="git-remote", capture=True,
+                 env=GIT_ENV)
+    if url.ok and (url.stdout or "").strip():
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        from hosting import parse_remote
+        parsed = parse_remote((url.stdout or "").strip())
+        if parsed is not None:
+            # Адрес API — корень сервера: операции организации и репозитория идут от `/api/v1`.
+            api = parsed["api"]
+            return api[: api.index("/api/v1")] + "/api/v1"
+    host = (profile.get("host") or "").strip()
+    if host:
+        base = host.rstrip("/")
+        return base if base.endswith("/api/v1") else base + "/api/v1"
+    op.blocker("host-unknown", "не удалось определить адрес Gitea",
+               "задать адрес хостинга в профиле проекта или настроить remote репозитория")
+    return None
+
+
 def handle(op, args) -> None:
     profile = load_profile(op.root)
     # Журнал операции — в состоянии проекта: корень репозитория компонента чужая ветка Git.
@@ -281,17 +316,17 @@ def handle(op, args) -> None:
         op.blocker("provider-unsupported", f"хостинг продукта поддержан только для `gitea`, в профиле `{profile['provider']}`",
                    "настроить профиль проекта на Gitea")
         return
-    base = api_base_from_remote(op, profile, args.remote or profile["remote"])
-    if base is None:
+    base_url = api_base(op, profile, args.remote or profile["remote"])
+    if base_url is None:
         return
     if args.command == "org":
-        op_org(op, args, profile, base)
+        op_org(op, args, profile, base_url)
     elif args.command == "repo":
-        op_repo(op, args, profile, base)
+        op_repo(op, args, profile, base_url)
     elif args.command == "clone":
-        op_clone(op, args, profile, base)
+        op_clone(op, args, profile, base_url)
     else:
-        op_status(op, args, profile, base)
+        op_status(op, args, profile, base_url)
 
 
 def arguments(parser) -> None:

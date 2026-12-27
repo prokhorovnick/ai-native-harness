@@ -29,6 +29,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -278,6 +279,55 @@ def op_product_detect(op, args) -> None:
     op.evidence("detect", str(root), "обнаружение продукта в корне проекта")
 
 
+def project_profile(root: Path) -> dict:
+    """Профиль проекта: адрес хостинга и организация, если они заданы."""
+    for candidate in [root, *root.parents]:
+        path = candidate / ".harness" / "project.json"
+        if path.is_file():
+            try:
+                data = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                return {}
+            return data if isinstance(data, dict) else {}
+    return {}
+
+
+def hosting_host(root: Path, profile: dict) -> str | None:
+    """Адрес Gitea: из поля хостинга в профиле, иначе из remote репозитория."""
+    host = ((profile.get("hosting") or {}).get("host") or "").strip()
+    if host:
+        return host.rstrip("/")
+    for candidate in [root, *root.parents]:
+        git_dir = candidate / ".git"
+        if git_dir.is_dir():
+            config = git_dir / "config"
+            if config.is_file():
+                match = re.search(r"url\s*=\s*(\S+)", config.read_text(encoding="utf-8", errors="ignore"))
+                if match:
+                    found = re.match(r"https?://[^/]+", match.group(1))
+                    if found:
+                        return found.group(0)
+            break
+    return None
+
+
+def passport_text(product_id: str, name: str, description: str, host: str | None, organization: str | None,
+                  private: bool, repository: str) -> str:
+    """Паспорт продукта: только сведения, известные по факту, — без выдуманных компонентов."""
+    lines = ["schema_version: 1", "", "product:", f"  id: {product_id}", f"  name: {name}",
+             f"  description: {description}", "", "hosting:", "  provider: gitea"]
+    if host:
+        lines.append(f"  host: {host}")
+    if organization:
+        lines.append(f"  organization: {organization}")
+    lines += [f"  private: {'true' if private else 'false'}", "", "repositories:",
+              f"  - name: {repository}", "    role: product",
+              "    responsibility: Продуктовые знания и история заказов", "", "conventions:",
+              "  branch: \"<type>/<YYYY-MM-DD_slug>\"", "  commit: \"conventional-commits\"",
+              "  defaultBranch: main", ""]
+    return "\n".join(lines)
+
+
 def op_product_init(op, args) -> None:
     root = op.root
     if not args.id or not re.match(r"^[a-z][a-z0-9-]{1,30}$", args.id):
@@ -296,8 +346,12 @@ def op_product_init(op, args) -> None:
             if op.dry_run:
                 op.note("dry-run", "info", f"был бы создан {passport}")
                 return
-            passport.write_text(read_text(TEMPLATES / "product" / "product.yaml").replace("example", args.id)
-                                .replace("<краткое назначение продукта>", args.name or args.id), encoding="utf-8")
+            passport.write_text(passport_text(args.id, args.name or args.id,
+                                             args.description or f"Продукт {args.name or args.id}",
+                                             hosting_host(root, project_profile(root)),
+                                             args.org or ((project_profile(root).get("hosting") or {}).get("organization")),
+                                             (project_profile(root).get("hosting") or {}).get("private", True),
+                                             PRODUCT_DIR.format(id=args.id)), encoding="utf-8")
             op.change(str(passport), "created")
             created.append(passport)
         readme = target / "README.md"
@@ -330,9 +384,12 @@ def op_product_init(op, args) -> None:
     for sub in (FEATURES_REL, REVERSE_REL, "adr", "docs"):
         (target / sub).mkdir(parents=True, exist_ok=True)
     passport = target / "product.yaml"
-    template = read_text(TEMPLATES / "product" / "product.yaml")
-    passport.write_text(template.replace("example", args.id).replace("<краткое назначение продукта>", args.name or args.id),
-                        encoding="utf-8")
+    profile = project_profile(root)
+    hosting = profile.get("hosting") if isinstance(profile.get("hosting"), dict) else {}
+    text = passport_text(args.id, args.name or args.id, args.description or f"Продукт {args.name or args.id}",
+                         hosting_host(root, profile), args.org or hosting.get("organization"),
+                         hosting.get("private", True), PRODUCT_DIR.format(id=args.id))
+    passport.write_text(text, encoding="utf-8")
     readme = target / "README.md"
     readme.write_text(read_text(TEMPLATES / "product" / "README.md").replace("<Продукт>", args.name or args.id),
                        encoding="utf-8")
@@ -358,7 +415,11 @@ def op_product_doctor(op, args) -> None:
     repositories = data.get("repositories") if isinstance(data.get("repositories"), list) else []
     op.check("passport", passport.is_file(), str(passport))
     op.check("product-id", bool(product.get("id")), str(product.get("id") or "идентификатор не задан"))
-    op.check("organization", bool(hosting.get("organization")), str(hosting.get("organization") or "организация не задана"))
+    organization = hosting.get("organization")
+    if organization:
+        op.check("organization", True, f"организация {organization}")
+    else:
+        op.note("organization", "info", "организация не задана: её создаёт hosting_admin при первом заказе")
     op.check("private", hosting.get("private") is not False, "приватность: " + str(hosting.get("private", True)))
     op.check("components", bool(repositories), f"компонентов в паспорте: {len(repositories)}")
     for sub in ("features", "reverse", "adr", "docs"):
@@ -390,10 +451,18 @@ def op_order_create(op, args) -> None:
         op.guard()
         return
     directory = order_dir(root, args.id, args.type, product)
-    if directory.exists():
-        op.check("order", True, f"заказ уже зарегистрирован: {directory}")
+    existing = order_meta(root, args.id, product)
+    if existing is not None and not args.new:
+        op.check("order", True, f"заказ уже зарегистрирован: {existing['path']}")
         op.note("idempotent", "info", "существующий заказ не перезаписан; продолжение — в этом же каталоге")
         return
+    if directory.exists() or args.new:
+        # Каталог занят: новому заказу выделяется свободный суффикс с учётом удалённых веток.
+        allocated = allocate_id(args.id, taken_ids(root, product) | {args.id})
+        if allocated != args.id:
+            args.id = allocated
+            directory = order_dir(root, args.id, args.type, product)
+            op.note("identifier", "info", f"идентификатор занят — новому заказу выделен `{allocated}`")
     if op.dry_run:
         op.note("dry-run", "info", f"будет создан {directory}")
         return
@@ -437,14 +506,44 @@ def op_order_list(op, args) -> None:
                 f"{item['id']} — {item['status']}, {item['scale']}, {item['type']}: {item['path']}")
 
 
+def allocate_id(base: str, taken: set[str]) -> str:
+    """Свободный идентификатор: к запрошенному добавляется суффикс `-2`, `-3`…"""
+    if base not in taken:
+        return base
+    number = 2
+    while f"{base}-{number}" in taken:
+        number += 1
+    return f"{base}-{number}"
+
+
+def taken_ids(root: Path, product: Path | None) -> set[str]:
+    """Идентификаторы существующих заказов — локальные и на удалённых ветках."""
+    taken = {item["id"] for item in all_orders(root, product) if item.get("id")}
+    for directory in ([product] if product else [root]):
+        if directory is None or not (directory / ".git").is_dir():
+            continue
+        try:
+            proc = subprocess.run(["git", "branch", "-r", "--format=%(refname:short)"], cwd=str(directory),
+                                  capture_output=True, text=True, timeout=30)
+        except (OSError, subprocess.SubprocessError):
+            continue
+        for line in proc.stdout.splitlines():
+            name = line.strip()
+            if name:
+                taken.add(name.split("/", 1)[1] if name.startswith("origin/") else name)
+    return taken
+
+
 def find_order(root: Path, product: Path | None, order_id: str | None) -> dict | None:
-    """Заказ по идентификатору; без него — единственный активный (не принятый и не отменённый)."""
+    """Заказ по идентификатору; без него — активный (не принятый и не отменённый) последний по дате."""
     if order_id:
         return order_meta(root, order_id, product)
     active = [item for item in all_orders(root, product) if item.get("status") not in TERMINAL]
-    if len(active) == 1:
-        return active[0]
-    return None
+    if not active:
+        return None
+    if len(active) > 1:
+        active.sort(key=lambda item: (item.get("created") or "", item.get("id") or ""))
+    return active[-1]
 
 
 def op_order_show(op, args) -> None:
@@ -464,6 +563,51 @@ def op_order_show(op, args) -> None:
     op.evidence("order", order["path"], f"заказ {order['id']}")
 
 
+STAGE_DOCUMENTS = {
+    "received": ("intent.md",),
+    "clarifying": ("intent.md",),
+    "designing": ("intent.md", "proposal.md", "specs.md"),
+    "ready": ("intent.md", "proposal.md", "specs.md", "tasks.md"),
+    "implementing": ("intent.md", "proposal.md", "specs.md", "tasks.md"),
+    "verifying": ("intent.md", "proposal.md", "specs.md", "tasks.md", "evidence"),
+    "accepted": ("intent.md", "proposal.md", "specs.md", "tasks.md", "report.md"),
+}
+STAGE_ORDER = ("received", "clarifying", "designing", "ready", "implementing", "verifying", "accepted")
+
+
+def required_documents(order: dict, stage: str | None = None) -> tuple[str, ...]:
+    """Документы, обязательные к указанному этапу. `small` делит комплект с `medium`."""
+    current = stage or order.get("status") or "received"
+    if current not in STAGE_ORDER:
+        current = "received"
+    if order.get("scale") == "small" and current in ("implementing", "verifying", "accepted"):
+        current = "ready"
+    return STAGE_DOCUMENTS[current]
+
+
+CONTRACT_FILES = {"intent.md", "proposal.md", "specs.md", "tasks.md", "report.md", "as-is.md"}
+CONTRACT_DIRS = {"as-is", "evidence", "prototype", "diagrams"}
+
+
+def unexpected_items(directory: Path) -> list[str]:
+    """Файлы и каталоги заказа вне контракта: признак ручного создания структуры."""
+    if not directory.is_dir():
+        return []
+    found = []
+    for item in sorted(directory.iterdir()):
+        if item.is_file() and item.name not in CONTRACT_FILES:
+            found.append(item.name)
+        elif item.is_dir() and item.name not in CONTRACT_DIRS:
+            found.append(item.name + "/")
+    return found
+
+
+def registered(order: dict) -> bool:
+    """Заказ зарегистрирован через инструмент: в `intent.md` есть обязательные метаданные."""
+    data, _ = parse_frontmatter(read_text(order["dir"] / "intent.md"))
+    return all(data.get(field) for field in ("schema_version", "id", "type", "scale", "status", "created"))
+
+
 def op_order_validate(op, args) -> None:
     product = resolve_product(op.root, args.product)
     order = find_order(op.root, product, args.id)
@@ -474,9 +618,13 @@ def op_order_validate(op, args) -> None:
         return
     directory: Path = order["dir"]
     state = document_state(order)
-    for name in state["required"]:
+    required = required_documents(order, args.stage)
+    for name in required:
         ok = name not in state["missing"]
         op.check(f"document:{name}", ok, "на месте" if ok else "отсутствует")
+    later = [name for name in state["required"] if name not in required]
+    if later:
+        op.note("later-documents", "info", "появятся на своём этапе: " + ", ".join(later))
     intent_text = read_text(directory / "intent.md")
     proposal_text = read_text(directory / "proposal.md")
     specs_text = read_text(directory / "specs.md")
@@ -497,15 +645,32 @@ def op_order_validate(op, args) -> None:
     if report_text:
         verdicts = set(VERDICT_RE.findall(report_text))
         op.check("verdicts", bool(verdicts), "вердикты: " + (", ".join(sorted(verdicts)) or "нет"))
-    scale = order.get("scale", "medium")
     ui_needed = args.ui or order.get("ui") == "true"
     if ui_needed:
         has_prototype = (directory / "prototype" / "index.html").is_file()
         op.check("prototype", has_prototype, "прототип на месте" if has_prototype else "прототип обязателен")
+        if has_prototype:
+            markup = read_text(directory / "prototype" / "index.html")
+            focus = "focus" in markup
+            motion = "prefers-reduced-motion" in markup
+            op.check("prototype-accessibility", focus and motion,
+                     "видимый фокус и prefers-reduced-motion учтены" if focus and motion
+                     else "в прототипе нет признаков доступности: фокус и prefers-reduced-motion")
     else:
         op.note("prototype", "info", "заказ не объявляет интерфейс: прототип не обязателен")
-    if scale != "small" and not proposal_text:
-        op.check("proposal", False, "proposal.md обязателен для medium и large")
+    if args.stage == "ready" or args.ready:
+        ready = all(name not in state["missing"] for name in ("specs.md", "tasks.md"))
+        op.check("ready-for-implementation", ready,
+                 "спецификация и задачи на месте — реализация разрешена" if ready
+                 else "без specs.md и tasks.md реализация не начинается")
+    # R18: структура, созданная вручную, видна на проверке.
+    op.check("registered", registered(order),
+             "заказ зарегистрирован: метаданные intent.md полны" if registered(order)
+             else "в intent.md нет обязательных метаданных: заказ создан в обход `order create`")
+    extra = unexpected_items(directory)
+    op.check("unexpected-artifacts", not extra,
+             "в каталоге заказа только артефакты контракта" if not extra
+             else "вне контракта: " + ", ".join(extra))
     op.evidence("validate", order["path"], f"проверка заказа {order['id']}")
 
 
@@ -670,11 +835,15 @@ def op_artifact_validate(op, args) -> None:
 def add_arguments(parser) -> None:
     parser.add_argument("--id", default=None, help="идентификатор заказа или продукта")
     parser.add_argument("--name", default=None, help="название документа или продукта")
+    parser.add_argument("--description", default=None, help="назначение продукта")
     parser.add_argument("--org", default=None, help="организация хостинга")
     parser.add_argument("--product", default=None, help="идентификатор продукта")
     parser.add_argument("--scale", default="medium", choices=SCALES, help="масштаб заказа")
     parser.add_argument("--type", default="feature", choices=TYPES, help="тип заказа")
     parser.add_argument("--status", default=None, choices=STATUSES, help="новое состояние заказа")
+    parser.add_argument("--stage", default=None, choices=STAGE_ORDER, help="этап, для которого проверяется комплект")
+    parser.add_argument("--ready", action="store_true", help="проверить готовность заказа к реализации")
+    parser.add_argument("--new", action="store_true", help="создать новый заказ даже при занятом идентификаторе")
     parser.add_argument("--created", default=None, help="дата регистрации заказа")
     parser.add_argument("--ui", action="store_true", help="заказ затрагивает интерфейс")
 

@@ -2,6 +2,7 @@
 import http.server
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -236,6 +237,27 @@ class HostingAdminTest(unittest.TestCase):
         (self.root / ".harness" / "project.json").write_text(json.dumps(profile), encoding="utf-8")
         data = self.call("org", "--organization", "delivery", "--task-id", "T-1", "--apply", expect_code=2)
         self.assertEqual(data["blockers"][0]["code"], "secret-unavailable")
+
+    def test_secret_mechanism_found_in_installed_copy(self):
+        """Механизм секретов ищется и в установленной копии `.opencode/` (R15)."""
+        installed = self.root / ".opencode" / "skills" / "office" / "office-secrets" / "scripts"
+        installed.mkdir(parents=True)
+        for name in ("office-key.mjs", "project-office-key.mjs"):
+            source = self.secrets / name
+            if source.is_file():
+                shutil.copy2(source, installed / name)
+        shutil.rmtree(self.secrets)
+        data = self.call("org", "--organization", "delivery", "--task-id", "T-1", "--apply", expect_code=0)
+        self.assertEqual(self.checks(data)["organization"], "ok")
+
+    def test_host_from_profile_is_used_without_remote(self):
+        """Адрес хостинга берётся из профиля, когда remote нет (R14)."""
+        profile = json.loads((self.root / ".harness" / "project.json").read_text(encoding="utf-8"))
+        profile["hosting"]["host"] = f"http://127.0.0.1:{self.gitea.port}/api/v1"
+        (self.root / ".harness" / "project.json").write_text(json.dumps(profile), encoding="utf-8")
+        subprocess.run(["git", "-C", str(self.root), "remote", "remove", "origin"], check=False, timeout=60)
+        data = self.call("org", "--organization", "delivery", "--task-id", "T-1", "--apply", expect_code=0)
+        self.assertEqual(self.checks(data)["organization"], "ok")
 
     def test_envelope_follows_common_contract(self):
         data = self.call("status", "--organization", "delivery")

@@ -187,12 +187,16 @@ def conflicts_with(op, ref: str) -> list[str] | None:
 
 
 def secret_script(op, profile: dict) -> Path | None:
-    """Файл механизма секретов: ищется в корне проекта и в корне репозитория."""
+    """Файл механизма секретов: ищется в корне проекта, в установленной копии `.opencode/` и в корне репозитория."""
     base = Path(profile.get("project") or op.root)
-    for candidate in (base, op.root):
-        script = candidate / SECRET_SCRIPTS
-        if script.is_dir():
-            return script
+    roots = (base, op.root)
+    candidates = []
+    for root in roots:
+        candidates.append(root / SECRET_SCRIPTS)
+        candidates.append(root / ".opencode" / SECRET_SCRIPTS)
+    for candidate in candidates:
+        if candidate.is_dir():
+            return candidate
     return None
 
 
