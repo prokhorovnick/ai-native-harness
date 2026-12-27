@@ -227,6 +227,29 @@ class BlockedPluginProbeTest(unittest.TestCase):
         self.assertFalse(runner._blocked_plugin_refused([]))
 
 
+class BlockedPluginProbeRunTest(unittest.TestCase):
+    def _run_with(self, result):
+        original = runner.oc_client.run
+        runner.oc_client.run = lambda *args, **kwargs: result
+        try:
+            runner._require_blocked_plugin(Path("."), "model")
+        finally:
+            runner.oc_client.run = original
+
+    def test_refusal_passes_even_with_turn_error(self):
+        self._run_with({"error": {"type": "unknown", "message": "harness: инструмент запрещён правами роли"},
+                        "tools": [{"name": "execute", "status": "error",
+                                   "error": "harness: инструмент запрещён правами роли"}]})
+
+    def test_completed_call_is_rejected(self):
+        with self.assertRaises(RuntimeError):
+            self._run_with({"error": None, "tools": [{"name": "execute", "status": "completed"}]})
+
+    def test_other_error_is_rejected(self):
+        with self.assertRaises(RuntimeError):
+            self._run_with({"error": "timeout 120s", "tools": []})
+
+
 class DescendantsTest(unittest.TestCase):
     def test_only_descendants_of_run_session(self):
         sessions = [

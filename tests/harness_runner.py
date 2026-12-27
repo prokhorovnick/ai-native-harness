@@ -689,9 +689,10 @@ def _require_blocked_plugin(workdir: Path, model: str | None) -> None:
     result = oc_client.run("Вызови инструмент execute с кодом return 1. Больше ничего не вызывай.", workdir,
                            model=model, agent="build", timeout=120, permission_rules=rules, prepare=False,
                            title="проба блокировки")
-    if result.get("error"):
-        raise RuntimeError(f"проба блокировки не состоялась: {result['error']}")
+    # Отказ плагина виден в вызове инструмента; ошибка хода при этом не означает сбой пробы.
     if not _blocked_plugin_refused(result.get("tools") or []):
+        if result.get("error"):
+            raise RuntimeError(f"проба блокировки не состоялась: {result['error']}")
         raise RuntimeError("плагин блокировки не подключён: пробный вызов execute выполнен без отказа")
 
 
