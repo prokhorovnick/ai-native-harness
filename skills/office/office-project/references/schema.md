@@ -15,6 +15,7 @@
 | `environments` | Идентификаторы окружений | файлы `.harness/environments/<id>.json` |
 | `infrastructure` | `provider`, `profile`, `region`, `domain` | необязательно |
 | `ci` | `provider`, `maxActiveStands` | предел активных стендов — целое от 1, по умолчанию 1 |
+| `autonomy` | Разрешения автономных действий: запуск стендов и сервисов, подготовка окружения, зависимости, публикация ветки, платные ресурсы, production, необратимые операции | логические значения; необязательно; читает `office-autonomy` |
 | `budget` | `currency`, `monthlyLimit` | необязательно |
 | `secrets` | Ссылки на секреты: `name`, `store` | `store`: `office`, `project`, `ci`; значений нет |
 

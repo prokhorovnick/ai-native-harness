@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parent.parent
 COVERAGE = ROOT / "tests" / "coverage.json"
 FIXTURES = ROOT / "tests" / "fixtures"
 
-EXPECTED_COUNTS = {"P": 49, "S": 6, "U": 5, "A": 4, "N": 12, "E": 10}
+EXPECTED_COUNTS = {"P": 91, "S": 6, "U": 5, "A": 4, "N": 12, "E": 10}
 ID_PATTERN = re.compile(r"^(P0[1-8]-\d\d|S0[1-6]-\d\d|U\d\d|A\d\d|N\d\d|E\d\d)$")
 BP_PATTERN = re.compile(r"^BP\d\d$")
 ALLOWED_STATUS = {"planned", "implemented", "verified", "blocked"}
@@ -23,7 +23,7 @@ class CoverageTest(unittest.TestCase):
     def test_ids_are_unique_and_complete(self):
         ids = [item["id"] for item in self.ids]
         self.assertEqual(len(ids), len(set(ids)))
-        self.assertEqual(len(ids), 86)
+        self.assertEqual(len(ids), 128)
         counts = {}
         for item_id in ids:
             self.assertRegex(item_id, ID_PATTERN)
@@ -66,8 +66,13 @@ class CoverageTest(unittest.TestCase):
                 if check.startswith("tests/"):
                     path, cls, method = check.split("::")
                     module = __import__(path.split("/")[-1][:-3])
+                    # Ссылка на несуществующий метод недопустима: загрузчик создаёт объект ошибки,
+                    # который нельзя принять за найденный тест.
+                    self.assertTrue(hasattr(module, cls), f"{check}: нет класса {cls}")
+                    self.assertTrue(hasattr(getattr(module, cls), method), f"{check}: нет метода {method}")
                     suite = loader.loadTestsFromName(method, getattr(module, cls))
                     self.assertEqual(suite.countTestCases(), 1, check)
+                    self.assertTrue(any(isinstance(item, unittest.TestCase) for item in suite), check)
                 elif check.startswith("doc:"):
                     self.assertTrue((ROOT / check[4:]).exists(), check)
                 elif check.startswith("zephyr:"):

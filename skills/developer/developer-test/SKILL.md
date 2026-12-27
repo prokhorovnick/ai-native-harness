@@ -19,12 +19,13 @@ description: "Используй для проверок проекта: фор�
 
 ## Действия
 
-1. `python3 developer-test/scripts/test.py plan` — какие команды будут выполнены; `plan test --changed` — план по изменённым файлам.
-2. `python3 developer-test/scripts/test.py test --changed` — быстрый цикл по области влияния; `--full` — полный набор.
-3. `python3 developer-test/scripts/test.py fmt` и `python3 developer-test/scripts/test.py lint` — форматирование и линтер.
-4. `python3 developer-test/scripts/test.py build` — сборка; `python3 developer-test/scripts/test.py smoke` — проверка запуска, если она задана профилем.
-5. `python3 developer-test/scripts/test.py verify` — полная проверка перед сдачей: fmt, lint, test, build, smoke.
-6. Провал проверки — не блокер: прочитать журнал, исправить и повторить. Блокер — выполнить действие из конверта.
+1. Подготовить среду проверки: `python3 office-project/scripts/project.py doctor`; стенд — `infra-stand` (`stand.py ensure`, `stand.py ready --wait`). Неготовность среды — препятствие с действием, а не повод пропустить проверку.
+2. `python3 developer-test/scripts/test.py plan` — какие команды будут выполнены; `plan test --changed` — план по изменённым файлам.
+3. `python3 developer-test/scripts/test.py test --changed` — быстрый цикл по области влияния; `--full` — полный набор.
+4. `python3 developer-test/scripts/test.py fmt` и `python3 developer-test/scripts/test.py lint` — форматирование и линтер.
+5. `python3 developer-test/scripts/test.py build` — сборка; `python3 developer-test/scripts/test.py smoke` — проверка запуска, если она задана профилем.
+6. `python3 developer-test/scripts/test.py verify` — полная проверка перед сдачей: fmt, lint, test, build, smoke.
+7. Провал проверки — не блокер: прочитать журнал, исправить и повторить. Блокер — выполнить действие из конверта.
 
 ## Правила
 
@@ -32,7 +33,7 @@ description: "Используй для проверок проекта: фор�
 - Команда профиля с операторами оболочки или подстановками отклоняется: это блокер `unsafe-command`.
 - `--changed` сужает проверки только когда область влияния определена; при неопределённости выполняется полный набор.
 - Локальный быстрый цикл не отменяет обязательные проверки CI: перед сдачей выполняется `verify`, а CI проверяет снова.
-- Отсутствующий инструмент — блокер `tool-missing`; окружение скрипт не меняет.
+- Отсутствующий инструмент — препятствие `tool-missing`: скрипт окружение не меняет, подготовку инструмента выполняет исполнитель в границах заказа и политики проекта.
 - Неподдержанный стек без команд в профиле — блокер `unsupported-stack` с указанием, что добавить.
 - Полный вывод — в `.harness/state/<taskId>/<operation>/`; в конверте — ограниченный хвост.
 

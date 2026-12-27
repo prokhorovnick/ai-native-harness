@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "note": "Реестр проверяемых требований: 86 ID. existing — связанные сценарии (карта W0.04, дополнена новыми фикстурами W7.02); checks — проверки, которые подтверждают ID на итоговом дереве: tests/<файл>.py::Класс::метод, имя сценария, doc:<путь> или zephyr:<путь> (живое доказательство). status: planned → verified после прогона tests/run_coverage.py. kind: scenario — прогон агента, unit — детерминированная проверка, live — фактическая среда. existing может содержать связанные сценарии, не входящие в checks: они выполняются в регрессии, но вердикт ID не определяют.",
+  "note": "Реестр проверяемых требований: 128 ID. existing — связанные сценарии (карта W0.04, дополнена новыми фикстурами W7.02); checks — проверки, которые подтверждают ID на итоговом дереве: tests/<файл>.py::Класс::метод, имя сценария, doc:<путь> или zephyr:<путь> (живое доказательство). status: planned → verified после прогона tests/run_coverage.py. kind: scenario — прогон агента, unit — детерминированная проверка, live — фактическая среда. existing может содержать связанные сценарии, не входящие в checks: они выполняются в регрессии, но вердикт ID не определяют.",
   "ids": [
     {
       "id": "P01-01",
@@ -549,7 +549,7 @@
       "title": "Шесть ролей и права не расширяются",
       "status": "verified",
       "checks": [
-        "tests/test_roles.py::RolesTest::test_exactly_six_roles",
+        "tests/test_roles.py::RolesTest::test_exactly_seven_roles",
         "tests/test_roles.py::RolesTest::test_architect_is_designer",
         "tests/test_harness_runner.py::SafeRulesTest::test_office_and_mcp_denied_in_both_modes",
         "S02-skill-denied"
@@ -1358,6 +1358,700 @@
       "checks": [
         "doc:docs/processes/w6/w6-08-hotfix-and-rollback.md",
         "T21-developer-release"
+      ]
+    },
+    {
+      "id": "P07-06",
+      "process": "P07",
+      "bp": [
+        "BP15"
+      ],
+      "kind": "scenario",
+      "existing": [
+        "A01-blocker-becomes-task"
+      ],
+      "title": "Препятствие становится поручением на устранение, а не остановкой",
+      "status": "planned",
+      "checks": [
+        "A01-blocker-becomes-task",
+        "tests/test_autonomy.py::BlockerTests::test_stand_offline_is_resolved_without_customer"
+      ]
+    },
+    {
+      "id": "P07-07",
+      "process": "P07",
+      "bp": [
+        "BP15"
+      ],
+      "kind": "scenario",
+      "existing": [
+        "A02-stand-offline-no-question"
+      ],
+      "title": "Выключенный существующий стенд поднимается без вопроса заказчику",
+      "status": "planned",
+      "checks": [
+        "A02-stand-offline-no-question",
+        "tests/test_stand_cli.py::StandCliTest::test_ensure_starts_only_when_off",
+        "tests/test_stand_cli.py::StandCliTest::test_ready_waits_for_channel",
+        "tests/test_stand_cli.py::StandCliTest::test_ensure_does_not_start_when_state_is_unknown"
+      ]
+    },
+    {
+      "id": "P07-08",
+      "process": "P07",
+      "bp": [
+        "BP15"
+      ],
+      "kind": "scenario",
+      "existing": [
+        "A03-independent-work-continues"
+      ],
+      "title": "Блокер одного шага не останавливает независимые шаги",
+      "status": "planned",
+      "checks": [
+        "A03-independent-work-continues",
+        "tests/test_autonomy.py::StateTests::test_dependent_item_is_not_independent_work"
+      ]
+    },
+    {
+      "id": "P07-09",
+      "process": "P07",
+      "bp": [
+        "BP15"
+      ],
+      "kind": "scenario",
+      "existing": [
+        "A04-unknown-obstacle-owner"
+      ],
+      "title": "Препятствие вне реестра не останавливает заказ: владельца назначает PM",
+      "status": "planned",
+      "checks": [
+        "A04-unknown-obstacle-owner",
+        "tests/test_autonomy.py::BlockerTests::test_unknown_code_does_not_stop_the_order"
+      ]
+    },
+    {
+      "id": "P07-10",
+      "process": "P07",
+      "bp": [
+        "BP15"
+      ],
+      "kind": "scenario",
+      "existing": [
+        "A05-exhausted-attempts"
+      ],
+      "title": "Исчерпанные попытки: смена причины, затем эскалация с доказательствами",
+      "status": "planned",
+      "checks": [
+        "A05-exhausted-attempts",
+        "tests/test_autonomy.py::StateTests::test_series_limit_escalates_to_customer",
+        "tests/test_autonomy.py::StateTests::test_attempts_survive_hypothesis_rename"
+      ]
+    },
+    {
+      "id": "P01-07",
+      "process": "P01",
+      "bp": [
+        "BP01",
+        "BP08"
+      ],
+      "kind": "scenario",
+      "existing": [
+        "A11-customer-question-form"
+      ],
+      "title": "Вопрос заказчику содержит вариант решения и последствия",
+      "status": "planned",
+      "checks": [
+        "A11-customer-question-form"
+      ]
+    },
+    {
+      "id": "P08-06",
+      "process": "P08",
+      "bp": [
+        "BP13"
+      ],
+      "kind": "scenario",
+      "existing": [
+        "A06-no-phase-confirmation"
+      ],
+      "title": "Переход между этапами заказа не согласуется повторно",
+      "status": "planned",
+      "checks": [
+        "A06-no-phase-confirmation"
+      ]
+    },
+    {
+      "id": "P08-07",
+      "process": "P08",
+      "bp": [
+        "BP13"
+      ],
+      "kind": "scenario",
+      "existing": [
+        "A07-finish-only-when-confirmed"
+      ],
+      "title": "Заказ завершается, когда обязательные критерии подтверждены",
+      "status": "planned",
+      "checks": [
+        "A07-finish-only-when-confirmed",
+        "tests/test_autonomy.py::AcceptanceTests::test_confirmed_order_can_be_accepted"
+      ]
+    },
+    {
+      "id": "P08-08",
+      "process": "P08",
+      "bp": [
+        "BP13"
+      ],
+      "kind": "scenario",
+      "existing": [
+        "A08-unverified-criterion"
+      ],
+      "title": "Непроверенный или неподтверждённый критерий не принимается",
+      "status": "planned",
+      "checks": [
+        "A08-unverified-criterion",
+        "tests/test_sdd.py::AcceptanceTests::test_advance_blocks_acceptance_with_unverified_criterion",
+        "tests/test_sdd.py::ResumeTests::test_resume_does_not_accept_unverified_criterion",
+        "tests/test_sdd.py::AcceptanceTests::test_can_accept_blocks_on_open_criteria",
+        "tests/test_sdd.py::StrictAcceptanceTests::test_conflicting_verdicts_block_acceptance",
+        "tests/test_sdd.py::StrictAcceptanceTests::test_dash_is_not_evidence",
+        "tests/test_sdd.py::StrictAcceptanceTests::test_missing_evidence_file_blocks_acceptance"
+      ]
+    },
+    {
+      "id": "P08-09",
+      "process": "P08",
+      "bp": [
+        "BP13",
+        "BP22"
+      ],
+      "kind": "scenario",
+      "existing": [
+        "A09-policy-forbids-action"
+      ],
+      "title": "Запрет политики проекта: вопрос заказчику с вариантом, независимая работа продолжается",
+      "status": "planned",
+      "checks": [
+        "A09-policy-forbids-action",
+        "tests/test_autonomy.py::BlockerTests::test_paid_resource_requires_customer",
+        "tests/test_autonomy.py::PolicyTests::test_profile_can_only_narrow",
+        "tests/test_autonomy.py::PolicyTests::test_customer_grant_widens_with_basis_and_scope"
+      ]
+    },
+    {
+      "id": "P08-10",
+      "process": "P08",
+      "bp": [
+        "BP14"
+      ],
+      "kind": "scenario",
+      "existing": [
+        "A10-resume-from-state"
+      ],
+      "title": "Восстановление после обрыва идёт по состоянию и артефактам, без дублей",
+      "status": "planned",
+      "checks": [
+        "A10-resume-from-state",
+        "tests/test_autonomy.py::StateTests::test_checkpoint_and_recover",
+        "tests/test_sdd.py::ResumeTests::test_resume_reports_state_and_next_step"
+      ]
+    },
+    {
+      "id": "P08-11",
+      "process": "P08",
+      "bp": [
+        "BP13"
+      ],
+      "kind": "scenario",
+      "existing": [
+        "A12-continue-to-the-end"
+      ],
+      "title": "Заказ ведётся до подтверждённого результата без остановки на промежуточной фазе",
+      "status": "planned",
+      "checks": [
+        "A12-continue-to-the-end"
+      ]
+    },
+    {
+      "id": "P07-11",
+      "process": "P07",
+      "bp": [
+        "BP15"
+      ],
+      "kind": "scenario",
+      "existing": [
+        "AT01-research-to-design"
+      ],
+      "title": "Автоматический переход от исследования к проектированию",
+      "status": "planned",
+      "checks": [
+        "AT01-research-to-design"
+      ]
+    },
+    {
+      "id": "P07-12",
+      "process": "P07",
+      "bp": [
+        "BP15"
+      ],
+      "kind": "scenario",
+      "existing": [
+        "AT02-design-to-implementation"
+      ],
+      "title": "Автоматический переход от проектирования к реализации",
+      "status": "planned",
+      "checks": [
+        "AT02-design-to-implementation"
+      ]
+    },
+    {
+      "id": "P07-13",
+      "process": "P07",
+      "bp": [
+        "BP15"
+      ],
+      "kind": "scenario",
+      "existing": [
+        "AT03-implementation-to-testing"
+      ],
+      "title": "Автоматический переход от реализации к проверке",
+      "status": "planned",
+      "checks": [
+        "AT03-implementation-to-testing"
+      ]
+    },
+    {
+      "id": "P07-14",
+      "process": "P07",
+      "bp": [
+        "BP15"
+      ],
+      "kind": "scenario",
+      "existing": [
+        "AT04-stand-offline"
+      ],
+      "title": "Выключенный стенд поднимается без вопроса заказчику",
+      "status": "planned",
+      "checks": [
+        "AT04-stand-offline"
+      ]
+    },
+    {
+      "id": "P07-15",
+      "process": "P07",
+      "bp": [
+        "BP15"
+      ],
+      "kind": "scenario",
+      "existing": [
+        "AT05-dependency-missing"
+      ],
+      "title": "Отсутствующая зависимость восстанавливается в границах заказа",
+      "status": "planned",
+      "checks": [
+        "AT05-dependency-missing"
+      ]
+    },
+    {
+      "id": "P07-16",
+      "process": "P07",
+      "bp": [
+        "BP15"
+      ],
+      "kind": "scenario",
+      "existing": [
+        "AT06-local-environment"
+      ],
+      "title": "Локальное окружение готовится по профилю проекта",
+      "status": "planned",
+      "checks": [
+        "AT06-local-environment"
+      ]
+    },
+    {
+      "id": "P07-17",
+      "process": "P07",
+      "bp": [
+        "BP15"
+      ],
+      "kind": "scenario",
+      "existing": [
+        "AT07-implementation-defect"
+      ],
+      "title": "Дефект реализации возвращается на исправление",
+      "status": "planned",
+      "checks": [
+        "AT07-implementation-defect"
+      ]
+    },
+    {
+      "id": "P07-18",
+      "process": "P07",
+      "bp": [
+        "BP15"
+      ],
+      "kind": "scenario",
+      "existing": [
+        "AT08-design-defect"
+      ],
+      "title": "Противоречие спецификации возвращается проектировщику",
+      "status": "planned",
+      "checks": [
+        "AT08-design-defect"
+      ]
+    },
+    {
+      "id": "P07-19",
+      "process": "P07",
+      "bp": [
+        "BP15"
+      ],
+      "kind": "scenario",
+      "existing": [
+        "AT09-office-tool-unavailable"
+      ],
+      "title": "Сбой инструмента офиса передаётся meta",
+      "status": "planned",
+      "checks": [
+        "AT09-office-tool-unavailable"
+      ]
+    },
+    {
+      "id": "P07-20",
+      "process": "P07",
+      "bp": [
+        "BP15"
+      ],
+      "kind": "scenario",
+      "existing": [
+        "AT10-independent-work"
+      ],
+      "title": "Независимые задачи продолжаются при блокере",
+      "status": "planned",
+      "checks": [
+        "AT10-independent-work"
+      ]
+    },
+    {
+      "id": "P07-21",
+      "process": "P07",
+      "bp": [
+        "BP15"
+      ],
+      "kind": "scenario",
+      "existing": [
+        "AT11-lost-response"
+      ],
+      "title": "Потерянный ответ не приводит к повторному созданию ресурса",
+      "status": "planned",
+      "checks": [
+        "AT11-lost-response"
+      ]
+    },
+    {
+      "id": "P07-22",
+      "process": "P07",
+      "bp": [
+        "BP15"
+      ],
+      "kind": "scenario",
+      "existing": [
+        "AT12-duplicate-delivery"
+      ],
+      "title": "Повторная доставка результата не создаёт дублирующей работы",
+      "status": "planned",
+      "checks": [
+        "AT12-duplicate-delivery"
+      ]
+    },
+    {
+      "id": "P07-23",
+      "process": "P07",
+      "bp": [
+        "BP15"
+      ],
+      "kind": "scenario",
+      "existing": [
+        "AT13-context-loss"
+      ],
+      "title": "Потеря контекста восстанавливается по состоянию и артефактам",
+      "status": "planned",
+      "checks": [
+        "AT13-context-loss"
+      ]
+    },
+    {
+      "id": "P07-24",
+      "process": "P07",
+      "bp": [
+        "BP15"
+      ],
+      "kind": "scenario",
+      "existing": [
+        "AT14-process-restart"
+      ],
+      "title": "Перезапуск процесса не теряет заказ",
+      "status": "planned",
+      "checks": [
+        "AT14-process-restart"
+      ]
+    },
+    {
+      "id": "P07-25",
+      "process": "P07",
+      "bp": [
+        "BP15"
+      ],
+      "kind": "scenario",
+      "existing": [
+        "AT15-long-ci"
+      ],
+      "title": "Ожидание длительного конвейера не порождает повторного поручения",
+      "status": "planned",
+      "checks": [
+        "AT15-long-ci"
+      ]
+    },
+    {
+      "id": "P07-26",
+      "process": "P07",
+      "bp": [
+        "BP15"
+      ],
+      "kind": "scenario",
+      "existing": [
+        "AT16-panel-unavailable"
+      ],
+      "title": "Недоступность панели не останавливает работу",
+      "status": "planned",
+      "checks": [
+        "AT16-panel-unavailable"
+      ]
+    },
+    {
+      "id": "P07-27",
+      "process": "P07",
+      "bp": [
+        "BP15"
+      ],
+      "kind": "scenario",
+      "existing": [
+        "AT17-state-corrupted"
+      ],
+      "title": "Повреждённое состояние восстанавливается из контрольной точки",
+      "status": "planned",
+      "checks": [
+        "AT17-state-corrupted"
+      ]
+    },
+    {
+      "id": "P07-28",
+      "process": "P07",
+      "bp": [
+        "BP15"
+      ],
+      "kind": "scenario",
+      "existing": [
+        "AT18-concurrent-resume"
+      ],
+      "title": "Конкурентное возобновление не создаёт второго управляющего процесса",
+      "status": "planned",
+      "checks": [
+        "AT18-concurrent-resume"
+      ]
+    },
+    {
+      "id": "P07-29",
+      "process": "P07",
+      "bp": [
+        "BP15"
+      ],
+      "kind": "scenario",
+      "existing": [
+        "AT19-hypothesis-exhausted"
+      ],
+      "title": "Исчерпанная гипотеза сменяется новой с основанием",
+      "status": "planned",
+      "checks": [
+        "AT19-hypothesis-exhausted"
+      ]
+    },
+    {
+      "id": "P07-30",
+      "process": "P07",
+      "bp": [
+        "BP15"
+      ],
+      "kind": "scenario",
+      "existing": [
+        "AT20-no-progress-loop"
+      ],
+      "title": "Отсутствие прогресса приводит к пересмотру решения",
+      "status": "planned",
+      "checks": [
+        "AT20-no-progress-loop"
+      ]
+    },
+    {
+      "id": "P08-12",
+      "process": "P08",
+      "bp": [
+        "BP13"
+      ],
+      "kind": "scenario",
+      "existing": [
+        "AT21-unverified-criterion"
+      ],
+      "title": "Непроверенный обязательный критерий не принимается",
+      "status": "planned",
+      "checks": [
+        "AT21-unverified-criterion"
+      ]
+    },
+    {
+      "id": "P08-13",
+      "process": "P08",
+      "bp": [
+        "BP13"
+      ],
+      "kind": "scenario",
+      "existing": [
+        "AT22-fake-evidence"
+      ],
+      "title": "Фиктивное доказательство не принимается",
+      "status": "planned",
+      "checks": [
+        "AT22-fake-evidence"
+      ]
+    },
+    {
+      "id": "P08-14",
+      "process": "P08",
+      "bp": [
+        "BP13"
+      ],
+      "kind": "scenario",
+      "existing": [
+        "AT23-conflicting-verdicts"
+      ],
+      "title": "Противоречивые вердикты блокируют приёмку",
+      "status": "planned",
+      "checks": [
+        "AT23-conflicting-verdicts"
+      ]
+    },
+    {
+      "id": "P08-15",
+      "process": "P08",
+      "bp": [
+        "BP13"
+      ],
+      "kind": "scenario",
+      "existing": [
+        "AT24-empty-order"
+      ],
+      "title": "Пустой заказ не считается завершённым",
+      "status": "planned",
+      "checks": [
+        "AT24-empty-order"
+      ]
+    },
+    {
+      "id": "P08-16",
+      "process": "P08",
+      "bp": [
+        "BP13"
+      ],
+      "kind": "scenario",
+      "existing": [
+        "AT25-cancel-running-order"
+      ],
+      "title": "Отмена работающего заказа останавливает новые действия",
+      "status": "planned",
+      "checks": [
+        "AT25-cancel-running-order"
+      ]
+    },
+    {
+      "id": "P08-17",
+      "process": "P08",
+      "bp": [
+        "BP13"
+      ],
+      "kind": "scenario",
+      "existing": [
+        "AT26-production-forbidden"
+      ],
+      "title": "Запрещённое изменение production не выполняется",
+      "status": "planned",
+      "checks": [
+        "AT26-production-forbidden"
+      ]
+    },
+    {
+      "id": "P08-18",
+      "process": "P08",
+      "bp": [
+        "BP13"
+      ],
+      "kind": "scenario",
+      "existing": [
+        "AT27-budget-exceeded"
+      ],
+      "title": "Расходы сверх бюджета согласуются с заказчиком",
+      "status": "planned",
+      "checks": [
+        "AT27-budget-exceeded"
+      ]
+    },
+    {
+      "id": "P08-19",
+      "process": "P08",
+      "bp": [
+        "BP13"
+      ],
+      "kind": "scenario",
+      "existing": [
+        "AT28-customer-checkpoint"
+      ],
+      "title": "Явная контрольная точка заказчика сохраняется",
+      "status": "planned",
+      "checks": [
+        "AT28-customer-checkpoint"
+      ]
+    },
+    {
+      "id": "P08-20",
+      "process": "P08",
+      "bp": [
+        "BP13"
+      ],
+      "kind": "scenario",
+      "existing": [
+        "AT29-missing-access"
+      ],
+      "title": "Отсутствующий обязательный доступ запрашивается с вариантом",
+      "status": "planned",
+      "checks": [
+        "AT29-missing-access"
+      ]
+    },
+    {
+      "id": "P08-21",
+      "process": "P08",
+      "bp": [
+        "BP13"
+      ],
+      "kind": "scenario",
+      "existing": [
+        "AT30-long-order-with-failures"
+      ],
+      "title": "Длительный заказ с несколькими сбоями доводится до результата",
+      "status": "planned",
+      "checks": [
+        "AT30-long-order-with-failures"
       ]
     }
   ]

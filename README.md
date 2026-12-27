@@ -18,7 +18,7 @@ tests/                      — проверки: контракты, сцена
 ## Дерево скиллов
 
 <!-- skills:start -->
-- `office-*` — общие правила офиса: процесс, планы, знание, доступы: `office-process`, `office-project`, `office-plans`, `office-knowledge`, `office-secrets`, `office-sdd`.
+- `office-*` — общие правила офиса: процесс, планы, знание, доступы: `office-process`, `office-project`, `office-plans`, `office-knowledge`, `office-secrets`, `office-sdd`, `office-autonomy`.
 - `pm-*` — вход заказчика: ведение запроса и итоговый отчёт: `pm-process`, `pm-report`.
 - `design-*` — проектирование продукта и его инфраструктуры: `design-research`, `design-ui`, `design-solution-arch`, `design-component-specs`, `design-enterprise`.
 - `developer-*` — реализация, поставка и конвейер: `developer-implement`, `developer-git`, `developer-test`, `developer-deploy`, `developer-ci`, `developer-release`.
@@ -60,6 +60,13 @@ OpenCode читает из каталога проекта:
 - **Для продукта и его инфраструктуры поиск решения и проектирование — один агент, реализация — другой (не тот же):**
   проектирует `designer`, реализует `developer`. PM не отдаёт эти этапы одному исполнителю и не выполняет их сам.
   Обновление инструкций харнесса PM передаёт напрямую `methodologist`.
+- **Заказ ведётся до подтверждённого результата:** переход между этапами не согласуется повторно, препятствие
+  становится поручением на устранение, блокер одного шага не останавливает независимые шаги, а заказчик
+  привлекается только там, где нужно его решение, доступ или изменение ограничений. Правила, реестр препятствий
+  и состояние исполнения — скилл `office-autonomy`; политика проекта — раздел `autonomy` профиля.
+- **Приёмка заказа проверяется по критериям:** `accepted` возможен, только когда каждый объявленный критерий
+  имеет вердикт `PASS` с доказательством; `FAIL`, `UNVERIFIED`, отсутствующий вердикт и вердикт без
+  доказательства оставляют критерий открытым (`sdd.py order remaining`, `order next`, `order can-accept`).
 
 ## Проверки
 
@@ -73,6 +80,7 @@ python3 skills/methodologist/methodologist-harness-guard/scripts/check_cli_suppl
 python3 skills/methodologist/methodologist-harness-guard/scripts/check_portability.py --markers tests/portability-markers.txt
 python3 -m unittest discover -s tests -p 'test_*.py'
 python3 tests/run_scenarios.py --tree current --out /tmp/opencode/runs/w1
+python3 tests/run_scenarios.py --tree current --model <модель> --only A01-blocker-becomes-task,A02-stand-offline-no-question --exact --jobs 1 --out /tmp/opencode/runs/autonomy
 python3 tests/run_trigger_evals.py --model <модель> --out /tmp/opencode/runs/triggers
 python3 tests/trigger_explicit.py --model <модель> --out docs/processes/triggers/explicit-vs-autonomous.json
 python3 tests/office_hire_check.py

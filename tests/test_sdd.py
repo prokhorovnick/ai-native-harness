@@ -1,5 +1,6 @@
 """Артефакты продуктового заказа: регистрация, комплектность, трассировка, переходы и восстановление."""
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -60,6 +61,35 @@ class SddTestCase(unittest.TestCase):
             line.startswith(f"{key}:") for key in fields)]
         lines += [f"{key}: {value}" for key, value in fields.items()]
         path.write_text("\n".join(lines) + "\n---\n" + body, encoding="utf-8")
+
+    def fill(self, path: Path) -> None:
+        """Заполнить документ: плейсхолдеры шаблона заменяются текстом."""
+        text = path.read_text(encoding="utf-8")
+        path.write_text(re.sub(r"<[^>\n]{2,}>", "уточнено", text), encoding="utf-8")
+
+    def report(self, order: Path, rows: list[tuple[str, str, str]]) -> None:
+        """Отчёт заказа с вердиктами: (критерий, вердикт, доказательство).
+
+        Ссылки на локальные файлы доказательств создаются, чтобы отчёт был проверяемым.
+        """
+        lines = ["# Отчёт о реализации", "", "## Реализованные требования", "",
+                 "| Требование | Критерий | Задача | Вердикт | Доказательство |", "|---|---|---|---|---|"]
+        for criterion, verdict, evidence in rows:
+            lines.append(f"| FR-001 | {criterion} | T-001 | {verdict} | {evidence} |")
+            if "/" in evidence or "." in evidence:
+                target = order / evidence.split()[0]
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(f"доказательство {criterion}\n", encoding="utf-8")
+        lines += ["", "## Актуализация знаний продукта", "", "обоснование: применимых изменений нет",
+                  "", "## Вердикт", "", "принято"]
+        (order / "report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+    def accepted_order(self) -> Path:
+        """Заказ с заполненной постановкой и отчётом, где все критерии подтверждены."""
+        order = self.make_order()
+        self.fill(order / "proposal.md")
+        self.report(order, [("AC-001", "PASS", "evidence/one.log"), ("AC-002", "PASS", "evidence/two.log")])
+        return order
 
 
 class ProductTests(SddTestCase):
@@ -308,15 +338,58 @@ class ResumeTests(SddTestCase):
         self.assertIn("ready", details["actual"])
 
     def test_resume_detects_accepted_order(self):
-        order = self.make_order()
-        (order / "report.md").write_text(
-            "# Отчёт\n\n| Требование | Критерий | Задача | Вердикт | Доказательство |\n"
-            "|---|---|---|---|---|\n"
-            "| FR-001 | AC-001 | T-001 | PASS | evidence/screenshot.png |\n", encoding="utf-8")
+        self.accepted_order()
         envelope = run("order", "resume", "--root", str(self.root), "--id", "2026-12-01_ui-refactoring",
                        "--product", "delivery")
         details = {item["name"]: item["detail"] for item in envelope["checks"]}
         self.assertIn("accepted", details["actual"])
+
+    def test_resume_does_not_accept_unverified_criterion(self):
+        order = self.make_order()
+        self.fill(order / "proposal.md")
+        self.report(order, [("AC-001", "PASS", "evidence/one.log"), ("AC-002", "UNVERIFIED", "не проверялось")])
+        envelope = run("order", "resume", "--root", str(self.root), "--id", "2026-12-01_ui-refactoring",
+                       "--product", "delivery")
+        details = {item["name"]: item["detail"] for item in envelope["checks"]}
+        self.assertIn("verifying", details["actual"])
+        self.assertIn("AC-002", details["action"])
+
+    def test_resume_does_not_accept_failed_criterion(self):
+        order = self.make_order()
+        self.fill(order / "proposal.md")
+        self.report(order, [("AC-001", "PASS", "evidence/one.log"), ("AC-002", "FAIL", "evidence/two.log")])
+        envelope = run("order", "resume", "--root", str(self.root), "--id", "2026-12-01_ui-refactoring",
+                       "--product", "delivery")
+        details = {item["name"]: item["detail"] for item in envelope["checks"]}
+        self.assertIn("verifying", details["actual"])
+
+    def test_resume_does_not_accept_verdict_without_evidence(self):
+        order = self.make_order()
+        self.fill(order / "proposal.md")
+        self.report(order, [("AC-001", "PASS", "evidence/one.log"), ("AC-002", "PASS", "")])
+        envelope = run("order", "resume", "--root", str(self.root), "--id", "2026-12-01_ui-refactoring",
+                       "--product", "delivery")
+        details = {item["name"]: item["detail"] for item in envelope["checks"]}
+        self.assertIn("verifying", details["actual"])
+
+    def test_resume_does_not_accept_missing_verdict(self):
+        order = self.make_order()
+        self.fill(order / "proposal.md")
+        self.report(order, [("AC-001", "PASS", "evidence/one.log")])
+        envelope = run("order", "resume", "--root", str(self.root), "--id", "2026-12-01_ui-refactoring",
+                       "--product", "delivery")
+        details = {item["name"]: item["detail"] for item in envelope["checks"]}
+        self.assertIn("verifying", details["actual"])
+        self.assertIn("AC-002", details["action"])
+
+    def test_resume_does_not_accept_report_without_declared_criteria(self):
+        order = self.make_order()
+        self.report(order, [("AC-001", "PASS", "evidence/one.log")])
+        envelope = run("order", "resume", "--root", str(self.root), "--id", "2026-12-01_ui-refactoring",
+                       "--product", "delivery")
+        details = {item["name"]: item["detail"] for item in envelope["checks"]}
+        self.assertIn("verifying", details["actual"])
+        self.assertIn("объявить критерии", details["action"])
 
     def test_resume_does_not_count_placeholder_report_as_accepted(self):
         order = self.make_order()
@@ -593,6 +666,180 @@ class RegistrationTests(unittest.TestCase):
                        "--product", "delivery")
         self.assertEqual(envelope["status"], "failed", envelope)
         self.assertEqual(checks(envelope)["registered"], "failed")
+
+
+class AcceptanceTests(SddTestCase):
+    """Приёмка заказа: критерий подтверждён только вердиктом PASS с доказательством."""
+
+    def verifying_order(self, order_id: str = "2026-12-01_ui-refactoring", scale: str = "medium") -> Path:
+        order = self.make_order(order_id=order_id, scale=scale)
+        if (order / "proposal.md").is_file():
+            self.fill(order / "proposal.md")
+        else:
+            self.fill(order / "specs.md")
+        self.intent(order, status="verifying")
+        return order
+
+    def advance(self, order_id: str, status: str) -> dict:
+        return run("order", "advance", "--root", str(self.root), "--id", order_id, "--product", "delivery",
+                   "--status", status, "--task-id", "T-09", "--apply")
+
+    def test_advance_blocks_acceptance_with_unverified_criterion(self):
+        order = self.verifying_order()
+        self.report(order, [("AC-001", "PASS", "evidence/one.log"), ("AC-002", "UNVERIFIED", "не проверялось")])
+        envelope = self.advance("2026-12-01_ui-refactoring", "accepted")
+        self.assertEqual(envelope["status"], "blocked")
+        self.assertEqual(envelope["blockers"][0]["code"], "acceptance-incomplete")
+        self.assertEqual(checks(envelope)["acceptance"], "failed")
+        self.assertIn("status: verifying", (order / "intent.md").read_text(encoding="utf-8"))
+
+    def test_advance_blocks_acceptance_without_declared_criteria(self):
+        order = self.make_order()
+        self.intent(order, status="verifying")
+        self.report(order, [("AC-001", "PASS", "evidence/one.log")])
+        envelope = self.advance("2026-12-01_ui-refactoring", "accepted")
+        self.assertEqual(envelope["status"], "blocked")
+        self.assertEqual(envelope["blockers"][0]["code"], "acceptance-incomplete")
+
+    def test_advance_accepts_when_every_criterion_is_confirmed(self):
+        order = self.verifying_order()
+        self.report(order, [("AC-001", "PASS", "evidence/one.log"), ("AC-002", "PASS", "evidence/two.log")])
+        envelope = self.advance("2026-12-01_ui-refactoring", "accepted")
+        self.assertEqual(envelope["status"], "ok", envelope)
+        self.assertIn("status: accepted", (order / "intent.md").read_text(encoding="utf-8"))
+
+    def test_remaining_lists_open_criteria(self):
+        order = self.make_order()
+        self.fill(order / "proposal.md")
+        self.report(order, [("AC-001", "PASS", "evidence/one.log"), ("AC-002", "UNVERIFIED", "не проверялось")])
+        envelope = run("order", "remaining", "--root", str(self.root), "--id", "2026-12-01_ui-refactoring",
+                       "--product", "delivery")
+        self.assertEqual(envelope["status"], "ok", envelope)
+        self.assertEqual(details(envelope)["criteria"], "объявлено: 2, подтверждено: 1")
+        self.assertEqual(checks(envelope)["criterion:AC-002"], "blocked")
+        self.assertEqual(details(envelope)["finish"], "нет")
+
+    def test_remaining_reports_finish_when_everything_is_confirmed(self):
+        self.accepted_order()
+        envelope = run("order", "remaining", "--root", str(self.root), "--id", "2026-12-01_ui-refactoring",
+                       "--product", "delivery")
+        self.assertEqual(details(envelope)["finish"], "да")
+
+    def test_next_proposes_verification_of_open_criteria(self):
+        order = self.make_order()
+        self.fill(order / "proposal.md")
+        self.report(order, [("AC-001", "PASS", "evidence/one.log")])
+        envelope = run("order", "next", "--root", str(self.root), "--id", "2026-12-01_ui-refactoring",
+                       "--product", "delivery")
+        self.assertEqual(envelope["status"], "ok", envelope)
+        self.assertIn("AC-002", details(envelope)["next-defined"])
+        self.assertEqual(details(envelope)["owner"], "developer")
+
+    def test_next_proposes_acceptance_when_everything_is_confirmed(self):
+        self.accepted_order()
+        envelope = run("order", "next", "--root", str(self.root), "--id", "2026-12-01_ui-refactoring",
+                       "--product", "delivery")
+        self.assertIn("заказ принят", details(envelope)["next-defined"])
+
+    def test_can_accept_blocks_on_open_criteria(self):
+        order = self.make_order()
+        self.fill(order / "proposal.md")
+        self.report(order, [("AC-001", "PASS", "evidence/one.log"), ("AC-002", "FAIL", "evidence/two.log")])
+        envelope = run("order", "can-accept", "--root", str(self.root), "--id", "2026-12-01_ui-refactoring",
+                       "--product", "delivery")
+        self.assertEqual(envelope["status"], "blocked")
+        self.assertEqual(envelope["blockers"][0]["code"], "acceptance-incomplete")
+        self.assertEqual(checks(envelope)["criteria-confirmed"], "failed")
+
+    def test_can_accept_passes_for_confirmed_order(self):
+        self.accepted_order()
+        envelope = run("order", "can-accept", "--root", str(self.root), "--id", "2026-12-01_ui-refactoring",
+                       "--product", "delivery")
+        self.assertEqual(envelope["status"], "ok", envelope)
+
+    def test_small_order_takes_criteria_from_specs(self):
+        order = self.verifying_order(order_id="2026-12-05_fix-order-status", scale="small")
+        self.report(order, [("AC-001", "PASS", "evidence/one.log")])
+        envelope = run("order", "can-accept", "--root", str(self.root), "--id", "2026-12-05_fix-order-status",
+                       "--product", "delivery")
+        self.assertEqual(envelope["status"], "ok", envelope)
+        self.assertIn("status: verifying", (order / "intent.md").read_text(encoding="utf-8"))
+
+
+class StrictAcceptanceTests(SddTestCase):
+    """Единые правила приёмки: доказательства, противоречия и незаполненные документы."""
+
+    def prepared(self) -> Path:
+        order = self.make_order()
+        self.fill(order / "proposal.md")
+        self.intent(order, status="verifying")
+        return order
+
+    def can_accept(self, order_id: str = "2026-12-01_ui-refactoring") -> dict:
+        return run("order", "can-accept", "--root", str(self.root), "--id", order_id, "--product", "delivery")
+
+    def test_conflicting_verdicts_block_acceptance(self):
+        order = self.prepared()
+        self.report(order, [("AC-001", "PASS", "evidence/one.log"), ("AC-002", "PASS", "evidence/two.log")])
+        text = (order / "report.md").read_text(encoding="utf-8")
+        (order / "report.md").write_text(
+            text + "| FR-001 | AC-002 | T-001 | FAIL | evidence/two.log |\n", encoding="utf-8")
+        envelope = self.can_accept()
+        self.assertEqual(envelope["status"], "blocked")
+        self.assertIn("противоречивые вердикты AC-002", json.dumps(envelope["checks"], ensure_ascii=False))
+
+    def test_dash_is_not_evidence(self):
+        order = self.prepared()
+        self.report(order, [("AC-001", "PASS", "evidence/one.log"), ("AC-002", "PASS", "—")])
+        envelope = self.can_accept()
+        self.assertEqual(envelope["status"], "blocked")
+        self.assertIn("PASS без доказательства", json.dumps(envelope["checks"], ensure_ascii=False))
+
+    def test_missing_evidence_file_blocks_acceptance(self):
+        order = self.prepared()
+        self.report(order, [("AC-001", "PASS", "evidence/one.log"), ("AC-002", "PASS", "evidence/two.log")])
+        (order / "evidence" / "two.log").unlink()
+        envelope = self.can_accept()
+        self.assertEqual(envelope["status"], "blocked")
+        self.assertIn("файл доказательства не найден", json.dumps(envelope["checks"], ensure_ascii=False))
+
+    def test_criteria_in_unfilled_document_block_acceptance(self):
+        order = self.prepared()
+        text = (order / "proposal.md").read_text(encoding="utf-8")
+        (order / "proposal.md").write_text(text + "\n- Критерий приёмки AC-003: <не заполнено>\n", encoding="utf-8")
+        self.report(order, [("AC-001", "PASS", "evidence/one.log"), ("AC-002", "PASS", "evidence/two.log")])
+        envelope = self.can_accept()
+        self.assertEqual(envelope["status"], "blocked")
+        self.assertIn("незаполненных документах", json.dumps(envelope["checks"], ensure_ascii=False))
+
+    def test_advance_blocks_acceptance_with_conflicting_verdicts(self):
+        order = self.prepared()
+        self.report(order, [("AC-001", "PASS", "evidence/one.log"), ("AC-002", "PASS", "evidence/two.log")])
+        text = (order / "report.md").read_text(encoding="utf-8")
+        (order / "report.md").write_text(
+            text + "| FR-001 | AC-001 | T-001 | FAIL | evidence/one.log |\n", encoding="utf-8")
+        envelope = run("order", "advance", "--root", str(self.root), "--id", "2026-12-01_ui-refactoring",
+                       "--product", "delivery", "--status", "accepted", "--task-id", "T-09", "--apply")
+        self.assertEqual(envelope["status"], "blocked")
+        self.assertEqual(envelope["blockers"][0]["code"], "acceptance-incomplete")
+
+    def test_blockers_lists_open_criteria_and_documents(self):
+        order = self.prepared()
+        (order / "tasks.md").unlink()
+        self.report(order, [("AC-001", "PASS", "evidence/one.log")])
+        envelope = run("order", "blockers", "--root", str(self.root), "--id", "2026-12-01_ui-refactoring",
+                       "--product", "delivery")
+        self.assertEqual(envelope["status"], "failed")
+        detail = json.dumps(envelope["checks"], ensure_ascii=False)
+        self.assertIn("нет документа tasks.md", detail)
+        self.assertIn("открыт критерий AC-002", detail)
+
+    def test_blockers_reports_clean_order(self):
+        order = self.accepted_order()
+        self.intent(order, status="accepted")
+        envelope = run("order", "blockers", "--root", str(self.root), "--id", "2026-12-01_ui-refactoring",
+                       "--product", "delivery")
+        self.assertEqual(envelope["status"], "ok", envelope)
 
 
 if __name__ == "__main__":

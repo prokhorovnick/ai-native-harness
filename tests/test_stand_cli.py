@@ -19,6 +19,7 @@ let state = process.env.FAKE_BRIDGE_STATE || 'SHUTOFF';
 const HOST = process.env.FAKE_BRIDGE_HOST || 'zephyr-vm-linux';
 const IDLE = process.env.FAKE_BRIDGE_IDLE || '30';
 const SSH_FAIL = process.env.FAKE_BRIDGE_SSH === 'fail';
+const STATUS_FAIL = process.env.FAKE_BRIDGE_STATUS === 'fail';
 function text(obj, isError = false) {
   return { content: [{ type: 'text', text: typeof obj === 'string' ? obj : JSON.stringify(obj) }], ...(isError ? { isError: true } : {}) };
 }
@@ -35,7 +36,10 @@ rl.on('line', (line) => {
   const args = msg.params.arguments || {};
   fs.appendFileSync(LOG, name + '\n');
   let result;
-  if (name.endsWith('vm_status')) result = text({ status: state, ip: '10.0.0.5', ssh_ready: !SSH_FAIL });
+  if (name.endsWith('vm_status')) {
+    if (STATUS_FAIL) { result = text('status unavailable', true); }
+    else result = text({ status: state, ip: '10.0.0.5', ssh_ready: !SSH_FAIL });
+  }
   else if (name.endsWith('vm_start')) { state = 'ACTIVE'; result = text({ status: state }); }
   else if (name.endsWith('vm_stop')) { state = 'SHUTOFF'; result = text({ status: state }); }
   else if (name === 'run' || name === 'PowerShell') {
@@ -83,10 +87,11 @@ class StandCliTest(unittest.TestCase):
         self.log = self.base / "calls.log"
 
     def run_cli(self, *args: str, state: str = "SHUTOFF", host: str = "zephyr-vm-linux", idle: str = "30", silent: bool = False,
-                ssh_fail: bool = False):
+                ssh_fail: bool = False, status_fail: bool = False):
         env = dict(os.environ, STAND_BRIDGE_ROOT=str(self.base / "share"), STAND_CONFIG_ROOT=str(self.base / "config"),
                    FAKE_BRIDGE_LOG=str(self.log), FAKE_BRIDGE_STATE=state, FAKE_BRIDGE_HOST=host, FAKE_BRIDGE_IDLE=idle,
-                   FAKE_BRIDGE_SILENT="1" if silent else "0", FAKE_BRIDGE_SSH="fail" if ssh_fail else "ok")
+                   FAKE_BRIDGE_SILENT="1" if silent else "0", FAKE_BRIDGE_SSH="fail" if ssh_fail else "ok",
+                   FAKE_BRIDGE_STATUS="fail" if status_fail else "ok")
         proc = subprocess.run([sys.executable, "-B", str(SCRIPT), "--root", str(self.project), *args], capture_output=True, text=True, env=env, timeout=120)
         self.assertTrue(proc.stdout.strip(), proc.stderr[-500:])
         return proc.returncode, json.loads(proc.stdout)
@@ -113,10 +118,35 @@ class StandCliTest(unittest.TestCase):
         self.assertEqual((code, data["ok"], data["noop"]), (0, True, True))
         self.assertEqual(self.calls(), ["vm_status"])
 
+    def test_ensure_does_not_start_when_state_is_unknown(self):
+        code, data = self.run_cli("ensure", "stand-linux", status_fail=True)
+        self.assertEqual((code, data["ok"]), (1, False))
+        self.assertIn("состояние стенда не получено", data["error"])
+        self.assertEqual(self.calls(), ["vm_status"])
+
+    def test_ready_waits_for_channel(self):
+        code, data = self.run_cli("ready", "stand-linux", "--wait", "0.3", ssh_fail=True)
+        self.assertEqual((code, data["ok"]), (1, False))
+        self.assertGreaterEqual(data["attempts"], 2)
+        self.assertIn("Connection refused", json.dumps(data["probe"], ensure_ascii=False))
+        self.log.unlink()
+        code, data = self.run_cli("ready", "stand-linux", "--wait", "0.3")
+        self.assertEqual((code, data["ok"], data["attempts"]), (0, True, 1))
+
+    def test_ready_does_not_start_active_stand(self):
+        code, data = self.run_cli("ready", "stand-linux", state="ACTIVE")
+        self.assertEqual((code, data["ok"], data["noop"]), (0, True, True))
+        self.assertEqual(self.calls(), ["vm_status", "run"])
+
+    def test_ready_does_not_start_when_state_is_unknown(self):
+        code, data = self.run_cli("ready", "stand-linux", status_fail=True)
+        self.assertEqual((code, data["ok"]), (1, False))
+        self.assertEqual(self.calls(), ["vm_status"])
+
     def test_start_ready_stop_and_run(self):
         code, data = self.run_cli("ready", "stand-linux")
         self.assertEqual((code, data["ok"]), (0, True))
-        self.assertEqual(self.calls(), ["vm_start", "run"])
+        self.assertEqual(self.calls(), ["vm_status", "vm_start", "run"])
         self.log.unlink()
         code, data = self.run_cli("run", "stand-linux", "--as-root", "--", "echo", "hi")
         self.assertEqual((code, data["result"]["stdout"].strip()), (0, "ok"))

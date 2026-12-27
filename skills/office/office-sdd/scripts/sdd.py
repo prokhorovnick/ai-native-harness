@@ -11,6 +11,10 @@
     order validate   — проверить комплектность документов и трассировку;
     order advance    — перевести заказ в следующее состояние по контракту;
     order resume     — определить состояние заказа по фактическим артефактам;
+    order remaining  — что осталось до приёмки: документы, открытые критерии, следующее действие;
+    order next       — следующее действие заказа по фактическому состоянию;
+    order can-accept — можно ли принять заказ: все критерии подтверждены вердиктом PASS с доказательством;
+    order blockers   — что мешает принять заказ: документы, открытые критерии, расхождения отчёта;
     artifact create  — создать недостающий документ заказа из шаблона;
     artifact validate — проверить документ заказа.
 
@@ -35,6 +39,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "automation"))
 from contract import cli  # noqa: E402
+
+import execution_acceptance  # noqa: E402
 
 SKILL = Path(__file__).resolve().parent.parent
 TEMPLATES = SKILL / "templates"
@@ -82,11 +88,14 @@ FR_RE = re.compile(r"\bFR-(\d{3})\b")
 AC_RE = re.compile(r"\bAC-(\d{3})\b")
 TASK_RE = re.compile(r"\bT-(\d{3})\b")
 VERDICT_RE = re.compile(r"\b(PASS|FAIL|UNVERIFIED)\b")
-# Строка вердикта: идентификатор требования или критерия, вердит в своей колонке и без плейсхолдеров.
-VERDICT_ROW_RE = re.compile(r"^\|.*\b(?:FR|AC)-\d{3}\b.*\|\s*(?:PASS|FAIL|UNVERIFIED)\s*\|.*$", re.M)
+VERDICTS = ("PASS", "FAIL", "UNVERIFIED")
+# Идентификатор критерия или требования в строке вердикта.
+CRITERION_ID_RE = re.compile(r"\b(?:FR|AC)-\d{3}\b")
 # Плейсхолдер шаблона: незаполненное место документа.
 PLACEHOLDER_RE = re.compile(r"<[^>\n]{2,}>")
 FRONTMATTER_RE = re.compile(r"^---\n(.*?)\n---\n(.*)$", re.S)
+# Документы, в которых объявляются критерии приёмки.
+CRITERIA_SOURCES = ("proposal.md", "specs.md", "intent.md")
 
 
 # --- вспомогательное ---
@@ -693,6 +702,17 @@ def op_order_advance(op, args) -> None:
                    "разрешено: " + (", ".join(TRANSITIONS.get(current, ())) or "нет"))
         op.guard()
         return
+    if target == "accepted":
+        verdict = acceptance(order)
+        if not verdict["complete"]:
+            op.check("acceptance", False,
+                     "; ".join(verdict["problems"][:3]) or "критерии приёмки не объявлены в документах заказа")
+            op.blocker("acceptance-incomplete",
+                       "заказ нельзя принять: не все критерии подтверждены вердиктом PASS с доказательством",
+                       "продолжить проверку: `sdd.py order remaining`")
+            op.guard()
+            return
+        op.check("acceptance", True, f"подтверждено критериев: {len(verdict['declared'])}")
     directory: Path = order["dir"]
     intent = directory / "intent.md"
     data, _ = parse_frontmatter(read_text(intent))
@@ -721,19 +741,34 @@ def filled(path: Path) -> bool:
     return not PLACEHOLDER_RE.search(read_text(path))
 
 
+def acceptance(order: dict) -> dict:
+    """Приёмка по критериям: единые правила `automation/execution_acceptance.py`.
+
+    Критерий подтверждён, только если в отчёте есть строка `PASS` с доказательством. `FAIL`,
+    `UNVERIFIED`, отсутствующий вердикт, вердикт без доказательства и противоречивые вердикты
+    оставляют критерий открытым.
+    """
+    directory: Path = order["dir"]
+    documents = {name: read_text(directory / name) for name in execution_acceptance.CRITERIA_SOURCES}
+    return execution_acceptance.acceptance(documents, read_text(directory / "report.md"), base_dir=directory)
+
+
+def describe_open(items: list[dict]) -> str:
+    """Открытые критерии одной строкой."""
+    return execution_acceptance.describe_open(items)
+
+
 def actual_state(order: dict) -> str:
     """Состояние заказа по фактическим артефактам.
 
     Порядок — по контракту заказа: заполненный артефакт следующего состояния означает, что предыдущее
-    пройдено. Незаполненный шаблон этапом не считается. `report.md` с заполненными вердиктами означает
-    приёмку.
+    пройдено. Незаполненный шаблон этапом не считается. Заполненный `report.md` означает приёмку только
+    тогда, когда все объявленные критерии подтверждены вердиктом `PASS` с доказательством.
     """
     directory: Path = order["dir"]
     evidence = (directory / "evidence").is_dir()
     if filled(directory / "report.md"):
-        report = read_text(directory / "report.md")
-        rows = [line for line in VERDICT_ROW_RE.findall(report) if "<" not in line]
-        return "accepted" if rows else "verifying"
+        return "accepted" if acceptance(order)["complete"] else "verifying"
     if evidence:
         return "verifying"
     if filled(directory / "tasks.md"):
@@ -743,6 +778,32 @@ def actual_state(order: dict) -> str:
     if filled(directory / "proposal.md"):
         return "clarifying"
     return "received"
+
+
+def next_action(order: dict) -> dict:
+    """Следующее действие по фактическому состоянию: этап, действие, владелец и открытые критерии."""
+    state = acceptance(order)
+    stage = actual_state(order)
+    if stage == "accepted":
+        return {"stage": stage, "owner": "pm", "action": "заказ принят: публикация и итоговый отчёт",
+                "open": state["open"]}
+    if not state["declared"]:
+        return {"stage": stage, "owner": "pm",
+                "action": "объявить критерии приёмки в заполненных документах заказа", "open": state["open"]}
+    if state["open"]:
+        return {"stage": stage, "owner": "developer",
+                "action": "проверить открытые критерии и записать вердикты с доказательствами: "
+                          + describe_open(state["open"]),
+                "open": state["open"]}
+    if not state["report"]:
+        return {"stage": stage, "owner": "pm", "action": "заполнить отчёт заказа", "open": state["open"]}
+    if state["problems"]:
+        return {"stage": stage, "owner": "pm",
+                "action": "устранить расхождения отчёта: " + "; ".join(state["problems"][:3]),
+                "open": state["open"]}
+    return {"stage": stage, "owner": "pm", "action": "принять заказ: `sdd.py order advance --status accepted`",
+            "open": state["open"]}
+
 
 
 def op_order_resume(op, args) -> None:
@@ -757,12 +818,118 @@ def op_order_resume(op, args) -> None:
     state = document_state(order)
     declared = order.get("status", "received")
     actual = actual_state(order)
+    following = next_action(order)
     op.check("order", True, order["path"])
     op.note("declared", "info", f"объявлено: {declared}")
     op.note("actual", "info", f"по факту: {actual}")
     op.note("missing", "info" if not state["missing"] else "blocked", ", ".join(state["missing"]) or "комплект полон")
     op.note("next", "info", f"следующий этап: {actual}")
+    op.note("action", "info", following["action"])
+    op.note("owner", "info", following["owner"])
     op.evidence("resume", order["path"], f"состояние заказа {order['id']}")
+
+
+def op_order_remaining(op, args) -> None:
+    """Что осталось до приёмки: недостающие документы, открытые критерии и следующее действие."""
+    product = resolve_product(op.root, args.product)
+    order = find_order(op.root, product, args.id)
+    if order is None:
+        op.check("order", False, f"заказ «{args.id}» не найден")
+        op.blocker("order-missing", f"заказ «{args.id}» не найден", "создать: `sdd.py order create`")
+        op.guard()
+        return
+    state = document_state(order)
+    verdict = acceptance(order)
+    following = next_action(order)
+    confirmed = len(verdict["declared"]) - len(verdict["open"])
+    op.check("order", True, order["path"])
+    op.note("declared", "info", order.get("status", "received"))
+    op.note("actual", "info", following["stage"])
+    op.note("missing", "info" if not state["missing"] else "blocked", ", ".join(state["missing"]) or "комплект полон")
+    op.note("criteria", "info", f"объявлено: {len(verdict['declared'])}, подтверждено: {confirmed}")
+    for item in verdict["open"]:
+        op.note(f"criterion:{item['id']}", "blocked",
+                item["verdict"] if item["verdict"] != "MISSING" else "нет вердикта")
+    for problem in verdict["problems"]:
+        op.note("problem", "blocked", problem)
+    op.note("action", "info", following["action"])
+    op.note("owner", "info", following["owner"])
+    op.note("finish", "info", "да" if verdict["complete"] else "нет")
+    op.evidence("remaining", order["path"], f"остаток заказа {order['id']}")
+
+
+def op_order_next(op, args) -> None:
+    """Следующее действие заказа по фактическим артефактам."""
+    product = resolve_product(op.root, args.product)
+    order = find_order(op.root, product, args.id)
+    if order is None:
+        op.check("order", False, f"заказ «{args.id}» не найден")
+        op.blocker("order-missing", f"заказ «{args.id}» не найден", "создать: `sdd.py order create`")
+        op.guard()
+        return
+    following = next_action(order)
+    op.check("next-defined", bool(following["action"]), following["action"])
+    op.note("stage", "info", following["stage"])
+    op.note("owner", "info", following["owner"])
+    op.note("open", "info", describe_open(following["open"]) or "нет")
+    op.evidence("next", order["path"], f"следующее действие заказа {order['id']}")
+
+
+def op_order_can_accept(op, args) -> None:
+    """Можно ли принять заказ: все объявленные критерии подтверждены вердиктом `PASS` с доказательством."""
+    product = resolve_product(op.root, args.product)
+    order = find_order(op.root, product, args.id)
+    if order is None:
+        op.check("order", False, f"заказ «{args.id}» не найден")
+        op.blocker("order-missing", f"заказ «{args.id}» не найден", "создать: `sdd.py order create`")
+        op.guard()
+        return
+    verdict = acceptance(order)
+    op.check("criteria-declared", bool(verdict["declared"]),
+             f"объявлено критериев: {len(verdict['declared'])}")
+    op.check("report", verdict["report"], "отчёт заполнен" if verdict["report"] else "отчёт не заполнен")
+    op.check("criteria-confirmed", not verdict["open"],
+             describe_open(verdict["open"]) or "все критерии подтверждены")
+    op.check("report-consistency", not verdict["problems"],
+             "; ".join(verdict["problems"][:3]) or "расхождений в отчёте нет")
+    if not verdict["complete"]:
+        op.blocker("acceptance-incomplete",
+                   "заказ нельзя принять: есть непроверенные, неподтверждённые, противоречивые или необъявленные критерии",
+                   "продолжить проверку: `sdd.py order remaining`")
+        op.guard()
+    op.note("next", "info", "принять заказ: `sdd.py order advance --status accepted`")
+
+
+def op_order_blockers(op, args) -> None:
+    """Что мешает принять заказ: недостающие документы, открытые критерии и расхождения отчёта."""
+    product = resolve_product(op.root, args.product)
+    order = find_order(op.root, product, args.id)
+    if order is None:
+        op.check("order", False, f"заказ «{args.id}» не найден")
+        op.blocker("order-missing", f"заказ «{args.id}» не найден", "создать: `sdd.py order create`")
+        op.guard()
+        return
+    state = document_state(order)
+    verdict = acceptance(order)
+    found: list[str] = []
+    for name in state["missing"]:
+        found.append(f"нет документа {name}")
+    for item in verdict["open"]:
+        detail = item["verdict"] if item["verdict"] != "MISSING" else "нет вердикта"
+        found.append(f"открыт критерий {item['id']}: {detail}")
+    for problem in verdict["problems"]:
+        if problem not in found:
+            found.append(problem)
+    declared = order.get("status", "received")
+    actual = actual_state(order)
+    if declared != actual:
+        found.append(f"объявленное состояние {declared} расходится с фактическим {actual}")
+    op.check("order", True, order["path"])
+    op.check("blockers", not found, "; ".join(found[:5]) or "препятствий для приёмки нет")
+    for item in found:
+        op.note("blocker", "blocked", item)
+    op.note("action", "info", next_action(order)["action"])
+    op.evidence("blockers", order["path"], f"препятствия заказа {order['id']}")
 
 
 def op_artifact_create(op, args) -> None:
@@ -858,6 +1025,10 @@ HANDLERS = {
     ("order", "validate"): op_order_validate,
     ("order", "advance"): op_order_advance,
     ("order", "resume"): op_order_resume,
+    ("order", "remaining"): op_order_remaining,
+    ("order", "next"): op_order_next,
+    ("order", "can-accept"): op_order_can_accept,
+    ("order", "blockers"): op_order_blockers,
     ("artifact", "create"): op_artifact_create,
     ("artifact", "validate"): op_artifact_validate,
 }

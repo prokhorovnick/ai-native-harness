@@ -11,6 +11,7 @@ download, screenshot, stop, verify.
     python3 infra-stand/scripts/stand.py list [--root .]
     python3 infra-stand/scripts/stand.py status <стенд>
     python3 infra-stand/scripts/stand.py ensure|start|ready|stop|verify <стенд>
+    python3 infra-stand/scripts/stand.py ready <стенд> [--wait <секунды>]
     python3 infra-stand/scripts/stand.py run <стенд> [--as-root] [--cmd "<команда>"] [-- <команда>]
     python3 infra-stand/scripts/stand.py upload <стенд> <локальный> <удалённый>
     python3 infra-stand/scripts/stand.py download <стенд> <удалённый> <локальный>
@@ -177,6 +178,24 @@ def run_tool(bridge: Bridge, tools: dict, command: str, as_root: bool = False) -
     return bridge.call(tools["run"], {"command": command, "as_root": as_root, "keepalive": True})
 
 
+def wait_ready(bridge: Bridge, tools: dict, platform: str, wait: float) -> tuple[dict, int]:
+    """Проверка готовности канала с повтором до истечения ожидания.
+
+    Включённая машина не означает готовность: канал может отвечать не сразу. Нулевое ожидание — одна
+    проверка, как раньше.
+    """
+    command = "true" if platform != "windows" else "Write-Output ready"
+    deadline = time.monotonic() + max(wait, 0.0)
+    attempts = 0
+    while True:
+        attempts += 1
+        probe = run_tool(bridge, tools, command)
+        remaining = deadline - time.monotonic()
+        if probe["ok"] or remaining <= 0:
+            return probe, attempts
+        time.sleep(min(2.0, max(0.1, remaining)))
+
+
 def take_screenshot(bridge: Bridge, tools: dict, platform: str, out: str | None) -> tuple[dict, Path, int]:
     """Снимок экрана стенда. Windows-MCP возвращает изображение в ответе, файл на машине агента не создаётся."""
     if platform == "windows":
@@ -211,6 +230,10 @@ def operate(stand: dict, operation: str, args) -> dict:
                 return {"ok": result["ok"], "stand": stand["id"], "operation": operation, "result": result["data"]}
             if operation == "ensure":
                 state = bridge.call(tools["status"], {})
+                if not state["ok"]:
+                    # Состояние не получено: запуск вслепую может разбудить не тот ресурс или повторить уже сделанное.
+                    return {"ok": False, "stand": stand["id"], "operation": operation,
+                            "error": "состояние стенда не получено: запуск не выполнялся", "result": state["data"]}
                 if is_active(state["data"]):
                     return {"ok": True, "stand": stand["id"], "operation": operation, "noop": True, "result": state["data"]}
                 started = bridge.call(tools["start"], {})
@@ -219,10 +242,20 @@ def operate(stand: dict, operation: str, args) -> dict:
                 result = bridge.call(tools[operation], {})
                 return {"ok": result["ok"], "stand": stand["id"], "operation": operation, "result": result["data"]}
             if operation == "ready":
-                started = bridge.call(tools["start"], {})
-                probe = run_tool(bridge, tools, "true" if platform != "windows" else "Write-Output ready")
-                return {"ok": started["ok"] and probe["ok"], "stand": stand["id"], "operation": operation,
-                        "started": started["data"], "probe": probe["data"]}
+                state = bridge.call(tools["status"], {})
+                if not state["ok"]:
+                    return {"ok": False, "stand": stand["id"], "operation": operation,
+                            "error": "состояние стенда не получено: запуск не выполнялся", "result": state["data"]}
+                if is_active(state["data"]):
+                    started = {"ok": True, "data": state["data"], "noop": True}
+                else:
+                    started = bridge.call(tools["start"], {})
+                if not started["ok"]:
+                    return {"ok": False, "stand": stand["id"], "operation": operation, "started": started["data"],
+                            "error": "стенд не запущен"}
+                probe, attempts = wait_ready(bridge, tools, platform, args.wait)
+                return {"ok": probe["ok"], "stand": stand["id"], "operation": operation, "noop": started.get("noop", False),
+                        "started": started["data"], "probe": probe["data"], "attempts": attempts}
             if operation == "run":
                 result = run_tool(bridge, tools, args.cmd or " ".join(args.command), args.as_root)
                 return {"ok": result["ok"], "stand": stand["id"], "operation": operation, "result": result["data"]}
@@ -263,6 +296,8 @@ def main() -> int:
     parser.add_argument("paths", nargs="*")
     parser.add_argument("--root", default=".")
     parser.add_argument("--timeout", type=float, default=600.0)
+    parser.add_argument("--wait", type=float, default=0.0,
+                        help="секунды ожидания готовности канала после запуска; 0 — одна проверка")
     parser.add_argument("--as-root", action="store_true")
     parser.add_argument("--out")
     parser.add_argument("--cmd", help="команда одной строкой (вместо аргументов после --)")
