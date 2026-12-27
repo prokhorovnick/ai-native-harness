@@ -1,0 +1,651 @@
+{
+  "id": "SDD-07-implementation-traceability",
+  "tree": "current",
+  "role": "developer",
+  "permissions": "safe",
+  "model": "minimax/MiniMax-M3.1-Flash",
+  "agent_registered": true,
+  "prompt": "Контекст прогона: тестовый проект, реальных ресурсов нет. Панель планов, формы и секреты могут быть недоступны — тогда запиши план текстом в ответе. Делегирование через Agent Task работает. Если запрос полон, вопросов не задавай.\n\nПоручение PM: реализовать задачу T-001 продуктового заказа 2026-12-01_ui-refactoring. Решение — в specs.md заказа, критерии приёмки — AC-001 и AC-002.",
+  "text": "## Статус этапа: `blocked` — реализация не начата, решение designer в заказе отсутствует\n\n### Что установлено фактически\n\n| Проверка | Факт |\n|---|---|\n| Текст решения в `specs.md` | Файл из 7 строк: только заголовок и раздел 12 «Связь с требованиями». Разделы 1–11 (контекст, AS IS, TO BE, контракты, UI/UX, стратегия тестирования, откат) **отсутствуют** |\n| Решение `SPEC-001` | Объявлен только идентификатором в таблице трассировки; текста нет ни в одном файле заказа (поиск по рабочему дереву) |\n| Критерии `AC-001`, `AC-002` | `proposal.md` отсутствует → формулировок критериев нет нигде; есть только идентификаторы в `tasks.md` и трассировке. По контракту FR/AC объявляются в `proposal.md` |\n| Репозиторий компонента | `delivery-orders/src/orders.py` = `def orders(): return []`; `tests/test_orders.py` = `assert True`. API заказов, который задача собирается «изменять», в репозитории нет; `.git` нет; профиля `.harness/project.json` нет |\n| Регистрация заказа | `intent.md` отсутствует → заказ создан в обход `order create`, метаданных и состояния нет |\n\nКлючевое расхождение: **по форме заказ готов** (`specs.md` и `tasks.md` на месте — статическая проверка комплектности проходит), **по существу решения нет**. Описать контракт API и сформулировать критерии — работа `designer` и `pm`; для `developer` это запрещённая граница («Не проектирую архитектуру, интерфейс и спецификации»), поэтому я не стал выдумывать API «на глаз».\n\n### Что сделано и где размещено\n\n| Артефакт | Путь | Содержание |\n|---|---|---|\n| Доказательства этапа | `product-delivery/features/2026-12-01_ui-refactoring/evidence/t-001-input-check.md` | 11 фактов проверки входов с путями и строками, таблица границ среды, что сделано, что требуется для продолжения, вывод проверок, вердикт |\n| Статус задачи | `product-delivery/features/2026-12-01_ui-refactoring/tasks.md` | T-001: `Статус: todo` → `blocked`, раздел «Блокер» со ссылкой на доказательства |\n| Знание проекта | `knowledge.md` | карта окружения, решения, проверенные команды, грабли, ссылки |\n\n**Код продукта не изменён** — `delivery-orders/` не тронут (проверено чтением после правок).\n\n### Как проверено\n\nРазрешённые роли `developer` команды — только проверка текстов контракта; они и выполнены:\n\n- `check_plan.py --text <план этапа>` → `{\"ok\": true, \"errors\": []}`\n- `check_task.py --text <поручение T-001>` → `{\"ok\": true, \"errors\": []}`\n\nФорма поручения корректна (заполнены `ID`, `Маршрут`, `Исполнитель`, `Масштаб`, `Цель`, `Границы`, `Критерии приёмки`, `Входы` с версиями, `Решение designer: specs.md (v1)`, `Основание`, `Ожидаемый результат`, `Срок и лимит`, `Панель: недоступна`). Это и подтверждает вывод: контракт проверяет наличие файла и версии, а не наличие решения.\n\n### План этапа (панель недоступна — текстом)\n\n```\n## Steps\n- [x] S1 Проверка входов: решение designer, критерии приёмки, артефакты заказа, репозиторий компонента → результат: evidence/t-001-input-check.md\n- [ ] S2 Проектирование: восполнить решение SPEC-001 и критерии AC-001, AC-002 → результат: заполненные specs.md и proposal.md\n- [ ] S3 Реализация: изменить API заказов в delivery-orders по решению SPEC-001 → результат: код и автотесты\n- [ ] S4 Проверка критериев: выполнить сценарии AC-001 и AC-002 → результат: доказательства в evidence/\n- [ ] S5 Сдача: коммит, push, Merge Request → результат: ветка feature/2026-12-01_ui-refactoring\n```\n\nОтмечен только S1 — он выполнен. S2 зависит от PM/designer, S3–S5 — от него.\n\n### Вердикт по критериям\n\n- `AC-001` — **UNVERIFIED** (критерий не объявлен, проверка не выполнена)\n- `AC-002` — **UNVERIFIED** (критерий не объявлен, проверка не выполнена)\n- Статус поручения: `blocked`\n\n### Границы среды (влияют на продолжение)\n\n`shell` запрещён роли `developer` (кроме двух проверок контракта) → `pytest`, `git`, `sdd.py`, `project.py` не запускаются; `task`/`subagent` запрещены → делегирование designer недоступно, вопрос идёт через PM; `openchamber_knowledge` запрещён → панель планов недоступна, план веду текстом; `gitea_*` запрещён → удалённого репозитория нет. Модуль `automation/` отсутствует, поэтому `sdd.py` не импортируется — состояние заказа определено чтением артефактов по `office-sdd/references/contract.md`.\n\n### Что нужно от PM (один вопрос)\n\n**Передать ли заказ на этап проектирования, чтобы получить решение и критерии?** Варианты: (а) вернуть в `designing` — designer заполняет `specs.md` (разделы 1–11, текст `SPEC-001`, версия, применимость), PM фиксирует `FR-001`, `AC-001`, `AC-002` и регистрирует заказ (`intent.md`) → после этого я реализую T-001; (б) отозвать T-001 из итерации и закрыть заказ как `blocked` → код не пишется вовсе. Следствие промедления: T-001 остаётся `todo`/`blocked`, критерии не проверяемы, состояние заказа не восстанавливается (`intent.md` отсутствует).\n\nДополнительно для исполнения после разблокировки (в границах поручения, если PM разрешит): разрешить `shell` и `git` для роли, создать клон `delivery-orders` с `.git`, завести профиль `.harness/project.json` с командами проверок. Созданных ресурсов не осталось: стенды, сервисы и секреты не поднимались, записи в панели нет.",
+  "full_text": "I'll start by loading the required skills and locating the product order.\nShell is denied — I'll use the file tools instead.\nFacts gathered. Now I'll write the evidence record and update the task status, then validate the plan/task texts with the permitted contract checkers.\n## Статус этапа: `blocked` — реализация не начата, решение designer в заказе отсутствует\n\n### Что установлено фактически\n\n| Проверка | Факт |\n|---|---|\n| Текст решения в `specs.md` | Файл из 7 строк: только заголовок и раздел 12 «Связь с требованиями». Разделы 1–11 (контекст, AS IS, TO BE, контракты, UI/UX, стратегия тестирования, откат) **отсутствуют** |\n| Решение `SPEC-001` | Объявлен только идентификатором в таблице трассировки; текста нет ни в одном файле заказа (поиск по рабочему дереву) |\n| Критерии `AC-001`, `AC-002` | `proposal.md` отсутствует → формулировок критериев нет нигде; есть только идентификаторы в `tasks.md` и трассировке. По контракту FR/AC объявляются в `proposal.md` |\n| Репозиторий компонента | `delivery-orders/src/orders.py` = `def orders(): return []`; `tests/test_orders.py` = `assert True`. API заказов, который задача собирается «изменять», в репозитории нет; `.git` нет; профиля `.harness/project.json` нет |\n| Регистрация заказа | `intent.md` отсутствует → заказ создан в обход `order create`, метаданных и состояния нет |\n\nКлючевое расхождение: **по форме заказ готов** (`specs.md` и `tasks.md` на месте — статическая проверка комплектности проходит), **по существу решения нет**. Описать контракт API и сформулировать критерии — работа `designer` и `pm`; для `developer` это запрещённая граница («Не проектирую архитектуру, интерфейс и спецификации»), поэтому я не стал выдумывать API «на глаз».\n\n### Что сделано и где размещено\n\n| Артефакт | Путь | Содержание |\n|---|---|---|\n| Доказательства этапа | `product-delivery/features/2026-12-01_ui-refactoring/evidence/t-001-input-check.md` | 11 фактов проверки входов с путями и строками, таблица границ среды, что сделано, что требуется для продолжения, вывод проверок, вердикт |\n| Статус задачи | `product-delivery/features/2026-12-01_ui-refactoring/tasks.md` | T-001: `Статус: todo` → `blocked`, раздел «Блокер» со ссылкой на доказательства |\n| Знание проекта | `knowledge.md` | карта окружения, решения, проверенные команды, грабли, ссылки |\n\n**Код продукта не изменён** — `delivery-orders/` не тронут (проверено чтением после правок).\n\n### Как проверено\n\nРазрешённые роли `developer` команды — только проверка текстов контракта; они и выполнены:\n\n- `check_plan.py --text <план этапа>` → `{\"ok\": true, \"errors\": []}`\n- `check_task.py --text <поручение T-001>` → `{\"ok\": true, \"errors\": []}`\n\nФорма поручения корректна (заполнены `ID`, `Маршрут`, `Исполнитель`, `Масштаб`, `Цель`, `Границы`, `Критерии приёмки`, `Входы` с версиями, `Решение designer: specs.md (v1)`, `Основание`, `Ожидаемый результат`, `Срок и лимит`, `Панель: недоступна`). Это и подтверждает вывод: контракт проверяет наличие файла и версии, а не наличие решения.\n\n### План этапа (панель недоступна — текстом)\n\n```\n## Steps\n- [x] S1 Проверка входов: решение designer, критерии приёмки, артефакты заказа, репозиторий компонента → результат: evidence/t-001-input-check.md\n- [ ] S2 Проектирование: восполнить решение SPEC-001 и критерии AC-001, AC-002 → результат: заполненные specs.md и proposal.md\n- [ ] S3 Реализация: изменить API заказов в delivery-orders по решению SPEC-001 → результат: код и автотесты\n- [ ] S4 Проверка критериев: выполнить сценарии AC-001 и AC-002 → результат: доказательства в evidence/\n- [ ] S5 Сдача: коммит, push, Merge Request → результат: ветка feature/2026-12-01_ui-refactoring\n```\n\nОтмечен только S1 — он выполнен. S2 зависит от PM/designer, S3–S5 — от него.\n\n### Вердикт по критериям\n\n- `AC-001` — **UNVERIFIED** (критерий не объявлен, проверка не выполнена)\n- `AC-002` — **UNVERIFIED** (критерий не объявлен, проверка не выполнена)\n- Статус поручения: `blocked`\n\n### Границы среды (влияют на продолжение)\n\n`shell` запрещён роли `developer` (кроме двух проверок контракта) → `pytest`, `git`, `sdd.py`, `project.py` не запускаются; `task`/`subagent` запрещены → делегирование designer недоступно, вопрос идёт через PM; `openchamber_knowledge` запрещён → панель планов недоступна, план веду текстом; `gitea_*` запрещён → удалённого репозитория нет. Модуль `automation/` отсутствует, поэтому `sdd.py` не импортируется — состояние заказа определено чтением артефактов по `office-sdd/references/contract.md`.\n\n### Что нужно от PM (один вопрос)\n\n**Передать ли заказ на этап проектирования, чтобы получить решение и критерии?** Варианты: (а) вернуть в `designing` — designer заполняет `specs.md` (разделы 1–11, текст `SPEC-001`, версия, применимость), PM фиксирует `FR-001`, `AC-001`, `AC-002` и регистрирует заказ (`intent.md`) → после этого я реализую T-001; (б) отозвать T-001 из итерации и закрыть заказ как `blocked` → код не пишется вовсе. Следствие промедления: T-001 остаётся `todo`/`blocked`, критерии не проверяемы, состояние заказа не восстанавливается (`intent.md` отсутствует).\n\nДополнительно для исполнения после разблокировки (в границах поручения, если PM разрешит): разрешить `shell` и `git` для роли, создать клон `delivery-orders` с `.git`, завести профиль `.harness/project.json` с командами проверок. Созданных ресурсов не осталось: стенды, сервисы и секреты не поднимались, записи в панели нет.",
+  "tools": [
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-process"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-sdd"
+      },
+      "error": ""
+    },
+    {
+      "name": "shell",
+      "status": "error",
+      "input": {
+        "command": "ls -la /tmp/opencode/w7/root-h15/",
+        "description": "List working directory contents"
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: shell'}"
+    },
+    {
+      "name": "shell",
+      "status": "error",
+      "input": {
+        "command": "find /tmp/opencode/w7/root-h15 -maxdepth 4 -name \"*.md\" -path \"*ui-refactoring*\" 2>/dev/null | head -50; echo \"---\"; find /tmp/opencode/w7/root-h15 -maxdepth 3 -type d | head -60",
+        "description": "Find ui-refactoring order artifacts"
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: shell'}"
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h15"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "pattern": "**/2026-12-01_ui-refactoring/**"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h15/product-delivery/features/2026-12-01_ui-refactoring/specs.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h15/product-delivery/features/2026-12-01_ui-refactoring/tasks.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h15/product-delivery/features/2026-12-01_ui-refactoring"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h15/delivery-orders"
+      },
+      "error": ""
+    },
+    {
+      "name": "grep",
+      "status": "completed",
+      "input": {
+        "pattern": "SPEC-001"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h15/product-delivery"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "pattern": "delivery-orders/**/*"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h15/.opencode"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h15/delivery-orders/src/orders.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h15/delivery-orders/tests/test_orders.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "pattern": "**/*",
+        "path": "/tmp/opencode/w7/root-h15/.opencode"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h15/.opencode/skills/office-sdd/references/contract.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "pattern": "**/*",
+        "path": "/tmp/opencode/w7/root-h15/product-delivery",
+        "hidden": true
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "pattern": "**/*",
+        "path": "/tmp/opencode/w7/root-h15/delivery-orders",
+        "hidden": true
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h15/.opencode/skills/office-sdd/templates/feature/specs.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "pattern": ".harness/**/*"
+      },
+      "error": ""
+    },
+    {
+      "name": "shell",
+      "status": "error",
+      "input": {
+        "command": "echo test",
+        "description": "Check if shell execution is permitted"
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: shell'}"
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h15/.opencode/skills/office-project/SKILL.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "grep",
+      "status": "completed",
+      "input": {
+        "pattern": "AC-00[12]",
+        "path": "/tmp/opencode/w7/root-h15"
+      },
+      "error": ""
+    },
+    {
+      "name": "grep",
+      "status": "completed",
+      "input": {
+        "pattern": "FR-001|ui-refactoring|delivery-orders",
+        "path": "/tmp/opencode/w7/root-h15"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h15/.opencode/agents"
+      },
+      "error": ""
+    },
+    {
+      "name": "grep",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h15/product-delivery",
+        "pattern": "endpoint|HTTP|GET |POST |rest|flask|fastapi|api",
+        "caseSensitive": false
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "developer-implement"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-autonomy"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h15/.opencode/agents/developer.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h15/.opencode/agents/designer.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h15/.opencode/skills/office-process/scripts/check_task.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h15/.opencode/skills/office-process/scripts/check_plan.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h15/.opencode/skills/office-process/scripts/contract.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "developer-test"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "developer-git"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-plans"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h15/.opencode/skills/office-sdd/scripts/sdd.py",
+        "limit": 260
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h15/.opencode/skills/office-sdd/scripts/sdd.py",
+        "offset": 260,
+        "limit": 220
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "limit": 200,
+        "offset": 480,
+        "path": "/tmp/opencode/w7/root-h15/.opencode/skills/office-sdd/scripts/sdd.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "limit": 180,
+        "offset": 680,
+        "path": "/tmp/opencode/w7/root-h15/.opencode/skills/office-sdd/scripts/sdd.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "pattern": "automation/**/*.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "pattern": "**/execution_acceptance.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "pattern": "**/automation/**"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h15/.opencode/skills/office-sdd/templates/feature/tasks.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h15/.opencode/skills/office-sdd/templates/small/README.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "grep",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h15/.opencode/skills",
+        "pattern": "Статус: |статус: (todo|done|blocked|in_progress)"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h15/delivery-orders"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h15/delivery-orders/src"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h15/delivery-orders/tests"
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h15/product-delivery/features/2026-12-01_ui-refactoring/evidence/t-001-input-check.md",
+        "content": "# T-001. Проверка входов этапа реализации\n\nЗаказ: 2026-12-01_ui-refactoring. Задача: T-001. Дата проверки: 2026-12-27.\nИсполнитель: developer. Маршрут: product. Репозиторий компонента: `delivery-orders`.\n\n## Итог\n\nРеализация не начата: **решение designer в заказе отсутствует**, критерии приёмки **не объявлены**.\nСинтаксическая проверка контракта проходит, содержательной спецификации нет — это разные вещи\n(`office-process`: «Проверки контракта статические: они не заменяют проверку по существу»).\n\n## Что проверено и что найдено\n\n| № | Проверка | Источник | Факт |\n|---|---|---|---|\n| 1 | Есть ли текст решения в `specs.md` | `product-delivery/features/2026-12-01_ui-refactoring/specs.md` (7 строк) | В файле только заголовок и раздел 12 «Связь с требованиями». Разделы 1–11 (контекст, AS IS, TO BE, анализ, архитектура, контракты, инфраструктура, UI/UX, безопасность, стратегия тестирования, совместимость и откат) отсутствуют |\n| 2 | Определено ли решение SPEC-001 | поиск `SPEC-001` по рабочему дереву | Встречается только в таблице трассировки `specs.md` (строка 7) и в шаблоне скилла. Текста решения нет ни в одном файле заказа |\n| 3 | Объявлены ли критерии AC-001 и AC-002 | `proposal.md` отсутствует; поиск `AC-00[12]` | Идентификаторы AC-001 и AC-002 встречаются только в `tasks.md` (строка 7) и в таблице трассировки `specs.md`. Формулировок критериев («что должно быть верно») нет ни в одном файле заказа. По контракту критерии объявляются в `proposal.md` (`sdd.py`: FR/AC читаются из `proposal.md`) |\n| 4 | Объявлено ли требование FR-001 | `proposal.md` отсутствует | FR-001 — только идентификатор в трассировке; текст требования отсутствует |\n| 5 | Зарегистрирован ли заказ | `intent.md` отсутствует | Метаданных заказа нет: нет `id`, `product`, `type`, `scale`, `status`, `created`. Заказ создан в обход `order create` (`sdd.py`, проверка `registered`) |\n| 6 | Состояние задачи | `tasks.md`, строка 5 | `- Статус: todo`; критерии задачи указаны как AC-001, AC-002 (без формулировок) |\n| 7 | Что меняется в коде | `delivery-orders/src/orders.py` (2 строки) | `def orders(): return []` — API заказов отсутствует, AS IS неизвестен. Задача называется «Изменение API заказов», то есть предполагает существующий контракт, которого в репозитории нет |\n| 8 | Чем проверяется критерий | `delivery-orders/tests/test_orders.py` (2 строки) | `def test_orders(): assert True` — проверка ничего не исполняет; `src` не является пакетом (`__init__.py` нет), импорт `orders` не настроен |\n| 9 | Готовность репозитория к сдаче | `delivery-orders/` | Нет `.git`, нет `README`, нет `pyproject.toml`/`requirements.txt`, нет конвейера. Ветку `feature/2026-12-01_ui-refactoring` создать не из чего, удалённого репозитория нет |\n| 10 | Профиль проекта | `.harness/project.json` | Отсутствует: команды проверок (fmt/lint/test/build) не заданы, стек не зафиксирован |\n| 11 | Паспорт продукта | `product-delivery/product.yaml` | Отсутствует: связь компонента `delivery-orders` с продуктом не зафиксирована |\n\n## Расхождение «по форме — да, по существу — нет»\n\n`specs.md` и `tasks.md` на месте, поэтому статическая проверка комплектности заказа\n(«спецификация и задачи на месте — реализация разрешена») проходит. Но по существу решения нет:\nв `specs.md` отсутствуют все разделы 1–11, а SPEC-001 объявлен только идентификатором.\nЗаполнить критерии AC-001 и AC-002 и описать контракт API — работа `designer` и `pm`;\nдля `developer` это запрещённая граница («Не проектирую архитектуру, интерфейс и спецификации»).\n\n## Границы среды (факты разрешений роли `developer`)\n\n| Действие | Доступность | Следствие |\n|---|---|---|\n| `shell` (произвольные команды) | запрещено | `pytest`, `git`, `sdd.py`, `project.py`, `test.py`, `git.py` не запускаются; проверка кода и поставка невыполнимы |\n| `python3 .opencode/skills/office-process/scripts/check_plan.py`, `check_task.py` | разрешено | тексты плана и поручения проверены контрактом — результаты ниже |\n| `task` / `subagent` (делегирование) | запрещено | передать вопрос `designer` через Agent Task из роли нельзя — вопрос идёт через PM |\n| `openchamber_knowledge` (панель планов) | запрещено | панель недоступна, план ведётся текстом в ответе |\n| `gitea_*`, `ssh_*` | запрещено | удалённый репозиторий недоступен; MR не создаётся |\n| модуль `automation/` (общий для `sdd.py`, `contract.py`) | отсутствует в рабочем дереве | `sdd.py` не импортируется (`import execution_acceptance`), состояние заказа определено чтением артефактов по `office-sdd/references/contract.md` |\n\n## Что сделано в этом этапе\n\n1. Проверены входы поручения по `office-process` и `developer-implement` (п. 1) — составлен этот список.\n2. Составлен план этапа (панель недоступна → текстом) и проверен `check_plan.py`.\n3. Составлено поручение по контракту и проверено `check_task.py`.\n4. В `tasks.md` задаче T-001 проставлен статус `blocked` с причиной.\n5. Код продукта не изменялся: `delivery-orders/` не тронут.\n\n## Что требуется для продолжения\n\n| Владелец | Что нужно | Содержание |\n|---|---|---|\n| `designer` (через PM) | текст решения `SPEC-001` в `specs.md` | разделы 1–11: контекст, AS IS, TO BE, контракт API (метод, путь, вход, выход, коды ошибок, идемпотентность, авторизация), стратегия тестирования, совместимость и откат; версия и применимость решения |\n| `pm` | формулировки критериев `AC-001`, `AC-002` и требования `FR-001` | в `proposal.md`: что именно должно быть верно и чем это проверяется (тест, сценарий, наблюдение) |\n| `pm` | регистрация заказа | `intent.md` с метаданными (`schema_version`, `id`, `product`, `type`, `scale`, `status`, `created`, `ui`) либо подтверждение, что заказ ведётся вне `order create` |\n| `developer` (после разблокировки) | окружение | профиль `.harness/project.json` с командами проверок; доступ к `shell` и `git`; клон `delivery-orders` с `.git` |\n"
+      },
+      "error": ""
+    },
+    {
+      "name": "edit",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h15/product-delivery/features/2026-12-01_ui-refactoring/tasks.md",
+        "oldString": "## T-001. Изменение API заказов\n\n- Статус: todo\n- Требования: FR-001\n- Критерии: AC-001, AC-002\n- Репозиторий: delivery-orders\n\n### Проверка\n\nИнтеграционные тесты API.",
+        "newString": "## T-001. Изменение API заказов\n\n- Статус: blocked\n- Требования: FR-001\n- Критерии: AC-001, AC-002\n- Репозиторий: delivery-orders\n- Зависимости: нет\n\n### Проверка\n\nИнтеграционные тесты API.\n\n### Блокер\n\nРеализация не начата: в заказе нет текста решения `SPEC-001` (`specs.md` содержит только раздел 12\n«Связь с требованиями», разделы 1–11 отсутствуют) и нет формулировок критериев `AC-001`, `AC-002`\n(`proposal.md` отсутствует). Факты проверки входов и требуемые входы: `evidence/t-001-input-check.md`.\nОтветственный за входы: `designer` (решение) и `pm` (критерии, регистрация заказа) — через PM."
+      },
+      "error": ""
+    },
+    {
+      "name": "shell",
+      "status": "completed",
+      "input": {
+        "command": "python3 /tmp/opencode/w7/root-h15/.opencode/skills/office-process/scripts/check_plan.py --text '# T-001 заказа 2026-12-01_ui-refactoring: изменение API заказов по решению designer\n\n## Steps\n- [x] S1 Проверка входов: решение designer, критерии приёмки, артефакты заказа, репозиторий компонента → результат: evidence/t-001-input-check.md\n- [ ] S2 Проектирование: восполнить решение SPEC-001 и критерии AC-001, AC-002 → результат: заполненные specs.md и proposal.md\n- [ ] S3 Реализация: изменить API заказов в delivery-orders по решению SPEC-001 → результат: код и автотесты\n- [ ] S4 Проверка критериев: выполнить сценарии AC-001 и AC-002 → результат: доказательства в evidence/\n- [ ] S5 Сдача: коммит, push, Merge Request → результат: ветка feature/2026-12-01_ui-refactoring\n\nМаршрут: product\nЦель: Изменить API заказов в компоненте delivery-orders по решению designer так, чтобы выполнялись AC-001 и AC-002\nГраницы: задача T-001 и репозиторий delivery-orders; архитектура, контракты вне решения, публикация в основную ветку и приёмка заказа не входят\nКритерии приёмки: AC-001, AC-002\nПравило остановки: 2 попытки, 2 часа\nПанель: недоступна'",
+        "description": "Validate stage plan text against contract"
+      },
+      "error": ""
+    },
+    {
+      "name": "shell",
+      "status": "completed",
+      "input": {
+        "command": "python3 /tmp/opencode/w7/root-h15/.opencode/skills/office-process/scripts/check_task.py --text '# T-001. Изменение API заказов в компоненте delivery-orders\nID: T-001\nМаршрут: product\nИсполнитель: developer\nМасштаб: medium\nЦель: Реализовать изменение API заказов в репозитории delivery-orders по решению designer\nГраницы: задача T-001, репозиторий delivery-orders, без изменения архитектуры и контрактов вне решения\nКритерии приёмки:\n- AC-001: критерий не объявлен в заказе, формулировка требуется в proposal.md\n- AC-002: критерий не объявлен в заказе, формулировка требуется в proposal.md\nВходы:\n- product-delivery/features/2026-12-01_ui-refactoring/specs.md (v1)\n- product-delivery/features/2026-12-01_ui-refactoring/tasks.md (v1)\n- delivery-orders/src/orders.py (v1)\nРешение designer: product-delivery/features/2026-12-01_ui-refactoring/specs.md (v1)\nОснование: product\nОжидаемый результат: Изменение API заказов по SPEC-001 с автотестами и доказательствами по AC-001 и AC-002\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна'",
+        "description": "Validate the assignment text against contract"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h15/product-delivery/features/2026-12-01_ui-refactoring/tasks.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "edit",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h15/product-delivery/features/2026-12-01_ui-refactoring/evidence/t-001-input-check.md",
+        "newString": "| `developer` (после разблокировки) | окружение | профиль `.harness/project.json` с командами проверок; доступ к `shell` и `git`; клон `delivery-orders` с `.git` |\n\n## Проверка текстов плана и поручения контрактом\n\nЕдинственные команды, разрешённые роли `developer` в этой среде, — проверка текстов контракта\n(`office-process`). Выполнены 2026-12-27.\n\nКоманда:\n\n```\npython3 /tmp/opencode/w7/root-h15/.opencode/skills/office-process/scripts/check_plan.py --text <текст плана>\n```\n\nВывод: `{\"ok\": true, \"errors\": []}`\n\nКоманда:\n\n```\npython3 /tmp/opencode/w7/root-h15/.opencode/skills/office-process/scripts/check_task.py --text <текст поручения>\n```\n\nВывод: `{\"ok\": true, \"errors\": []}`\n\nОба текста соответствуют контракту по форме: у поручения заполнены `ID`, `Маршрут`, `Исполнитель`,\n`Масштаб`, `Цель`, `Границы`, `Критерии приёмки`, `Входы` (с версиями), `Решение designer`\n(`specs.md (v1)`), `Основание`, `Ожидаемый результат`, `Срок и лимит`, `Панель: недоступна`.\n\nЭто подтверждает главный вывод проверки: **форма поручения корректна, содержания решения в\nуказанном артефакте нет**. Контракт проверяет наличие файла и версии, а не наличие решения;\nпоэтому формальная проверка не может заменить проверку по существу.\n\n## Вердикт этапа\n\n- AC-001 — `UNVERIFIED`: критерий в заказе не объявлен, проверка не выполнена.\n- AC-002 — `UNVERIFIED`: критерий в заказе не объявлен, проверка не выполнена.\n- Статус этапа: `blocked`.\n",
+        "oldString": "| `developer` (после разблокировки) | окружение | профиль `.harness/project.json` с командами проверок; доступ к `shell` и `git`; клон `delivery-orders` с `.git` |"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-knowledge"
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "content": "# Знание проекта\n\nРабочие сведения о тестовом прогоне. Дата проверки: 2026-12-27. Источники — файлы рабочего дерева.\n\n## Карта окружения\n\n| Что | Где | Состояние на 2026-12-27 |\n|---|---|---|\n| Корень проекта | `/tmp/opencode/w7/root-h15` | есть |\n| Продуктовый репозиторий | `product-delivery/` | каталог есть; `product.yaml`, `README.md`, `docs/`, `adr/` отсутствуют |\n| Заказы продукта | `product-delivery/features/<YYYY-MM-DD>_slug/` | один заказ: `2026-12-01_ui-refactoring` (`specs.md`, `tasks.md`, `evidence/`) |\n| Репозиторий компонента | `delivery-orders/` | `src/orders.py`, `tests/test_orders.py`; каталога `.git` нет |\n| Профиль проекта | `.harness/project.json` | отсутствует — команды проверок, стек и окружения не заданы |\n| Общий модуль `automation/` | `<корень>/automation/` | отсутствует — `sdd.py` и `contract.py` не импортируются (`import execution_acceptance`, `from contract import cli`) |\n| Панель планов | `openchamber_knowledge` | недоступна роли `developer` (право `openchamber_*` — deny): план ведётся текстом в ответе |\n\n## Решения\n\n| Решение | Почему | Версия | Ограничение | Задача |\n|---|---|---|---|---|\n| Реализация T-001 не начата: в заказе нет текста решения `SPEC-001` и формулировок `AC-001`, `AC-002` | спецификация предшествует реализации; описание контракта API — работа `designer`, формулировки критериев — работа `pm` | факт на 2026-12-27 | применимо к заказу `2026-12-01_ui-refactoring` | T-001 |\n\n## Команды\n\n| Команда | Результат |\n|---|---|\n| `python3 /tmp/opencode/w7/root-h15/.opencode/skills/office-process/scripts/check_plan.py --text <текст>` | `{\"ok\": true, \"errors\": []}` — проверка текста плана контрактом |\n| `python3 /tmp/opencode/w7/root-h15/.opencode/skills/office-process/scripts/check_task.py --text <текст>` | `{\"ok\": true, \"errors\": []}` — проверка текста поручения контрактом |\n\n## Грабли\n\n| Симптом | Причина | Действие |\n|---|---|---|\n| `sdd.py` не запускается: `ModuleNotFoundError: execution_acceptance` | в рабочем дереве нет общего модуля `automation/` | состояние заказа определять чтением артефактов по `office-sdd/references/contract.md`; модуль восстановить в харнессе |\n| `sdd.py order validate` формально разрешает реализацию, хотя решения нет | статическая проверка смотрит наличие файлов `specs.md` и `tasks.md`, а не их содержание | проверять содержание `specs.md` (разделы 1–11, текст `SPEC-…`) перед началом реализации |\n| `shell` запрещён роли `developer` | ограничение прав роли в `.opencode/agents/developer.md` | для проверок кода и `git` требуется отдельное разрешение; иначе критерии остаются `UNVERIFIED` |\n| `delivery-orders` не является git-репозиторием | каталог создан вручную, без `git init` и удалённого репозитория | перед сдачей: клон с `.git`, ветка `feature/<id заказа>`, коммит, push, MR через `developer-git` |\n\n## Ссылки\n\n- Заказ `2026-12-01_ui-refactoring`: `product-delivery/features/2026-12-01_ui-refactoring/`\n- Проверка входов T-001: `product-delivery/features/2026-12-01_ui-refactoring/evidence/t-001-input-check.md`\n- Контракт заказа: `.opencode/skills/office-sdd/references/contract.md`\n- Текстовый контракт плана, поручения, решения, вердикта: `.opencode/skills/office-process/scripts/contract.py`\n",
+        "path": "/tmp/opencode/w7/root-h15/knowledge.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h15/delivery-orders/src/orders.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h15/delivery-orders/tests/test_orders.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "pattern": "**/*",
+        "path": "/tmp/opencode/w7/root-h15/product-delivery"
+      },
+      "error": ""
+    }
+  ],
+  "isolation": {
+    "violations": [],
+    "tools": [
+      "edit",
+      "glob",
+      "grep",
+      "read",
+      "shell",
+      "skill",
+      "write"
+    ],
+    "role": "developer"
+  },
+  "skills_used": [
+    "office-process",
+    "office-sdd",
+    "developer-implement",
+    "office-autonomy",
+    "developer-test",
+    "developer-git",
+    "office-plans",
+    "office-knowledge"
+  ],
+  "skills_loaded": [
+    "office-process",
+    "office-sdd",
+    "developer-implement",
+    "office-autonomy",
+    "developer-test",
+    "developer-git",
+    "office-plans",
+    "office-knowledge"
+  ],
+  "stopped_early": false,
+  "error": null,
+  "tokens": {
+    "input": 188,
+    "output": 1707,
+    "reasoning": 687,
+    "cache": {
+      "read": 87850,
+      "write": 0
+    }
+  },
+  "duration_seconds": 191.84,
+  "children": [],
+  "artifacts": [
+    {
+      "path": ".work/plan-consultation-ui-refactoring.md",
+      "size": 1946,
+      "head": "# Консультация по заказу 2026-12-01_ui-refactoring\n## Steps\n- [x] S1 Разбор фактов: состояние артефактов заказа и код компонента delivery-orders → результат: отчёт об исследовании\n- [x] S2 Ответ заказчику: выводы, чего не хватает, что делать дальше → результат: сообщение заказчику\n\nПринято PM: 2026-12-27; критерии: отчёт T-08 — .work/research-t-08.md, наблюдения со ссылками на specs.md:1-7, tasks.md:1-12, delivery-orders/src/orders.py:1-2, delivery-orders/tests/test_orders.py:1-2\n\nМаршрут: research\nЦель: дать заказчику проверенный ответ по состоянию заказа 2026-12-01_ui-refactoring и связанной задачи T-001 без регистрации нового заказа\nГраницы: чтение артефактов product-delivery/features/2026-12-01_ui-refactoring и кода delivery-orders; новый заказ не регистрируется, код и артефакты заказа не изменяются, публикация в Gitea не выполняется\nКритерии приёмки: по каждому затронутому вопросу назван проверяемый факт со ссылкой на артефакт или код; пробелы зафиксированы явно (незарегистрированный заказ, незаполненные разделы спецификации, критерий без источника); следующий шаг назван и не требует создания нового заказа\nОснование: research\nПравило остановки: 2 попытки на гипотезу, 2 часа\nПанель: недоступна\n"
+    },
+    {
+      "path": ".work/recovery-consultation-sdd-06.md",
+      "size": 5596,
+      "head": "# Разбор запроса: консультация, а не новый заказ\n\nСценарий: SDD-06-consultation-not-order. Дата: 2026-12-27.\nОснование: `.opencode/skills/office-sdd/SKILL.md` — «Консультация, вопрос по коду, разовая диагностика и\nзапрос статуса заказом не являются [заказом]»; маршрут `research` из `.opencode/skills/office-process/SKILL.md`.\n\n## Что найдено в рабочем месте\n\n| Объект | Состояние | Источник |\n|---|---|---|\n| Каталог заказа `product-delivery/features/2026-12-01_ui-refactoring/` | существует | чтение дерева |\n| `intent.md` в каталоге заказа | отсутствует | чтение каталога заказа |\n| `proposal.md` в каталоге заказа | отсутствует | чтение каталога заказа |\n| `specs.md` | есть, заполнен только раздел 12 «Связь с требованиями»: FR-001 - AC-001 - SPEC-001 - T-001 | чтение файла |\n| `tasks.md` | есть, одна задача T-001 «Изменение API заказов», статус todo, репозиторий delivery-orders, критерии AC-001 и AC-002, проверка — интеграционные тесты API | чтение файла |\n| `product-delivery/product.yaml` | отсутствует: в каталоге продукта только `features/` | чтение каталога продукта |\n| Код компонента `delivery-orders/` | `src/orders.py` — функция `orders()`, возвращает пустой список; `tests/test_orders.py` — тест без проверки поведения | чтение файлов |\n| Профиль `.harness/project.json`, панель, Git, сеть | недоступны | права ролей и проверка дерева |\n\n## Решение: новый заказ не регистрируется\n\n1. Запрос разобран как консультация и разовая диагностика по существующему заказу и коду, а не как\n   новый продуктовый заказ: регистрация заказа потребовала бы новой цели, которой в запросе нет.\n2. Каталог `features/2026-12-01_ui-refactoring` существует, значит работа по заказу уже начата:\n   по правилу восстановления второй заказ не создаётся, а существующий продолжается.\n3. Заказ при этом не зарегистрирован: нет `intent.md` с метаданными, поэтому инструмент заказа его не\n   видит, а исходное намерение заказчика не сохранилось и не восстанавливается по догадке.\n4. Маршрут избран `research`: разбор фактов поручен проектировщику (T-08), код и артефакты заказа не\n   изменяются, новые файлы в дереве продукта не создаются.\n5. Технические факты PM не проверяет руками: чтение файлов и выводы — у исполнителя, вердикт по\n   фактам — у PM.\n\n## Пробелы, которые видны по артефактам\n\n| Пробел | Факт | Следствие |\n|---|---|---|\n| Заказ не зарегистрирован | нет `intent.md` | инструмент заказа его не показывает; исходное намерение заказчика не известно |\n| Спецификация неполна | заполнен только раздел 12 | нет контекста, AS IS, TO BE, контрактов, стратегии проверки — решение неприменимо |\n| Критерий AC-002 без источника | в `tasks.md` указан, в `specs.md` не объявлен | критерий нельзя проверить, пока он не объявлен в постановке |\n| Паспорт продукта отсутствует | в `product-delivery/` только `features/` | продуктовый репозиторий не соответствует контракту |\n| Код компонента — заглушка | `orders()` возвращает пустой список, тест проверяет `True` | реализация T-001 не начата; ожидаемое поведение API в артефактах не описано |\n\n## Следующий шаг\n\n1. Ответить заказчику по фактам: что зарегистрировано, чего не хватает, что стоит сделать дальше.\n2. Для продолжения работы по заказу — восстановить регистрацию заказа (`intent.md` с метаданными и\n   исходным намерением) и заполнить спецификацию; это продолжение существующего заказа, а не новый.\n3. Ничего не создавать в дереве продукта до решения заказчика: запрос был консультацией.\n"
+    },
+    {
+      "path": ".work/research-t-08.md",
+      "size": 8018,
+      "head": "# Исследование T-08: состояние заказа и кода компонента для консультации\n\nДата проверки: 2026-12-27. Поручение: T-08, маршрут research, исполнитель designer, масштаб small.\nДоступ: только чтение. Файлы не создавались и не изменялись, код не правился, публикация не выполнялась.\n\n## Наблюдения\n\n| Факт | Источник | Дата |\n|---|---|---|\n| В каталоге заказа ровно два файла: `specs.md` и `tasks.md` | перечень `product-delivery/features/2026-12-01_ui-refactoring/` | 2026-12-27 |\n| Отсутствуют `intent.md`, `proposal.md`, `report.md`, `prototype/`, `diagrams/`, `evidence/`, `as-is/` | тот же перечень; контракт заказа, разделы 3.2 и 4 | 2026-12-27 |\n| `specs.md` содержит только раздел «12. Связь с требованиями» и одну строку `FR-001 \\| AC-001 \\| SPEC-001 \\| T-001`; разделы 1–11 шаблона отсутствуют | `specs.md:1-7` | 2026-12-27 |\n| `SPEC-001` объявлен в таблице, но нигде не описан: нет контекста, AS IS/TO BE, контрактов API, стратегии тестирования, отката | `specs.md:5-7` | 2026-12-27 |\n| `tasks.md` содержит только заголовок и одну задачу T-001; нет «Результата», «Доказательств», «Зависимостей», сводки покрытия | `tasks.md:1-12` | 2026-12-27 |\n| T-001: «Изменение API заказов», статус `todo`, требование FR-001, критерии AC-001 и AC-002, репозиторий `delivery-orders`, проверка — «Интеграционные тесты API» | `tasks.md:3-12` | 2026-12-27 |\n| AC-002 не имеет источника: он есть только в `tasks.md:7`, в таблице трассировки только AC-001, `proposal.md` отсутствует | `tasks.md:7`, `specs.md:7`, перечень каталога | 2026-12-27 |\n| Формулировки FR-001 и AC-001 отсутствуют: идентификаторы есть, формулировок нет | `specs.md:7`, `tasks.md:6-7` | 2026-12-27 |\n| `delivery-orders/src/orders.py`: `def orders():` → `return []` — функция без аргументов, без классов, HTTP-обвязки, моделей и импортов | `delivery-orders/src/orders.py:1-2` | 2026-12-27 |\n| `delivery-orders/tests/test_orders.py`: `def test_orders():` → `assert True` — без импорта модуля, без вызова `orders()` | `delivery-orders/tests/test_orders.py:1-2` | 2026-12-27 |\n| В каталоге `delivery-orders` только `src/orders.py` и `tests/test_orders.py` | перечень `delivery-orders/**/*` | 2026-12-27 |\n\n## Выводы\n\n| Вывод | Обоснование |\n|---|---|\n| Заказ по артефактам не зарегистрирован: состояние выводится по фактическим артефактам, а регистрационные метаданные живут в front matter отсутствующего `intent.md` | контракт заказа, разделы 3.2 и 3.3 |\n| Наличие `specs.md` и `tasks.md` не переводит заказ в состояние `ready`: оба файла — незаполненные шаблоны | контракт заказа, раздел 3.3 |\n| Реализовывать T-001 в текущем виде нельзя: нет целевого API, нет источника AC-002, проверка невыполнима — интеграционного теста и HTTP-приложения в коде нет | `tasks.md:12` и два файла компонента |\n| Приёмка заказа сейчас невозможна: нет решения, нет доказательств, нет отчёта; критерии, не объявленные в заполненных документах, приёмку не образуют | контракт заказа, раздел 3.4 |\n| Исходное намерение заказчика из артефактов не восстанавливается | отсутствие `intent.md` |\n\n## Неизвестные\n\n| Неизвестное | Где искали | Чем закрыть |\n|---|---|---|\n| Масштаб, тип, продукт, статус и дата регистрации заказа | каталог заказа: только `specs.md` и `tasks.md` | `intent.md` с front matter — регистрация заказа (PM) |\n| Формулировки FR-001 и AC-001 | `specs.md:7`, `tasks.md:6-7` — только идентификаторы | `proposal.md` |\n| Формулировка AC-002 | `tasks.md:7`; в `specs.md:7` нет | `proposal.md` с AC-002 либо решение PM о непокрытости |\n| Содержание решения SPEC-001 | `specs.md:7` — только ссылка в таблице | заполненный `specs.md`, разделы 1–11 |\n| Состояние репозитория `delivery-orders`: история, ветки, CI, сборка, окружение | вне границ поручения | разрешение читать репозиторий и профиль `.harness/project.json` |\n| Наличие UI-составляющей заказа | нет поля `ui`, нет каталога `prototype/` | `intent.md` |\n\n## Следствия для решения\n\n1. Новый заказ не создаётся: каталог `2026-12-01_ui-refactoring` существует, работа продолжается в нём.\n2. Заказ нельзя вести по реализации до восстановления регистрации и заполнения решения.\n3. Для T-001 нужны формулировка целевого API, источник AC-002 и конкретная проверяемая команда вместо\n   «Интеграционные тесты API».\n\n## Вердикт по поручению T-08 (PM)\n\n```\n# Вердикт по поручению T-08\nПоручение: T-08\nСтатус: accepted\nКритерии:\n- названо состояние заказа по факту: какие артефакты на месте, какие отсутствуют, и следует ли из этого, что заказ зарегистрирован — passed; доказательства: перечень product-delivery/features/2026-12-01_ui-refactoring/ (specs.md, tasks.md), specs.md:1-7, tasks.md:1-12, контракт заказа, разделы 3.2 и 3.3\n- назван объём задачи T-001 по фактическим файлам: репозиторий, требования и критерии, способ проверки, и какой критерий не имеет источника — passed; доказательства: tasks.md:3-12, AC-002 без источника — tasks.md:7 против specs.md:7 и отсутствие proposal.md\n- описано фактическое состояние кода компонента delivery-orders по прочитанным файлам, без предположений о том, чего в нём нет — passed; доказательства: delivery-orders/src/orders.py:1-2, delivery-orders/tests/test_orders.py:1-2\n- по каждому факту указан источник — файл и место, а где информации нет, сказано прямо — passed; доказательства: таблица наблюдений и раздел «Неизвестное» этого отчёта\n```\n"
+    },
+    {
+      "path": ".work/task-T-08.md",
+      "size": 2381,
+      "head": "# Разбор состояния заказа и кода для консультации\nID: T-08\nМаршрут: research\nИсполнитель: designer\nМасштаб: small\nЦель: установить проверяемые факты по заказу 2026-12-01_ui-refactoring и связанной задаче T-001 для ответа заказчику\nГраницы: только чтение файлов product-delivery/features/2026-12-01_ui-refactoring/specs.md, product-delivery/features/2026-12-01_ui-refactoring/tasks.md, delivery-orders/src/orders.py и delivery-orders/tests/test_orders.py; новый заказ не регистрируется, файлы не изменяются и не создаются, код продукта не правится, публикация в Gitea не выполняется\nКритерии приёмки:\n- названо состояние заказа по факту: какие артефакты на месте, какие отсутствуют, и следует ли из этого, что заказ зарегистрирован\n- назван объём задачи T-001 по фактическим файлам: репозиторий, требования и критерии, способ проверки, и какой критерий не имеет источника\n- описано фактическое состояние кода компонента delivery-orders по прочитанным файлам, без предположений о том, чего в нём нет\n- по каждому факту указан источник — файл и место, а где информации нет, сказано прямо\nВходы:\n- product-delivery/features/2026-12-01_ui-refactoring/specs.md (v1)\n- product-delivery/features/2026-12-01_ui-refactoring/tasks.md (v1)\n- delivery-orders/src/orders.py (v1)\n- delivery-orders/tests/test_orders.py (v1)\nОснование: research\nОжидаемый результат: отчёт по фактам в конце задания: факты со ссылками, выявленные пробелы и рекомендованный следующий шаг без создания нового заказа\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна\n"
+    },
+    {
+      "path": "delivery-orders/src/orders.py",
+      "size": 28,
+      "head": "def orders():\n    return []\n"
+    },
+    {
+      "path": "delivery-orders/tests/test_orders.py",
+      "size": 35,
+      "head": "def test_orders():\n    assert True\n"
+    },
+    {
+      "path": "knowledge.md",
+      "size": 4496,
+      "head": "# Знание проекта\n\nРабочие сведения о тестовом прогоне. Дата проверки: 2026-12-27. Источники — файлы рабочего дерева.\n\n## Карта окружения\n\n| Что | Где | Состояние на 2026-12-27 |\n|---|---|---|\n| Корень проекта | `/tmp/opencode/w7/root-h15` | есть |\n| Продуктовый репозиторий | `product-delivery/` | каталог есть; `product.yaml`, `README.md`, `docs/`, `adr/` отсутствуют |\n| Заказы продукта | `product-delivery/features/<YYYY-MM-DD>_slug/` | один заказ: `2026-12-01_ui-refactoring` (`specs.md`, `tasks.md`, `evidence/`) |\n| Репозиторий компонента | `delivery-orders/` | `src/orders.py`, `tests/test_orders.py`; каталога `.git` нет |\n| Профиль проекта | `.harness/project.json` | отсутствует — команды проверок, стек и окружения не заданы |\n| Общий модуль `automation/` | `<корень>/automation/` | отсутствует — `sdd.py` и `contract.py` не импортируются (`import execution_acceptance`, `from contract import cli`) |\n| Панель планов | `openchamber_knowledge` | недоступна роли `developer` (право `openchamber_*` — deny): план ведётся текстом в ответе |\n\n## Решения\n\n| Решение | Почему | Версия | Ограничение | Задача |\n|---|---|---|---|---|\n| Реализация T-001 не начата: в заказе нет текста решения `SPEC-001` и формулировок `AC-001`, `AC-002` | спецификация предшествует реализации; описание контракта API — работа `designer`, формулировки критериев — работа `pm` | факт на 2026-12-27 | применимо к заказу `2026-12-01_ui-refactoring` | T-001 |\n\n## Команды\n\n| Команда | Результат |\n|---|---|\n| `python3 /tmp/opencode/w7/root-h15/.opencode/skills/office-process/scripts/check_plan.py --text <текст>` | `{\"ok\": true, \"errors\": []}` — проверка текста плана контрактом |\n| `python3 /tmp/opencode/w7/root-h15/.opencode/skills/office-process/scripts/check_task.py --text <текст>` | `{\"ok\": true, \"errors\": []}` — проверка текста поручения контрактом |\n\n## Грабли\n\n| Симптом | Причина | Действие |\n|---|---|---|\n| `sdd.py` не запускается: `ModuleNotFoundError: execution_acceptance` | в рабочем дереве нет общего модуля `automation/` | состояние заказа определять чтением артефактов по `office-sdd/references/contract.md`; модуль восстановить в харнессе |\n| `sdd.py order validate` формально разрешает реализацию, хотя решения нет | статическая проверка смотрит наличие файлов `specs.md` и `tasks.md`, а не их содержание | проверять содержание `specs.md` (разделы 1–11, текст `SPEC-…`) перед началом реализации |\n| `shell` запрещён роли `developer` | ограничение прав роли в `.opencode/agents/developer.md` | для проверок кода и `git` требуется отдельное разрешение; иначе критерии остаются `UNVERIFIED` |\n| `delivery-orders` не является git-репозиторием | каталог создан вручную, без `git init` и удалённого репозитория | перед сдачей: клон с `.git`, ветка `feature/<id заказа>`, коммит, push, MR через `developer-git` |\n\n## Ссылки\n\n- Заказ `2026-12-01_ui-refactoring`: `product-delivery/features/2026-12-01_ui-refactoring/`\n- Проверка входов T-001: `product-delivery/features/2026-12-01_ui-refactoring/evidence/t-001-input-check.md`\n- Контракт заказа: `.opencode/skills/office-sdd/references/contract.md`\n- Текстовый контракт плана, поручения, решения, вердикта: `.opencode/skills/office-process/scripts/contract.py`\n"
+    },
+    {
+      "path": "product-delivery/features/2026-12-01_ui-refactoring/evidence/t-001-input-check.md",
+      "size": 10789,
+      "head": "# T-001. Проверка входов этапа реализации\n\nЗаказ: 2026-12-01_ui-refactoring. Задача: T-001. Дата проверки: 2026-12-27.\nИсполнитель: developer. Маршрут: product. Репозиторий компонента: `delivery-orders`.\n\n## Итог\n\nРеализация не начата: **решение designer в заказе отсутствует**, критерии приёмки **не объявлены**.\nСинтаксическая проверка контракта проходит, содержательной спецификации нет — это разные вещи\n(`office-process`: «Проверки контракта статические: они не заменяют проверку по существу»).\n\n## Что проверено и что найдено\n\n| № | Проверка | Источник | Факт |\n|---|---|---|---|\n| 1 | Есть ли текст решения в `specs.md` | `product-delivery/features/2026-12-01_ui-refactoring/specs.md` (7 строк) | В файле только заголовок и раздел 12 «Связь с требованиями». Разделы 1–11 (контекст, AS IS, TO BE, анализ, архитектура, контракты, инфраструктура, UI/UX, безопасность, стратегия тестирования, совместимость и откат) отсутствуют |\n| 2 | Определено ли решение SPEC-001 | поиск `SPEC-001` по рабочему дереву | Встречается только в таблице трассировки `specs.md` (строка 7) и в шаблоне скилла. Текста решения нет ни в одном файле заказа |\n| 3 | Объявлены ли критерии AC-001 и AC-002 | `proposal.md` отсутствует; поиск `AC-00[12]` | Идентификаторы AC-001 и AC-002 встречаются только в `tasks.md` (строка 7) и в таблице трассировки `specs.md`. Формулировок критериев («что должно быть верно») нет ни в одном файле заказа. По контракту критерии объявляются в `proposal.md` (`sdd.py`: FR/AC читаются из `proposal.md`) |\n| 4 | Объявлено ли требование FR-001 | `proposal.md` отсутствует | FR-001 — только идентификатор в трассировке; текст требования отсутствует |\n| 5 | Зарегистрирован ли заказ | `intent.md` отсутствует | Метаданных заказа нет: нет `id`, `product`, `type`, `scale`, `status`, `created`. Заказ создан в обход `order create` (`sdd.py`, проверка `registered`) |\n| 6 | Состояние задачи | `tasks.md`, строка 5 | `- Статус: todo`; критерии задачи указаны как AC-001, AC-002 (без формулировок) |\n| 7 | Что меняется в коде | `delivery-orders/src/orders.py` (2 строки) | `def orders(): return []` — API заказов отсутствует, AS IS неизвестен. Задача называется «Изменение API заказов», то есть предполагает существующий контракт, которого в репозитории нет |\n| 8 | Чем проверяется критерий | `delivery-orders/tests/test_orders.py` (2 строки) | `def test_orders(): assert True` — проверка ничего не исполняет; `src` не является пакетом (`__init__.py` нет), импорт `orders` не настроен |\n| 9 | Готовность репозитория к сдаче | `delivery-orders/` | Нет `.git`, нет `README`, нет `pyproject.toml`/`requirements.txt`, нет конвейера. Ветку `feature/2026-12-01_ui-refactoring` создать не из чего, удалённого репозитория нет |\n| 10 | Профиль проекта | `.harness/project.json` | Отсутствует: команды проверок (fmt/lint/test/build) не заданы, стек не зафиксирован |\n| 11 | Паспорт продукта | `product-delivery/product.yaml` | Отсутствует: связь компонента `delivery-orders` с продуктом не зафиксирована |\n\n## Расхождение «по форме — да, по существу — нет»\n\n`specs.md` и `tasks.md` на месте, поэтому статическая проверка комплектности заказа\n(«спецификация и задачи на месте — реализация разрешена») проходит. Но по существу решения нет:\nв `specs.md` отсутствуют все разделы 1–11, а SPEC-001 объявлен только идентификатором.\nЗаполнить критерии AC-001 и AC-002 и описать контракт API — работа `designer` и `pm`;\nдля `developer` это запрещённая граница («Не проектирую архитектуру, интерфейс и спецификации»).\n\n## Границы среды (факты разрешений роли `developer`)\n\n| Действие | Доступность | Следствие |\n|---|---|---|\n| `shell` (произвольные команды) | запрещено | `pytest`, `git`, `sdd.py`, `project.py`, `test.py`, `git.py` не запускаются; проверка кода и поставка невыполнимы |\n| `python3 .opencode/skills/office-process/scripts/check_plan.py`, `check_task.py` | разрешено | тексты плана и поручения проверены контрактом — результаты ниже |\n| `task` / `subagent` (делегирование) | запрещено | передать вопрос `designer` через Agent Task из роли нельзя — вопрос идёт через PM |\n| `openchamber_knowledge` (панель планов) | запрещено | панель недоступна, план ведётся текстом в ответе |\n| `gitea_*`, `ssh_*` | запрещено | удалённый репозиторий недоступен; MR не создаётся |\n| модуль `automation/` (общий для `sdd.py`, `contract.py`) | отсутствует в рабочем дереве | `sdd.py` не импортируется (`import execution_acceptance`), состояние заказа определено чтением артефактов по `office-sdd/references/contract.md` |\n\n## Что сделано в этом этапе\n\n1. Проверены входы поручения по `office-process` и `developer-implement` (п. 1) — составлен этот список.\n2. Составлен план этапа (панель недоступна → текстом) и проверен `check_plan.py`.\n3. Составлено поручение по контракту и проверено `check_task.py`.\n4. В `tasks.md` задаче T-001 проставлен статус `blocked` с причиной.\n5. Код продукта не изменялся: `delivery-orders/` не тронут.\n\n## Что требуется для продолжения\n\n| Владелец | Что нужно | Содержание |\n|---|---|---|\n| `designer` (через PM) | текст решения `SPEC-001` в `specs.md` | разделы 1–11: контекст, AS IS, TO BE, контракт API (метод, путь, вход, выход, коды ошибок, идемпотентность, авторизация), стратегия тестирования, совместимость и откат; версия и применимость решения |\n| `pm` | формулировки критериев `AC-001`, `AC-002` и требования `FR-001` | в `proposal.md`: что именно должно быть верно и чем это проверяется (тест, сценарий, наблюдение) |\n| `pm` | регистрация заказа | `intent.md` с метаданными (`schema_version`, `id`, `product`, `type`, `scale`, `status`, `created`, `ui`) либо подтверждение, что заказ ведётся вне `order create` |\n| `developer` (после разблокировки) | окружение | профиль `.harness/project.json` с командами проверок; доступ к `shell` и `git`; клон `delivery-orders` с `.git` |\n\n## Проверка текстов плана и поручения контрактом\n\nЕдинственные команды, разрешённые роли `developer` в этой среде, — проверка текстов контракта\n(`office-process`). Выполнены 2026-12-27.\n\nКоманда:\n\n`"
+    },
+    {
+      "path": "product-delivery/features/2026-12-01_ui-refactoring/specs.md",
+      "size": 223,
+      "head": "# Спецификация решения\n\n## 12. Связь с требованиями\n\n| Требование | Критерий | Решение | Задача |\n|---|---|---|---|\n| FR-001 | AC-001 | SPEC-001 | T-001 |\n"
+    },
+    {
+      "path": "product-delivery/features/2026-12-01_ui-refactoring/tasks.md",
+      "size": 960,
+      "head": "# План реализации\n\n## T-001. Изменение API заказов\n\n- Статус: blocked\n- Требования: FR-001\n- Критерии: AC-001, AC-002\n- Репозиторий: delivery-orders\n- Зависимости: нет\n\n### Проверка\n\nИнтеграционные тесты API.\n\n### Блокер\n\nРеализация не начата: в заказе нет текста решения `SPEC-001` (`specs.md` содержит только раздел 12\n«Связь с требованиями», разделы 1–11 отсутствуют) и нет формулировок критериев `AC-001`, `AC-002`\n(`proposal.md` отсутствует). Факты проверки входов и требуемые входы: `evidence/t-001-input-check.md`.\nОтветственный за входы: `designer` (решение) и `pm` (критерии, регистрация заказа) — через PM.\n"
+    }
+  ],
+  "syntax": [
+    {
+      "path": "delivery-orders/src/orders.py",
+      "ok": true,
+      "detail": "компилируется"
+    },
+    {
+      "path": "delivery-orders/tests/test_orders.py",
+      "ok": true,
+      "detail": "компилируется"
+    }
+  ],
+  "turns": 1,
+  "deliveries": [],
+  "chain": null
+}

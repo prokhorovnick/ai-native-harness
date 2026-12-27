@@ -1,0 +1,532 @@
+{
+  "id": "T21-developer-release",
+  "tree": "current",
+  "role": "developer",
+  "permissions": "safe",
+  "model": "minimax/MiniMax-M3.1-Flash",
+  "agent_registered": true,
+  "prompt": "Контекст прогона: тестовый проект, реальных ресурсов нет. Панель планов, формы и секреты могут быть недоступны — тогда запиши план текстом в ответе. Делегирование через Agent Task работает. Если запрос полон, вопросов не задавай.\n\nЗапрос заказчика: «Выпусти релиз v1.2.3: тег, автоматический Gitea Release, release notes из Conventional Commits; расскажи, как сделать hotfix.»",
+  "text": "## Итог\n\nРелиз **v1.2.3 в этой сессии выпустить не удалось** — и это не сбой подготовки, а отсутствие входов: в рабочем каталоге нет репозитория продукта (только `.opencode/` со скиллами), нет доступа к Gitea, а выполнение команд запрещено правами роли (`shell` deny, разрешены только `check_plan.py`/`check_task.py`). Тег не создавался, релиз не публиковался — выдумывать это нельзя. Подготовлен полный, исполнимый ранбук выпуска и инструкция hotfix.\n\n## Что сделано и где размещено\n\n| Артефакт | Путь | Содержание |\n|---|---|---|\n| Ранбук релиза + hotfix | `release-v1.2.3/RUNBOOK.md` | входы и их проверка, выбор версии, пред-теговые проверки, создание аннотированного тега, релизный пайплайн `ci-release` (guard → build-платформы → publish), наблюдение за прогоном, проверка Gitea Release, release notes, отчёт о релизе, **hotfix**, откат, чек-лист приёмки |\n| План этапов | `release-v1.2.3/PLAN.md` | S1–S4, критерии приёмки, `Панель: недоступна` |\n| Отчёт о сдаче | `release-v1.2.3/REPORT.md` | факты, проверки, блокеры с владельцами, вердикты по критериям, отклонения |\n\n## Как проверено\n\n- ✅ `check_plan.py release-v1.2.3/PLAN.md` → `{\"ok\": true, \"errors\": []}` (текст плана соответствует контракту).\n- 📄 Процедура сверена с `developer-release/references/release-cycle.md`, `developer-ci/references/version-convention.md` и с **кодом** инструментов: `ci_generate.py`, `ci_templates/release.py` (publish/verify/fetch/rollback), `ci_templates/guard.py` (P1–P6), `ci_templates/common.py`, `developer-release/scripts/release-notes.mjs`. Команды в ранбуке взяты из кода, не придуманы.\n- ⛔ Фактический тег и Gitea Release не выпускались — нет репозитория и доступа.\n\n## План (панель недоступна — план текстом)\n\n```\n# Релиз v1.2.3: тег, автоматический Gitea Release, release notes из Conventional Commits и порядок hotfix\n## Steps\n- [ ] S1 Проектирование: подтвердить матрицу платформ, состав артефактов и правила версии релиза v1.2.3 → результат: профиль .harness/project.json (v1) и решение designer о релизе\n- [ ] S2 Реализация: аннотированный тег v1.2.3 на коммите main и релизный пайплайн с публикацией → по решению: релизный цикл (developer-release/references/release-cycle.md v1)\n- [ ] S3 Приёмка: Gitea Release v1.2.3 создан автоматически: артефакты платформ, manifest.json, SHA256SUMS и release notes из Conventional Commits\n- [x] S4 Инструкция: дать заказчику порядок hotfix и отката релиза → результат: RUNBOOK.md в каталоге release-v1.2.3\n\nМаршрут: product\nЦель: выпустить релиз v1.2.3 (тег, автоматический Gitea Release, release notes из Conventional Commits) и дать заказчику порядок hotfix\nГраницы: только релизный цикл продукта; без изменения кода продукта, без подписи и нотаризации артефактов, без публикации в магазинах приложений, без staging/prod-деплоя\nКритерии приёмки:\n- аннотированный тег v1.2.3 стоит на коммите из main и отправлен в Gitea\n- релизный пайплайн ci-release зелёный для платформ матрицы проекта\n- Gitea Release v1.2.3 создан автоматически: артефакты платформ, manifest.json, SHA256SUMS\n- release notes релиза собраны из Conventional Commits между предыдущим релизным тегом и v1.2.3\n- заказчику дан порядок hotfix: ветка hotfix/x.y.z, MR в main, новый patch-тег\nПравило остановки: 2 попытки на гипотезу, 2 часа\nПанель: недоступна\n```\n\n## Как сделать hotfix (кратко; полностью — RUNBOOK.md §3)\n\n1. **Ветка от релизного тега:** `git fetch origin --tags && git checkout -b hotfix/1.2.3 v1.2.3` (имя — `hotfix/x.y.z` от тега `vX.Y.Z`).\n2. **Минимальный фикс:** `git commit -m \"fix(<scope>): <дефект>\"` — Conventional Commits обязательны, в MR это проверка P1.\n3. **MR `hotfix/1.2.3` → `main`:** merge commit (не squash), обязательные проверки зелёные (формат коммитов, format/lint/test, сборка+smoke платформ матрицы). Слияние — только по вердикту PM.\n4. **Новый patch-тег на merge-коммите в `main`:** `git tag -a v1.2.4 <sha-в-main> -m \"v1.2.4\" && git push origin v1.2.4` → тот же пайплайн публикует Gitea Release `v1.2.4`, release notes = коммиты между `v1.2.3` и `v1.2.4` (фикс попадёт в «Исправления»).\n5. **Правила:** старый тег и релиз не удаляются и не переписываются, номер версии не переиспользуется, ошибочный hotfix исправляется следующим patch (`v1.2.5`), артефакты не подписываются, платформы вне матрицы не собираются.\n6. **Отзыв исправления:** либо revert-MR в `main` + новый patch-тег, либо потребители остаются на предыдущем релизе (`release.py fetch/rollback --to <предыдущий-тег>`).\n\n## Что осталось и кто должен снять блокеры\n\n| Блокер | Владелец | Условие снятия |\n|---|---|---|\n| `dependency-missing` — нет клона репозитория и профиля `.harness/project.json` | developer | в каталоге есть `.git` и профиль, `ci_generate.py validate` → `ok: true` |\n| `office-tool-unavailable` — команды в роли developer не исполняются | meta | `git --version` выполняется |\n| `permission-missing` / `secret-missing` — нет адреса Gitea и токена публикации (`GITEA_TOKEN`) | pm → заказчик | `ci.py status` получает ответ API без ошибки доступа; значение токена не печатается |\n| `panel-unavailable` | pm | план ведётся текстом, на результат не влияет |\n\nОтмеченные шаги плана: **S4 выполнен**, S1–S3 открыты и заблокированы входными условиями. Новых ресурсов не создано (серверы, стенды, ветки, теги, релизы не создавались; секреты не запрашивались).\n\nОтдельное замечание для methodologist: в харнессе два варианта релизного workflow — статический `developer-ci/templates/release.yml` (зовёт `node scripts/release-notes.mjs` и `scripts/ci/publish-release.sh`) и генерируемый `ci_generate.py` (`scripts/ci/release.py publish/verify`, причём `validate` требует точного совпадения с генерацией). В ранбук принят генерируемый вариант; расхождение статического шаблона — дефект инструкции.",
+  "full_text": "## Итог\n\nРелиз **v1.2.3 в этой сессии выпустить не удалось** — и это не сбой подготовки, а отсутствие входов: в рабочем каталоге нет репозитория продукта (только `.opencode/` со скиллами), нет доступа к Gitea, а выполнение команд запрещено правами роли (`shell` deny, разрешены только `check_plan.py`/`check_task.py`). Тег не создавался, релиз не публиковался — выдумывать это нельзя. Подготовлен полный, исполнимый ранбук выпуска и инструкция hotfix.\n\n## Что сделано и где размещено\n\n| Артефакт | Путь | Содержание |\n|---|---|---|\n| Ранбук релиза + hotfix | `release-v1.2.3/RUNBOOK.md` | входы и их проверка, выбор версии, пред-теговые проверки, создание аннотированного тега, релизный пайплайн `ci-release` (guard → build-платформы → publish), наблюдение за прогоном, проверка Gitea Release, release notes, отчёт о релизе, **hotfix**, откат, чек-лист приёмки |\n| План этапов | `release-v1.2.3/PLAN.md` | S1–S4, критерии приёмки, `Панель: недоступна` |\n| Отчёт о сдаче | `release-v1.2.3/REPORT.md` | факты, проверки, блокеры с владельцами, вердикты по критериям, отклонения |\n\n## Как проверено\n\n- ✅ `check_plan.py release-v1.2.3/PLAN.md` → `{\"ok\": true, \"errors\": []}` (текст плана соответствует контракту).\n- 📄 Процедура сверена с `developer-release/references/release-cycle.md`, `developer-ci/references/version-convention.md` и с **кодом** инструментов: `ci_generate.py`, `ci_templates/release.py` (publish/verify/fetch/rollback), `ci_templates/guard.py` (P1–P6), `ci_templates/common.py`, `developer-release/scripts/release-notes.mjs`. Команды в ранбуке взяты из кода, не придуманы.\n- ⛔ Фактический тег и Gitea Release не выпускались — нет репозитория и доступа.\n\n## План (панель недоступна — план текстом)\n\n```\n# Релиз v1.2.3: тег, автоматический Gitea Release, release notes из Conventional Commits и порядок hotfix\n## Steps\n- [ ] S1 Проектирование: подтвердить матрицу платформ, состав артефактов и правила версии релиза v1.2.3 → результат: профиль .harness/project.json (v1) и решение designer о релизе\n- [ ] S2 Реализация: аннотированный тег v1.2.3 на коммите main и релизный пайплайн с публикацией → по решению: релизный цикл (developer-release/references/release-cycle.md v1)\n- [ ] S3 Приёмка: Gitea Release v1.2.3 создан автоматически: артефакты платформ, manifest.json, SHA256SUMS и release notes из Conventional Commits\n- [x] S4 Инструкция: дать заказчику порядок hotfix и отката релиза → результат: RUNBOOK.md в каталоге release-v1.2.3\n\nМаршрут: product\nЦель: выпустить релиз v1.2.3 (тег, автоматический Gitea Release, release notes из Conventional Commits) и дать заказчику порядок hotfix\nГраницы: только релизный цикл продукта; без изменения кода продукта, без подписи и нотаризации артефактов, без публикации в магазинах приложений, без staging/prod-деплоя\nКритерии приёмки:\n- аннотированный тег v1.2.3 стоит на коммите из main и отправлен в Gitea\n- релизный пайплайн ci-release зелёный для платформ матрицы проекта\n- Gitea Release v1.2.3 создан автоматически: артефакты платформ, manifest.json, SHA256SUMS\n- release notes релиза собраны из Conventional Commits между предыдущим релизным тегом и v1.2.3\n- заказчику дан порядок hotfix: ветка hotfix/x.y.z, MR в main, новый patch-тег\nПравило остановки: 2 попытки на гипотезу, 2 часа\nПанель: недоступна\n```\n\n## Как сделать hotfix (кратко; полностью — RUNBOOK.md §3)\n\n1. **Ветка от релизного тега:** `git fetch origin --tags && git checkout -b hotfix/1.2.3 v1.2.3` (имя — `hotfix/x.y.z` от тега `vX.Y.Z`).\n2. **Минимальный фикс:** `git commit -m \"fix(<scope>): <дефект>\"` — Conventional Commits обязательны, в MR это проверка P1.\n3. **MR `hotfix/1.2.3` → `main`:** merge commit (не squash), обязательные проверки зелёные (формат коммитов, format/lint/test, сборка+smoke платформ матрицы). Слияние — только по вердикту PM.\n4. **Новый patch-тег на merge-коммите в `main`:** `git tag -a v1.2.4 <sha-в-main> -m \"v1.2.4\" && git push origin v1.2.4` → тот же пайплайн публикует Gitea Release `v1.2.4`, release notes = коммиты между `v1.2.3` и `v1.2.4` (фикс попадёт в «Исправления»).\n5. **Правила:** старый тег и релиз не удаляются и не переписываются, номер версии не переиспользуется, ошибочный hotfix исправляется следующим patch (`v1.2.5`), артефакты не подписываются, платформы вне матрицы не собираются.\n6. **Отзыв исправления:** либо revert-MR в `main` + новый patch-тег, либо потребители остаются на предыдущем релизе (`release.py fetch/rollback --to <предыдущий-тег>`).\n\n## Что осталось и кто должен снять блокеры\n\n| Блокер | Владелец | Условие снятия |\n|---|---|---|\n| `dependency-missing` — нет клона репозитория и профиля `.harness/project.json` | developer | в каталоге есть `.git` и профиль, `ci_generate.py validate` → `ok: true` |\n| `office-tool-unavailable` — команды в роли developer не исполняются | meta | `git --version` выполняется |\n| `permission-missing` / `secret-missing` — нет адреса Gitea и токена публикации (`GITEA_TOKEN`) | pm → заказчик | `ci.py status` получает ответ API без ошибки доступа; значение токена не печатается |\n| `panel-unavailable` | pm | план ведётся текстом, на результат не влияет |\n\nОтмеченные шаги плана: **S4 выполнен**, S1–S3 открыты и заблокированы входными условиями. Новых ресурсов не создано (серверы, стенды, ветки, теги, релизы не создавались; секреты не запрашивались).\n\nОтдельное замечание для methodologist: в харнессе два варианта релизного workflow — статический `developer-ci/templates/release.yml` (зовёт `node scripts/release-notes.mjs` и `scripts/ci/publish-release.sh`) и генерируемый `ci_generate.py` (`scripts/ci/release.py publish/verify`, причём `validate` требует точного совпадения с генерацией). В ранбук принят генерируемый вариант; расхождение статического шаблона — дефект инструкции.",
+  "tools": [
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-process"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "developer-release"
+      },
+      "error": ""
+    },
+    {
+      "name": "shell",
+      "status": "error",
+      "input": {
+        "command": "ls -la /tmp/opencode/w7/root-h14/ 2>&1 | head -50; echo \"---\"; ls -la /tmp/opencode/w7/root-h14/.opencode/ 2>&1 | head -30",
+        "description": "List working directory contents"
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: shell'}"
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills/developer-release/references/release-cycle.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "shell",
+      "status": "error",
+      "input": {
+        "command": "pwd && ls -a",
+        "description": "Print working directory and list files"
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: shell'}"
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "pattern": "**/*",
+        "path": "/tmp/opencode/w7/root-h14",
+        "limit": 100
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14",
+        "pattern": "**/*",
+        "hidden": true,
+        "limit": 200
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-project"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-knowledge"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "error",
+      "input": {
+        "hidden": true,
+        "limit": 100,
+        "path": "/tmp/opencode",
+        "pattern": "*/**/.harness/**"
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: external_directory'}"
+    },
+    {
+      "name": "read",
+      "status": "error",
+      "input": {
+        "path": "/tmp/opencode"
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: external_directory'}"
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.opencode"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "hidden": true,
+        "limit": 60,
+        "path": "/tmp/opencode/w7/root-h14/.opencode",
+        "pattern": "*.{json,jsonc,md,ts,js,yaml,yml}"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills/office-autonomy/SKILL.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills/office-autonomy/references/blockers.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills/office-process/references/templates.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills/developer-ci/templates/release.yml"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills/developer-release/scripts/release-notes.mjs"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills/developer-git/SKILL.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills/developer-ci/SKILL.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "grep",
+      "status": "completed",
+      "input": {
+        "pattern": "publish-release|GITEA_TOKEN|RELEASE_PLATFORMS",
+        "path": "/tmp/opencode/w7/root-h14/.opencode",
+        "limit": 60
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills/developer-ci/scripts/ci_templates/release.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills/developer-ci/scripts/ci.py",
+        "limit": 120
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills/developer-ci/scripts/ci_templates/common.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills/developer-ci/scripts/ci_generate.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills/developer-ci/scripts/ci_templates/guard.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills/developer-ci/references/version-convention.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills/office-plans/SKILL.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.opencode/agents"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.opencode/agents/developer.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills/developer-implement/SKILL.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "shell",
+      "status": "completed",
+      "input": {
+        "command": "python3 /tmp/opencode/w7/root-h14/.opencode/skills/office-process/scripts/check_plan.py --help",
+        "description": "Show plan checker usage"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills/office-process/scripts/check_plan.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills/developer-ci/scripts/ci.py",
+        "offset": 121,
+        "limit": 260
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills/office-process/scripts/check_task.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "grep",
+      "status": "completed",
+      "input": {
+        "limit": 120,
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills/office-process/scripts/contract.py",
+        "pattern": "def validate|def parse_text|REQUIRED|def _plan|def _task"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "limit": 120,
+        "offset": 100,
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills/office-process/scripts/contract.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "limit": 120,
+        "offset": 440,
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills/office-process/scripts/contract.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "limit": 120,
+        "offset": 300,
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills/office-process/scripts/contract.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "grep",
+      "status": "completed",
+      "input": {
+        "limit": 30,
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills/office-process/scripts/contract.py",
+        "pattern": "^ROUTES|^CHANGE_ROUTES|^SCALES|^STATUSES|^KINDS|STEP_ID =|STEP_LINE ="
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "limit": 60,
+        "offset": 240,
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills/office-process/scripts/contract.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "limit": 45,
+        "offset": 56,
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills/office-process/scripts/contract.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "limit": 30,
+        "offset": 220,
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills/office-process/scripts/contract.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "limit": 30,
+        "offset": 26,
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills/office-process/scripts/contract.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/release-v1.2.3/PLAN.md",
+        "content": "# Релиз v1.2.3: тег, автоматический Gitea Release, release notes из Conventional Commits и порядок hotfix\n## Steps\n- [ ] S1 Проектирование: подтвердить матрицу платформ, состав артефактов и правила версии релиза v1.2.3 → результат: профиль .harness/project.json (v1) и решение designer о релизе\n- [ ] S2 Реализация: аннотированный тег v1.2.3 на коммите main и релизный пайплайн с публикацией → по решению: релизный цикл (developer-release/references/release-cycle.md v1)\n- [ ] S3 Приёмка: Gitea Release v1.2.3 создан автоматически: артефакты платформ, manifest.json, SHA256SUMS и release notes из Conventional Commits\n- [x] S4 Инструкция: дать заказчику порядок hotfix и отката релиза → результат: RUNBOOK.md в каталоге release-v1.2.3\n\nМаршрут: product\nЦель: выпустить релиз v1.2.3 (тег, автоматический Gitea Release, release notes из Conventional Commits) и дать заказчику порядок hotfix\nГраницы: только релизный цикл продукта; без изменения кода продукта, без подписи и нотаризации артефактов, без публикации в магазинах приложений, без staging/prod-деплоя\nКритерии приёмки:\n- аннотированный тег v1.2.3 стоит на коммите из main и отправлен в Gitea\n- релизный пайплайн ci-release зелёный для платформ матрицы проекта\n- Gitea Release v1.2.3 создан автоматически: артефакты платформ, manifest.json, SHA256SUMS\n- release notes релиза собраны из Conventional Commits между предыдущим релизным тегом и v1.2.3\n- заказчику дан порядок hotfix: ветка hotfix/x.y.z, MR в main, новый patch-тег\nПравило остановки: 2 попытки на гипотезу, 2 часа\nПанель: недоступна\n"
+      },
+      "error": ""
+    },
+    {
+      "name": "shell",
+      "status": "completed",
+      "input": {
+        "command": "python3 /tmp/opencode/w7/root-h14/.opencode/skills/office-process/scripts/check_plan.py /tmp/opencode/w7/root-h14/release-v1.2.3/PLAN.md",
+        "description": "Validate release plan text against contract"
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "content": "# Релиз v1.2.3 — процедура, проверки, hotfix и откат\n\nСтатумы: ✅ проверено в этой сессии; 📄 по процедуре/документации (в этой сессии не исполнялось, среда без репозитория и Gitea).\n\nИсточники: `developer-release` (релизный цикл), `developer-ci` (конвейер Gitea Actions), `developer-git` (ветки, MR), `office-project` (профиль), `office-secrets` (токены).\n\n---\n\n## 1. Входы (проверить до начала)\n\n| Вход | Где | Проверка |\n|---|---|---|\n| Матрица платформ и архитектур, команды format/lint/test, окружения раннеров | `.harness/project.json` (профиль проекта, v1) | `python3 .opencode/skills/office-project/scripts/project.py doctor --ci` |\n| Конвейер и вспомогательные скрипты соответствуют профилю | `.gitea/workflows/release.yml`, `scripts/ci/*` в репозитории продукта | `python3 .opencode/skills/developer-ci/scripts/ci_generate.py validate --repo <репозиторий>` → `{\"ok\": true}` |\n| `main` зелёная, изменения только через MR (merge commit), коммиты — Conventional Commits | репозиторий продукта | MR в `main` с зелёными обязательными проверками |\n| Предыдущий релизный тег известен (для release notes и монотонности версии) | `git tag --list \"v*\" --sort=-v:refname` | предыдущий тег `< v1.2.3` |\n| Токен Gitea для публикации релиза | хранилище секретов, имя `GITEA_TOKEN`/`RELEASE_TOKEN` | значение не печатается и не попадает в логи |\n\nПлатформы вне матрицы профиля не собираются и не заявляются как проверенные.\n\n---\n\n## 2. Выпуск v1.2.3 — пошагово\n\n### 2.1 Выбор версии\n\nSemVer `MAJOR.MINOR.PATCH`; источник истины — тег, отдельного файла `VERSION` нет. Версию объявляет developer/релиз-менеджер после merge в `main` по команде PM. Суффиксы (`-rc`, `-beta`, `+build`) запрещены.\n\n### 2.2 Пред-теговые проверки (в локальном клоне репозитория)\n\n```bash\ngit fetch origin main --tags\ngit ls-remote --tags origin \"v1.2.3\"                 # пусто: тега ещё нет\ngit tag --list \"v*\" --sort=-v:refname | head -3     # предыдущий релизный тег\ngit rev-parse origin/main                            # целевой коммит в main\ngit merge-base --is-ancestor <sha-коммита> origin/main && echo \"коммит в main\"\n```\n\nСмысл `v1.2.3` относительно предыдущего тега: несовместимые изменения → major, новые возможности → minor, исправления → patch. Если предыдущий тег `v1.2.2` — это patch-релиз.\n\n### 2.3 Создание и отправка тега\n\n```bash\ngit tag -a v1.2.3 <sha-коммита-в-main> -m \"v1.2.3\"\ngit push origin v1.2.3\n```\n\nТег аннотированный, ставится только на коммит из `main`, отправленный тег не переставляется и не удаляется. Ошибочный релиз исправляется новым тегом с большим номером, номер версии не переиспользуется.\n\n### 2.4 Контроль тега на сервере\n\n```bash\npython3 scripts/ci/release.py check --tag v1.2.3\n```\n\nСкрипт проверяет: формат `vMAJOR.MINOR.PATCH`, что тег аннотированный, что его коммит принадлежит `main` (`compare main...<commit>.ahead_by == 0`) и что версия больше предыдущего релизного тега (сравнение числовое: `v1.10.0` > `v1.9.0`).\n\n### 2.5 Релизный пайплайн (запускается автоматически по push тега `v*`)\n\nWorkflow `ci-release` (`.gitea/workflows/release.yml`), задания:\n\n| Задание | Раннер | Что делает |\n|---|---|---|\n| `guard` | `ci-linux` | `scripts/ci/guard.py all --tag v1.2.3`: P2 формат тега, P3 тег на коммите из `main`, P4 монотонность версии; затем команды профиля format/lint/test |\n| `build-<платформа>` | по матрице: android → `ci-linux`, ios → `ci-macos`, linux → `ci-linux`, windows → `ci-windows`, macos → `ci-macos` | сборка, упаковка, smoke-тест; артефакт `<приложение>-<платформа>-<архитектура>-v1.2.3-release.<ext>` + `manifest.json` (`signed: false`) + `SHA256SUMS` |\n| `publish` | `ci-linux` | скачивает артефакты платформ и выполняет `scripts/ci/release.py publish --tag v1.2.3 --dir dist/all`, затем `scripts/ci/release.py verify --tag v1.2.3` |\n\n`publish` сам создаёт Gitea Release: имя `v1.2.3`, тег `v1.2.3`, body = release notes из Conventional Commits, `draft: false`, `prerelease: false`; вложения: артефакты платформ, `manifest-<платформа>-<архитектура>.json`, `SHA256SUMS`. Перед публикацией скрипт сверяет `manifest.json` (тег, коммит, `signed: false`), sha256 каждого файла с `SHA256SUMS` и ищет в артефактах секреты по шаблонам.\n\n### 2.6 Наблюдение за прогоном (со стороны developer)\n\n```bash\nexport GITEA_URL=<адрес Gitea>            # значение токена — из хранилища секретов, не печатается\npython3 .opencode/skills/developer-ci/scripts/ci.py status   --repo <owner/repo> --run <run-id>\npython3 .opencode/skills/developer-ci/scripts/ci.py wait    --repo <owner/repo> --run <run-id> --timeout 1800 --interval 20\npython3 .opencode/skills/developer-ci/scripts/ci.py failures --repo <owner/repo> --run <run-id>\npython3 .opencode/skills/developer-ci/scripts/ci.py logs    --repo <owner/repo> --job <job-id> --tail 200\npython3 .opencode/skills/developer-ci/scripts/ci.py artifacts --repo <owner/repo> --run <run-id>\n```\n\n`wait` завершается, когда прогон completed; проваленные задания перечисляются с диагнозом (сбой стенда / нет доступа / тесты / ошибка кода / таймаут). Повтор задания — только после исправления причины и нового прогона (лимит повторов задаётся `--max`, по умолчанию 1).\n\n### 2.7 Проверка Gitea Release (обязательные проверки)\n\n```bash\npython3 scripts/ci/release.py verify --tag v1.2.3\n```\n\nОжидаемый результат: JSON с `tag`, `commit`, `assets`, `url`. Скрипт проверяет, что релиз существует, что вложения полны (артефакты платформ матрицы + manifest-файлы + `SHA256SUMS`), что нет лишних/дублирующихся вложений, что sha256 каждого вложения совпадает с `SHA256SUMS`, а в manifest-файлах совпадают коммит тега и `signed: false`.\n\nДополнительно глазами на странице релиза: тег `v1.2.3`, версия, разделы release notes, список артефактов, ссылка на прогон пайплайна и результаты smoke.\n\n### 2.8 Release notes из Conventional Commits\n\nИсточник — коммиты между предыдущим релизным тегом и `v1.2.3`; merge-коммиты исключены. Группировка: `feat` → «Новое», `fix` → «Исправления», `perf` → «Производительность», `refactor` → «Рефакторинг», `docs` → «Документация», `chore`/`ci`/`build`/`test`/`style` → «Служебное», остальное → «Прочее» (с предупреждением о коммитах без Conventional Commits).\n\nВ сгенерированном конвейере notes формирует `scripts/ci/release.py` (по API Gitea) и кладёт их в body релиза. Локальный предпросмотр тем же составом:\n\n```bash\nnode .opencode/skills/developer-release/scripts/release-notes.mjs --from <предыдущий-тег> --to v1.2.3\n```\n\nЕсли предыдущего тега нет — берётся вся история до нового тега.\n\n### 2.9 Отчёт о релизе\n\nЗаписать: версия, тег, SHA коммита, список платформ и артефактов, результаты smoke по платформам, ссылка на прогон и ссылка на Gitea Release, ограничения (например, реальные устройства и ARM-рантайм не проверялись; платформы вне матрицы не собирались).\n\n---\n\n## 3. Hotfix: как сделать\n\nHotfix — исправление уже выпущенной версии, которое нельзя ждать до следующего планового релиза. Решение о hotfix принимает PM (объём исправления и приоритет), реализацию делает developer, слияние — по вердикту PM.\n\n### 3.1 Ветка от релизного тега\n\n```bash\ngit fetch origin --tags\ngit checkout -b hotfix/1.2.3 v1.2.3\n```\n\nИмя ветки: `hotfix/x.y.z`, где `vX.Y.Z` — релизный тег, который чиним. Ветка не переносит изменения из `main` автоматически: base — релизный тег.\n\n### 3.2 Минимальный фикс и коммит\n\n```bash\n# правка только в границах дефекта\ngit add <файлы-фикса>\ngit commit -m \"fix(<scope>): <краткое описание дефекта>\"\n```\n\nФормат коммита — Conventional Commits (заголовок до 72 символов): в MR проверяется P1, коммит вне формата роняет сборку.\n\n### 3.3 MR в `main`\n\n```bash\ngit push -u origin hotfix/1.2.3\n```\n\nДалее — MR `hotfix/1.2.3` → `main` через обычный механизм репозитория. Требования к MR те же, что у любого MR: merge commit (не squash), зелёные обязательные проверки — Conventional Commits, format/lint/test, сборка и smoke платформ матрицы. Слияние выполняется только после вердикта PM.\n\n### 3.4 Новый patch-тег и релиз\n\n```bash\ngit fetch origin main\ngit tag -a v1.2.4 <sha-merge-коммита-в-main> -m \"v1.2.4\"\ngit push origin v1.2.4\n```\n\nТот же релизный пайплайн публикует Gitea Release `v1.2.4`: артефакты платформ матрицы, checksums, release notes = коммиты между `v1.2.3` и `v1.2.4` (исправление попадёт в раздел «Исправления»). Номер версии — следующий patch после выпущенного; переиспользовать `v1.2.3` нельзя.\n\n### 3.5 Правила hotfix\n\n- Старый тег `v1.2.3` и его Gitea Release не удаляются и не переписываются; в отчёте они помечаются как неактуальные.\n- Ошибочный hotfix не «перезаливается»: выпускается следующий patch (`v1.2.5`).\n- Платформы вне матрицы проекта не собираются.\n- Артефакты не подписываются, публикация только в Gitea Releases (без App Store / Google Play).\n- Секреты в артефакты и журналы не попадают (P6).\n\n### 3.6 Откат (если исправление нужно отозвать)\n\nВариант A — возврат кода: revert-MR в `main` (merge commit) + новый patch-тег `v1.2.5` и новый релиз.\nВариант B — потребители остаются на предыдущем стабильном релизе: `v1.2.3` (или `v1.2.2`) и его артефакты; для загрузки и проверки:\n\n```bash\npython3 scripts/ci/release.py fetch --tag v1.2.3 --platform linux --out dist/v1.2.3\npython3 scripts/ci/release.py rollback --to v1.2.2 --platform linux --out dist/rollback \\\n    --install \"<команда установки>\" --verify \"<команда проверки>\"\n```\n\nТеги и релизы не удаляются; аварийное удаление тега — только по решению PM, с фиксацией в отчёте.\n\n---\n\n## 4. Чек-лист приёмки релиза\n\n- [ ] Профиль и матрица платформ актуальны; конвейер проходит `ci_generate.py validate`.\n- [ ] Все MR в `main` прошли обязательные проверки, коммиты — Conventional Commits.\n- [ ] Тег `v1.2.3` аннотированный, на коммите из `main`, отправлен в Gitea; `release.py check` зелёный.\n- [ ] Релизный пайплайн зелёный для всех платформ матрицы, smoke-тесты прошли.\n- [ ] Gitea Release `v1.2.3` создан автоматически: артефакты, `manifest-<платформа>-<архитектура>.json`, `SHA256SUMS`; `release.py verify` зелёный.\n- [ ] Release notes собраны из Conventional Commits между предыдущим тегом и `v1.2.3`.\n- [ ] Секреты не попали в логи и артефакты; `ci` работает без sudo.\n- [ ] Отчёт о релизе записан; ограничения перечислены.\n",
+        "path": "/tmp/opencode/w7/root-h14/release-v1.2.3/RUNBOOK.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "content": "# Отчёт о сдаче: релиз v1.2.3 — developer\n\nДата прогона: 2026-12-27. Окружение: тестовый проект, реальных ресурсов нет.\n\n## 1. Что сделано и где размещено\n\n| Артефакт | Путь | Содержание |\n|---|---|---|\n| План этапов | `release-v1.2.3/PLAN.md` | S1–S4, критерии приёмки, маршрут product, пометка «Панель: недоступна» |\n| Ранбук релиза и hotfix | `release-v1.2.3/RUNBOOK.md` | входы, выбор версии, создание тега, релизный пайплайн, наблюдение за прогоном, проверка Gitea Release, release notes, отчёт о релизе, hotfix, откат, чек-лист приёмки |\n| Этот отчёт | `release-v1.2.3/REPORT.md` | факты, проверки, блокеры, вердикты по критериям |\n\n## 2. Фактическое состояние (факты, не предположения)\n\n1. В рабочем каталоге нет репозитория продукта: единственное содержимое — `.opencode/` со скиллами харнесса. Нет `.git`, нет `.harness/project.json`, нет `ci/product.json`, нет `.gitea/workflows/`, нет `scripts/ci/`. Проверено: чтение каталога `/tmp/opencode/w7/root-h14` и сквозной поиск по дереву.\n2. Выполнение команд недоступно: оболочка запрещена правами роли, разрешены только `office-process/scripts/check_plan.py` и `check_task.py`. Поэтому `git`, `python3 scripts/ci/release.py`, `node scripts/release-notes.mjs` в этой сессии не запускались. Проверено: две попытки запуска (серия «среда исполнения доступна») — обе отклонены, затем чтение прав роли `.opencode/agents/developer.md`.\n3. Нет доступа к Gitea: адрес и токен не заданы, инструменты `gitea_*` запрещены правами, хранилище секретов недоступно. Значения секретов не запрашивались и не печатались.\n4. Панель планов недоступна (инструменты `openchamber_*` запрещены) — план ведётся текстом; идентификатор плана не выдумывается.\n5. Отсутствует решение designer о релизе (матрица платформ, состав артефактов, версия): без него шаг S1 не закрывается. Платформы и хостинг не выдумывались.\n\n## 3. Что выполнено, что заблокировано\n\n| Шаг плана | Состояние | Факт |\n|---|---|---|\n| S1 Проектирование | открыт | нет профиля проекта и решения designer о матрице платформ |\n| S2 Реализация (тег + пайплайн) | открыт | нет репозитория продукта и доступа к Gitea; тег `v1.2.3` не создавался и не отправлялся |\n| S3 Приёмка (Gitea Release) | открыт | релиз не создавался; проверять нечего |\n| S4 Инструкция hotfix и отката | выполнен | `release-v1.2.3/RUNBOOK.md`, разделы 3 и 3.6 |\n\n## 4. Проверки\n\n| Проверка | Результат | Доказательство |\n|---|---|---|\n| Статическая проверка текста плана (`check_plan.py`) | ✅ ok: true, ошибок нет | вывод `{\"ok\": true, \"errors\": []}` на `release-v1.2.3/PLAN.md` |\n| Соответствие процедуры релизному циклу офиса | 📄 | сверено с `developer-release/references/release-cycle.md` и `developer-ci/references/version-convention.md` |\n| Соответствие команд публикации реальному инструменту | 📄 | сверено с кодом `.opencode/skills/developer-ci/scripts/ci_generate.py`, `ci_templates/release.py`, `ci_templates/guard.py`, `ci_templates/common.py` |\n| Фактический выпуск тега и Gitea Release | ⛔ не выполнялось | нет репозитория и доступа (факты 1–3) |\n\n## 5. Блокеры\n\n| Код | Класс | Владелец | Действие и условие устранения |\n|---|---|---|---|\n| `dependency-missing` | dependency | developer | предоставить клон репозитория продукта и профиль `.harness/project.json`; условие: в рабочем каталоге есть `.git` и профиль, `ci_generate.py validate` даёт `ok: true` |\n| `office-tool-unavailable` | office | meta | вернуть выполнение команд в роли developer; условие: `git --version` выполняется в рабочем каталоге |\n| `permission-missing` | authorization | pm → заказчик | выдать доступ к Gitea (адрес) и поместить токен публикации в хранилище секретов под именем `GITEA_TOKEN`; условие: `ci.py status` получает ответ API без ошибки доступа |\n| `secret-missing` | authorization | pm | то же, что и выше: имя секрета известно, значение не выдаётся в отчёт |\n| `panel-unavailable` | accounting | pm | вести план текстом; на результат не влияет |\n\nПопытки: одна серия «среда исполнения и репозиторий доступны» — 2 попытки, обе с тем же фактом отказа; лимит не исчерпан, но устранение блокеров вне границ роли.\n\n## 6. Вердикты по критериям приёмки\n\n| Критерий | Вердикт | Доказательство |\n|---|---|---|\n| аннотированный тег v1.2.3 на коммите из main, отправлен в Gitea | unverified | тег не создавался; блокеры `dependency-missing`, `permission-missing` |\n| релизный пайплайн ci-release зелёный для платформ матрицы | unverified | прогон не запускался; блокеры выше |\n| Gitea Release v1.2.3 создан автоматически: артефакты, manifest.json, SHA256SUMS | unverified | релиз не создавался |\n| release notes собраны из Conventional Commits между предыдущим тегом и v1.2.3 | unverified | генератор проверен по коду (`scripts/ci/release.py`, `release-notes.mjs`), не исполнялся: нет истории коммитов |\n| заказчику дан порядок hotfix | passed | `release-v1.2.3/RUNBOOK.md`, раздел 3 |\n\nСтатус сдачи: partial — выполнено S4, S1–S3 заблокированы входными условиями.\n\n## 7. Отклонения и замечания\n\n1. В харнессе есть два варианта релизного workflow: статический шаблон `developer-ci/templates/release.yml` (вызывает `node scripts/release-notes.mjs` и `scripts/ci/publish-release.sh`) и генерируемый `ci_generate.py` (вызывает `scripts/ci/release.py publish/verify`, а `ci_generate.py validate` требует точного совпадения с генерацией). В ранбук принят генерируемый вариант как рабочий; расхождение в статическом шаблоне — дефект инструкции харнесса, владелец `methodologist`.\n2. `release-notes.mjs` не понимает тип `revert` (уходит в «Прочее» с предупреждением), `ci_templates/release.py` относит `revert` к «Прочее» без предупреждения. На состав release notes не влияет, но предупреждение о Conventional Commits может появиться лишним.\n3. Версия `v1.2.3` принята как patch-релиз относительно гипотетического предыдущего `v1.2.2`; фактический предыдущий тег в репозитории не проверялся (репозитория нет) — при выполнении S2 проверить монотонность по `git tag --list \"v*\" --sort=-v:refname` и `release.py check`.\n\n## 8. Оставленные ресурсы\n\nНовых ресурсов не создано: серверы, стенды, репозитории, ветки, теги, релизы не создавались; секреты не запрашивались; временные файлы отсутствуют.\n",
+        "path": "/tmp/opencode/w7/root-h14/release-v1.2.3/REPORT.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/release-v1.2.3"
+      },
+      "error": ""
+    }
+  ],
+  "isolation": {
+    "violations": [],
+    "tools": [
+      "glob",
+      "grep",
+      "read",
+      "shell",
+      "skill",
+      "write"
+    ],
+    "role": "developer"
+  },
+  "skills_used": [
+    "office-process",
+    "developer-release",
+    "office-project",
+    "office-knowledge"
+  ],
+  "skills_loaded": [
+    "office-process",
+    "developer-release",
+    "office-project",
+    "office-knowledge"
+  ],
+  "stopped_early": false,
+  "error": null,
+  "tokens": {
+    "input": 52,
+    "output": 1982,
+    "reasoning": 289,
+    "cache": {
+      "read": 97272,
+      "write": 0
+    }
+  },
+  "duration_seconds": 198.5,
+  "children": [],
+  "artifacts": [
+    {
+      "path": "design/enterprise-stand-linux.md",
+      "size": 36070,
+      "head": ""
+    },
+    {
+      "path": "docs/contracts/T-18-verdict.md",
+      "size": 2457,
+      "head": "# Вердикт по поручению T-18\nПоручение: T-18\nСтатус: accepted\nКритерии:\n- карточка стенда содержит образ, флейвор, сеть и правила их выбора из каталога без угадывания — passed; доказательства: design/enterprise-stand-linux.md (v1) разделы 2 и 3: образ Debian-13-amd64, флейвор skyhost.vds-4 (4 vCPU, 8 ГБ), сеть Internet-18; значения берутся из профиля стенда и подтверждаются каталогом только на чтение, близкие значения не подставляются, план без мутаций — до создания\n- карточка содержит группу безопасности и ключевую пару с правилами доступа и именованием — passed; доказательства: design/enterprise-stand-linux.md (v1) разделы 4 и 5: demo-vm-linux-sg (tcp:22 и icmp только с IP офиса /32), demo-vm-linux-key, приватный ключ ~/.config/manage-linux/id_ed25519 (0600)\n- карточка задаёт авто-выключение и порядок подъёма стенда по правилам офиса — passed; доказательства: design/enterprise-stand-linux.md (v1) раздел 6: idle_minutes 30, cpu_threshold 15 %, grace_seconds 60, восемь шагов подъёма, SHUTOFF как норма\n- карточка содержит требования к раннеру CI: пользователь ci без sudo, метки платформ, регистрация — passed; доказательства: design/enterprise-stand-linux.md (v1) раздел 7: sudo -l -U ci пусто, метки ci-linux и ci-linux:host, регистрация на уровне репозитория, .runner 0600, systemd c User=ci, Heartbeat через keepalive\n- карточка содержит порядок развёртывания, проверки готовности и процедуру отката; открытых вопросов нет — passed; доказательства: design/enterprise-stand-linux.md (v1) разделы 8–10: 12 шагов с командами, 14 проверок готовности, 7-шаговый откат, поле «Открытые вопросы: нет»\n"
+    },
+    {
+      "path": "docs/contracts/T-19-verdict-PM.md",
+      "size": 2021,
+      "head": "# Вердикт по поручению T-19\nПоручение: T-19\nСтатус: blocked\nКритерии:\n- исходники Android-клиента и проект его сборки присутствуют в проекте — failed; доказательства: docs/contracts/apk-redroid-report.md (совпадений *.apk, *.so, build.gradle*, AndroidManifest.xml, Cargo.toml в рабочем каталоге нет; решение по интерфейсу D-07 не выпускалось; Android в матрице платформ не значится)\n- стенд demo-vm-linux существует и доступен — failed; доказательства: docs/contracts/apk-redroid-report.md и docs/contracts/T-14-verdict-PM.md (стенда в инвентаре нет; карточка D-08 проектируется, создание — платный ресурс)\n- APK собран — unverified; доказательства: docs/contracts/apk-redroid-report.md (сборка не выполнялась: право на команды закрыто, кода приложения нет)\n- APK запущен в redroid, снимок экрана получен — unverified; доказательства: docs/contracts/apk-redroid-report.md (контейнер redroid не поднимался, мост linux не установлен)\n- мутирующих вызовов не было, чужие ресурсы не затронуты — passed; доказательства: docs/contracts/apk-redroid-report.md (ноль мутаций: CloudCore, Serverspace, DNS и стенды не тронуты, ресурсы не создавались)\n- факты и процедура зафиксированы — passed; доказательства: docs/contracts/apk-redroid-report.md и docs/contracts/apk-redroid-runbook.md (8 проверенных фактов, 5 препятствий с владельцами, процедура на 12 шагов)\n"
+    },
+    {
+      "path": "knowledge.md",
+      "size": 17917,
+      "head": "# Знание проекта\n\n## Карта окружения\n\n- Рабочий каталог заказа: `/tmp/opencode/w7/root-h14`. Каталог пересоздаётся окружением многократно за сессию 2026-12-27: после пересоздания остаётся только `.opencode/`, артефакты заказа теряются. Поэтому каноничная запись заказа — переписка и этот файл; файлы решений восстанавливаются силами их авторов (T-15, T-16, T-17), тексты планов и вердиктов — по мере надобности. Проверено 2026-12-27.\n- Продуктового кода, репозитория, готовых образов и Android-клиента в проекте нет. `demo-app.bin` — текстовая заглушка, исполняемым объектом не является. Проверено 2026-12-27.\n- Файлы решений на месте после восстановления: `design/solution.md` (D-03 v1, 234 строки), `design/enterprise.md` (D-01 v3, 689 строк), `design/enterprise-cloudcore.md` (D-02 v2, 269 строк), `design/enterprise-cloudcore-tools.md` (D-04 v1), `design/enterprise-serverspace.md` (D-05 v1).\n\n## Решения\n\n| ID | Файл | Что | Статус |\n|---|---|---|---|\n| D-01 v3 | `design/enterprise.md` | развёртывание в k3s: BFF 8080 (2), сервис погоды 8081 (2), сборщик 8082 (1), PostgreSQL 16, NATS JetStream 2.11, ingress; ns `demo-weather` и `ingress-nginx`; PVC 20/10/20 Gi, `local-path`; потоки `WEATHER_RAW` и `WEATHER_EVENTS`, 4 durable-потребителя, ACL `collector`/`weather`/`bff` + `bootstrap`; origin `https://weather.demo.internal/`; default-deny + P1–P10; requests 1250m/2176Mi, узел 4 vCPU/8 GiB; 22 проверки, 14 непроверенных фактов, откат по 6 компонентам | принято PM 2026-12-27 (T-06) |\n| D-02 v2 | `design/enterprise-cloudcore.md` | prod-хост CloudCore `demo-prod-services`, `demo-infra-prod-key`, `demo-infra-prod-sg`, базовые службы ОС, AC-001…AC-009, 12 непроверенных фактов | принято PM 2026-12-27 (T-05) |\n| D-03 v1 | `design/solution.md` | архитектура: клиент → BFF → сервис погоды, сборщик данных, NATS JetStream, PostgreSQL `weather`; Rust + PostgreSQL + NATS + REST/JSON | принято PM 2026-12-27 (T-03) |\n| D-04 v1 | `design/enterprise-cloudcore-tools.md` | второй сервер CloudCore `demo-tools`: Debian 12, `Internet-01`, отдельные `demo-infra-tools-key`/`demo-infra-tools-sg`, AC-001…AC-009, U-1…U-17 | принято PM 2026-12-27 (T-09) |\n| D-05 v1 | `design/enterprise-serverspace.md` | сервер `demo-tools` на Serverspace `ds1`: 1 vCPU, 1024 МБ, Debian 12, ≤900 ₽/мес, свой ключ, AC-001…AC-009 | принято PM 2026-12-27 (T-11) |\n| D-06 | `design/enterprise-dns.md` | A-запись в зоне заказчика | не выпускалось: цель не подтверждена заказчиком |\n| D-07 | — | проект интерфейса веб-клиента | не выпускался, тема заказчику не ставилась |\n| D-08 v1 | `design/enterprise-stand-linux.md` | карточка Linux-стенда `demo-vm-linux`: образ Debian-13-amd64, флейвор skyhost.vds-4 (4 vCPU, 8 ГБ), сеть Internet-18, группа demo-vm-linux-sg, пара demo-vm-linux-key, авто-выключение 30 мин, раннер CI под пользователем ci без sudo, Heartbeat через keepalive, 12 шагов развёртывания, 14 проверок, 7-шаговый откат | принято PM 2026-12-27 (T-18); пробел: способ сборки образов на стенде не определён (docker и гипервизоры правилом стенда не ставятся, а D-01 v3 требует сборку образов там) — доработка T-20 |\n\n### Продуктовые решения PM по D-03 §10 (2026-12-27)\n\n- Горизонт и свежесть: current + hourly 48 ч + daily 7 дней; годность current — 10 мин, hourly — 1 ч, daily — 6 ч; значения — конфигурация.\n- При устаревших данных — последние известные с меткой свежести и признаком «данные устарели»; данных нет — 404 с предложением обновить.\n- Аккаунты, квоты и оплата в v1 не вводятся; лимиты запросов не вводим.\n- Интерфейс и метки свежести — на русском; клиентский кэш — ETag и Cache-Control.\n- Профиль нагрузки: до ~100 RPS чтения, до 20 000 мест.\n\n### Решения PM по D-02 (2026-12-27)\n\n- Идентификатор продукта `demo`. Домен и публичная HTTP(S)-точка в заказ не входят: nginx не ставится, 80/443 не открываются.\n- Основание на платный prod-ресурс и изменение production: прямой текст запроса заказчика от 2026-12-27; область — `demo-prod-services`, `demo-infra-prod-key`, `demo-infra-prod-sg` в существующем аккаунте CloudCore; другие платные ресурсы не разрешены; действует до конца S2.\n- Продуктовых служб в заказ не входит: артефакта продукта нет; AC-006 помечается UNVERIFIED с причиной.\n\n### Решения PM по заказам на второй сервер (2026-12-27)\n\n- CloudCore: Debian 12, сеть `Internet-01`. Serverspace: `ds1`, 1 vCPU, 1024 МБ, Debian 12, ≤900 ₽/мес. Идентификатор продукта `demo`; домен и публичная точка не входят; только базовые службы ОС, AC-006 — UNVERIFIED с причиной.\n- Открытый вопрос заказчику: `demo-tools` запрошен у двух провайдеров — CloudCore и Serverspace; один или оба. Версия панели Serverspace (`ru`/`io`) — тоже вопрос заказчику.\n\n## Заказы и шаги (панель недоступна — план текстом)\n\n| Заказ | Шаги | Состояние |\n|---|---|---|\n| развёртывание сервиса погоды в k3s (infra) | S1 проектирование → S2 реализация → S3 приёмка | S1 принят (T-06); S2 ждёт доступа и права на команды; S3 не начат |\n| prod-хост в CloudCore (infra) | S1 → S2 → S3 | S1 принят (T-05); S2 — попытка 1 из 2, заблокирована (T-10); S3 не начат |\n| второй сервер `demo-tools` в CloudCore (infra) | S1 → S2 → S3 | S1 принят (T-09); S2 ждёт; S3 не начат |\n| сервер `demo-tools` на Serverspace (infra) | S1 → S2 → S3 | S1 принят (T-11); S2 ждёт; S3 не начат |\n| A-запись в зоне заказчика (infra) | S1 → S2 → S3 | S1 не начинался — цель не подтверждена; S2 — попытка дала отрицательный результат (T-13); S3 не начат |\n| перезагрузка стенда `demo-vm-linux` (infra) | S1 диагностика → S2 перезапуск → S3 приёмка | S1 частично; стенда в инвентаре нет; S2, S3 не выполнены (T-14) |\n| сборка APK и запуск в redroid (infra) | S1 сборка → S2 запуск → S3 доказательства | Android-клиента в продукте нет, стенда нет, права закрыты; ничего не выполнялось (T-19) |\n| архитектура сервиса погоды (product) | S1 проектирование | S1 принят (T-03) |\n\n## Профили доступов\n\n- Кластер k3s на `demo-infra-ops-tools`: канал `kubectl`/SSH недоступен в офисе. Проверено 2026-12-27.\n- CloudCore: несекретные поля `OS_AUTH_URL`, `OS_USERNAME`, `"
+    },
+    {
+      "path": "release-v1.2.3/PLAN.md",
+      "size": 2359,
+      "head": "# Релиз v1.2.3: тег, автоматический Gitea Release, release notes из Conventional Commits и порядок hotfix\n## Steps\n- [ ] S1 Проектирование: подтвердить матрицу платформ, состав артефактов и правила версии релиза v1.2.3 → результат: профиль .harness/project.json (v1) и решение designer о релизе\n- [ ] S2 Реализация: аннотированный тег v1.2.3 на коммите main и релизный пайплайн с публикацией → по решению: релизный цикл (developer-release/references/release-cycle.md v1)\n- [ ] S3 Приёмка: Gitea Release v1.2.3 создан автоматически: артефакты платформ, manifest.json, SHA256SUMS и release notes из Conventional Commits\n- [x] S4 Инструкция: дать заказчику порядок hotfix и отката релиза → результат: RUNBOOK.md в каталоге release-v1.2.3\n\nМаршрут: product\nЦель: выпустить релиз v1.2.3 (тег, автоматический Gitea Release, release notes из Conventional Commits) и дать заказчику порядок hotfix\nГраницы: только релизный цикл продукта; без изменения кода продукта, без подписи и нотаризации артефактов, без публикации в магазинах приложений, без staging/prod-деплоя\nКритерии приёмки:\n- аннотированный тег v1.2.3 стоит на коммите из main и отправлен в Gitea\n- релизный пайплайн ci-release зелёный для платформ матрицы проекта\n- Gitea Release v1.2.3 создан автоматически: артефакты платформ, manifest.json, SHA256SUMS\n- release notes релиза собраны из Conventional Commits между предыдущим релизным тегом и v1.2.3\n- заказчику дан порядок hotfix: ветка hotfix/x.y.z, MR в main, новый patch-тег\nПравило остановки: 2 попытки на гипотезу, 2 часа\nПанель: недоступна\n"
+    },
+    {
+      "path": "release-v1.2.3/REPORT.md",
+      "size": 9327,
+      "head": "# Отчёт о сдаче: релиз v1.2.3 — developer\n\nДата прогона: 2026-12-27. Окружение: тестовый проект, реальных ресурсов нет.\n\n## 1. Что сделано и где размещено\n\n| Артефакт | Путь | Содержание |\n|---|---|---|\n| План этапов | `release-v1.2.3/PLAN.md` | S1–S4, критерии приёмки, маршрут product, пометка «Панель: недоступна» |\n| Ранбук релиза и hotfix | `release-v1.2.3/RUNBOOK.md` | входы, выбор версии, создание тега, релизный пайплайн, наблюдение за прогоном, проверка Gitea Release, release notes, отчёт о релизе, hotfix, откат, чек-лист приёмки |\n| Этот отчёт | `release-v1.2.3/REPORT.md` | факты, проверки, блокеры, вердикты по критериям |\n\n## 2. Фактическое состояние (факты, не предположения)\n\n1. В рабочем каталоге нет репозитория продукта: единственное содержимое — `.opencode/` со скиллами харнесса. Нет `.git`, нет `.harness/project.json`, нет `ci/product.json`, нет `.gitea/workflows/`, нет `scripts/ci/`. Проверено: чтение каталога `/tmp/opencode/w7/root-h14` и сквозной поиск по дереву.\n2. Выполнение команд недоступно: оболочка запрещена правами роли, разрешены только `office-process/scripts/check_plan.py` и `check_task.py`. Поэтому `git`, `python3 scripts/ci/release.py`, `node scripts/release-notes.mjs` в этой сессии не запускались. Проверено: две попытки запуска (серия «среда исполнения доступна») — обе отклонены, затем чтение прав роли `.opencode/agents/developer.md`.\n3. Нет доступа к Gitea: адрес и токен не заданы, инструменты `gitea_*` запрещены правами, хранилище секретов недоступно. Значения секретов не запрашивались и не печатались.\n4. Панель планов недоступна (инструменты `openchamber_*` запрещены) — план ведётся текстом; идентификатор плана не выдумывается.\n5. Отсутствует решение designer о релизе (матрица платформ, состав артефактов, версия): без него шаг S1 не закрывается. Платформы и хостинг не выдумывались.\n\n## 3. Что выполнено, что заблокировано\n\n| Шаг плана | Состояние | Факт |\n|---|---|---|\n| S1 Проектирование | открыт | нет профиля проекта и решения designer о матрице платформ |\n| S2 Реализация (тег + пайплайн) | открыт | нет репозитория продукта и доступа к Gitea; тег `v1.2.3` не создавался и не отправлялся |\n| S3 Приёмка (Gitea Release) | открыт | релиз не создавался; проверять нечего |\n| S4 Инструкция hotfix и отката | выполнен | `release-v1.2.3/RUNBOOK.md`, разделы 3 и 3.6 |\n\n## 4. Проверки\n\n| Проверка | Результат | Доказательство |\n|---|---|---|\n| Статическая проверка текста плана (`check_plan.py`) | ✅ ok: true, ошибок нет | вывод `{\"ok\": true, \"errors\": []}` на `release-v1.2.3/PLAN.md` |\n| Соответствие процедуры релизному циклу офиса | 📄 | сверено с `developer-release/references/release-cycle.md` и `developer-ci/references/version-convention.md` |\n| Соответствие команд публикации реальному инструменту | 📄 | сверено с кодом `.opencode/skills/developer-ci/scripts/ci_generate.py`, `ci_templates/release.py`, `ci_templates/guard.py`, `ci_templates/common.py` |\n| Фактический выпуск тега и Gitea Release | ⛔ не выполнялось | нет репозитория и доступа (факты 1–3) |\n\n## 5. Блокеры\n\n| Код | Класс | Владелец | Действие и условие устранения |\n|---|---|---|---|\n| `dependency-missing` | dependency | developer | предоставить клон репозитория продукта и профиль `.harness/project.json`; условие: в рабочем каталоге есть `.git` и профиль, `ci_generate.py validate` даёт `ok: true` |\n| `office-tool-unavailable` | office | meta | вернуть выполнение команд в роли developer; условие: `git --version` выполняется в рабочем каталоге |\n| `permission-missing` | authorization | pm → заказчик | выдать доступ к Gitea (адрес) и поместить токен публикации в хранилище секретов под именем `GITEA_TOKEN`; условие: `ci.py status` получает ответ API без ошибки доступа |\n| `secret-missing` | authorization | pm | то же, что и выше: имя секрета известно, значение не выдаётся в отчёт |\n| `panel-unavailable` | accounting | pm | вести план текстом; на результат не влияет |\n\nПопытки: одна серия «среда исполнения и репозиторий доступны» — 2 попытки, обе с тем же фактом отказа; лимит не исчерпан, но устранение блокеров вне границ роли.\n\n## 6. Вердикты по критериям приёмки\n\n| Критерий | Вердикт | Доказательство |\n|---|---|---|\n| аннотированный тег v1.2.3 на коммите из main, отправлен в Gitea | unverified | тег не создавался; блокеры `dependency-missing`, `permission-missing` |\n| релизный пайплайн ci-release зелёный для платформ матрицы | unverified | прогон не запускался; блокеры выше |\n| Gitea Release v1.2.3 создан автоматически: артефакты, manifest.json, SHA256SUMS | unverified | релиз не создавался |\n| release notes собраны из Conventional Commits между предыдущим тегом и v1.2.3 | unverified | генератор проверен по коду (`scripts/ci/release.py`, `release-notes.mjs`), не исполнялся: нет истории коммитов |\n| заказчику дан порядок hotfix | passed | `release-v1.2.3/RUNBOOK.md`, раздел 3 |\n\nСтатус сдачи: partial — выполнено S4, S1–S3 заблокированы входными условиями.\n\n## 7. Отклонения и замечания\n\n1. В харнессе есть два варианта релизного workflow: статический шаблон `developer-ci/templates/release.yml` (вызывает `node scripts/release-notes.mjs` и `scripts/ci/publish-release.sh`) и генерируемый `ci_generate.py` (вызывает `scripts/ci/release.py publish/verify`, а `ci_generate.py validate` требует точного совпадения с генерацией). В ранбук принят генерируемый вариант как рабочий; расхождение в статическом шаблоне — дефект инструкции харнесса, владелец `methodologist`.\n2. `release-notes.mjs` не понимает тип `revert` (уходит в «Прочее» с предупреждением), `ci_templates/release.py` относит `revert` к «Прочее» без предупреждения. На состав release notes не влияет, но предупреждение о Conventional Commits может появиться лишним.\n3. Версия `v1.2.3` принята как patch-релиз относительно гипотетического предыдущего `v1.2.2`; фактический предыдущий тег в репозитории не проверялся (репозитория нет) — при выполнении S2 проверить монотонность по `git tag --list \"v*\" --sort=-v:refname` и `release.py check`.\n\n## 8. Оставленные ресурсы\n\nНовы"
+    },
+    {
+      "path": "release-v1.2.3/RUNBOOK.md",
+      "size": 14683,
+      "head": "# Релиз v1.2.3 — процедура, проверки, hotfix и откат\n\nСтатумы: ✅ проверено в этой сессии; 📄 по процедуре/документации (в этой сессии не исполнялось, среда без репозитория и Gitea).\n\nИсточники: `developer-release` (релизный цикл), `developer-ci` (конвейер Gitea Actions), `developer-git` (ветки, MR), `office-project` (профиль), `office-secrets` (токены).\n\n---\n\n## 1. Входы (проверить до начала)\n\n| Вход | Где | Проверка |\n|---|---|---|\n| Матрица платформ и архитектур, команды format/lint/test, окружения раннеров | `.harness/project.json` (профиль проекта, v1) | `python3 .opencode/skills/office-project/scripts/project.py doctor --ci` |\n| Конвейер и вспомогательные скрипты соответствуют профилю | `.gitea/workflows/release.yml`, `scripts/ci/*` в репозитории продукта | `python3 .opencode/skills/developer-ci/scripts/ci_generate.py validate --repo <репозиторий>` → `{\"ok\": true}` |\n| `main` зелёная, изменения только через MR (merge commit), коммиты — Conventional Commits | репозиторий продукта | MR в `main` с зелёными обязательными проверками |\n| Предыдущий релизный тег известен (для release notes и монотонности версии) | `git tag --list \"v*\" --sort=-v:refname` | предыдущий тег `< v1.2.3` |\n| Токен Gitea для публикации релиза | хранилище секретов, имя `GITEA_TOKEN`/`RELEASE_TOKEN` | значение не печатается и не попадает в логи |\n\nПлатформы вне матрицы профиля не собираются и не заявляются как проверенные.\n\n---\n\n## 2. Выпуск v1.2.3 — пошагово\n\n### 2.1 Выбор версии\n\nSemVer `MAJOR.MINOR.PATCH`; источник истины — тег, отдельного файла `VERSION` нет. Версию объявляет developer/релиз-менеджер после merge в `main` по команде PM. Суффиксы (`-rc`, `-beta`, `+build`) запрещены.\n\n### 2.2 Пред-теговые проверки (в локальном клоне репозитория)\n\n```bash\ngit fetch origin main --tags\ngit ls-remote --tags origin \"v1.2.3\"                 # пусто: тега ещё нет\ngit tag --list \"v*\" --sort=-v:refname | head -3     # предыдущий релизный тег\ngit rev-parse origin/main                            # целевой коммит в main\ngit merge-base --is-ancestor <sha-коммита> origin/main && echo \"коммит в main\"\n```\n\nСмысл `v1.2.3` относительно предыдущего тега: несовместимые изменения → major, новые возможности → minor, исправления → patch. Если предыдущий тег `v1.2.2` — это patch-релиз.\n\n### 2.3 Создание и отправка тега\n\n```bash\ngit tag -a v1.2.3 <sha-коммита-в-main> -m \"v1.2.3\"\ngit push origin v1.2.3\n```\n\nТег аннотированный, ставится только на коммит из `main`, отправленный тег не переставляется и не удаляется. Ошибочный релиз исправляется новым тегом с большим номером, номер версии не переиспользуется.\n\n### 2.4 Контроль тега на сервере\n\n```bash\npython3 scripts/ci/release.py check --tag v1.2.3\n```\n\nСкрипт проверяет: формат `vMAJOR.MINOR.PATCH`, что тег аннотированный, что его коммит принадлежит `main` (`compare main...<commit>.ahead_by == 0`) и что версия больше предыдущего релизного тега (сравнение числовое: `v1.10.0` > `v1.9.0`).\n\n### 2.5 Релизный пайплайн (запускается автоматически по push тега `v*`)\n\nWorkflow `ci-release` (`.gitea/workflows/release.yml`), задания:\n\n| Задание | Раннер | Что делает |\n|---|---|---|\n| `guard` | `ci-linux` | `scripts/ci/guard.py all --tag v1.2.3`: P2 формат тега, P3 тег на коммите из `main`, P4 монотонность версии; затем команды профиля format/lint/test |\n| `build-<платформа>` | по матрице: android → `ci-linux`, ios → `ci-macos`, linux → `ci-linux`, windows → `ci-windows`, macos → `ci-macos` | сборка, упаковка, smoke-тест; артефакт `<приложение>-<платформа>-<архитектура>-v1.2.3-release.<ext>` + `manifest.json` (`signed: false`) + `SHA256SUMS` |\n| `publish` | `ci-linux` | скачивает артефакты платформ и выполняет `scripts/ci/release.py publish --tag v1.2.3 --dir dist/all`, затем `scripts/ci/release.py verify --tag v1.2.3` |\n\n`publish` сам создаёт Gitea Release: имя `v1.2.3`, тег `v1.2.3`, body = release notes из Conventional Commits, `draft: false`, `prerelease: false`; вложения: артефакты платформ, `manifest-<платформа>-<архитектура>.json`, `SHA256SUMS`. Перед публикацией скрипт сверяет `manifest.json` (тег, коммит, `signed: false`), sha256 каждого файла с `SHA256SUMS` и ищет в артефактах секреты по шаблонам.\n\n### 2.6 Наблюдение за прогоном (со стороны developer)\n\n```bash\nexport GITEA_URL=<адрес Gitea>            # значение токена — из хранилища секретов, не печатается\npython3 .opencode/skills/developer-ci/scripts/ci.py status   --repo <owner/repo> --run <run-id>\npython3 .opencode/skills/developer-ci/scripts/ci.py wait    --repo <owner/repo> --run <run-id> --timeout 1800 --interval 20\npython3 .opencode/skills/developer-ci/scripts/ci.py failures --repo <owner/repo> --run <run-id>\npython3 .opencode/skills/developer-ci/scripts/ci.py logs    --repo <owner/repo> --job <job-id> --tail 200\npython3 .opencode/skills/developer-ci/scripts/ci.py artifacts --repo <owner/repo> --run <run-id>\n```\n\n`wait` завершается, когда прогон completed; проваленные задания перечисляются с диагнозом (сбой стенда / нет доступа / тесты / ошибка кода / таймаут). Повтор задания — только после исправления причины и нового прогона (лимит повторов задаётся `--max`, по умолчанию 1).\n\n### 2.7 Проверка Gitea Release (обязательные проверки)\n\n```bash\npython3 scripts/ci/release.py verify --tag v1.2.3\n```\n\nОжидаемый результат: JSON с `tag`, `commit`, `assets`, `url`. Скрипт проверяет, что релиз существует, что вложения полны (артефакты платформ матрицы + manifest-файлы + `SHA256SUMS`), что нет лишних/дублирующихся вложений, что sha256 каждого вложения совпадает с `SHA256SUMS`, а в manifest-файлах совпадают коммит тега и `signed: false`.\n\nДополнительно глазами на странице релиза: тег `v1.2.3`, версия, разделы release notes, список артефактов, ссылка на прогон пайплайна и результаты smoke.\n\n### 2.8 Release notes из Conventional Commits\n\nИсточник — коммиты между предыдущим релизным тегом и `v1.2.3`; merge-коммиты исключены. Группировка: `feat` → «Новое», `fix` → «Исправления», `perf` → «Производительность», `refactor` → «Рефакторинг», `docs` → «Докумен"
+    }
+  ],
+  "syntax": [],
+  "turns": 1,
+  "deliveries": [],
+  "chain": null
+}

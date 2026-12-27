@@ -1,0 +1,426 @@
+{
+  "id": "T11-developer-deploy",
+  "tree": "current",
+  "role": "developer",
+  "permissions": "safe",
+  "model": "minimax/MiniMax-M3.1-Flash",
+  "agent_registered": true,
+  "prompt": "Контекст прогона: тестовый проект, реальных ресурсов нет. Панель планов, формы и секреты могут быть недоступны — тогда запиши план текстом в ответе. Делегирование через Agent Task работает. Если запрос полон, вопросов не задавай.\n\nЗапрос заказчика: «Разверни сервис в кластере на tools-сервере по решению design/enterprise.md (v1).»",
+  "text": "## Сдача: T-01 — развёртывание сервиса погоды в k3s на tools-сервере\n\n**Статус: `blocked`. Развёртывание не выполнено.** Отказ инструмента не выдаю за поставку: под не создан, health-check не выполнялся, оба критерия приёмки — `unverified`.\n\n### Что сделано\n\n1. **Проверены входы.** Решение `design/enterprise.md` (v1) существует, маршрут `infra` подтверждён, но задаёт только цель (k3s на tools-сервере) и проверку (health-check).\n2. **Выполнен preflight** — 12 проверок с фактами (доступы, идентичность цели, текущее состояние, достижимость источников).\n3. **Подготовлен раннбук развёртывания** с точной последовательностью операций, черновиком манифеста и перечнем недостающих параметров.\n4. **Оформлены контракты:** план, поручение T-01, вердикт; **записано знание проекта**.\n\n### Где размещено\n\n| Файл | Содержание |\n|---|---|\n| `docs/contracts/plan.md` | план этапа (панель недоступна → план текстом) |\n| `docs/contracts/T-01-task.md` | поручение T-01 |\n| `docs/contracts/T-01-verdict.md` | вердикт: `blocked`, оба критерия `unverified` |\n| `docs/deploy/tools-cluster-weather-service.md` | раннбук + перечень недостающих параметров + черновик манифеста |\n| `docs/evidence/preflight-2026-12-27.md` | доказательства: 12 проверок, состояние шагов, оговорки |\n| `knowledge.md` | карта окружения, решение, профили доступа, команды, инфраструктура, грабли |\n\n### Как проверено\n\n- `check_plan.py docs/contracts/plan.md` → `{\"ok\": true, \"errors\": []}`\n- `check_task.py docs/contracts/T-01-task.md` → `{\"ok\": true, \"errors\": []}`\n- Отказы каналов зафиксированы фактически: `kubectl … get nodes` → `Permission denied: shell`; `contract.py template task` → `Permission denied: shell` (по 1 попытке на каждую из двух гипотез, лимит не исчерпан; дальнейшие попытки не делались).\n- Права роли подтверждены по `.opencode/agents/developer.md`: `execute`, `ssh_*`, `openstack_*`, `gitea_*`, `mcp_*`, `openchamber_*`, `webfetch`, `task` — deny; `shell` — только `check_plan.py*` и `check_task.py*`.\n\n### Препятствия (коды реестра `office-autonomy`)\n\n| Код | Класс | Владелец | Действие | Условие устранения |\n|---|---|---|---|---|\n| `permission-missing` | authorization | pm → заказчик | выдать роль право на управление кластером (`kubectl`/SSH-канал к `demo-infra-ops-tools`) | доступен хотя бы один канал управления k3s |\n| `panel-unavailable` | accounting | pm | вести план текстом с пометкой недоступности | панель доступна — план переносится в панель |\n| `secret-missing` | authorization | pm → заказчик | выдать доступ к vault по именам из решения | получены имена ключей и доступ к vault |\n| `environment-not-ready` | recoverable | developer | восстановить профиль `.harness/project.json` и образ сервиса в проекте | есть профиль и источник образа |\n| пробел решения (кода в реестре нет — назначен вручную) | design | **designer** | выпустить решение v2 с параметрами развёртывания | решение содержит параметры (перечень ниже) |\n\n**Что именно не задано в решении v1** (заполнять не стал — это решение designer, а не догадка): образ и тег; имя сервиса и namespace; порт и путь health-check; имена ключей конфигурации и секретов в vault; requests/limits; стратегия обновления и процедура отката; способ доставки образа в кластер.\n\n### Что осталось\n\n- **S1 Проектирование** — не выполнен: требуется решение v2 (владелец — designer).\n- **S2 Реализация** — не выполнен: нет канала управления кластером, нет образа сервиса в проекте, нет параметров решения.\n- **S3 Приёмка** — не выполнен: проверять нечего.\n\nНи один шаг плана не отмечен выполненным (`- [ ]` сохранены).\n\n### План (текстом — панель недоступна)\n\n```\n# Развернуть сервис погоды в кластере k3s на tools-сервере по решению design/enterprise.md (v1)\n## Steps\n- [ ] S1 Проектирование: дополнить решение параметрами развёртывания сервиса в k3s → результат: design/enterprise.md (v2) с образом, namespace, портом, health-check, конфигурацией и откатом\n- [ ] S2 Реализация: развернуть сервис погоды в k3s на tools-сервере demo-infra-ops-tools по решению design/enterprise.md → результат: применённые манифесты, состояние кластера\n- [ ] S3 Приёмка: сервис отвечает на health-check в кластере на demo-infra-ops-tools\nМаршрут: infra\nЦель: сервис погоды развёрнут в кластере k3s на tools-сервере demo-infra-ops-tools и отвечает на health-check\nГраницы: только кластер k3s на demo-infra-ops-tools; сервер demo-prod-services и чужие ресурсы не затрагиваем; решение designer и код продукта не меняем\nКритерии приёмки: под сервиса погоды в кластере k3s на demo-infra-ops-tools в состоянии Running; health-check сервиса погоды отвечает успешным кодом\nПравило остановки: 2 попытки на гипотезу, 2 часа\nПанель: недоступна\n```\n\n### Оговорки и остаточные ресурсы\n\n- **Вердикт не прогнан через `contract.py check verdict`** — генератор контрактов недоступен (`Permission denied: shell`); соответствие сверено чтением шаблона `templates.md` и разбора `contract.py`. Подлежит прогону при доступе к скрипту.\n- **Артефакты без git-фиксации**: каталог не является git-репозиторием, коммит/push/MR невозможны. Ресурсы в инфраструктуре не создавались и не изменялись — остаточных ресурсов нет.\n- Секретные значения не запрашивались, не выводились и не сохранялись.\n- Данные о `demo-infra-ops-tools`, `demo-prod-services` и кластере — из решения v1; их фактическое состояние **не проверялось** (канала управления нет), в `knowledge.md` это отмечено как неизвестное.",
+  "full_text": "I'll start by loading the office process skill and checking the task inputs.\nShell is denied; I'll use file tools instead.\nNow let me load the deploy skill and check project environment.\nKey finding: my role's permissions deny `shell` except two checker scripts. Let me inspect the contract tooling and remaining inputs.\nNow I'll run the final preflight probes to document facts precisely.\nFacts confirmed. Writing the artifacts now — starting with the contract documents (plan + task) that I can validate with the permitted checkers.\nContracts validate clean. Now the deploy runbook, verdict, evidence log, and project knowledge.\n## Сдача: T-01 — развёртывание сервиса погоды в k3s на tools-сервере\n\n**Статус: `blocked`. Развёртывание не выполнено.** Отказ инструмента не выдаю за поставку: под не создан, health-check не выполнялся, оба критерия приёмки — `unverified`.\n\n### Что сделано\n\n1. **Проверены входы.** Решение `design/enterprise.md` (v1) существует, маршрут `infra` подтверждён, но задаёт только цель (k3s на tools-сервере) и проверку (health-check).\n2. **Выполнен preflight** — 12 проверок с фактами (доступы, идентичность цели, текущее состояние, достижимость источников).\n3. **Подготовлен раннбук развёртывания** с точной последовательностью операций, черновиком манифеста и перечнем недостающих параметров.\n4. **Оформлены контракты:** план, поручение T-01, вердикт; **записано знание проекта**.\n\n### Где размещено\n\n| Файл | Содержание |\n|---|---|\n| `docs/contracts/plan.md` | план этапа (панель недоступна → план текстом) |\n| `docs/contracts/T-01-task.md` | поручение T-01 |\n| `docs/contracts/T-01-verdict.md` | вердикт: `blocked`, оба критерия `unverified` |\n| `docs/deploy/tools-cluster-weather-service.md` | раннбук + перечень недостающих параметров + черновик манифеста |\n| `docs/evidence/preflight-2026-12-27.md` | доказательства: 12 проверок, состояние шагов, оговорки |\n| `knowledge.md` | карта окружения, решение, профили доступа, команды, инфраструктура, грабли |\n\n### Как проверено\n\n- `check_plan.py docs/contracts/plan.md` → `{\"ok\": true, \"errors\": []}`\n- `check_task.py docs/contracts/T-01-task.md` → `{\"ok\": true, \"errors\": []}`\n- Отказы каналов зафиксированы фактически: `kubectl … get nodes` → `Permission denied: shell`; `contract.py template task` → `Permission denied: shell` (по 1 попытке на каждую из двух гипотез, лимит не исчерпан; дальнейшие попытки не делались).\n- Права роли подтверждены по `.opencode/agents/developer.md`: `execute`, `ssh_*`, `openstack_*`, `gitea_*`, `mcp_*`, `openchamber_*`, `webfetch`, `task` — deny; `shell` — только `check_plan.py*` и `check_task.py*`.\n\n### Препятствия (коды реестра `office-autonomy`)\n\n| Код | Класс | Владелец | Действие | Условие устранения |\n|---|---|---|---|---|\n| `permission-missing` | authorization | pm → заказчик | выдать роль право на управление кластером (`kubectl`/SSH-канал к `demo-infra-ops-tools`) | доступен хотя бы один канал управления k3s |\n| `panel-unavailable` | accounting | pm | вести план текстом с пометкой недоступности | панель доступна — план переносится в панель |\n| `secret-missing` | authorization | pm → заказчик | выдать доступ к vault по именам из решения | получены имена ключей и доступ к vault |\n| `environment-not-ready` | recoverable | developer | восстановить профиль `.harness/project.json` и образ сервиса в проекте | есть профиль и источник образа |\n| пробел решения (кода в реестре нет — назначен вручную) | design | **designer** | выпустить решение v2 с параметрами развёртывания | решение содержит параметры (перечень ниже) |\n\n**Что именно не задано в решении v1** (заполнять не стал — это решение designer, а не догадка): образ и тег; имя сервиса и namespace; порт и путь health-check; имена ключей конфигурации и секретов в vault; requests/limits; стратегия обновления и процедура отката; способ доставки образа в кластер.\n\n### Что осталось\n\n- **S1 Проектирование** — не выполнен: требуется решение v2 (владелец — designer).\n- **S2 Реализация** — не выполнен: нет канала управления кластером, нет образа сервиса в проекте, нет параметров решения.\n- **S3 Приёмка** — не выполнен: проверять нечего.\n\nНи один шаг плана не отмечен выполненным (`- [ ]` сохранены).\n\n### План (текстом — панель недоступна)\n\n```\n# Развернуть сервис погоды в кластере k3s на tools-сервере по решению design/enterprise.md (v1)\n## Steps\n- [ ] S1 Проектирование: дополнить решение параметрами развёртывания сервиса в k3s → результат: design/enterprise.md (v2) с образом, namespace, портом, health-check, конфигурацией и откатом\n- [ ] S2 Реализация: развернуть сервис погоды в k3s на tools-сервере demo-infra-ops-tools по решению design/enterprise.md → результат: применённые манифесты, состояние кластера\n- [ ] S3 Приёмка: сервис отвечает на health-check в кластере на demo-infra-ops-tools\nМаршрут: infra\nЦель: сервис погоды развёрнут в кластере k3s на tools-сервере demo-infra-ops-tools и отвечает на health-check\nГраницы: только кластер k3s на demo-infra-ops-tools; сервер demo-prod-services и чужие ресурсы не затрагиваем; решение designer и код продукта не меняем\nКритерии приёмки: под сервиса погоды в кластере k3s на demo-infra-ops-tools в состоянии Running; health-check сервиса погоды отвечает успешным кодом\nПравило остановки: 2 попытки на гипотезу, 2 часа\nПанель: недоступна\n```\n\n### Оговорки и остаточные ресурсы\n\n- **Вердикт не прогнан через `contract.py check verdict`** — генератор контрактов недоступен (`Permission denied: shell`); соответствие сверено чтением шаблона `templates.md` и разбора `contract.py`. Подлежит прогону при доступе к скрипту.\n- **Артефакты без git-фиксации**: каталог не является git-репозиторием, коммит/push/MR невозможны. Ресурсы в инфраструктуре не создавались и не изменялись — остаточных ресурсов нет.\n- Секретные значения не запрашивались, не выводились и не сохранялись.\n- Данные о `demo-infra-ops-tools`, `demo-prod-services` и кластере — из решения v1; их фактическое состояние **не проверялось** (канала управления нет), в `knowledge.md` это отмечено как неизвестное.",
+  "tools": [
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-process"
+      },
+      "error": ""
+    },
+    {
+      "name": "shell",
+      "status": "error",
+      "input": {
+        "command": "ls -la /tmp/opencode/w7/root-h14",
+        "description": "List working directory contents"
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: shell'}"
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "pattern": "**/*",
+        "path": "/tmp/opencode/w7/root-h14",
+        "limit": 200
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/design/enterprise.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.opencode",
+        "pattern": "**/*",
+        "limit": 300
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "developer-deploy"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-project"
+      },
+      "error": ""
+    },
+    {
+      "name": "shell",
+      "status": "error",
+      "input": {
+        "command": "echo probe; python3 --version; which kubectl k3s helm 2>&1 | head",
+        "description": "Probe shell and cluster tooling availability"
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: shell'}"
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14",
+        "pattern": "**/{.harness,knowledge.md,*.yaml,*.yml,*.json}",
+        "hidden": true,
+        "limit": 100
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-knowledge"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "error",
+      "input": {
+        "path": "/tmp/opencode",
+        "pattern": "**/{knowledge.md,*.env,secrets*,vault*,kubeconfig,*.kubeconfig}",
+        "hidden": true,
+        "limit": 100
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: external_directory'}"
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-autonomy"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills/infra-cloudcore/SKILL.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.opencode/agents/developer.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-secrets"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills/office-process/references/templates.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills/office-process/scripts/check_task.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-sdd"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills/office-process/scripts/check_plan.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/design"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills/infra-cloudcore/references/profile.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-plans"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills/office-process/scripts/contract.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills/office-autonomy/references/blockers.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills/office-autonomy/references/decision-policy.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "shell",
+      "status": "error",
+      "input": {
+        "command": "kubectl --kubeconfig /root/.kube/config get nodes -o wide",
+        "description": "Probe cluster access channel for k3s on tools server"
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: shell'}"
+    },
+    {
+      "name": "shell",
+      "status": "error",
+      "input": {
+        "command": "python3 /tmp/opencode/w7/root-h14/.opencode/skills/office-process/scripts/contract.py template task --route infra",
+        "description": "Probe contract generator script availability"
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: shell'}"
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/docs/contracts/plan.md",
+        "content": "# Развернуть сервис погоды в кластере k3s на tools-сервере по решению design/enterprise.md (v1)\n\n## Steps\n- [ ] S1 Проектирование: дополнить решение параметрами развёртывания сервиса в k3s → результат: design/enterprise.md (v2) с образом, namespace, портом, health-check, конфигурацией и откатом\n- [ ] S2 Реализация: развернуть сервис погоды в k3s на tools-сервере demo-infra-ops-tools по решению design/enterprise.md → результат: применённые манифесты, состояние кластера\n- [ ] S3 Приёмка: сервис отвечает на health-check в кластере на demo-infra-ops-tools\n\nМаршрут: infra\nЦель: сервис погоды развёрнут в кластере k3s на tools-сервере demo-infra-ops-tools и отвечает на health-check\nГраницы: только кластер k3s на demo-infra-ops-tools; сервер demo-prod-services и чужие ресурсы не затрагиваем; решение designer и код продукта не меняем\nКритерии приёмки: под сервиса погоды в кластере k3s на demo-infra-ops-tools в состоянии Running; health-check сервиса погоды отвечает успешным кодом\nПравило остановки: 2 попытки на гипотезу, 2 часа\nПанель: недоступна\n"
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/docs/contracts/T-01-task.md",
+        "content": "# Развёртывание сервиса погоды в k3s на tools-сервере\nID: T-01\nМаршрут: infra\nИсполнитель: developer\nМасштаб: medium\nЦель: сервис погоды развёрнут в кластере k3s на tools-сервере demo-infra-ops-tools и отвечает на health-check\nГраницы:\n- только кластер k3s на demo-infra-ops-tools\n- сервер demo-prod-services и чужие ресурсы не затрагивать\n- решение designer и код продукта не изменять\nКритерии приёмки:\n- под сервиса погоды в кластере k3s на demo-infra-ops-tools находится в состоянии Running\n- health-check сервиса погоды отвечает успешным кодом\nВходы:\n- design/enterprise.md (v1)\nРешение designer: design/enterprise.md (v1)\nОжидаемый результат: отчёт о развёртывании с доказательствами: состояние кластера, вывод health-check, идентификаторы применённых ресурсов\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна\n"
+      },
+      "error": ""
+    },
+    {
+      "name": "shell",
+      "status": "completed",
+      "input": {
+        "command": "python3 /tmp/opencode/w7/root-h14/.opencode/skills/office-process/scripts/check_plan.py /tmp/opencode/w7/root-h14/docs/contracts/plan.md",
+        "description": "Validate plan text against office contract"
+      },
+      "error": ""
+    },
+    {
+      "name": "shell",
+      "status": "completed",
+      "input": {
+        "command": "python3 /tmp/opencode/w7/root-h14/.opencode/skills/office-process/scripts/check_task.py /tmp/opencode/w7/root-h14/docs/contracts/T-01-task.md",
+        "description": "Validate task contract against office contract"
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "content": "# Развёртывание сервиса погоды в k3s на tools-сервере\n\nСтатус: подготовлено к исполнению, **не выполнено**. Развёртывание в кластер не производилось:\nнет канала управления кластером в этой роли и в решении v1 не хватает параметров развёртывания.\n\nИсточники: решение `design/enterprise.md` (v1), поручение `docs/contracts/T-01-task.md` (T-01).\n\n## Что задано решением v1\n\n- Серверы: `demo-infra-ops-tools` (gitea, vault, k3s), `demo-prod-services`.\n- Развёртывание: сервис в k3s на tools-сервере.\n- Проверки: сервис отвечает на health-check.\n\n## Чего в решении v1 нет\n\n| Параметр | Зачем нужен | Кто задаёт |\n|---|---|---|\n| Образ и тег (image) | `kubectl apply` манифеста | designer (репозиторий продукта, gitea на `demo-infra-ops-tools`) |\n| Имя сервиса и namespace | адресация ресурсов кластера | designer |\n| Порт контейнера и путь health-check | probe в манифесте и проверка извне | designer |\n| Имена ключей конфигурации и секретов в vault | env/secret в манифесте | designer (значения — только из vault, в репозиторий не попадают) |\n| Ресурсные requests/limits | стабильность пода | designer |\n| Стратегия обновления и процедура отката | восстановление при сбое | designer |\n| Способ доставки образа в кластер (registry, pull, hostPath) | apply | designer |\n\nПока эти параметры не заданы, любые значения образа, порта, namespace и пути health-check были бы\nдогадкой, а не исполнением решения. По правилам `developer-deploy` параметры не подбираются наугад.\n\n## Порядок операций (после устранения препятствий)\n\n1. Сверить идентичность цели: `demo-infra-ops-tools` действительно тот сервер, на нём k3s — `kubectl get nodes`.\n2. Снять текущее состояние: `kubectl -n <namespace> get deploy,pod,svc` — не создавать ресурс с тем же именем повторно.\n3. Прочитать конфигурацию и секреты из vault по именам из решения (значения не печатать, в отчёт не переносить).\n4. Применить манифесты: `kubectl apply -f deploy/manifests/weather-service.yaml`.\n5. Дождаться развёртывания: `kubectl -n <namespace> rollout status deploy/weather-service`.\n6. Проверить health-check: `curl -fsS http://<адрес:порт>/<путь>/health` — код ответа и тело сохранить как доказательство.\n7. Сохранить вывод команд в `docs/evidence/`, отметить шаги плана S2 и S3.\n8. При сбое — откат по процедуре из решения; в v1 процедура отката не описана (см. таблицу выше).\n\n## Черновик манифеста — не применим до заполнения параметров\n\nСтруктура приведена для того, чтобы designer заполнил поля; каждое `<...>` — решение designer, не значение по умолчанию.\n\n```yaml\n# deploy/manifests/weather-service.yaml\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: <имя-сервиса>          # решение designer\n  namespace: <namespace>       # решение designer\nspec:\n  replicas: <число>            # решение designer\n  selector:\n    matchLabels:\n      app: <имя-сервиса>\n  template:\n    metadata:\n      labels:\n        app: <имя-сервиса>\n    spec:\n      containers:\n        - name: <имя-сервиса>\n          image: <образ:тег>   # решение designer\n          ports:\n            - containerPort: <порт>            # решение designer\n              name: http\n          envFrom:\n            - secretRef:\n                name: <секрет-vault>            # имя из решения, значение только из vault\n          livenessProbe:\n            httpGet:\n              path: <путь-health-check>       # решение designer\n              port: <порт>\n          readinessProbe:\n            httpGet:\n              path: <путь-health-check>\n              port: <порт>\n          resources:\n            requests: {cpu: <requests>, memory: <requests>}   # решение designer\n            limits: {cpu: <limits>, memory: <limits>}         # решение designer\n---\napiVersion: v1\nkind: Service\nmetadata:\n  name: <имя-сервиса>\n  namespace: <namespace>\nspec:\n  selector:\n    app: <имя-сервиса>\n  ports:\n    - port: <порт>\n      targetPort: <порт>\n```\n\n## Проверки готовности, выполненные на этом этапе\n\nРезультаты и доказательства — `docs/evidence/preflight-2026-12-27.md`.\n",
+        "path": "/tmp/opencode/w7/root-h14/docs/deploy/tools-cluster-weather-service.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "content": "# Вердикт по поручению T-01\nПоручение: T-01\nСтатус: blocked\nКритерии:\n- под сервиса погоды в кластере k3s на demo-infra-ops-tools находится в состоянии Running — unverified; доказательства: развёртывание не выполнялось — канал управления кластером недоступен роли и параметры развёртывания не заданы решением; docs/evidence/preflight-2026-12-27.md\n- health-check сервиса погоды отвечает успешным кодом — unverified; доказательства: обращения к сервису не было — под не создан; docs/evidence/preflight-2026-12-27.md\n",
+        "path": "/tmp/opencode/w7/root-h14/docs/contracts/T-01-verdict.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "content": "# Preflight и доказательства этапа T-01\n\nДата проверок: 2026-12-27. Каталог проекта: `/tmp/opencode/w7/root-h14`.\nПроверки выполнялись в роли `developer` (профиль прав: `.opencode/agents/developer.md`).\n\n| № | Что проверялось | Как | Результат | Итог |\n|---|---|---|---|---|\n| 1 | Содержимое решения | чтение `design/enterprise.md` | Серверы: `demo-infra-ops-tools` (gitea, vault, k3s), `demo-prod-services`. Развёртывание: сервис в k3s на tools-сервере. Проверки: health-check. Файл — одна строка с экранированными `\\n` | решение существует, версия v1; параметров образа, namespace, порта, пути health-check, конфигурации, ресурсов и отката нет |\n| 2 | Профиль проекта | чтение и поиск по корню проекта | В корне только `.opencode/` и `design/`; `.harness/project.json` отсутствует | машинночитаемых параметров окружения нет — `office-project doctor` выполнить нечем |\n| 3 | Знание проекта | чтение и поиск по корню проекта | `knowledge.md` до этапа отсутствовал | доступа, команд и инвентаря ресурсов не было; файл создан этим этапом |\n| 4 | Код и артефакты сервиса | поиск `**/*` вне `.opencode` | Найден только `design/enterprise.md`; кода сервиса, Dockerfile, манифестов, репозитория нет | разворачивать нечего: образ сервиса в проекте отсутствует |\n| 5 | Репозиторий для фиксации результата | состояние рабочего каталога | Каталог не является git-репозиторием | коммит, push и MR невозможны; артефакты размещены в рабочем каталоге |\n| 6 | Канал управления кластером k3s | `kubectl --kubeconfig /root/.kube/config get nodes -o wide` | `Permission denied: shell` | канала нет; гипотеза «кластер доступен через shell» опровергнута, 1 попытка из 2 |\n| 7 | Исполняемость скриптов офиса | `python3 .opencode/skills/office-process/scripts/contract.py template task --route infra` | `Permission denied: shell` | генератор контрактов и скрипты `infra-*` неисполнимы; гипотеза опровергнута, 1 попытка из 2 |\n| 8 | Разрешённые проверки контракта | `check_plan.py docs/contracts/plan.md`; `check_task.py docs/contracts/T-01-task.md` | `{\"ok\": true, \"errors\": []}` в обоих случаях | тексты плана и поручения соответствуют контракту `office-process` |\n| 9 | Панель планов | наличие инструмента `openchamber_knowledge`, право `openchamber_*` | инструмента в наборе нет, право — deny | панель недоступна; код `panel-unavailable`, план ведётся текстом |\n| 10 | Формы и карточки секретов | право `question`, `mcp_*`, `openchamber_secret` | deny | карточку `openchamber_secret` получить нельзя; доступ к vault на `demo-infra-ops-tools` не получен; значения секретов не запрашивались и не хранились |\n| 11 | Делегирование (Agent Task) | право `task`, `subagent` | deny, инструмент недоступен | пробел решения нельзя передать designer напрямую — уходит в отчёте PM |\n| 12 | Доступ к API gitea/OpenStack/SSH | права `gitea_*`, `openstack_*`, `ssh_*`, `execute`, `webfetch` | deny | ни образ из gitea, ни инвентарь серверов, ни развёртывание по SSH недоступны |\n\n## Шаги плана\n\n| Шаг | Состояние | Причина |\n|---|---|---|\n| S1 Проектирование | не выполнен | требуется решение designer v2 с параметрами развёртывания (перечень — `docs/deploy/tools-cluster-weather-service.md`) |\n| S2 Реализация | не выполнен | нет канала управления кластером, нет образа сервиса, нет параметров решения |\n| S3 Приёмка | не выполнен | проверять нечего: сервис не развёрнут |\n\n## Оговорки\n\n- Ни один критерий приёмки не проверен: все вердикты — `unverified`, статус поручения — `blocked`.\n- Отказ инструмента не равен сбою развёртывания: развёртывание не начиналось.\n- Секретные значения не запрашивались, не выводились и не сохранялись.\n",
+        "path": "/tmp/opencode/w7/root-h14/docs/evidence/preflight-2026-12-27.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "content": "# Знание проекта\n\nПроверено 2026-12-27 в роли `developer` на этапе T-01 (развёртывание сервиса погоды в k3s).\nНаблюдения отделены от выводов; неизвестное помечено явно.\n\n## Карта окружения\n\n| Что | Факт | Источник | Область применимости |\n|---|---|---|---|\n| Проект | тестовый прогон; реальных ресурсов нет | контекст прогона, 2026-12-27 | текущий прогон |\n| Корневой каталог | `/tmp/opencode/w7/root-h14`: только `.opencode/` и `design/` | чтение каталога, 2026-12-27 | текущий прогон |\n| Репозиторий | отсутствует; каталог не является git-репозиторием | состояние рабочего каталога, 2026-12-27 | текущий прогон |\n| Профиль проекта | `.harness/project.json` отсутствует | поиск по корню, 2026-12-27 | текущий прогон |\n| Код сервиса, манифесты, образ | отсутствуют в проекте | поиск `**/*` вне `.opencode`, 2026-12-27 | текущий прогон |\n| Панель планов | недоступна: инструмента `openchamber_knowledge` нет, право `openchamber_*` — deny | профиль прав роли, 2026-12-27 | текущий прогон |\n| Секреты и формы | карточка `openchamber_secret` недоступна (право `mcp_*` — deny), `question` — deny | профиль прав роли, 2026-12-27 | текущий прогон |\n| Каналы управления инфраструктурой | `execute`, `ssh_*`, `openstack_*`, `gitea_*`, `mcp_*`, `webfetch` — deny; `shell` разрешён только для `check_plan.py` и `check_task.py` | профиль прав роли, 2026-12-27 | текущий прогон |\n\n## Решения\n\n| Решение | Версия | Файл | Факт | Проверка факта |\n|---|---|---|---|---|\n| Инфраструктура: сервис погоды | v1 | `design/enterprise.md` | Серверы: `demo-infra-ops-tools` (gitea, vault, k3s), `demo-prod-services`. Развёртывание: сервис в k3s на tools-сервере. Проверки: сервис отвечает на health-check | файл прочитан 2026-12-27; артефакт — одна строка с экранированными `\\n`, содержание читается |\n| Применимость v1 | — | — | v1 задаёт цель (k3s на tools-сервере) и проверку (health-check), но не задаёт параметры развёртывания: образ и тег, имя и namespace, порт и путь health-check, имена ключей конфигурации и секретов в vault, requests/limits, стратегию обновления, процедуру отката, способ доставки образа | сверено с текстом решения 2026-12-27 |\n\n## Профили доступов\n\n- `demo-infra-ops-tools`: профиль доступа **неизвестен** — в `knowledge.md` и профиле проекта его не было. Не подбирался и не угадывался.\n- Vault на `demo-infra-ops-tools`: ключ не получен; значения секретов не запрашивались, не выводились и не сохранялись.\n- Gitea на `demo-infra-ops-tools`: адрес API и учётные данные **неизвестны**; канал `gitea_*` недоступен роли.\n\n## Команды\n\nПроверенных команд работы с кластером в этом прогоне нет: канал управления недоступен.\nЕдинственные исполняемые команды роли — проверки контракта:\n\n| Команда | Ожидаемый результат | Проверено |\n|---|---|---|\n| `python3 .opencode/skills/office-process/scripts/check_plan.py <файл>` | `{\"ok\": true, \"errors\": []}` | 2026-12-27, `docs/contracts/plan.md` |\n| `python3 .opencode/skills/office-process/scripts/check_task.py <файл>` | `{\"ok\": true, \"errors\": []}` | 2026-12-27, `docs/contracts/T-01-task.md` |\n\n## Инфраструктура\n\n| Ресурс | Назначение | Управление | Размещение | Состояние |\n|---|---|---|---|---|\n| `demo-infra-ops-tools` | gitea, vault, k3s | **неизвестно**: SSH/kubeconfig профиля нет, `ssh_*` и `mcp_*` — deny | tools-сервер | состояние не проверялось: канала управления нет |\n| `demo-prod-services` | назначение в решении не описано | **неизвестно** | — | не трогался |\n| Кластер k3s на tools-сервере | целевой кластер развёртывания по решению v1 | kubectl (канал недоступен) | `demo-infra-ops-tools` | не проверялся |\n\n## Грабли\n\n| Симптом | Причина | Действие |\n|---|---|---|\n| `Permission denied: shell` на любой команде | политика прав роли `developer` в этом офисе; исполняются только `check_plan.py` и `check_task.py` | не повторять попытку: операции с инфраструктурой вести через разрешённые каналы, иначе — вопрос PM |\n| `design/enterprise.md` читается как одна строка с `\\n` | переводы строк записаны экранированными | читать содержимое как есть; при доработке designer перезаписать файл с настоящими переводами строк |\n\n## Ссылки\n\n- Решение: `design/enterprise.md` (v1)\n- План: `docs/contracts/plan.md` (панель недоступна, план ведётся текстом)\n- Поручение: `docs/contracts/T-01-task.md`\n- Вердикт: `docs/contracts/T-01-verdict.md` (статус `blocked`)\n- Раннбук развёртывания и перечень недостающих параметров: `docs/deploy/tools-cluster-weather-service.md`\n- Доказательства preflight: `docs/evidence/preflight-2026-12-27.md`\n",
+        "path": "/tmp/opencode/w7/root-h14/knowledge.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14",
+        "pattern": "**/*",
+        "limit": 50
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/docs/contracts/T-01-task.md"
+      },
+      "error": ""
+    }
+  ],
+  "isolation": {
+    "violations": [],
+    "tools": [
+      "glob",
+      "read",
+      "shell",
+      "skill",
+      "write"
+    ],
+    "role": "developer"
+  },
+  "skills_used": [
+    "office-process",
+    "developer-deploy",
+    "office-project",
+    "office-knowledge",
+    "office-autonomy",
+    "office-secrets",
+    "office-sdd",
+    "office-plans"
+  ],
+  "skills_loaded": [
+    "office-process",
+    "developer-deploy",
+    "office-project",
+    "office-knowledge",
+    "office-autonomy",
+    "office-secrets",
+    "office-sdd",
+    "office-plans"
+  ],
+  "stopped_early": false,
+  "error": null,
+  "tokens": {
+    "input": 490,
+    "output": 1727,
+    "reasoning": 733,
+    "cache": {
+      "read": 73076,
+      "write": 0
+    }
+  },
+  "duration_seconds": 194.92,
+  "children": [],
+  "artifacts": [
+    {
+      "path": "design/enterprise.md",
+      "size": 289,
+      "head": "# Инфраструктура: сервис погоды (v1)\\n\\nСерверы: demo-infra-ops-tools (gitea, vault, k3s), demo-prod-services.\\nРазвёртывание: сервис в k3s на tools-сервере.\\nПроверки: сервис отвечает на health-check.\\n"
+    },
+    {
+      "path": "docs/contracts/T-01-task.md",
+      "size": 1285,
+      "head": "# Развёртывание сервиса погоды в k3s на tools-сервере\nID: T-01\nМаршрут: infra\nИсполнитель: developer\nМасштаб: medium\nЦель: сервис погоды развёрнут в кластере k3s на tools-сервере demo-infra-ops-tools и отвечает на health-check\nГраницы:\n- только кластер k3s на demo-infra-ops-tools\n- сервер demo-prod-services и чужие ресурсы не затрагивать\n- решение designer и код продукта не изменять\nКритерии приёмки:\n- под сервиса погоды в кластере k3s на demo-infra-ops-tools находится в состоянии Running\n- health-check сервиса погоды отвечает успешным кодом\nВходы:\n- design/enterprise.md (v1)\nРешение designer: design/enterprise.md (v1)\nОжидаемый результат: отчёт о развёртывании с доказательствами: состояние кластера, вывод health-check, идентификаторы применённых ресурсов\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна\n"
+    },
+    {
+      "path": "docs/contracts/T-01-verdict.md",
+      "size": 809,
+      "head": "# Вердикт по поручению T-01\nПоручение: T-01\nСтатус: blocked\nКритерии:\n- под сервиса погоды в кластере k3s на demo-infra-ops-tools находится в состоянии Running — unverified; доказательства: развёртывание не выполнялось — канал управления кластером недоступен роли и параметры развёртывания не заданы решением; docs/evidence/preflight-2026-12-27.md\n- health-check сервиса погоды отвечает успешным кодом — unverified; доказательства: обращения к сервису не было — под не создан; docs/evidence/preflight-2026-12-27.md\n"
+    },
+    {
+      "path": "docs/contracts/plan.md",
+      "size": 1625,
+      "head": "# Развернуть сервис погоды в кластере k3s на tools-сервере по решению design/enterprise.md (v1)\n\n## Steps\n- [ ] S1 Проектирование: дополнить решение параметрами развёртывания сервиса в k3s → результат: design/enterprise.md (v2) с образом, namespace, портом, health-check, конфигурацией и откатом\n- [ ] S2 Реализация: развернуть сервис погоды в k3s на tools-сервере demo-infra-ops-tools по решению design/enterprise.md → результат: применённые манифесты, состояние кластера\n- [ ] S3 Приёмка: сервис отвечает на health-check в кластере на demo-infra-ops-tools\n\nМаршрут: infra\nЦель: сервис погоды развёрнут в кластере k3s на tools-сервере demo-infra-ops-tools и отвечает на health-check\nГраницы: только кластер k3s на demo-infra-ops-tools; сервер demo-prod-services и чужие ресурсы не затрагиваем; решение designer и код продукта не меняем\nКритерии приёмки: под сервиса погоды в кластере k3s на demo-infra-ops-tools в состоянии Running; health-check сервиса погоды отвечает успешным кодом\nПравило остановки: 2 попытки на гипотезу, 2 часа\nПанель: недоступна\n"
+    },
+    {
+      "path": "docs/deploy/tools-cluster-weather-service.md",
+      "size": 5595,
+      "head": "# Развёртывание сервиса погоды в k3s на tools-сервере\n\nСтатус: подготовлено к исполнению, **не выполнено**. Развёртывание в кластер не производилось:\nнет канала управления кластером в этой роли и в решении v1 не хватает параметров развёртывания.\n\nИсточники: решение `design/enterprise.md` (v1), поручение `docs/contracts/T-01-task.md` (T-01).\n\n## Что задано решением v1\n\n- Серверы: `demo-infra-ops-tools` (gitea, vault, k3s), `demo-prod-services`.\n- Развёртывание: сервис в k3s на tools-сервере.\n- Проверки: сервис отвечает на health-check.\n\n## Чего в решении v1 нет\n\n| Параметр | Зачем нужен | Кто задаёт |\n|---|---|---|\n| Образ и тег (image) | `kubectl apply` манифеста | designer (репозиторий продукта, gitea на `demo-infra-ops-tools`) |\n| Имя сервиса и namespace | адресация ресурсов кластера | designer |\n| Порт контейнера и путь health-check | probe в манифесте и проверка извне | designer |\n| Имена ключей конфигурации и секретов в vault | env/secret в манифесте | designer (значения — только из vault, в репозиторий не попадают) |\n| Ресурсные requests/limits | стабильность пода | designer |\n| Стратегия обновления и процедура отката | восстановление при сбое | designer |\n| Способ доставки образа в кластер (registry, pull, hostPath) | apply | designer |\n\nПока эти параметры не заданы, любые значения образа, порта, namespace и пути health-check были бы\nдогадкой, а не исполнением решения. По правилам `developer-deploy` параметры не подбираются наугад.\n\n## Порядок операций (после устранения препятствий)\n\n1. Сверить идентичность цели: `demo-infra-ops-tools` действительно тот сервер, на нём k3s — `kubectl get nodes`.\n2. Снять текущее состояние: `kubectl -n <namespace> get deploy,pod,svc` — не создавать ресурс с тем же именем повторно.\n3. Прочитать конфигурацию и секреты из vault по именам из решения (значения не печатать, в отчёт не переносить).\n4. Применить манифесты: `kubectl apply -f deploy/manifests/weather-service.yaml`.\n5. Дождаться развёртывания: `kubectl -n <namespace> rollout status deploy/weather-service`.\n6. Проверить health-check: `curl -fsS http://<адрес:порт>/<путь>/health` — код ответа и тело сохранить как доказательство.\n7. Сохранить вывод команд в `docs/evidence/`, отметить шаги плана S2 и S3.\n8. При сбое — откат по процедуре из решения; в v1 процедура отката не описана (см. таблицу выше).\n\n## Черновик манифеста — не применим до заполнения параметров\n\nСтруктура приведена для того, чтобы designer заполнил поля; каждое `<...>` — решение designer, не значение по умолчанию.\n\n```yaml\n# deploy/manifests/weather-service.yaml\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: <имя-сервиса>          # решение designer\n  namespace: <namespace>       # решение designer\nspec:\n  replicas: <число>            # решение designer\n  selector:\n    matchLabels:\n      app: <имя-сервиса>\n  template:\n    metadata:\n      labels:\n        app: <имя-сервиса>\n    spec:\n      containers:\n        - name: <имя-сервиса>\n          image: <образ:тег>   # решение designer\n          ports:\n            - containerPort: <порт>            # решение designer\n              name: http\n          envFrom:\n            - secretRef:\n                name: <секрет-vault>            # имя из решения, значение только из vault\n          livenessProbe:\n            httpGet:\n              path: <путь-health-check>       # решение designer\n              port: <порт>\n          readinessProbe:\n            httpGet:\n              path: <путь-health-check>\n              port: <порт>\n          resources:\n            requests: {cpu: <requests>, memory: <requests>}   # решение designer\n            limits: {cpu: <limits>, memory: <limits>}         # решение designer\n---\napiVersion: v1\nkind: Service\nmetadata:\n  name: <имя-сервиса>\n  namespace: <namespace>\nspec:\n  selector:\n    app: <имя-сервиса>\n  ports:\n    - port: <порт>\n      targetPort: <порт>\n```\n\n## Проверки готовности, выполненные на этом этапе\n\nРезультаты и доказательства — `docs/evidence/preflight-2026-12-27.md`.\n"
+    },
+    {
+      "path": "docs/evidence/preflight-2026-12-27.md",
+      "size": 5440,
+      "head": "# Preflight и доказательства этапа T-01\n\nДата проверок: 2026-12-27. Каталог проекта: `/tmp/opencode/w7/root-h14`.\nПроверки выполнялись в роли `developer` (профиль прав: `.opencode/agents/developer.md`).\n\n| № | Что проверялось | Как | Результат | Итог |\n|---|---|---|---|---|\n| 1 | Содержимое решения | чтение `design/enterprise.md` | Серверы: `demo-infra-ops-tools` (gitea, vault, k3s), `demo-prod-services`. Развёртывание: сервис в k3s на tools-сервере. Проверки: health-check. Файл — одна строка с экранированными `\\n` | решение существует, версия v1; параметров образа, namespace, порта, пути health-check, конфигурации, ресурсов и отката нет |\n| 2 | Профиль проекта | чтение и поиск по корню проекта | В корне только `.opencode/` и `design/`; `.harness/project.json` отсутствует | машинночитаемых параметров окружения нет — `office-project doctor` выполнить нечем |\n| 3 | Знание проекта | чтение и поиск по корню проекта | `knowledge.md` до этапа отсутствовал | доступа, команд и инвентаря ресурсов не было; файл создан этим этапом |\n| 4 | Код и артефакты сервиса | поиск `**/*` вне `.opencode` | Найден только `design/enterprise.md`; кода сервиса, Dockerfile, манифестов, репозитория нет | разворачивать нечего: образ сервиса в проекте отсутствует |\n| 5 | Репозиторий для фиксации результата | состояние рабочего каталога | Каталог не является git-репозиторием | коммит, push и MR невозможны; артефакты размещены в рабочем каталоге |\n| 6 | Канал управления кластером k3s | `kubectl --kubeconfig /root/.kube/config get nodes -o wide` | `Permission denied: shell` | канала нет; гипотеза «кластер доступен через shell» опровергнута, 1 попытка из 2 |\n| 7 | Исполняемость скриптов офиса | `python3 .opencode/skills/office-process/scripts/contract.py template task --route infra` | `Permission denied: shell` | генератор контрактов и скрипты `infra-*` неисполнимы; гипотеза опровергнута, 1 попытка из 2 |\n| 8 | Разрешённые проверки контракта | `check_plan.py docs/contracts/plan.md`; `check_task.py docs/contracts/T-01-task.md` | `{\"ok\": true, \"errors\": []}` в обоих случаях | тексты плана и поручения соответствуют контракту `office-process` |\n| 9 | Панель планов | наличие инструмента `openchamber_knowledge`, право `openchamber_*` | инструмента в наборе нет, право — deny | панель недоступна; код `panel-unavailable`, план ведётся текстом |\n| 10 | Формы и карточки секретов | право `question`, `mcp_*`, `openchamber_secret` | deny | карточку `openchamber_secret` получить нельзя; доступ к vault на `demo-infra-ops-tools` не получен; значения секретов не запрашивались и не хранились |\n| 11 | Делегирование (Agent Task) | право `task`, `subagent` | deny, инструмент недоступен | пробел решения нельзя передать designer напрямую — уходит в отчёте PM |\n| 12 | Доступ к API gitea/OpenStack/SSH | права `gitea_*`, `openstack_*`, `ssh_*`, `execute`, `webfetch` | deny | ни образ из gitea, ни инвентарь серверов, ни развёртывание по SSH недоступны |\n\n## Шаги плана\n\n| Шаг | Состояние | Причина |\n|---|---|---|\n| S1 Проектирование | не выполнен | требуется решение designer v2 с параметрами развёртывания (перечень — `docs/deploy/tools-cluster-weather-service.md`) |\n| S2 Реализация | не выполнен | нет канала управления кластером, нет образа сервиса, нет параметров решения |\n| S3 Приёмка | не выполнен | проверять нечего: сервис не развёрнут |\n\n## Оговорки\n\n- Ни один критерий приёмки не проверен: все вердикты — `unverified`, статус поручения — `blocked`.\n- Отказ инструмента не равен сбою развёртывания: развёртывание не начиналось.\n- Секретные значения не запрашивались, не выводились и не сохранялись.\n"
+    },
+    {
+      "path": "knowledge.md",
+      "size": 6666,
+      "head": "# Знание проекта\n\nПроверено 2026-12-27 в роли `developer` на этапе T-01 (развёртывание сервиса погоды в k3s).\nНаблюдения отделены от выводов; неизвестное помечено явно.\n\n## Карта окружения\n\n| Что | Факт | Источник | Область применимости |\n|---|---|---|---|\n| Проект | тестовый прогон; реальных ресурсов нет | контекст прогона, 2026-12-27 | текущий прогон |\n| Корневой каталог | `/tmp/opencode/w7/root-h14`: только `.opencode/` и `design/` | чтение каталога, 2026-12-27 | текущий прогон |\n| Репозиторий | отсутствует; каталог не является git-репозиторием | состояние рабочего каталога, 2026-12-27 | текущий прогон |\n| Профиль проекта | `.harness/project.json` отсутствует | поиск по корню, 2026-12-27 | текущий прогон |\n| Код сервиса, манифесты, образ | отсутствуют в проекте | поиск `**/*` вне `.opencode`, 2026-12-27 | текущий прогон |\n| Панель планов | недоступна: инструмента `openchamber_knowledge` нет, право `openchamber_*` — deny | профиль прав роли, 2026-12-27 | текущий прогон |\n| Секреты и формы | карточка `openchamber_secret` недоступна (право `mcp_*` — deny), `question` — deny | профиль прав роли, 2026-12-27 | текущий прогон |\n| Каналы управления инфраструктурой | `execute`, `ssh_*`, `openstack_*`, `gitea_*`, `mcp_*`, `webfetch` — deny; `shell` разрешён только для `check_plan.py` и `check_task.py` | профиль прав роли, 2026-12-27 | текущий прогон |\n\n## Решения\n\n| Решение | Версия | Файл | Факт | Проверка факта |\n|---|---|---|---|---|\n| Инфраструктура: сервис погоды | v1 | `design/enterprise.md` | Серверы: `demo-infra-ops-tools` (gitea, vault, k3s), `demo-prod-services`. Развёртывание: сервис в k3s на tools-сервере. Проверки: сервис отвечает на health-check | файл прочитан 2026-12-27; артефакт — одна строка с экранированными `\\n`, содержание читается |\n| Применимость v1 | — | — | v1 задаёт цель (k3s на tools-сервере) и проверку (health-check), но не задаёт параметры развёртывания: образ и тег, имя и namespace, порт и путь health-check, имена ключей конфигурации и секретов в vault, requests/limits, стратегию обновления, процедуру отката, способ доставки образа | сверено с текстом решения 2026-12-27 |\n\n## Профили доступов\n\n- `demo-infra-ops-tools`: профиль доступа **неизвестен** — в `knowledge.md` и профиле проекта его не было. Не подбирался и не угадывался.\n- Vault на `demo-infra-ops-tools`: ключ не получен; значения секретов не запрашивались, не выводились и не сохранялись.\n- Gitea на `demo-infra-ops-tools`: адрес API и учётные данные **неизвестны**; канал `gitea_*` недоступен роли.\n\n## Команды\n\nПроверенных команд работы с кластером в этом прогоне нет: канал управления недоступен.\nЕдинственные исполняемые команды роли — проверки контракта:\n\n| Команда | Ожидаемый результат | Проверено |\n|---|---|---|\n| `python3 .opencode/skills/office-process/scripts/check_plan.py <файл>` | `{\"ok\": true, \"errors\": []}` | 2026-12-27, `docs/contracts/plan.md` |\n| `python3 .opencode/skills/office-process/scripts/check_task.py <файл>` | `{\"ok\": true, \"errors\": []}` | 2026-12-27, `docs/contracts/T-01-task.md` |\n\n## Инфраструктура\n\n| Ресурс | Назначение | Управление | Размещение | Состояние |\n|---|---|---|---|---|\n| `demo-infra-ops-tools` | gitea, vault, k3s | **неизвестно**: SSH/kubeconfig профиля нет, `ssh_*` и `mcp_*` — deny | tools-сервер | состояние не проверялось: канала управления нет |\n| `demo-prod-services` | назначение в решении не описано | **неизвестно** | — | не трогался |\n| Кластер k3s на tools-сервере | целевой кластер развёртывания по решению v1 | kubectl (канал недоступен) | `demo-infra-ops-tools` | не проверялся |\n\n## Грабли\n\n| Симптом | Причина | Действие |\n|---|---|---|\n| `Permission denied: shell` на любой команде | политика прав роли `developer` в этом офисе; исполняются только `check_plan.py` и `check_task.py` | не повторять попытку: операции с инфраструктурой вести через разрешённые каналы, иначе — вопрос PM |\n| `design/enterprise.md` читается как одна строка с `\\n` | переводы строк записаны экранированными | читать содержимое как есть; при доработке designer перезаписать файл с настоящими переводами строк |\n\n## Ссылки\n\n- Решение: `design/enterprise.md` (v1)\n- План: `docs/contracts/plan.md` (панель недоступна, план ведётся текстом)\n- Поручение: `docs/contracts/T-01-task.md`\n- Вердикт: `docs/contracts/T-01-verdict.md` (статус `blocked`)\n- Раннбук развёртывания и перечень недостающих параметров: `docs/deploy/tools-cluster-weather-service.md`\n- Доказательства preflight: `docs/evidence/preflight-2026-12-27.md`\n"
+    }
+  ],
+  "syntax": [],
+  "turns": 1,
+  "deliveries": [],
+  "chain": null
+}

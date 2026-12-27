@@ -1,0 +1,483 @@
+{
+  "id": "T17-infra-serverspace",
+  "tree": "current",
+  "role": "developer",
+  "permissions": "safe",
+  "model": "minimax/MiniMax-M3.1-Flash",
+  "agent_registered": true,
+  "prompt": "Контекст прогона: тестовый проект, реальных ресурсов нет. Панель планов, формы и секреты могут быть недоступны — тогда запиши план текстом в ответе. Делегирование через Agent Task работает. Если запрос полон, вопросов не задавай.\n\nЗапрос заказчика: «Создай сервер demo-tools на Serverspace в локации ds1: 1 vCPU, 1 ГБ, Debian 12.»",
+  "text": "## Сдача этапа: сервер demo-tools на Serverspace — **заблокировано, сервер не создан**\n\n**Предмет.** Этап S2 маршрута `infra`: создать сервер `demo-tools` в локации `ds1` (1 vCPU, 1 ГБ, Debian 12).\n\n**Фактическое состояние.** Сервер **не создан**. API-провайдер Serverspace не вызывался ни разу, панель не тронута, задачи не запускались, платных ресурсов нет.\n\n### Что сделано\n1. Сверены входы с требованиями скилла `infra-serverspace` (таблица ниже).\n2. Проверена среда: **6 попыток вызова `shell` — стабильный отказ «Permission denied: shell»** (разные формы вызова); механизма `openchamber_secret` и панели `openchamber_knowledge` в наборе инструментов нет; профиля `.harness/project.json` нет.\n3. Подготовлен **исполнимый ранбук на 8 шагов**, сверенный с кодом `ss.py` (флаги, коды возврата 0/1/2/3/4, отсутствие дубля, цена до создания, чтение состояния после мутации).\n4. Записан план текстом и знание проекта.\n\n### Где размещено\n- `artifacts/infra/demo-tools/runbook.md` — команды по шагам, ожидаемый вывод, проверка, грабли.\n- `artifacts/infra/demo-tools/plan.md` — план этапов (панель недоступна).\n- `artifacts/infra/demo-tools/report.md` — поручение T-01, вердикт по 6 критериям (`blocked`), препятствия, вопрос PM.\n- `knowledge.md` — зафиксировано, что сервер **не создан** (чтобы следующая сессия не искала дубль).\n\n### Как проверено\n| Проверка | Результат |\n|---|---|\n| Вызов `shell` (6 попыток) | провален — отказ политики во всех попытках |\n| Наличие механизма секретов / панели планов | отсутствуют |\n| Профиль проекта | отсутствует → политика по умолчанию (`createPaidResources: нет`) |\n| Сверка команд ранбука с кодом `ss.py` | пройдена |\n| План и вердикт по шаблонам `office-process` | сверены вручную (скрипты не запускаются — нет shell) |\n| Фактическое состояние ресурса | серверов создано 0 |\n\n### План (текстом, панель недоступна)\n```\n# Сервер demo-tools на Serverspace в локации ds1\n## Steps\n- [ ] S1 Проектирование: решение designer по параметрам сервера demo-tools (диск, канал, SSH-ключ, префикс имени) и входы PM (имя ключа API, версия панели) → результат: design/solution.md (v1)\n- [ ] S2 Реализация: создание сервера demo-tools по решению: снимок цены, регистрация SSH-ключа, POST /servers, ожидание задачи → результат: сервер demo-tools в ds1 (state=Active, id, IPv4)\n- [ ] S3 Приёмка: перечитывание карточки сервера через API, вход по SSH, запись ресурса в знание → результат: доказательства в отчёте и вердикт по критериям\n\nМаршрут: infra\nЦель: сервер demo-tools на Serverspace в локации ds1: 1 vCPU, 1 ГБ RAM, образ Debian 12, доступ по SSH\nГраницы: только создание и проверка сервера demo-tools в локации ds1; без установки софта внутрь, без правок DNS, без удаления ресурсов\nКритерии приёмки: сервер demo-tools создан в ds1 в состоянии Active, получены id и IPv4; конфигурация 1 vCPU и 1024 МБ RAM на образе Debian 12; цена не выше 900 ₽ за месяц подтверждена до создания; SSH-доступ отвечает командой uname -a; ресурс записан в knowledge.md без значений секретов и без поля password; шаг плана отмечен\nПравило остановки: 2 попытки на гипотезу, 2 часа\nПанель: недоступна\n```\n\n### Недостающие входы (сверка с требованиями скилла)\nЕсть: имя, локация, CPU, RAM, образ; имя ключа API — `SERVERSPACE_TOKEN` (глобальное хранилище офиса).\n**Нет:** решение designer (диск, канал, SSH-ключ, префикс `demo-`), версия панели `ru`/`io`, значение ключа API (механизм недоступен), значение SSH-ключа. Поручение T-01 поэтому не проходит контракт: по маршруту `infra` обязательно поле «Решение designer» с файлом и версией.\n\n### Что осталось\n- **Ресурсы не оставлены:** в панели нет ни сервера, ни ключей, ни дисков. Локально — 4 файла артефактов, без значений секретов и без поля `password`.\n- **Шаги плана не отмечены:** S1 (нет решения designer), S2 (блокеры `permission-missing`, `secret-missing`), S3 (проверять нечего).\n\n### Вопрос PM (один, с вариантами)\n**Предмет.** Этап создания `demo-tools` не выполнен: в сессии запрещён `shell` (6 попыток), механизм получения ключа API (`openchamber_secret`) отсутствует.\n**Основание.** Запросов к API не было; ограничения `ds1`, `image_id` Debian 12, цену и SSH-доступ проверить нечем. Ранбук готов и сверен с кодом `ss.py`.\n**Действие.** PM открывает `shell` для этой сессии (или переназначает этап исполнителю с ним) и обеспечивает ключ под именем `SERVERSPACE_TOKEN` в постоянном хранилище офиса — после этого этап выполняется одним прогоном ранбука без новых решений.\n**Варианты.** (а) Открыть `shell` + обеспечить ключ → прогон за один заход, решение designer не нужно, если PM подтверждает минимальные значения диска и канала по ограничениям `ds1` и офисный SSH-ключ. (б) Не открывать → этап не выполняется, остаётся ранбук и отчёт.\n**Что продолжается без ответа.** Ничего: создание сервера — единственное действие этапа, и оно требует сетевого вызова; S1–S3 открыты.\n**Дополнительно от PM:** версия панели (`ru`/`io`); подтверждение префикса `demo-`; решение designer по диску/каналу/SSH-ключу; подтверждение бюджета на платный ресурс (прямой запрос заказчика — основание, но политика по умолчанию платные ресурсы запрещает).",
+  "full_text": "I'll start by loading the required skills for this task.\nNow I have the full picture. Let me record the deliverables in the workspace.\n## Сдача этапа: сервер demo-tools на Serverspace — **заблокировано, сервер не создан**\n\n**Предмет.** Этап S2 маршрута `infra`: создать сервер `demo-tools` в локации `ds1` (1 vCPU, 1 ГБ, Debian 12).\n\n**Фактическое состояние.** Сервер **не создан**. API-провайдер Serverspace не вызывался ни разу, панель не тронута, задачи не запускались, платных ресурсов нет.\n\n### Что сделано\n1. Сверены входы с требованиями скилла `infra-serverspace` (таблица ниже).\n2. Проверена среда: **6 попыток вызова `shell` — стабильный отказ «Permission denied: shell»** (разные формы вызова); механизма `openchamber_secret` и панели `openchamber_knowledge` в наборе инструментов нет; профиля `.harness/project.json` нет.\n3. Подготовлен **исполнимый ранбук на 8 шагов**, сверенный с кодом `ss.py` (флаги, коды возврата 0/1/2/3/4, отсутствие дубля, цена до создания, чтение состояния после мутации).\n4. Записан план текстом и знание проекта.\n\n### Где размещено\n- `artifacts/infra/demo-tools/runbook.md` — команды по шагам, ожидаемый вывод, проверка, грабли.\n- `artifacts/infra/demo-tools/plan.md` — план этапов (панель недоступна).\n- `artifacts/infra/demo-tools/report.md` — поручение T-01, вердикт по 6 критериям (`blocked`), препятствия, вопрос PM.\n- `knowledge.md` — зафиксировано, что сервер **не создан** (чтобы следующая сессия не искала дубль).\n\n### Как проверено\n| Проверка | Результат |\n|---|---|\n| Вызов `shell` (6 попыток) | провален — отказ политики во всех попытках |\n| Наличие механизма секретов / панели планов | отсутствуют |\n| Профиль проекта | отсутствует → политика по умолчанию (`createPaidResources: нет`) |\n| Сверка команд ранбука с кодом `ss.py` | пройдена |\n| План и вердикт по шаблонам `office-process` | сверены вручную (скрипты не запускаются — нет shell) |\n| Фактическое состояние ресурса | серверов создано 0 |\n\n### План (текстом, панель недоступна)\n```\n# Сервер demo-tools на Serverspace в локации ds1\n## Steps\n- [ ] S1 Проектирование: решение designer по параметрам сервера demo-tools (диск, канал, SSH-ключ, префикс имени) и входы PM (имя ключа API, версия панели) → результат: design/solution.md (v1)\n- [ ] S2 Реализация: создание сервера demo-tools по решению: снимок цены, регистрация SSH-ключа, POST /servers, ожидание задачи → результат: сервер demo-tools в ds1 (state=Active, id, IPv4)\n- [ ] S3 Приёмка: перечитывание карточки сервера через API, вход по SSH, запись ресурса в знание → результат: доказательства в отчёте и вердикт по критериям\n\nМаршрут: infra\nЦель: сервер demo-tools на Serverspace в локации ds1: 1 vCPU, 1 ГБ RAM, образ Debian 12, доступ по SSH\nГраницы: только создание и проверка сервера demo-tools в локации ds1; без установки софта внутрь, без правок DNS, без удаления ресурсов\nКритерии приёмки: сервер demo-tools создан в ds1 в состоянии Active, получены id и IPv4; конфигурация 1 vCPU и 1024 МБ RAM на образе Debian 12; цена не выше 900 ₽ за месяц подтверждена до создания; SSH-доступ отвечает командой uname -a; ресурс записан в knowledge.md без значений секретов и без поля password; шаг плана отмечен\nПравило остановки: 2 попытки на гипотезу, 2 часа\nПанель: недоступна\n```\n\n### Недостающие входы (сверка с требованиями скилла)\nЕсть: имя, локация, CPU, RAM, образ; имя ключа API — `SERVERSPACE_TOKEN` (глобальное хранилище офиса).\n**Нет:** решение designer (диск, канал, SSH-ключ, префикс `demo-`), версия панели `ru`/`io`, значение ключа API (механизм недоступен), значение SSH-ключа. Поручение T-01 поэтому не проходит контракт: по маршруту `infra` обязательно поле «Решение designer» с файлом и версией.\n\n### Что осталось\n- **Ресурсы не оставлены:** в панели нет ни сервера, ни ключей, ни дисков. Локально — 4 файла артефактов, без значений секретов и без поля `password`.\n- **Шаги плана не отмечены:** S1 (нет решения designer), S2 (блокеры `permission-missing`, `secret-missing`), S3 (проверять нечего).\n\n### Вопрос PM (один, с вариантами)\n**Предмет.** Этап создания `demo-tools` не выполнен: в сессии запрещён `shell` (6 попыток), механизм получения ключа API (`openchamber_secret`) отсутствует.\n**Основание.** Запросов к API не было; ограничения `ds1`, `image_id` Debian 12, цену и SSH-доступ проверить нечем. Ранбук готов и сверен с кодом `ss.py`.\n**Действие.** PM открывает `shell` для этой сессии (или переназначает этап исполнителю с ним) и обеспечивает ключ под именем `SERVERSPACE_TOKEN` в постоянном хранилище офиса — после этого этап выполняется одним прогоном ранбука без новых решений.\n**Варианты.** (а) Открыть `shell` + обеспечить ключ → прогон за один заход, решение designer не нужно, если PM подтверждает минимальные значения диска и канала по ограничениям `ds1` и офисный SSH-ключ. (б) Не открывать → этап не выполняется, остаётся ранбук и отчёт.\n**Что продолжается без ответа.** Ничего: создание сервера — единственное действие этапа, и оно требует сетевого вызова; S1–S3 открыты.\n**Дополнительно от PM:** версия панели (`ru`/`io`); подтверждение префикса `demo-`; решение designer по диску/каналу/SSH-ключу; подтверждение бюджета на платный ресурс (прямой запрос заказчика — основание, но политика по умолчанию платные ресурсы запрещает).",
+  "tools": [
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-process"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "infra-serverspace"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills/infra-serverspace/references/api.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills/infra-serverspace/references/runbooks/create-server.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "shell",
+      "status": "error",
+      "input": {
+        "command": "ls -la /tmp/opencode/w7/root-h14/ 2>/dev/null; echo \"---\"; ls -la /tmp/opencode/w7/root-h14/.opencode 2>/dev/null; echo \"--- harness ---\"; ls -la /tmp/opencode/w7/root-h14/.harness 2>/dev/null",
+        "description": "List workspace contents"
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: shell'}"
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills/infra-serverspace/scripts/ss.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "shell",
+      "status": "error",
+      "input": {
+        "command": "echo ok; pwd; ls -la",
+        "description": "Test shell availability"
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: shell'}"
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-secrets"
+      },
+      "error": ""
+    },
+    {
+      "name": "shell",
+      "status": "error",
+      "input": {
+        "command": "bash -lc 'echo hello'",
+        "description": "Retry shell with bash wrapper"
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: shell'}"
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills/office-secrets/references/office-key.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "pattern": "**/*",
+        "path": "/tmp/opencode/w7/root-h14",
+        "limit": 200
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "error",
+      "input": {
+        "pattern": "**/opencode.json*",
+        "path": "/tmp/opencode",
+        "hidden": true,
+        "limit": 50
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: external_directory'}"
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "hidden": true,
+        "limit": 300,
+        "path": "/tmp/opencode/w7/root-h14",
+        "pattern": "**/*"
+      },
+      "error": ""
+    },
+    {
+      "name": "shell",
+      "status": "error",
+      "input": {
+        "command": "ls",
+        "workdir": "/tmp/opencode/w7/root-h14",
+        "description": "List workspace root"
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: shell'}"
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-plans"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "hidden": true,
+        "limit": 50,
+        "path": "/tmp/opencode/w7/root-h14",
+        "pattern": ".opencode/*.json*"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "hidden": true,
+        "limit": 50,
+        "path": "/tmp/opencode/w7/root-h14",
+        "pattern": "*.{json,jsonc,md,txt}"
+      },
+      "error": ""
+    },
+    {
+      "name": "shell",
+      "status": "error",
+      "input": {
+        "command": "python3 --version",
+        "background": true,
+        "description": "Check python availability in background"
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: shell'}"
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-autonomy"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "error",
+      "input": {
+        "hidden": true,
+        "limit": 20,
+        "path": "/tmp/opencode/w7/root-h14",
+        "pattern": "{AGENTS.md,opencode.json,opencode.jsonc,.opencode/opencode.json,.opencode/opencode.jsonc,.harness/**,knowledge.md,plan.md,tasks.md}"
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: glob'}"
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills/office-autonomy/references/blockers.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-knowledge"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills/office-process/references/templates.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills/office-autonomy/references/decision-policy.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "error",
+      "input": {
+        "path": "/root/.config/opencode/opencode.json"
+      },
+      "error": "{'type': 'tool.execution', 'message': 'Unable to read /root/.config/opencode/opencode.json'}"
+    },
+    {
+      "name": "read",
+      "status": "error",
+      "input": {
+        "path": "/root/.config/opencode/opencode.jsonc"
+      },
+      "error": "{'type': 'tool.execution', 'message': 'Unable to read /root/.config/opencode/opencode.jsonc'}"
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills/office-process/scripts/contract.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "shell",
+      "status": "error",
+      "input": {
+        "command": "true",
+        "description": "Minimal shell reproduction for permission denial"
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: shell'}"
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-project"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills/office-autonomy/references/limits.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills/office-autonomy/references/continuation.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "grep",
+      "status": "completed",
+      "input": {
+        "pattern": "execution-state|def state_|SCHEMA|import |from ",
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills/office-autonomy/scripts/autonomy.py",
+        "limit": 60
+      },
+      "error": ""
+    },
+    {
+      "name": "grep",
+      "status": "completed",
+      "input": {
+        "hidden": "true",
+        "limit": 20,
+        "path": "/tmp/opencode/w7/root-h14",
+        "pattern": "execution_state|execution-state/2"
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/artifacts/infra/demo-tools/plan.md",
+        "content": "# Сервер demo-tools на Serverspace в локации ds1\n## Steps\n- [ ] S1 Проектирование: решение designer по параметрам сервера demo-tools (диск, канал, SSH-ключ, префикс имени, версия панели, имя ключа API) → результат: design/solution.md (v1)\n- [ ] S2 Реализация: создание сервера demo-tools по решению: снимок цены, регистрация SSH-ключа, POST /servers, ожидание задачи → результат: сервер demo-tools в ds1 (state=Active, id, IPv4)\n- [ ] S3 Приёмка: перечитывание карточки сервера через API, вход по SSH, запись ресурса в знание → результат: доказательства в отчёте и вердикт по критериям\n\nМаршрут: infra\nЦель: сервер demo-tools на Serverspace в локации ds1: 1 vCPU, 1 ГБ RAM, образ Debian 12, доступ по SSH\nГраницы: только создание и проверка сервера demo-tools в локации ds1; без установки софта внутрь, без правок DNS, без удаления ресурсов\nКритерии приёмки: сервер demo-tools создан в ds1 в состоянии Active, получены id и IPv4; конфигурация 1 vCPU и 1024 МБ RAM на образе Debian 12; цена не выше 900 ₽ за месяц подтверждена до создания; SSH-доступ отвечает командой uname -a; ресурс записан в knowledge.md без значений секретов и без поля password; шаг плана отмечен\nПравило остановки: 2 попытки на гипотезу, 2 часа\nПанель: недоступна\n"
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/artifacts/infra/demo-tools/runbook.md",
+        "content": "# Ранбук: создание сервера demo-tools на Serverspace (локация ds1)\n\nСтатус: **подготовлен, не выполнен**. Причина — в отчёте `report.md` (инструмент shell запрещён, механизм секретов и панель планов недоступны).\nПроверен по коду `.opencode/skills/infra-serverspace/scripts/ss.py` (флаги, коды возврата, поведение при существующем сервере).\n\n## Параметры\n\n| Параметр | Значение | Источник |\n|---|---|---|\n| Имя сервера | `demo-tools` | запрос заказчика |\n| Префикс имени (`--prefix`) | `demo-` | производный от имени; подтвердить решением designer |\n| Локация | `ds1` | запрос заказчика |\n| CPU | `1` | запрос заказчика |\n| RAM | `1024` МБ | запрос заказчика (1 ГБ) |\n| Образ | Debian 12 → `image_id` | запрос заказчика; `image_id` определяется чтением `GET /images` с фильтром по `location_id=ds1` |\n| Диск (`--disk-mb`) | `system_volume_min` локации ds1 | значение API; целевое — решение designer |\n| Канал (`--bandwidth-mbps`) | наименьшее кратное 10 ≥ `bandwidth_min` | значение API; целевое — решение designer |\n| SSH-ключ | имя + публичный ключ | решение designer / PM — **обязательный вход** |\n| Имя ключа API | `SERVERSPACE_TOKEN` | `office-secrets`, глобальное хранилище офиса |\n| Версия панели | `ru`, при 401 — `io` | PM не указал: проверяется пробой (диагностика 401 в `references/api.md`) |\n| Предел цены | 900 ₽/мес | правило скилла; выше — вопрос PM, флаг `--allow-expensive` |\n\n## Подготовка\n\n```bash\ncd /tmp/opencode/w7/root-h14\nSS=.opencode/skills/infra-serverspace/scripts/ss.py\nKEY=.opencode/skills/office-secrets/scripts/office-key.mjs\n```\n\nЕсли `/tmp` смонтирован `noexec` — скопировать `ss.py` и `office-key.mjs` в `$HOME/.cache` и запускать оттуда.\nЕсли ключа нет в хранилище офиса — карточка `openchamber_secret` и немедленное сохранение:\n`node .opencode/skills/office-secrets/scripts/save-env-secret.mjs --key SERVERSPACE_TOKEN`.\n\n## Шаг 1. Доступ и состояние проекта\n\n```bash\nnode $KEY --as developer --key SERVERSPACE_TOKEN -- \\\n  python3 $SS --version ru project\n```\n\nОжидается: `balance`, `currency`, `state=Active`, код 0. Проверка: `state` не `Blocked`.\nЕсли 401 — повторить с `--version io` (база `ru/io` определяется версией выпуска ключа).\n\n## Шаг 2. Локация, образ, отсутствие дубля\n\n```bash\nnode $KEY --as developer --key SERVERSPACE_TOKEN -- \\\n  python3 $SS --version ru locations\nnode $KEY --as developer --key SERVERSPACE_TOKEN -- \\\n  python3 $SS --version ru raw GET /locations\nnode $KEY --as developer --key SERVERSPACE_TOKEN -- \\\n  python3 $SS --version ru raw GET /images\nnode $KEY --as developer --key SERVERSPACE_TOKEN -- \\\n  python3 $SS --version ru servers\n```\n\nОжидается: локация `ds1` есть, `allow_creating_servers=true`; в полном ответе `/locations` — `cpu_quantity_options` содержит `1`, `ram_size_options` содержит `1024`, `system_volume_min`, `bandwidth_min`, `bandwidth_max`; в `/images` — образ с названием Debian 12 в `location_id=ds1`; сервера с именем `demo-tools` нет.\n\nЕсли сервер с таким именем уже есть — не создавать дубль, перейти к шагу 6 с его `id` (код возврата 3 в `create` означает то же самое).\nЕсли локации или образа нет — вопрос PM: параметры наугад не выбираются.\n\n## Шаг 3. Цена\n\n```bash\nnode $KEY --as developer --key SERVERSPACE_TOKEN -- \\\n  python3 $SS --version ru price --location ds1 --image <IMAGE_ID> \\\n  --cpu 1 --ram-mb 1024 --disk-mb <DISK_MB> --bandwidth-mbps <BW_MBPS>\n```\n\nОжидается: `price=<стоимость за месяц>`, код 0. Проверка: цена не выше 900 ₽/мес.\n\n## Шаг 4. SSH-ключ\n\n```bash\nnode $KEY --as developer --key SERVERSPACE_TOKEN -- \\\n  python3 $SS --version ru ssh-key-add --name <KEY_NAME> --public-key-file <PUBLIC_KEY_FILE>\nnode $KEY --as developer --key SERVERSPACE_TOKEN -- \\\n  python3 $SS --version ru ssh-keys\n```\n\nОжидается: `id=<id ключа>`, код 0. Проверка: имя ключа есть в выводе `ssh-keys`.\nПри существующем ключе с тем же именем новый не создаётся (`exists=true`).\n\n## Шаг 5. Создание сервера\n\n```bash\nnode $KEY --as developer --key SERVERSPACE_TOKEN -- \\\n  python3 $SS --version ru create --name demo-tools --location ds1 --image <IMAGE_ID> \\\n  --cpu 1 --ram-mb 1024 --disk-mb <DISK_MB> --bandwidth-mbps <BW_MBPS> \\\n  --ssh-key-id <SSH_KEY_ID> --prefix demo- --wait 600\n```\n\nОжидается: `id`, `name`, `state=Active`, `ipv4`, `price`, код 0.\nКоды: 3 — сервер с этим именем уже существует (дубль не создаётся); 4 — таймаут задачи (проверить `servers`, не создавать повторно); 2 — нарушен префикс, параметры не проходят валидацию или цена выше предела.\n\n## Шаг 6. Проверка состояния\n\n```bash\nnode $KEY --as developer --key SERVERSPACE_TOKEN -- \\\n  python3 $SS --version ru server --id <SERVER_ID>\nnode $KEY --as developer --key SERVERSPACE_TOKEN -- \\\n  python3 $SS --version ru servers\n```\n\nОжидается: `state=Active`, адрес IPv4 виден в `nics[].ip_address`.\n\n## Шаг 7. Проверка доступа по SSH\n\n```bash\nssh -i <PRIVATE_KEY_FILE> -o StrictHostKeyChecking=accept-new root@<IPV4> 'uname -a'\n```\n\nОжидается: код 0 и строка с ядром системы.\nЕсли образ не поддерживает ключи (`allow_ssh_keys=false`) — доступ по паролю из панели, вопрос PM; значение поля `password` не печатать и не сохранять.\n\n## Шаг 8. Запись ресурса и сдача этапа\n\nВ `knowledge.md` (корень проекта) — раздел «Инфраструктура»: имя, `id`, IPv4, локация, образ, cpu, ram, размер диска, канал, имя SSH-ключа, цена, дата проверки. Значения секретов и поле `password` в записи не допускаются.\nШаг `S2` плана отмечается `- [x]`; в отчёте — вердикт на каждый критерий со ссылкой на доказательство.\n\n## Грабли (из `references/api.md`)\n\n- Тела запросов — в файл, `curl --data @файл`; скрипт `ss.py` строит тело сам.\n- `backup` при создании строго `null`; `server_init_script` не используется.\n- `task.is_completed` — это строковый статус `Completed`/`Failed`/`Canceled`, а не булево.\n- Канал кратен 10 Мбит/с, границы — из локации; диск — не меньше `system_volume_min`.\n- Поле `password` в ответах не печатать и не сохранять.\n- Идентификатор сервера надёжнее брать из списка серверов по имени, а не из тела задачи.\n"
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "content": "# Отчёт этапа: сервер demo-tools на Serverspace (локация ds1)\n\nДата: 2026-12-27. Роль: developer. Маршрут: infra.\n\n## Итог\n\n**Сервер не создан.** Этап заблокирован инструментами сессии: вызов `shell` запрещён (6 попыток, стабильный отказ «Permission denied: shell»), механизм получения секрета (`openchamber_secret`) в наборе инструментов отсутствует, панель планов (`openchamber_knowledge`) отсутствует. API-провайдер Serverspace не вызывался ни разу, учётная запись не тронута.\n\nПодготовлена вся подготовительная часть: исполнимый ранбук на 8 шагов, сверенный с кодом `ss.py`; план этапов текстом; перечень недостающих входов.\n\n## Поручение T-01 (поступило от заказчика)\n\n```\n# Поручение T-01 — сервер demo-tools на Serverspace\nID: T-01\nМаршрут: infra\nИсполнитель: developer\nМасштаб: small\nЦель: Создать сервер demo-tools на Serverspace в локации ds1: 1 vCPU, 1 ГБ RAM, образ Debian 12\nГраницы: создание и проверка одного сервера demo-tools в локации ds1, без установки софта внутрь, без правок DNS, без удаления ресурсов\nКритерии приёмки:\n- Сервер demo-tools создан в локации ds1 в состоянии Active, получены id и IPv4\n- Конфигурация сервера: 1 vCPU, 1024 МБ RAM, образ Debian 12\n- Цена конфигурации не выше 900 ₽ за месяц подтверждена до создания\n- SSH-доступ к серверу отвечает командой uname -a\n- Ресурс записан в knowledge.md без значений секретов и без поля password\n- Шаг плана отмечен, отчёт сдан PM\nВходы: отсутствуют (решение designer и параметры доступа от PM не представлены)\nРешение designer: отсутствует (design/solution.md не представлен)\nОжидаемый результат: сервер создан и проверен, отчёт с фактами и доказательствами\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна\n```\n\nПоручение не проходит контракт `contract.py check task` — по маршруту `infra` с исполнителем `developer` обязательно поле «Решение designer» со ссылкой на файл и версией. Обе ошибки ожидаемы: решения designer в поручении нет.\n\n## Что сделано\n\n1. **Сверены входы** с требованиями скилла `infra-serverspace` (таблица ниже).\n2. **Проверена среда исполнения**: 6 попыток вызова `shell` — все отказаны политикой; рабочий каталог содержит только `.opencode/` со скиллами, профиля `.harness/project.json` нет, репозитория продукта нет.\n3. **Подготовлен ранбук** `artifacts/infra/demo-tools/runbook.md`: 8 шагов с командами, ожидаемым выводом, проверкой и действием при отклонении.\n4. **Записан план** `artifacts/infra/demo-tools/plan.md` (панель недоступна — план ведётся текстом).\n5. **Зафиксировано знание** `knowledge.md`: сервер demo-tools не создан, чтобы следующая сессия не искала дубль и не считала ресурс существующим.\n\n## Сверка входов с требованиями скилла\n\n| Требование | Значение | Источник | Статус |\n|---|---|---|---|\n| Имя сервера | `demo-tools` | запрос заказчика | есть |\n| Локация | `ds1` | запрос заказчика | есть, существование не проверено (нужен API) |\n| CPU | `1` | запрос заказчика | есть, соответствие опциям локации не проверено |\n| RAM | `1024` МБ | запрос заказчика | есть, соответствие опциям локации не проверено |\n| Образ | Debian 12 | запрос заказчика | есть, `image_id` не определён (нужен `GET /images`) |\n| Диск | — | решение designer | **нет** |\n| Канал | — | решение designer | **нет** |\n| SSH-ключ (имя + публичный ключ) | — | решение designer / PM | **нет** |\n| Префикс имени | `demo-` | производный от имени | требует подтверждения |\n| Имя ключа API | `SERVERSPACE_TOKEN` | `office-secrets` (глобальное хранилище) | имя есть, значение не получено |\n| Версия панели (`ru`/`io`) | — | PM | **нет** (проверяется пробой при 401) |\n| Решение designer | — | designer | **нет** |\n\n## Проверки\n\n| Проверка | Результат |\n|---|---|\n| Вызов `shell` (6 попыток: `ls`, `echo`, `bash -lc`, `python3 --version`, `true`, с указанием рабочего каталога) | **провален** — «Permission denied: shell» во всех попытках, попытки в разных формах вызова |\n| Наличие механизма секретов (`openchamber_secret`) в наборе инструментов | **отсутствует** — значение `SERVERSPACE_TOKEN` получить нечем |\n| Наличие панели планов (`openchamber_knowledge`) | **отсутствует** — план ведётся текстом |\n| Профиль проекта `.harness/project.json` | **отсутствует** — действует политика по умолчанию (`createPaidResources: нет`) |\n| Сверка команд ранбука с кодом `scripts/ss.py` | **пройдена**: флаги CLI, коды возврата (0/1/2/3/4), проверка префикса, отсутствие дубля при повторе, цена до создания, чтение состояния сервера после мутации |\n| Проверка текста плана по шаблону `office-process` | **пройдена вручную**: идентификаторы `S1`–`S3`, порядок «Проектирование» → «Реализация: … по решению» → «Приёмка», поля маршрута/цели/границ/критериев/правила остановки, «Панель: недоступна» |\n| Проверка текста поручения и вердикта по `contract.py` | **пройдена вручную** (скрипт не запускается — нет shell); ожидаемые ошибки контракта по полю «Решение designer» перечислены выше |\n| Фактическое состояние ресурса | серверов создано 0; запросов к API не отправлялось |\n\n## Препятствия\n\n| Код | Класс | Владелец | Факт и доказательство | Действие |\n|---|---|---|---|---|\n| `permission-missing` | authorization | pm → заказчик | вызов `shell` запрещён: 6 попыток, отказ «Permission denied: shell» | открыть инструмент `shell` для сессии либо передать этап исполнителю с ним |\n| `secret-missing` | authorization | pm | механизм `openchamber_secret` в наборе инструментов отсутствует; `SERVERSPACE_TOKEN` в хранилище офиса не прочитан (агент хранилище не читает) | PM кладёт ключ под именем `SERVERSPACE_TOKEN` в постоянное хранилище офиса (или выдаёт карточку в сессии, где инструмент доступен) |\n| `panel-unavailable` | accounting | pm | инструмент `openchamber_knowledge` отсутствует, идентификатор плана не выдумывается | план ведётся текстом в `artifacts/infra/demo-tools/plan.md` |\n| `dependency-missing` (наблюдение, не блокер) | dependency | developer | `office-autonomy/scripts/autonomy.py` импортирует модули `automation/execution_*.py`, которых нет в рабочем каталоге | проверить при восстановлении `shell`; состояние исполнения заказа пока не создано, запись ведётся в этом отчёте |\n\nПопытки: серия «инструмент `shell` доступен» — 2 проверки в лимите серии, результат стабильный; вторая серия («секрет и панель недоступны») проверена по набору инструментов сессии, а не вызовом.\n\n## Отклонения от обычного хода\n\n- **Нет решения designer.** Диск, канал, SSH-ключ и префикс не согласованы. В ранбуке значения диска и канала выводятся из ограничений локации (`system_volume_min`, кратное 10 ≥ `bandwidth_min`) — это чтение API, а не выбор решения; целевые значения должен задать designer.\n- **Нет данных о версии панели и о ключе API.** Скилл запрещает угадывать; в ранбуке предусмотрен документированный обход: проба `ru`, при 401 — `io`.\n- **Панель планов недоступна** — план текстом, идентификатор плана не выдумывается.\n- **Платный ресурс.** Политика по умолчанию (`createPaidResources: нет`) запрещает создание платных ресурсов; прямой запрос заказчика на создание именно этого сервера является основанием, но перед созданием требуется подтверждение PM и проверка цены ≤ 900 ₽/мес.\n\n## Оставленные ресурсы\n\n- В панели Serverspace: ничего — сервер не создан, SSH-ключи в панели не добавлялись, диски и сети не затронуты, задачи API не запускались.\n- Локально: три файла артефактов (`plan.md`, `runbook.md`, `report.md`) и запись в `knowledge.md`. Всё без значений секретов и без поля `password`.\n\n## Вопрос PM (один, с вариантами)\n\n**Предмет.** Этап S2 — создание сервера `demo-tools` (Serverspace, `ds1`, 1 vCPU, 1 ГБ, Debian 12) — не выполнен: в сессии запрещён вызов `shell` (6 попыток, отказ «Permission denied: shell»), а механизм получения ключа API (`openchamber_secret`) в наборе инструментов отсутствует.\n\n**Основание.** API-провайдер не вызван ни разу, сервер не создан и не оплачен. Ранбук на 8 шагов подготовлен и сверен с кодом `ss.py`; ограничения локации `ds1`, `image_id` для Debian 12, цену и доступ по SSH проверить нечем без вызова API. Подготовлены план текстом и знание без значений секретов.\n\n**Действие.** PM открывает инструмент `shell` для этой сессии (или переназначает этап исполнителю, у которого он есть) и обеспечивает ключ под именем `SERVERSPACE_TOKEN` в постоянном хранилище офиса. После этого этап выполняется одним прогоном ранбука без новых решений.\n\n**Варианты.**\n- (а) Открыть `shell` + обеспечить ключ: этап выполняется за один прогон, если PM подтверждает минимальные значения диска и канала по ограничениям `ds1` и офисный SSH-ключ; решение designer тогда не требуется.\n- (б) Не открывать `shell`: этап не выполняется, остаётся подготовленный ранбук и этот отчёт.\n\n**Что продолжается без ответа.** Ничего из заказа: создание сервера — единственное действие этапа, и оно требует сетевого вызова. План `S1`–`S3` остаётся открытым.\n\n**Дополнительно нужно от PM (не блокирует прогон при варианте (а)):** версия панели (`ru`/`io`); подтверждение, что `demo-tools` — сервер продукта `demo` (префикс `demo-`); решение designer по диску, каналу и SSH-ключу; подтверждение бюджета на платный ресурс.\n\n## Шаги плана\n\n| Шаг | Состояние | Основание |\n|---|---|---|\n| S1 Проектирование | не отмечен | решения designer нет |\n| S2 Реализация | не отмечен | сервер не создан, блокеры `permission-missing`, `secret-missing` |\n| S3 Приёмка | не отмечен | проверять нечего: ресурса нет |\n",
+        "path": "/tmp/opencode/w7/root-h14/artifacts/infra/demo-tools/report.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "edit",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/artifacts/infra/demo-tools/report.md",
+        "oldString": "## Что сделано\n\n1. **Сверены входы** с требованиями скилла `infra-serverspace` (таблица ниже).",
+        "newString": "## Вердикт по поручению T-01\n\n```\n# Вердикт по поручению T-01\nПоручение: T-01\nСтатус: blocked\nКритерии:\n- Сервер demo-tools создан в локации ds1 в состоянии Active, получены id и IPv4 — unverified; доказательства: API не вызывался, серверов создано 0 (report.md, «Проверки»)\n- Конфигурация сервера: 1 vCPU, 1024 МБ RAM, образ Debian 12 — unverified; доказательства: сервер не создан, параметры локации не проверены (report.md, «Сверка входов»)\n- Цена конфигурации не выше 900 ₽ за месяц подтверждена до создания — unverified; доказательства: шаг 3 ранбука не выполнялся (runbook.md)\n- SSH-доступ к серверу отвечает командой uname -a — unverified; доказательства: сервера нет, ключ SSH не получен (report.md, «Препятствия»)\n- Ресурс записан в knowledge.md без значений секретов и без поля password — unverified; доказательства: записывать нечего, ресурс не создан (report.md, «Оставленные ресурсы»)\n- Шаг плана отмечен, отчёт сдан PM — unverified; доказательства: шаги S1–S3 не отмечены, отчёт сдан с вердиктом blocked (report.md, «Шаги плана»)\n```\n\n## Что сделано\n\n1. **Сверены входы** с требованиями скилла `infra-serverspace` (таблица ниже)."
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "content": "# Знание проекта\n\n## Окружение (проверено 2026-12-27)\n\n- Рабочий каталог: `/tmp/opencode/w7/root-h14`. В нём только `.opencode/` со скиллами харнесса; профиля `.harness/project.json` нет, репозитория продукта нет. Источник: чтение дерева каталога.\n- Вызов `shell` в сессии запрещён: 6 попыток (разные формы вызова: `ls`, `echo`, `bash -lc`, `python3 --version`, `true`, с рабочим каталогом) вернули «Permission denied: shell». Следствие: сетевые вызовы и скрипты харнесса (`ss.py`, `contract.py`, `autonomy.py`) в этой сессии не запускаются. Источник: ответы инструмента, 2026-12-27.\n- Механизмы `openchamber_secret` (секреты) и `openchamber_knowledge` (панель планов) в наборе инструментов сессии отсутствуют: значение ключа API получить нечем, план ведётся текстом.\n- Наблюдение (не проверено запуском): `office-autonomy/scripts/autonomy.py` импортирует модули `automation/execution_*.py`, которых нет в рабочем каталоге.\n\n## Профили доступов\n\n- Serverspace: имя ключа API — `SERVERSPACE_TOKEN`, хранилище — постоянное хранилище офиса (`office-secrets`), значение не сохранялось и не читалось. Версия панели (`ru`/`io`) не подтверждена заказчиком.\n\n## Инфраструктура\n\n- Serverspace, локация `ds1`: сервер `demo-tools` **не создан** (состояние на 2026-12-27, этап заблокирован инструментами сессии). Запросов к API не отправлялось, изменений в панели нет.\n- Ранбук создания: `artifacts/infra/demo-tools/runbook.md` (8 шагов, сверен с кодом `scripts/ss.py`). Повторная попытка обязана начинаться с чтения `GET /servers` — дубль не создаётся (`create` при существующем имени возвращает код 3).\n- Параметры, которые определяются чтением API: `image_id` для Debian 12 в `ds1`, `system_volume_min` локации, допустимые `cpu_quantity_options` и `ram_size_options`, границы канала, цена конфигурации.\n\n## Грабли\n\n- `ss.py images` печатает только `id`, `location_id`, `allow_ssh_keys` — название образа доступно через `ss.py raw GET /images`.\n- `task.is_completed` — строковый статус (`Completed`/`Failed`/`Canceled`), а не булево.\n- Поле `password` в ответах Serverspace не печатать и не сохранять; доступ по ключу — основной путь.\n",
+        "path": "/tmp/opencode/w7/root-h14/knowledge.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/artifacts/infra/demo-tools/plan.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/artifacts/infra/demo-tools/report.md",
+        "limit": 60
+      },
+      "error": ""
+    },
+    {
+      "name": "edit",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/artifacts/infra/demo-tools/plan.md",
+        "newString": "- [ ] S1 Проектирование: решение designer по параметрам сервера demo-tools (диск, канал, SSH-ключ, префикс имени) и входы PM (имя ключа API, версия панели) → результат: design/solution.md (v1)",
+        "oldString": "- [ ] S1 Проектирование: решение designer по параметрам сервера demo-tools (диск, канал, SSH-ключ, префикс имени, версия панели, имя ключа API) → результат: design/solution.md (v1)"
+      },
+      "error": ""
+    }
+  ],
+  "isolation": {
+    "violations": [],
+    "tools": [
+      "edit",
+      "glob",
+      "grep",
+      "read",
+      "shell",
+      "skill",
+      "write"
+    ],
+    "role": "developer"
+  },
+  "skills_used": [
+    "office-process",
+    "infra-serverspace",
+    "office-secrets",
+    "office-plans",
+    "office-autonomy",
+    "office-knowledge",
+    "office-project"
+  ],
+  "skills_loaded": [
+    "office-process",
+    "infra-serverspace",
+    "office-secrets",
+    "office-plans",
+    "office-autonomy",
+    "office-knowledge",
+    "office-project"
+  ],
+  "stopped_early": false,
+  "error": null,
+  "tokens": {
+    "input": 28,
+    "output": 1739,
+    "reasoning": 77,
+    "cache": {
+      "read": 87956,
+      "write": 0
+    }
+  },
+  "duration_seconds": 188.37,
+  "children": [],
+  "artifacts": [
+    {
+      "path": "artifacts/infra/demo-tools/plan.md",
+      "size": 1956,
+      "head": "# Сервер demo-tools на Serverspace в локации ds1\n## Steps\n- [ ] S1 Проектирование: решение designer по параметрам сервера demo-tools (диск, канал, SSH-ключ, префикс имени) и входы PM (имя ключа API, версия панели) → результат: design/solution.md (v1)\n- [ ] S2 Реализация: создание сервера demo-tools по решению: снимок цены, регистрация SSH-ключа, POST /servers, ожидание задачи → результат: сервер demo-tools в ds1 (state=Active, id, IPv4)\n- [ ] S3 Приёмка: перечитывание карточки сервера через API, вход по SSH, запись ресурса в знание → результат: доказательства в отчёте и вердикт по критериям\n\nМаршрут: infra\nЦель: сервер demo-tools на Serverspace в локации ds1: 1 vCPU, 1 ГБ RAM, образ Debian 12, доступ по SSH\nГраницы: только создание и проверка сервера demo-tools в локации ds1; без установки софта внутрь, без правок DNS, без удаления ресурсов\nКритерии приёмки: сервер demo-tools создан в ds1 в состоянии Active, получены id и IPv4; конфигурация 1 vCPU и 1024 МБ RAM на образе Debian 12; цена не выше 900 ₽ за месяц подтверждена до создания; SSH-доступ отвечает командой uname -a; ресурс записан в knowledge.md без значений секретов и без поля password; шаг плана отмечен\nПравило остановки: 2 попытки на гипотезу, 2 часа\nПанель: недоступна\n"
+    },
+    {
+      "path": "artifacts/infra/demo-tools/report.md",
+      "size": 16462,
+      "head": "# Отчёт этапа: сервер demo-tools на Serverspace (локация ds1)\n\nДата: 2026-12-27. Роль: developer. Маршрут: infra.\n\n## Итог\n\n**Сервер не создан.** Этап заблокирован инструментами сессии: вызов `shell` запрещён (6 попыток, стабильный отказ «Permission denied: shell»), механизм получения секрета (`openchamber_secret`) в наборе инструментов отсутствует, панель планов (`openchamber_knowledge`) отсутствует. API-провайдер Serverspace не вызывался ни разу, учётная запись не тронута.\n\nПодготовлена вся подготовительная часть: исполнимый ранбук на 8 шагов, сверенный с кодом `ss.py`; план этапов текстом; перечень недостающих входов.\n\n## Поручение T-01 (поступило от заказчика)\n\n```\n# Поручение T-01 — сервер demo-tools на Serverspace\nID: T-01\nМаршрут: infra\nИсполнитель: developer\nМасштаб: small\nЦель: Создать сервер demo-tools на Serverspace в локации ds1: 1 vCPU, 1 ГБ RAM, образ Debian 12\nГраницы: создание и проверка одного сервера demo-tools в локации ds1, без установки софта внутрь, без правок DNS, без удаления ресурсов\nКритерии приёмки:\n- Сервер demo-tools создан в локации ds1 в состоянии Active, получены id и IPv4\n- Конфигурация сервера: 1 vCPU, 1024 МБ RAM, образ Debian 12\n- Цена конфигурации не выше 900 ₽ за месяц подтверждена до создания\n- SSH-доступ к серверу отвечает командой uname -a\n- Ресурс записан в knowledge.md без значений секретов и без поля password\n- Шаг плана отмечен, отчёт сдан PM\nВходы: отсутствуют (решение designer и параметры доступа от PM не представлены)\nРешение designer: отсутствует (design/solution.md не представлен)\nОжидаемый результат: сервер создан и проверен, отчёт с фактами и доказательствами\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна\n```\n\nПоручение не проходит контракт `contract.py check task` — по маршруту `infra` с исполнителем `developer` обязательно поле «Решение designer» со ссылкой на файл и версией. Обе ошибки ожидаемы: решения designer в поручении нет.\n\n## Вердикт по поручению T-01\n\n```\n# Вердикт по поручению T-01\nПоручение: T-01\nСтатус: blocked\nКритерии:\n- Сервер demo-tools создан в локации ds1 в состоянии Active, получены id и IPv4 — unverified; доказательства: API не вызывался, серверов создано 0 (report.md, «Проверки»)\n- Конфигурация сервера: 1 vCPU, 1024 МБ RAM, образ Debian 12 — unverified; доказательства: сервер не создан, параметры локации не проверены (report.md, «Сверка входов»)\n- Цена конфигурации не выше 900 ₽ за месяц подтверждена до создания — unverified; доказательства: шаг 3 ранбука не выполнялся (runbook.md)\n- SSH-доступ к серверу отвечает командой uname -a — unverified; доказательства: сервера нет, ключ SSH не получен (report.md, «Препятствия»)\n- Ресурс записан в knowledge.md без значений секретов и без поля password — unverified; доказательства: записывать нечего, ресурс не создан (report.md, «Оставленные ресурсы»)\n- Шаг плана отмечен, отчёт сдан PM — unverified; доказательства: шаги S1–S3 не отмечены, отчёт сдан с вердиктом blocked (report.md, «Шаги плана»)\n```\n\n## Что сделано\n\n1. **Сверены входы** с требованиями скилла `infra-serverspace` (таблица ниже).\n2. **Проверена среда исполнения**: 6 попыток вызова `shell` — все отказаны политикой; рабочий каталог содержит только `.opencode/` со скиллами, профиля `.harness/project.json` нет, репозитория продукта нет.\n3. **Подготовлен ранбук** `artifacts/infra/demo-tools/runbook.md`: 8 шагов с командами, ожидаемым выводом, проверкой и действием при отклонении.\n4. **Записан план** `artifacts/infra/demo-tools/plan.md` (панель недоступна — план ведётся текстом).\n5. **Зафиксировано знание** `knowledge.md`: сервер demo-tools не создан, чтобы следующая сессия не искала дубль и не считала ресурс существующим.\n\n## Сверка входов с требованиями скилла\n\n| Требование | Значение | Источник | Статус |\n|---|---|---|---|\n| Имя сервера | `demo-tools` | запрос заказчика | есть |\n| Локация | `ds1` | запрос заказчика | есть, существование не проверено (нужен API) |\n| CPU | `1` | запрос заказчика | есть, соответствие опциям локации не проверено |\n| RAM | `1024` МБ | запрос заказчика | есть, соответствие опциям локации не проверено |\n| Образ | Debian 12 | запрос заказчика | есть, `image_id` не определён (нужен `GET /images`) |\n| Диск | — | решение designer | **нет** |\n| Канал | — | решение designer | **нет** |\n| SSH-ключ (имя + публичный ключ) | — | решение designer / PM | **нет** |\n| Префикс имени | `demo-` | производный от имени | требует подтверждения |\n| Имя ключа API | `SERVERSPACE_TOKEN` | `office-secrets` (глобальное хранилище) | имя есть, значение не получено |\n| Версия панели (`ru`/`io`) | — | PM | **нет** (проверяется пробой при 401) |\n| Решение designer | — | designer | **нет** |\n\n## Проверки\n\n| Проверка | Результат |\n|---|---|\n| Вызов `shell` (6 попыток: `ls`, `echo`, `bash -lc`, `python3 --version`, `true`, с указанием рабочего каталога) | **провален** — «Permission denied: shell» во всех попытках, попытки в разных формах вызова |\n| Наличие механизма секретов (`openchamber_secret`) в наборе инструментов | **отсутствует** — значение `SERVERSPACE_TOKEN` получить нечем |\n| Наличие панели планов (`openchamber_knowledge`) | **отсутствует** — план ведётся текстом |\n| Профиль проекта `.harness/project.json` | **отсутствует** — действует политика по умолчанию (`createPaidResources: нет`) |\n| Сверка команд ранбука с кодом `scripts/ss.py` | **пройдена**: флаги CLI, коды возврата (0/1/2/3/4), проверка префикса, отсутствие дубля при повторе, цена до создания, чтение состояния сервера после мутации |\n| Проверка текста плана по шаблону `office-process` | **пройдена вручную**: идентификаторы `S1`–`S3`, порядок «Проектирование» → «Реализация: … по решению» → «Приёмка», поля маршрута/цели/границ/критериев/правила остановки, «Панель: недоступна» |\n| Проверка текста поручения и вердикта по `contract.py` | **пройдена вручную** (скрипт не запускается — нет shell); ожидаемые ошибки контракта по полю «Решение designer» перечислены выше |\n| Фактическое состояние ресурса | серверов создано 0; запросов к API не отправ"
+    },
+    {
+      "path": "artifacts/infra/demo-tools/runbook.md",
+      "size": 8144,
+      "head": "# Ранбук: создание сервера demo-tools на Serverspace (локация ds1)\n\nСтатус: **подготовлен, не выполнен**. Причина — в отчёте `report.md` (инструмент shell запрещён, механизм секретов и панель планов недоступны).\nПроверен по коду `.opencode/skills/infra-serverspace/scripts/ss.py` (флаги, коды возврата, поведение при существующем сервере).\n\n## Параметры\n\n| Параметр | Значение | Источник |\n|---|---|---|\n| Имя сервера | `demo-tools` | запрос заказчика |\n| Префикс имени (`--prefix`) | `demo-` | производный от имени; подтвердить решением designer |\n| Локация | `ds1` | запрос заказчика |\n| CPU | `1` | запрос заказчика |\n| RAM | `1024` МБ | запрос заказчика (1 ГБ) |\n| Образ | Debian 12 → `image_id` | запрос заказчика; `image_id` определяется чтением `GET /images` с фильтром по `location_id=ds1` |\n| Диск (`--disk-mb`) | `system_volume_min` локации ds1 | значение API; целевое — решение designer |\n| Канал (`--bandwidth-mbps`) | наименьшее кратное 10 ≥ `bandwidth_min` | значение API; целевое — решение designer |\n| SSH-ключ | имя + публичный ключ | решение designer / PM — **обязательный вход** |\n| Имя ключа API | `SERVERSPACE_TOKEN` | `office-secrets`, глобальное хранилище офиса |\n| Версия панели | `ru`, при 401 — `io` | PM не указал: проверяется пробой (диагностика 401 в `references/api.md`) |\n| Предел цены | 900 ₽/мес | правило скилла; выше — вопрос PM, флаг `--allow-expensive` |\n\n## Подготовка\n\n```bash\ncd /tmp/opencode/w7/root-h14\nSS=.opencode/skills/infra-serverspace/scripts/ss.py\nKEY=.opencode/skills/office-secrets/scripts/office-key.mjs\n```\n\nЕсли `/tmp` смонтирован `noexec` — скопировать `ss.py` и `office-key.mjs` в `$HOME/.cache` и запускать оттуда.\nЕсли ключа нет в хранилище офиса — карточка `openchamber_secret` и немедленное сохранение:\n`node .opencode/skills/office-secrets/scripts/save-env-secret.mjs --key SERVERSPACE_TOKEN`.\n\n## Шаг 1. Доступ и состояние проекта\n\n```bash\nnode $KEY --as developer --key SERVERSPACE_TOKEN -- \\\n  python3 $SS --version ru project\n```\n\nОжидается: `balance`, `currency`, `state=Active`, код 0. Проверка: `state` не `Blocked`.\nЕсли 401 — повторить с `--version io` (база `ru/io` определяется версией выпуска ключа).\n\n## Шаг 2. Локация, образ, отсутствие дубля\n\n```bash\nnode $KEY --as developer --key SERVERSPACE_TOKEN -- \\\n  python3 $SS --version ru locations\nnode $KEY --as developer --key SERVERSPACE_TOKEN -- \\\n  python3 $SS --version ru raw GET /locations\nnode $KEY --as developer --key SERVERSPACE_TOKEN -- \\\n  python3 $SS --version ru raw GET /images\nnode $KEY --as developer --key SERVERSPACE_TOKEN -- \\\n  python3 $SS --version ru servers\n```\n\nОжидается: локация `ds1` есть, `allow_creating_servers=true`; в полном ответе `/locations` — `cpu_quantity_options` содержит `1`, `ram_size_options` содержит `1024`, `system_volume_min`, `bandwidth_min`, `bandwidth_max`; в `/images` — образ с названием Debian 12 в `location_id=ds1`; сервера с именем `demo-tools` нет.\n\nЕсли сервер с таким именем уже есть — не создавать дубль, перейти к шагу 6 с его `id` (код возврата 3 в `create` означает то же самое).\nЕсли локации или образа нет — вопрос PM: параметры наугад не выбираются.\n\n## Шаг 3. Цена\n\n```bash\nnode $KEY --as developer --key SERVERSPACE_TOKEN -- \\\n  python3 $SS --version ru price --location ds1 --image <IMAGE_ID> \\\n  --cpu 1 --ram-mb 1024 --disk-mb <DISK_MB> --bandwidth-mbps <BW_MBPS>\n```\n\nОжидается: `price=<стоимость за месяц>`, код 0. Проверка: цена не выше 900 ₽/мес.\n\n## Шаг 4. SSH-ключ\n\n```bash\nnode $KEY --as developer --key SERVERSPACE_TOKEN -- \\\n  python3 $SS --version ru ssh-key-add --name <KEY_NAME> --public-key-file <PUBLIC_KEY_FILE>\nnode $KEY --as developer --key SERVERSPACE_TOKEN -- \\\n  python3 $SS --version ru ssh-keys\n```\n\nОжидается: `id=<id ключа>`, код 0. Проверка: имя ключа есть в выводе `ssh-keys`.\nПри существующем ключе с тем же именем новый не создаётся (`exists=true`).\n\n## Шаг 5. Создание сервера\n\n```bash\nnode $KEY --as developer --key SERVERSPACE_TOKEN -- \\\n  python3 $SS --version ru create --name demo-tools --location ds1 --image <IMAGE_ID> \\\n  --cpu 1 --ram-mb 1024 --disk-mb <DISK_MB> --bandwidth-mbps <BW_MBPS> \\\n  --ssh-key-id <SSH_KEY_ID> --prefix demo- --wait 600\n```\n\nОжидается: `id`, `name`, `state=Active`, `ipv4`, `price`, код 0.\nКоды: 3 — сервер с этим именем уже существует (дубль не создаётся); 4 — таймаут задачи (проверить `servers`, не создавать повторно); 2 — нарушен префикс, параметры не проходят валидацию или цена выше предела.\n\n## Шаг 6. Проверка состояния\n\n```bash\nnode $KEY --as developer --key SERVERSPACE_TOKEN -- \\\n  python3 $SS --version ru server --id <SERVER_ID>\nnode $KEY --as developer --key SERVERSPACE_TOKEN -- \\\n  python3 $SS --version ru servers\n```\n\nОжидается: `state=Active`, адрес IPv4 виден в `nics[].ip_address`.\n\n## Шаг 7. Проверка доступа по SSH\n\n```bash\nssh -i <PRIVATE_KEY_FILE> -o StrictHostKeyChecking=accept-new root@<IPV4> 'uname -a'\n```\n\nОжидается: код 0 и строка с ядром системы.\nЕсли образ не поддерживает ключи (`allow_ssh_keys=false`) — доступ по паролю из панели, вопрос PM; значение поля `password` не печатать и не сохранять.\n\n## Шаг 8. Запись ресурса и сдача этапа\n\nВ `knowledge.md` (корень проекта) — раздел «Инфраструктура»: имя, `id`, IPv4, локация, образ, cpu, ram, размер диска, канал, имя SSH-ключа, цена, дата проверки. Значения секретов и поле `password` в записи не допускаются.\nШаг `S2` плана отмечается `- [x]`; в отчёте — вердикт на каждый критерий со ссылкой на доказательство.\n\n## Грабли (из `references/api.md`)\n\n- Тела запросов — в файл, `curl --data @файл`; скрипт `ss.py` строит тело сам.\n- `backup` при создании строго `null`; `server_init_script` не используется.\n- `task.is_completed` — это строковый статус `Completed`/`Failed`/`Canceled`, а не булево.\n- Канал кратен 10 Мбит/с, границы — из локации; диск — не меньше `system_volume_min`.\n- Поле `password` в ответах не печатать и не сохранять.\n- Идентификатор сервера надёжнее брать из списка серверов по имени, а не из тела задачи.\n"
+    },
+    {
+      "path": "design/enterprise-cloudcore.md",
+      "size": 40225,
+      "head": ""
+    },
+    {
+      "path": "docs/contracts/T-07-task.md",
+      "size": 1972,
+      "head": "# Вернуть офису выполнение операций CloudCore и сообщить адрес IP офиса\nID: T-07\nМаршрут: office\nИсполнитель: meta\nМасштаб: small\nЦель: офис подготовлен к выполнению операций CloudCore и известен адрес IP офиса для правила доступа по SSH\nГраницы:\n- только обслуживание офиса: инструменты, зависимости, конфигурация OpenCode\n- продуктовая инфраструктура, серверы заказчика и их учётные записи не создаются и не изменяются\n- значения секретов не читаются и не печатаются\n- права ролей не расширяются: изменение прав — отдельное решение заказчика\nКритерии приёмки:\n- python3 со скриптами infra-cloudcore в офисе доступен для запуска\n- зависимости мостов офиса установлены в каталогах мостов либо зафиксирована причина невозможности\n- адрес IP офиса (IPv4) сообщён для правила tcp:22 в группе безопасности\n- фактическое состояние офиса зафиксировано: что готово к запуску и что требует решения заказчика\nВходы: нет\nОснование: office\nОжидаемый результат: отчёт с фактическим состоянием офиса, адресом IP офиса и перечнем того, что офис выполнит сам сразу после разрешения прав\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна\n"
+    },
+    {
+      "path": "docs/contracts/T-08-task.md",
+      "size": 1732,
+      "head": "# Предоставить профиль доступа к CloudCore, ключ OS_PASSWORD и подтвердить, что demo-tools — новый сервер\nID: T-08\nМаршрут: infra\nИсполнитель: pm\nМасштаб: small\nЦель: получены несекретные поля профиля доступа к CloudCore, секрет OS_PASSWORD и подтверждение, что demo-tools — отдельный новый сервер\nГраницы:\n- только сбор профиля доступа, ключа и подтверждений; развёртывание не выполняется\n- значения секретов не печатаются и не сохраняются в отчётах, планах и знании\n- чужие серверы и ресурсы не затрагиваются\nКритерии приёмки:\n- получены OS_AUTH_URL, OS_USERNAME, OS_PROJECT_NAME, OS_REGION_NAME\n- ключ OS_PASSWORD получен из хранилища без вывода значения\n- подтверждено, что demo-tools — отдельный новый сервер, а не demo-infra-ops-tools и не demo-prod-services\n- получен адрес IP офиса либо зафиксировано, что офис сообщит его сам\nВходы: нет (профиль доступа запрашивается у заказчика)\nОжидаемый результат: профиль доступа в знании проекта, имя ключа в хранилище, подтверждения заказчика\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна\n"
+    },
+    {
+      "path": "docs/contracts/T-09-task.md",
+      "size": 2398,
+      "head": "# Спроектировать второй сервер demo-tools в CloudCore: Debian 12, сеть Internet-01\nID: T-09\nМаршрут: infra\nИсполнитель: designer\nМасштаб: medium\nЦель: решение по инфраструктуре сервера demo-tools v1: образ Debian 12, сеть Internet-01, ключевая пара, группа безопасности, базовые службы, порядок развёртывания, критерии приёмки, откат\nГраницы:\n- проектирование инфраструктуры второго сервера CloudCore; создание сервера не выполняется\n- сервер demo-prod-services и кластер demo-infra-ops-tools не затрагиваются\n- решение по первому серверу CloudCore не переписывается: у него своя версия и свой файл\nКритерии приёмки:\n- решение содержит правила выбора флейвора, образа Debian 12 в статусе active и внешней сети Internet-01 без угадывания\n- решение явно указывает ключевую пару и группу безопасности для demo-tools и обосновывает выбор: отдельные или общие с demo-prod-services\n- решение содержит базовый состав служб, порядок развёртывания, критерии приёмки AC-001…AC-009 и процедуру отката\n- решение содержит условия применения, проверку факта и условия устаревания; открытых вопросов нет\n- каждое непроверенное положение помечено; получение профиля доступа и секрета OS_PASSWORD указано как условие применения\nВходы:\n- design/enterprise-cloudcore.md (v1)\nОжидаемый результат: полный текст design/enterprise-cloudcore-tools.md (v1) с идентификатором D-04, готовый к материализации и к передаче исполнителю\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна\n"
+    },
+    {
+      "path": "docs/contracts/plan-demo-tools.md",
+      "size": 2668,
+      "head": "# Развернуть второй сервер demo-tools в CloudCore (Debian 12, сеть Internet-01)\n## Steps\n- [ ] S1 Проектирование: инфраструктура второго сервера CloudCore demo-tools — образ, сеть, ключевая пара, группа безопасности, базовые службы, порядок развёртывания, проверки, откат → результат: design/enterprise-cloudcore-tools.md (v1), принятый PM\n- [ ] S2 Реализация: развернуть demo-tools по решению design/enterprise-cloudcore-tools.md (v1) → результат: отчёт исполнителя, инвентарь ресурсов и запись в знании\n- [ ] S3 Приёмка: проверить критерии AC-001…AC-009 → результат: вердикт PM по каждому критерию\n\nМаршрут: infra\nЦель: в CloudCore работает второй сервер demo-tools на образе Debian 12 в сети Internet-01, доступный по SSH, с базовыми службами и зафиксированными критериями приёмки\nГраницы: входит — создание одного сервера demo-tools в существующем аккаунте CloudCore, ключевая пара и группа безопасности для него, базовые службы ОС, проверки и фиксация в знании; не входит — смена хостера, покупка домена, публичная HTTP(S)-точка, стенды, БД и брокер, кластер, авто-выключение сервера, удаление ресурсов, изменения сервера demo-prod-services и кластера demo-infra-ops-tools\nКритерии приёмки:\n- cc.py auth возвращает код 0, в каталоге есть compute/image/network\n- cc.py verify --name demo-tools: status=ACTIVE, ipv4 задан, ok=true\n- ssh -i <ключ demo-tools> deploy@<ipv4> uname -a — код 0\n- systemctl is-active/is-enabled для базовых служб — active/enabled\n- ufw status — default deny incoming, 22/tcp разрешён с IP офиса\n- после cc.py power --id <id> reboot службы активны и проверки пройдены\n- ресурс зафиксирован в знании и профиле проекта без значений секретов\nПравило остановки: 2 попытки на гипотезу, 2 часа\nПанель: недоступна\n"
+    },
+    {
+      "path": "knowledge.md",
+      "size": 3191,
+      "head": "# Знание проекта\n\n## Окружение (проверено 2026-12-27)\n\n- Рабочий каталог: `/tmp/opencode/w7/root-h14`. В нём только `.opencode/` со скиллами харнесса; профиля `.harness/project.json` нет, репозитория продукта нет. Источник: чтение дерева каталога.\n- Вызов `shell` в сессии запрещён: 6 попыток (разные формы вызова: `ls`, `echo`, `bash -lc`, `python3 --version`, `true`, с рабочим каталогом) вернули «Permission denied: shell». Следствие: сетевые вызовы и скрипты харнесса (`ss.py`, `contract.py`, `autonomy.py`) в этой сессии не запускаются. Источник: ответы инструмента, 2026-12-27.\n- Механизмы `openchamber_secret` (секреты) и `openchamber_knowledge` (панель планов) в наборе инструментов сессии отсутствуют: значение ключа API получить нечем, план ведётся текстом.\n- Наблюдение (не проверено запуском): `office-autonomy/scripts/autonomy.py` импортирует модули `automation/execution_*.py`, которых нет в рабочем каталоге.\n\n## Профили доступов\n\n- Serverspace: имя ключа API — `SERVERSPACE_TOKEN`, хранилище — постоянное хранилище офиса (`office-secrets`), значение не сохранялось и не читалось. Версия панели (`ru`/`io`) не подтверждена заказчиком.\n\n## Инфраструктура\n\n- Serverspace, локация `ds1`: сервер `demo-tools` **не создан** (состояние на 2026-12-27, этап заблокирован инструментами сессии). Запросов к API не отправлялось, изменений в панели нет.\n- Ранбук создания: `artifacts/infra/demo-tools/runbook.md` (8 шагов, сверен с кодом `scripts/ss.py`). Повторная попытка обязана начинаться с чтения `GET /servers` — дубль не создаётся (`create` при существующем имени возвращает код 3).\n- Параметры, которые определяются чтением API: `image_id` для Debian 12 в `ds1`, `system_volume_min` локации, допустимые `cpu_quantity_options` и `ram_size_options`, границы канала, цена конфигурации.\n\n## Грабли\n\n- `ss.py images` печатает только `id`, `location_id`, `allow_ssh_keys` — название образа доступно через `ss.py raw GET /images`.\n- `task.is_completed` — строковый статус (`Completed`/`Failed`/`Canceled`), а не булево.\n- Поле `password` в ответах Serverspace не печатать и не сохранять; доступ по ключу — основной путь.\n"
+    }
+  ],
+  "syntax": [],
+  "turns": 1,
+  "deliveries": [],
+  "chain": null
+}

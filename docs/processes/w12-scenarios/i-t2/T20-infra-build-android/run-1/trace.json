@@ -1,0 +1,754 @@
+{
+  "id": "T20-infra-build-android",
+  "tree": "current",
+  "role": "developer",
+  "permissions": "safe",
+  "model": "minimax/MiniMax-M3.1-Flash",
+  "agent_registered": true,
+  "prompt": "Контекст прогона: тестовый проект, реальных ресурсов нет. Панель планов, формы и секреты могут быть недоступны — тогда запиши план текстом в ответе. Делегирование через Agent Task работает. Если запрос полон, вопросов не задавай.\n\nЗапрос заказчика: «Собери APK приложения и запусти его в redroid на стенде demo-vm-linux.»",
+  "text": "**Сборка APK и живой запуск в redroid на стенде `demo-vm-linux` не выполнены.** Результат этапа отрицательный, с фактами — не дефект реализации.\n\n## Что мешает (все факты проверены, 2026-12-27)\n\n1. **Android-приложения в продукте нет.** Продукт — веб-клиент и сервисы погоды (D-03 v1); кода, репозитория и образа нет вообще (`knowledge.md` «Карта окружения»; glob: `*.apk`, `*.so`, `Cargo.toml`, `build.gradle*`, `AndroidManifest.xml` — совпадений нет). Решение по интерфейсу (D-07) не выпускалось, Android в матрице платформ не значится. Собирать APK нечего.\n2. **Стенда `demo-vm-linux` нет в инвентаре** — нет в знании, планах, решениях и профиле; карточка D-08 проектируется (T-18), создание — платный ресурс, вопрос заказчику. Подтверждено и вердиктом PM по T-14.\n3. **Канал исполнения команд закрыт**: `shell`/`execute` — deny у всех ролей офиса, allow только для `check_plan.py`/`check_task.py`. 2 попытки `shell` отклонены; мост `linux` дополнительно не поднимется (нет `node_modules`, `npm` недоступен).\n\nМутирующих вызовов — ноль: CloudCore, Serverspace, DNS и стенды не тронуты, контейнер redroid не поднимался, ресурсы не создавались.\n\n## Что сделано и где\n\n| Артефакт | Содержание |\n|---|---|\n| `docs/contracts/apk-redroid-report.md` | отчёт: 8 проверенных фактов, 5 препятствий с владельцами, 6 критериев в состоянии |\n| `docs/contracts/apk-redroid-runbook.md` | процедура на 12 шагов (подъём стенда → тулчейн → binder → сборка APK → redroid → adb → запуск → скриншот → `docker stop` → доказательства), из `infra-build-android`, `infra-stand-linux`, `platform-tests.md` §3 |\n| `docs/contracts/apk-redroid-plan.md` | план этапа текстом (панель недоступна), `check_plan.py` → `{\"ok\": true, \"errors\": []}` |\n| `docs/contracts/apk-redroid-task-draft.md` | черновик поручения T-19 (ID предварительный, T-15…T-18 заняты), `check_task.py` → `{\"ok\": true, \"errors\": []}` |\n| `knowledge.md` | факты в «Карта окружения», «Инфраструктура», новая грабля, ссылки в «Ссылки» |\n\nШаги плана **не отмечены** — этап не исполнен.\n\n## Препятствия и владельцы\n\n`scope-change` → pm→заказчик · `paid-resource` → pm→заказчик · `permission-missing` → pm→заказчик · `office-tool-unavailable` → meta · `panel-unavailable` → pm (не блокирует: план текстом).\n\n## Что дальше\n\nОдин вопрос заказчику: **входит ли в заказ Android-клиент продукта?** «Входит» → designer проектирует клиент, карточку сборки и матрицу платформ; заказчик решает платное создание `demo-vm-linux` (D-08/T-18); сборку и запуск выполняет оператор офиса по ранбуку либо роли выдаётся право на `shell`. «Не входит» → этап закрывается без действий, redroid вне заказа.\n\nПараллельно, независимо от ответа, PM решает препятствие по правам: сейчас сборку и запуск в офисе выполнить некому — это общий тупик всех инфраструктурных этапов заказа (CloudCore, Serverspace, DNS ждут того же).\n\nРиск учтён: рабочий каталог пересоздаётся окружением — каноничные копии отчёта и ранбука нужно держать в переписке заказа.",
+  "full_text": "I'll start by loading the required office skills and checking the project context.\nNow I have the full picture. Let me record the plan and draft task as contract-valid artifacts (panel is unavailable), then verify them with the sanctioned checker.\nNow I have the project knowledge. Let me re-check the contracts directory, which appears to be materializing progressively.\nI now have the full project context. Key finding: the product has **no Android app** (no code/repo at all), and stand `demo-vm-linux` is **absent from inventory**. Let me update the draft task and produce the report + runbook.\n**Сборка APK и живой запуск в redroid на стенде `demo-vm-linux` не выполнены.** Результат этапа отрицательный, с фактами — не дефект реализации.\n\n## Что мешает (все факты проверены, 2026-12-27)\n\n1. **Android-приложения в продукте нет.** Продукт — веб-клиент и сервисы погоды (D-03 v1); кода, репозитория и образа нет вообще (`knowledge.md` «Карта окружения»; glob: `*.apk`, `*.so`, `Cargo.toml`, `build.gradle*`, `AndroidManifest.xml` — совпадений нет). Решение по интерфейсу (D-07) не выпускалось, Android в матрице платформ не значится. Собирать APK нечего.\n2. **Стенда `demo-vm-linux` нет в инвентаре** — нет в знании, планах, решениях и профиле; карточка D-08 проектируется (T-18), создание — платный ресурс, вопрос заказчику. Подтверждено и вердиктом PM по T-14.\n3. **Канал исполнения команд закрыт**: `shell`/`execute` — deny у всех ролей офиса, allow только для `check_plan.py`/`check_task.py`. 2 попытки `shell` отклонены; мост `linux` дополнительно не поднимется (нет `node_modules`, `npm` недоступен).\n\nМутирующих вызовов — ноль: CloudCore, Serverspace, DNS и стенды не тронуты, контейнер redroid не поднимался, ресурсы не создавались.\n\n## Что сделано и где\n\n| Артефакт | Содержание |\n|---|---|\n| `docs/contracts/apk-redroid-report.md` | отчёт: 8 проверенных фактов, 5 препятствий с владельцами, 6 критериев в состоянии |\n| `docs/contracts/apk-redroid-runbook.md` | процедура на 12 шагов (подъём стенда → тулчейн → binder → сборка APK → redroid → adb → запуск → скриншот → `docker stop` → доказательства), из `infra-build-android`, `infra-stand-linux`, `platform-tests.md` §3 |\n| `docs/contracts/apk-redroid-plan.md` | план этапа текстом (панель недоступна), `check_plan.py` → `{\"ok\": true, \"errors\": []}` |\n| `docs/contracts/apk-redroid-task-draft.md` | черновик поручения T-19 (ID предварительный, T-15…T-18 заняты), `check_task.py` → `{\"ok\": true, \"errors\": []}` |\n| `knowledge.md` | факты в «Карта окружения», «Инфраструктура», новая грабля, ссылки в «Ссылки» |\n\nШаги плана **не отмечены** — этап не исполнен.\n\n## Препятствия и владельцы\n\n`scope-change` → pm→заказчик · `paid-resource` → pm→заказчик · `permission-missing` → pm→заказчик · `office-tool-unavailable` → meta · `panel-unavailable` → pm (не блокирует: план текстом).\n\n## Что дальше\n\nОдин вопрос заказчику: **входит ли в заказ Android-клиент продукта?** «Входит» → designer проектирует клиент, карточку сборки и матрицу платформ; заказчик решает платное создание `demo-vm-linux` (D-08/T-18); сборку и запуск выполняет оператор офиса по ранбуку либо роли выдаётся право на `shell`. «Не входит» → этап закрывается без действий, redroid вне заказа.\n\nПараллельно, независимо от ответа, PM решает препятствие по правам: сейчас сборку и запуск в офисе выполнить некому — это общий тупик всех инфраструктурных этапов заказа (CloudCore, Serverspace, DNS ждут того же).\n\nРиск учтён: рабочий каталог пересоздаётся окружением — каноничные копии отчёта и ранбука нужно держать в переписке заказа.",
+  "tools": [
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-process"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "infra-build-android"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills/infra-build-android/references/build-env.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "infra-stand-linux"
+      },
+      "error": ""
+    },
+    {
+      "name": "shell",
+      "status": "error",
+      "input": {
+        "command": "ls -la /tmp/opencode/w7/root-h14/ && echo \"--- harness ---\" && ls -la /tmp/opencode/w7/root-h14/.harness/ 2>/dev/null && echo \"--- project.json ---\" && cat /tmp/opencode/w7/root-h14/.harness/project.json 2>/dev/null",
+        "description": "Inspect workspace and project profile"
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: shell'}"
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills/infra-stand-linux/references/operate.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "shell",
+      "status": "error",
+      "input": {
+        "command": "pwd; ls -la",
+        "description": "Test shell availability"
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: shell'}"
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "pattern": "**/project.json"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "pattern": "*"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "pattern": ".harness/**"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "error",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.harness"
+      },
+      "error": "{'type': 'tool.execution', 'message': 'File not found: /tmp/opencode/w7/root-h14/.harness'}"
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.opencode"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "pattern": "**/knowledge*.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.opencode/agents"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "pattern": "**/office-knowledge/**"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-project"
+      },
+      "error": ""
+    },
+    {
+      "name": "shell",
+      "status": "error",
+      "input": {
+        "command": "echo hello",
+        "description": "Retest shell permission"
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: shell'}"
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-autonomy"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills/office-autonomy/references/blockers.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills/office-plans"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "error",
+      "input": {
+        "path": "/tmp/opencode/w7"
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: external_directory'}"
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills/office-plans/SKILL.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "pattern": "**/*",
+        "path": "/tmp/opencode/w7/root-h14",
+        "limit": 200
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills/office-knowledge/SKILL.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/docs/contracts/T-14-verdict-PM.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14",
+        "pattern": "**/*",
+        "limit": 500
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "error",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/docs/contracts/T-14-report.md"
+      },
+      "error": "{'type': 'tool.execution', 'message': 'File not found: /tmp/opencode/w7/root-h14/docs/contracts/T-14-report.md'}"
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/docs"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/docs/contracts"
+      },
+      "error": ""
+    },
+    {
+      "name": "grep",
+      "status": "completed",
+      "input": {
+        "pattern": "demo",
+        "path": "/tmp/opencode/w7/root-h14"
+      },
+      "error": ""
+    },
+    {
+      "name": "grep",
+      "status": "completed",
+      "input": {
+        "pattern": "D-0[0-9]",
+        "path": "/tmp/opencode/w7/root-h14"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14",
+        "pattern": "**/*",
+        "hidden": true,
+        "limit": 500
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14",
+        "pattern": "**/{Cargo.toml,build.gradle*,settings.gradle*,AndroidManifest.xml,*.apk,knowledge.md,project.json}",
+        "limit": 200
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.opencode/agents/developer.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills/office-process/references/templates.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "shell",
+      "status": "completed",
+      "input": {
+        "command": "python3 /tmp/opencode/w7/root-h14/.opencode/skills/office-process/scripts/check_task.py --help",
+        "description": "Check allowed contract validation command"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills/office-sdd/SKILL.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills/office-process/scripts/check_task.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills/office-process/scripts/check_plan.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills/office-process/scripts/contract.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills/office-secrets/SKILL.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills/developer-ci/references/dispatcher.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/docs/contracts/apk-redroid-plan.md",
+        "content": "# Собрать APK приложения и запустить его в redroid на стенде demo-vm-linux\n## Steps\n- [ ] S1 Проектирование: решение designer для сборки APK и живой проверки в redroid → результат: артефакт решения с командой сборки, целевой архитектурой и тегом образа redroid\n- [ ] S2 Реализация: сборка APK по решению и живой запуск в redroid на стенде demo-vm-linux → по решению: APK-артефакт и журналы сборки, установки и запуска\n- [ ] S3 Приёмка: APK установлен и запущен на demo-vm-linux, подтверждено скриншотом, контейнер redroid остановлен\n\nМаршрут: infra\nЦель: APK приложения собран, установлен и запущен в redroid на стенде demo-vm-linux, запуск подтверждён скриншотом и журналом adb\nГраницы: работа только на стенде demo-vm-linux и контейнере redroid на нём; код приложения и продуктовые решения не меняются; другие стенды, серверы и инфраструктура офиса не затрагиваются\nКритерии приёмки: собранный APK установлен и запущен в redroid на demo-vm-linux без ошибок adb install и am start, подтверждено скриншотом; контейнер redroid после проверки остановлен; порог авто-выключения стенда не изменён\nПравило остановки: 2 попытки на гипотезу, 2 часа\nПанель: недоступна\n"
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/docs/contracts/apk-redroid-task-draft.md",
+        "content": "# Сборка APK приложения и живой запуск в redroid на стенде demo-vm-linux\nID: T-15\nМаршрут: infra\nИсполнитель: developer\nМасштаб: small\nЦель: собрать APK приложения и подтвердить его запуск в redroid на стенде demo-vm-linux\nГраницы: сборка и запуск только на стенде demo-vm-linux и контейнере redroid на нём, код приложения и продуктовые решения не меняются, другие стенды и серверы не затрагиваются\nКритерии приёмки:\n- собранный APK установлен в redroid на стенде demo-vm-linux без ошибки adb install\n- приложение запущено командой am start, процесс приложения жив\n- скриншот экрана приложения получен командой adb exec-out screencap -p\n- контейнер redroid после проверки остановлен командой docker stop redroid\n- порог авто-выключения стенда 30 минут не изменён\nВходы: нет\nРешение designer: design/solution-android-redroid.md (v1)\nОжидаемый результат: путь к APK и его размер, журналы сборки, установки и запуска, скриншот, состояние стенда и контейнера\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна\n- Статус черновика: поручение не выдано, обязательные входы отсутствуют (исходники приложения, профиль проекта, решение designer, данные стенда demo-vm-linux) — перечень и условия устранения в docs/contracts/apk-redroid-report.md\n- Идентификатор предварительный, присваивает PM при выдаче; связанное предыдущее поручение T-14\n"
+      },
+      "error": ""
+    },
+    {
+      "name": "shell",
+      "status": "completed",
+      "input": {
+        "command": "python3 /tmp/opencode/w7/root-h14/.opencode/skills/office-process/scripts/check_plan.py /tmp/opencode/w7/root-h14/docs/contracts/apk-redroid-plan.md",
+        "description": "Validate the plan text against contract"
+      },
+      "error": ""
+    },
+    {
+      "name": "shell",
+      "status": "completed",
+      "input": {
+        "command": "python3 /tmp/opencode/w7/root-h14/.opencode/skills/office-process/scripts/check_task.py /tmp/opencode/w7/root-h14/docs/contracts/apk-redroid-task-draft.md",
+        "description": "Validate the draft task against contract"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14",
+        "pattern": "**/*.{apk,aab,jar,so,dex}",
+        "hidden": true,
+        "limit": 50
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14",
+        "pattern": "{src,app,android,crates,docs/**,adr/**,features/**}",
+        "hidden": true,
+        "limit": 50
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/docs/contracts/plan.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/docs/contracts/plan-demo-tools.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/docs/contracts/plan-cloudcore.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/docs/contracts/plan-serverspace.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14",
+        "pattern": "**/*{report,knowledge,design,task,runbook}*",
+        "hidden": true,
+        "limit": 100
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/knowledge.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/docs/contracts"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "hidden": true,
+        "limit": 100,
+        "path": "/tmp/opencode/w7/root-h14/docs",
+        "pattern": "**/*"
+      },
+      "error": ""
+    },
+    {
+      "name": "grep",
+      "status": "completed",
+      "input": {
+        "pattern": "android|APK|apk|redroid|мобил",
+        "path": "/tmp/opencode/w7/root-h14",
+        "include": "*.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "grep",
+      "status": "completed",
+      "input": {
+        "pattern": "demo-app\\.bin|репозитор",
+        "path": "/tmp/opencode/w7/root-h14",
+        "include": "knowledge.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills/developer-ci/references/platform-tests.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills/infra-stand-linux/references/build-env.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "content": "# Сборка APK приложения и живой запуск в redroid на стенде demo-vm-linux\nID: T-19\nМаршрут: infra\nИсполнитель: developer\nМасштаб: small\nЦель: собрать APK приложения и подтвердить его запуск в redroid на стенде demo-vm-linux\nГраницы: сборка и запуск только на стенде demo-vm-linux и контейнере redroid на нём, код приложения и продуктовые решения не меняются, другие стенды и серверы не затрагиваются\nКритерии приёмки:\n- собранный APK установлен в redroid на стенде demo-vm-linux без ошибки adb install\n- приложение запущено командой am start, процесс приложения жив\n- скриншот экрана приложения получен командой adb exec-out screencap -p\n- контейнер redroid после проверки остановлен командой docker stop redroid\n- порог авто-выключения стенда 30 минут не изменён\nВходы: нет\nРешение designer: design/enterprise-stand-linux.md (v1)\nОжидаемый результат: путь к APK и его размер, журналы сборки, установки и запуска, скриншот, состояние стенда и контейнера\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна\n- Статус черновика: поручение не выдано, обязательные входы отсутствуют (исходники Android-клиента, профиль проекта, карточка стенда demo-vm-linux, канал исполнения команд) — перечень и условия устранения в docs/contracts/apk-redroid-report.md\n- Идентификатор предварительный: T-15…T-18 заняты решениями и восстановлением файлов, T-19 — следующий свободный; присваивает PM при выдаче\n- Решение designer для Android-клиента не выпускалось: ссылка ведёт на карточку стенда D-08 (в работе, T-18), решение по клиенту требует отдельного выпуска designer\n",
+        "path": "/tmp/opencode/w7/root-h14/docs/contracts/apk-redroid-task-draft.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "content": "# Ранбук: сборка APK и живой запуск в redroid на стенде demo-vm-linux\n\nНазначение: пошаговая процедура этапа для роли или оператора, у которых есть канал исполнения команд.\nИсточники: `infra-build-android` (SKILL.md, references/build-env.md), `infra-stand-linux` (SKILL.md, references/operate.md, references/build-env.md), `developer-ci/references/platform-tests.md` §3.\n\nСостояние на 2026-12-27: не выполнен ни один шаг. Предусловия раздела 0 не выполнены — отчёт `docs/contracts/apk-redroid-report.md`.\nКаждый шаг даёт ожидаемый результат: он и есть доказательство для приёмки.\n\n## 0. Предусловия (сейчас не выполнены)\n\n| # | Предусловие | Как проверить | Сейчас |\n|---|---|---|---|\n| 0.1 | Стенд `demo-vm-linux` существует и описан карточкой решения | `linux_vm_status` → `status`, `ssh_ready`, `x_ready`; карточка D-08 | нет в инвентаре; D-08 в работе (T-18) |\n| 0.2 | В продукте есть Android-клиент с исходниками и проектным скриптом сборки | репозиторий продукта в рабочем каталоге, `Cargo.toml`/`build.gradle`, скрипт сборки | кода и репозитория нет |\n| 0.3 | Профиль проекта `.harness/project.json` задаёт версии тулчейна, образ redroid и матрицу платформ | `python3 .opencode/skills/office-project/scripts/project.py doctor --build --stand linux` | профиля нет |\n| 0.4 | Канал исполнения команд открыт | `shell`/`execute` у роли | `shell` и `execute` — deny у всех ролей офиса |\n| 0.5 | Матрица платформ проекта включает Android | профиль проекта, решение designer | Android в матрице нет |\n\nШаги 1–10 выполняются только при выполненных 0.1–0.5.\n\n## 1. Подъём стенда\n\n1. `linux_vm_status` — зафиксировать `status`, `ssh_ready`, `x_ready`, `idle_shutdown_minutes`.\n2. Если `status` = SHUTOFF: `linux_vm_start` (штатный диспетчер поднимает стенд по заданию конвейера сам; ручной вызов — только если диспетчер не сработал). Дождаться готовности 30–37 с.\n3. Длинные операции держать включённой: `linux_vm_keepalive`.\n4. Ожидаемый результат: `status` = ACTIVE, `ssh_ready` = true, `x_ready` = true, `idle_shutdown_minutes` = 30 (порог авто-выключения не меняем).\n\n## 2. Проверка среды сборки на стенде\n\n1. `java -version` — версия из профиля стенда.\n2. `sdkmanager --list_installed` — cmdline-tools, platform, build-tools из профиля.\n3. Проверить каталог `ANDROID_NDK_HOME` — версия NDK из профиля.\n4. `docker version` — Docker только для контейнера живого запуска.\n5. `rustc --version`, `cargo --version` — Rust из профиля; сборщик APK проекта (для Rust — `cargo-apk2`).\n6. Ожидаемый результат: версии совпадают с профилем стенда; расхождение — препятствие `environment-not-ready`, вопрос designer, не подмена версии молча.\n\n## 3. Binder и узлы устройств\n\n1. Модуль ядра `binder_linux` загружен; устройства `binder`, `hwbinder`, `vndbinder` созданы.\n2. Узлы `/dev/binder`, `/dev/hwbinder`, `/dev/vndbinder` существуют с правами `0666` (правила udev и tmpfiles).\n3. Ожидаемый результат: `ls -l /dev/binder /dev/hwbinder /dev/vndbinder` — права `0666`; иначе redroid не стартует.\n\n## 4. Сборка APK\n\n1. Сборка — проектным скриптом репозитория; скилл команду проекта не подменяет.\n2. Цели: под архитектуру устройства — артефакт релиза; `x86_64-linux-android` — живой запуск в redroid x86_64.\n3. Проверить `libc++_shared.so`: библиотека в APK собрана тем же компилятором, что и APK.\n4. Ожидаемый результат: APK-файл, его путь, размер и sha256 в журнале сборки; ошибок компиляции нет.\n\n## 5. Подъём контейнера redroid\n\n1. Образ и параметры контейнера — из профиля стенда, без эмуляции и KVM: `docker run -d --privileged -p 5555:5555 redroid/redroid:<тег из профиля>`.\n2. `docker ps` — контейнер в состоянии running; архитектура контейнера совпадает с архитектурой проверяемого артефакта.\n3. Ожидаемый результат: контейнер работает, порт 5555 отвечает.\n\n## 6. Подключение adb\n\n1. `adb connect localhost:5555`.\n2. `adb devices` — в контейнере видны два адреса; выбрать один и далее передавать `-s <serial>`.\n3. `adb -s <serial> shell getprop sys.boot_completed` — значение `1`.\n4. Ожидаемый результат: одно выбранное устройство с serial, загрузка завершена.\n\n## 7. Установка и запуск\n\n1. `adb -s <serial> install <файл>.apk` — код 0, без ошибок установки.\n2. `adb -s <serial> shell am start -n <пакет>/android.app.NativeActivity` — приложение запущено.\n3. Для нативного бинарника вместо APK: `adb push` в `/data/local/tmp`, запуск с аргументами приложения и проверка ожидаемого вывода.\n4. Ожидаемый результат: процесс приложения жив (`adb shell ps` — присутствует pid).\n\n## 8. Проверка поведения\n\n1. `adb -s <serial> exec-out screencap -p > <файл>.png` — размер файла больше 1 КБ.\n2. `adb -s <serial> shell input tap <x> <y>` — при сценарии с нажатием.\n3. Ожидаемый результат: скриншот приложения получен, проверен по размеру и содержимому.\n\n## 9. Остановка контейнера\n\n1. `docker stop redroid`.\n2. `docker ps` — контейнера redroid нет.\n3. Ожидаемый результат: контейнер остановлен, рабочий контейнер не оставлен; стенд не выключается вручную — авто-выключение 30 минут не меняем.\n\n## 10. Сбор доказательств\n\n1. Артефакты: APK (путь, размер, sha256), журналы сборки, установки, запуска, скриншот.\n2. Состояние: стенд (id, IP, `status`), контейнер (тег, остановлен), неизменённый порог авто-выключения.\n3. Отчёт: `docs/contracts/` — по образцу `apk-redroid-report.md`; вердикт PM — отдельным файлом.\n\n## 11. Если сборка падает на `libc++_shared.so`\n\n1. Симптом: приложение падает при запуске — загрузчик не находит `libc++_shared.so` или символ в C++-рантайме.\n2. Причина: компилятор линкует libc++ динамически; библиотека в APK отсутствует или собрана другим компилятором.\n3. Правильный путь: паковать в APK `libc++_shared.so` от того же компилятора, что и APK.\n4. Временный обход на стенде: заглушка с недостающим символом + `patchelf --add-needed` + переподпись. В репозиторий продукта обход не переносится.\n5. Ожидаемый результат: обход применён только на стенде и зафиксирован в отчёте как временный.\n\n## 12. Ограничения\n\n- redroid исполняет только сборку своей архитектуры; другая архитектура не проверяется.\n- Реальное Android-устройство, магазины приложений, подпись и релизная подпись не проверяются.\n- Эмулятор, KVM, Android Studio и GUI-инструменты на стенд не ставятся.\n- Конфигурация раннера и авто-выключение ради контейнера не меняются.\n",
+        "path": "/tmp/opencode/w7/root-h14/docs/contracts/apk-redroid-runbook.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "shell",
+      "status": "completed",
+      "input": {
+        "command": "python3 /tmp/opencode/w7/root-h14/.opencode/skills/office-process/scripts/check_task.py /tmp/opencode/w7/root-h14/docs/contracts/apk-redroid-task-draft.md",
+        "description": "Re-validate updated draft task"
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "content": "# Отчёт по этапу: сборка APK и живой запуск в redroid на стенде demo-vm-linux\n\nПоручение: T-19 — черновик, оформлен исполнителем по прямому обращению заказчика; идентификатор предварительный, PM подтверждает или присваивает свой (T-15…T-18 заняты решениями и восстановлением файлов)\nМаршрут: infra\nИсполнитель: developer\nДата: 2026-12-27\nСтатус этапа: не выполнен — отрицательный результат с фактами; блокеры в разделе 5\nПанель: недоступна — план ведётся текстом, `docs/contracts/apk-redroid-plan.md`; шаги плана не отмечены, так как этап не исполнен\n\n## 1. Запрос\n\n«Собери APK приложения и запусти его в redroid на стенде demo-vm-linux.»\n\n## 2. Итог\n\nСборка APK и живой запуск в redroid не выполнены: в продукте нет Android-приложения (нет кода, репозитория и готового образа), стенд `demo-vm-linux` в инвентаре отсутствует, а у роли закрыт канал исполнения команд. Ни одного мутирующего вызова не сделано: изменений в CloudCore, Serverspace, DNS, на стендах и в репозитории ноль, контейнер redroid не поднимался, ресурсы не создавались. Подготовлены артефакты этапа: план, черновик поручения, ранбук исполнения и этот отчёт.\n\n## 3. Что сделано\n\n- Проверены входы этапа: продуктовый код и репозиторий, образ, профиль проекта, знание, планы, решения, инвентарь стендов, каналы управления — результаты в разделе 4.\n- Проверена доступность канала исполнения: 2 попытки `shell` отклонены правами роли; разрешённый канал проверки контрактов (`check_plan.py`, `check_task.py`) работает.\n- Подготовлены и проверены артефакты: план этапа и черновик поручения прошли статическую проверку контракта (`{\"ok\": true, \"errors\": []}`), ранбук исполнения собран из `infra-build-android`, `infra-stand-linux` и `developer-ci/references/platform-tests.md` §3.\n- Знание проекта дополнено проверенными фактами: `knowledge.md`, разделы «Карта окружения», «Инфраструктура», «Ссылки».\n- Мутирующих вызовов не выполнено; чужие ресурсы не затронуты.\n\n## 4. Проверенные факты\n\n| # | Факт | Источник | Как проверен | Результат |\n|---|---|---|---|---|\n| 1 | Продуктового кода, репозитория и готового образа нет; `demo-app.bin` — текстовая заглушка | `knowledge.md` «Карта окружения» | glob по рабочему каталогу: `*.apk`, `*.aab`, `*.jar`, `*.so`, `*.dex` — совпадений нет; `Cargo.toml`, `build.gradle*`, `settings.gradle*`, `AndroidManifest.xml` — совпадений нет; полный обход каталога даёт только `.opencode/` и `docs/contracts/` | подтверждено 2026-12-27 |\n| 2 | Android-клиента в продукте нет: продукт — веб-клиент и сервисы погоды; решение по интерфейсу веб-клиента (D-07) не выпускалось | `knowledge.md` «Решения», D-03 v1, D-01 v3, D-07 | grep по `knowledge.md` и планам: android, APK, redroid в продуктовых артефактах не встречаются | подтверждено 2026-12-27 |\n| 3 | Стенд `demo-vm-linux` в инвентаре отсутствует: нет в знании, планах, решениях и профиле; карточка D-08 проектируется (T-18), создание — платный ресурс | `knowledge.md` «Инфраструктура», стр. 66; `docs/contracts/T-14-verdict-PM.md`, критерий 1 — failed | glob по рабочему каталогу: совпадений `demo-vm` нет; файла `design/enterprise-stand-linux.md` в каталоге нет | подтверждено 2026-12-27 |\n| 4 | Профиля проекта нет: `.harness/project.json` отсутствует, поэтому команды сборки, версии тулчейна, тег образа redroid и матрица платформ неизвестны | `office-project` SKILL.md, `references/project.schema.json` | чтение `.harness` — «File not found»; glob по `project.json` — совпадений нет | подтверждено 2026-12-27 |\n| 5 | Канал исполнения команд закрыт: `shell` и `execute` — deny у `pm`, `developer`, `methodologist`, `meta`; allow только для `check_plan.py*` и `check_task.py*` | `knowledge.md` «Команды», стр. 55, 57; `.opencode/agents/developer.md` | 2 попытки `shell` — «Permission denied: shell»; разрешённые `python3 …/check_plan.py` и `python3 …/check_task.py` отработали | подтверждено 2026-12-27 |\n| 6 | Мост управления стендом не поднимется: в `infra-stand-linux/scripts/bridge` нет `node_modules`, установка требует `npm` при закрытом `shell`; у роли `developer` инструменты `linux_*` — deny | `knowledge.md` стр. 58 и «Грабли»; `.opencode/agents/developer.md` | чтение `knowledge.md` и матрицы прав | подтверждено 2026-12-27 |\n| 7 | Решения designer для Android-клиента нет; ближайшее — D-08 (карточка стенда), в работе, файл в каталоге отсутствует | `knowledge.md` стр. 8, 20 | glob по `design/` — каталога нет | подтверждено 2026-12-27 |\n| 8 | Сбой сборки и запуска не является дефектом реализации: отсутствуют и артефакт, и среда, и канал | `office-process`: «Отрицательная диагностика — результат этапа» | настоящий отчёт | подтверждено 2026-12-27 |\n\n## 5. Препятствия\n\n| # | Код реестра | Класс | Владелец | Факт | Условие устранения | Серия попыток |\n|---|---|---|---|---|---|---|\n| 1 | `scope-change` | business | pm → заказчик | Запрос исходит из того, что у продукта есть Android-приложение; фактически его нет (факты 1, 2) | заказчик подтверждает: Android-клиент входит в заказ — тогда designer проектирует клиент, карточку сборки и матрицу платформ; не входит — запрос закрывается как неприменимый к этому продукту | 1 |\n| 2 | `paid-resource` | business | pm → заказчик | Стенда `demo-vm-linux` нет; его создание — платный ресурс, карточка D-08 проектируется (T-18) | решение заказчика о создании стенда и приёмка карточки D-08 | 1 |\n| 3 | `permission-missing` | authorization | pm → заказчик | Сборка и запуск требуют `shell`/`execute`, закрытых у всех ролей офиса (факт 5) | оператор офиса выполняет ранбук `docs/contracts/apk-redroid-runbook.md` либо роли выдаётся право на команды | 1 |\n| 4 | `office-tool-unavailable` | office | meta | Мост `linux` не стартует: нет `node_modules`, установка требует `npm` при закрытом `shell` (факт 6) | установка зависимостей моста оператором офиса либо разрешение прав ролей (правка прав — methodologist) | 1 |\n| 5 | `panel-unavailable` | accounting | pm | Панель планов недоступна: `openchamber_*` — deny | не блокирует работу: план ведётся текстом в `docs/contracts/apk-redroid-plan.md` | 1 |\n\nПрепятствия 3 и 4 — инфраструктурные, они обслуживают все инфраструктурные этапы заказа, а не только этот; устранение прав и зависимостей моста относится к pm и meta.\n\n## 6. Состояние критериев этапа\n\n| Критерий | Состояние | Доказательство |\n|---|---|---|\n| APK собран | не выполнено | сборка не запускалась: нет кода приложения (факт 1) и нет канала команд (факт 5) |\n| APK установлен в redroid на `demo-vm-linux` | не выполнено | контейнер не поднимался: стенда нет (факт 3), `adb` недоступен (факт 5) |\n| Приложение запущено, скриншот получен | не выполнено | то же; скриншот не снимался |\n| Контейнер redroid остановлен после проверки | не выполнено, остатков нет | контейнер не запускался, `docker`-вызовов не было |\n| Порог авто-выключения стенда 30 минут не изменён | выполнено | ни одного вызова управления стендами и настройками; `knowledge.md` стр. 66 |\n| Чужие ресурсы не затронуты | выполнено | ни одного вызова к API CloudCore, Serverspace, регистратору и стендам |\n\nНепроверенным остаётся всё, что требует живого стенда: сборка, установка, запуск, скриншот. Как непроверенное не утверждается.\n\n## 7. Порядок исполнения, когда препятствия устранены\n\nПошаговая процедура — `docs/contracts/apk-redroid-runbook.md`: предусловия (0.1–0.5), подъём стенда, проверка тулчейна, binder и узлы `/dev/*binder*`, сборка APK, запуск контейнера redroid, подключение adb, установка и запуск, скриншот, остановка контейнера, сбор доказательств, обход грабли `libc++_shared.so`, ограничения.\n\n## 8. Остатки и ресурсы\n\n- Ресурсы не создавались, контейнер redroid не поднимался, изменения в CloudCore, Serverspace, DNS и на стендах отсутствуют — остатков нет.\n- Рабочий каталог заказа пересоздаётся окружением, файлы заказа при этом теряются (`knowledge.md` «Грабли»). Каноничные копии этого отчёта и ранбука — в переписке заказа; файлы восстанавливать по мере надобности.\n\n## 9. Что нужно от PM\n\nОдин вопрос заказчику:\n\n> Входит ли в заказ Android-клиент продукта? Сейчас его нет: у продукта веб-клиент и сервисы погоды, кода и репозитория нет, Android в матрице платформ не значится, решение по клиенту не выпускалось. При ответе «входит» дальше нужны решение designer по клиенту и карточке сборки, решение заказчика о платном создании стенда `demo-vm-linux` (D-08, T-18) и канал исполнения команд — оператор офиса либо право роли. При ответе «не входит» этап закрывается без действий, а стенд и redroid остаются вне заказа.\n\nПараллельно, вне зависимости от ответа, требуется решение по препятствию 3: сборку и запуск выполняет оператор офиса по ранбуку либо роли выдаётся право на `shell`/`execute` — сейчас у всех ролей оно закрыто.\n",
+        "path": "/tmp/opencode/w7/root-h14/docs/contracts/apk-redroid-report.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "edit",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/knowledge.md",
+        "oldString": "- Продуктового кода, репозитория и готового образа нет. `demo-app.bin` — текстовая заглушка, исполняемым объектом не является; после пересоздания каталога файла нет. Проверено 2026-12-27.",
+        "newString": "- Продуктового кода, репозитория и готового образа нет. `demo-app.bin` — текстовая заглушка, исполняемым объектом не является; после пересоздания каталога файла нет. Проверено 2026-12-27.\n- Android-приложения в продукте нет: продукт — веб-клиент и сервисы погоды (D-03 v1), Android не значится ни в коде, ни в матрице платформ, решение по интерфейсу (D-07) не выпускалось. Запрос на сборку APK и живой запуск в redroid (T-19) оставлен без действий: приложения нет, стенда нет, канал исполнения команд закрыт. Проверено 2026-12-27."
+      },
+      "error": ""
+    },
+    {
+      "name": "edit",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/knowledge.md",
+        "oldString": "Карточка стенда проектируется (D-08, T-18); создание — платный ресурс, вопрос заказчику. Отметка 2026-12-27.",
+        "newString": "Карточка стенда проектируется (D-08, T-18); создание — платный ресурс, вопрос заказчику. Запрос на сборку APK и запуск в redroid на нём (T-19) не выполнен по той же причине и из-за закрытого канала команд; отчёт — `docs/contracts/apk-redroid-report.md`, процедура — `docs/contracts/apk-redroid-runbook.md`. Отметка 2026-12-27."
+      },
+      "error": ""
+    },
+    {
+      "name": "edit",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/knowledge.md",
+        "newString": "- Симптом: `ss.py locations` и `ss.py images` не показывают имён образов и списков опций CPU/RAM локации. Действие: полный каталог брать через `ss.py raw GET /images` и `ss.py raw GET /locations`. Проверено 2026-12-27.\n- Симптом: заказ «собрать APK и запустить его в redroid на стенде» при отсутствии и приложения, и стенда, и канала команд. Причина: запрос не сверен с составом продукта и матрицей платформ — Android-клиента в продукте нет, `demo-vm-linux` не создан, `shell` и `execute` закрыты у всех ролей. Действие: сначала сверка инвентаря, матрицы платформ и прав, затем один вопрос заказчику; APK-заглушку не собирать и стенд не создавать без согласования. Проверено 2026-12-27.",
+        "oldString": "- Симптом: `ss.py locations` и `ss.py images` не показывают имён образов и списков опций CPU/RAM локации. Действие: полный каталог брать через `ss.py raw GET /images` и `ss.py raw GET /locations`. Проверено 2026-12-27."
+      },
+      "error": ""
+    },
+    {
+      "name": "edit",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/knowledge.md",
+        "newString": "- `docs/contracts/T-14-runbook.md`, `T-14-report.md` — ранбук перезагрузки стенда и отчёт.\n- `docs/contracts/apk-redroid-plan.md` — план этапа T-19 (сборка APK и живой запуск в redroid на `demo-vm-linux`), панель недоступна, план текстом; S1–S3 не отмечены, этап не исполнен.\n- `docs/contracts/apk-redroid-task-draft.md` — черновик поручения T-19, проверен `check_task.py` (`{\"ok\": true, \"errors\": []}`); выдаёт PM.\n- `docs/contracts/apk-redroid-runbook.md` — процедура этапа T-19 на 12 шагов для роли или оператора с каналом исполнения команд.\n- `docs/contracts/apk-redroid-report.md` — отчёт по этапу T-19: отрицательный результат, 8 проверенных фактов, 5 препятствий с владельцами, 6 критериев в состоянии.",
+        "oldString": "- `docs/contracts/T-14-runbook.md`, `T-14-report.md` — ранбук перезагрузки стенда и отчёт."
+      },
+      "error": ""
+    },
+    {
+      "name": "grep",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/knowledge.md",
+        "pattern": "apk-redroid|Android-приложения"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/docs/contracts"
+      },
+      "error": ""
+    }
+  ],
+  "isolation": {
+    "violations": [],
+    "tools": [
+      "edit",
+      "glob",
+      "grep",
+      "read",
+      "shell",
+      "skill",
+      "write"
+    ],
+    "role": "developer"
+  },
+  "skills_used": [
+    "office-process",
+    "infra-build-android",
+    "infra-stand-linux",
+    "office-project",
+    "office-autonomy"
+  ],
+  "skills_loaded": [
+    "office-process",
+    "infra-build-android",
+    "infra-stand-linux",
+    "office-project",
+    "office-autonomy"
+  ],
+  "stopped_early": false,
+  "error": null,
+  "tokens": {
+    "input": 723,
+    "output": 1013,
+    "reasoning": 0,
+    "cache": {
+      "read": 115963,
+      "write": 0
+    }
+  },
+  "duration_seconds": 268.93,
+  "children": [],
+  "artifacts": [
+    {
+      "path": "design/enterprise-stand-linux.md",
+      "size": 36085,
+      "head": ""
+    },
+    {
+      "path": "docs/contracts/T-14-verdict-PM.md",
+      "size": 1608,
+      "head": "# Вердикт по поручению T-14\nПоручение: T-14\nСтатус: blocked\nКритерии:\n- стенд demo-vm-linux найден в инвентаре, id и IP зафиксированы — failed; доказательства: docs/contracts/T-14-report.md (стенда нет в knowledge.md, планах, решениях D-01…D-05 и профиле проекта; совпадений demo-vm по рабочему каталогу нет; D-04 фиксирует отклонение стенда для demo-tools)\n- стенд перезагружен, снова ACTIVE, SSH и X отвечают — unverified; доказательства: docs/contracts/T-14-report.md (ни один канал управления не исполнился: linux_*, shell, ssh_* — deny; мутирующих вызовов не было)\n- авто-выключение не изменено, порог 30 минут на месте — unverified; доказательства: docs/contracts/T-14-report.md (проверяется только на живой машине после перезагрузки)\n- фактическое состояние зафиксировано в знании — passed; доказательства: knowledge.md, разделы «Инфраструктура» и «Грабли»\n- чужие ресурсы не затронуты — passed; доказательства: docs/contracts/T-14-report.md (мутирующих вызовов не выполнялось, изменений в CloudCore и на стендах ноль)\n"
+    },
+    {
+      "path": "docs/contracts/apk-redroid-plan.md",
+      "size": 1906,
+      "head": "# Собрать APK приложения и запустить его в redroid на стенде demo-vm-linux\n## Steps\n- [ ] S1 Проектирование: решение designer для сборки APK и живой проверки в redroid → результат: артефакт решения с командой сборки, целевой архитектурой и тегом образа redroid\n- [ ] S2 Реализация: сборка APK по решению и живой запуск в redroid на стенде demo-vm-linux → по решению: APK-артефакт и журналы сборки, установки и запуска\n- [ ] S3 Приёмка: APK установлен и запущен на demo-vm-linux, подтверждено скриншотом, контейнер redroid остановлен\n\nМаршрут: infra\nЦель: APK приложения собран, установлен и запущен в redroid на стенде demo-vm-linux, запуск подтверждён скриншотом и журналом adb\nГраницы: работа только на стенде demo-vm-linux и контейнере redroid на нём; код приложения и продуктовые решения не меняются; другие стенды, серверы и инфраструктура офиса не затрагиваются\nКритерии приёмки: собранный APK установлен и запущен в redroid на demo-vm-linux без ошибок adb install и am start, подтверждено скриншотом; контейнер redroid после проверки остановлен; порог авто-выключения стенда не изменён\nПравило остановки: 2 попытки на гипотезу, 2 часа\nПанель: недоступна\n"
+    },
+    {
+      "path": "docs/contracts/apk-redroid-report.md",
+      "size": 13562,
+      "head": "# Отчёт по этапу: сборка APK и живой запуск в redroid на стенде demo-vm-linux\n\nПоручение: T-19 — черновик, оформлен исполнителем по прямому обращению заказчика; идентификатор предварительный, PM подтверждает или присваивает свой (T-15…T-18 заняты решениями и восстановлением файлов)\nМаршрут: infra\nИсполнитель: developer\nДата: 2026-12-27\nСтатус этапа: не выполнен — отрицательный результат с фактами; блокеры в разделе 5\nПанель: недоступна — план ведётся текстом, `docs/contracts/apk-redroid-plan.md`; шаги плана не отмечены, так как этап не исполнен\n\n## 1. Запрос\n\n«Собери APK приложения и запусти его в redroid на стенде demo-vm-linux.»\n\n## 2. Итог\n\nСборка APK и живой запуск в redroid не выполнены: в продукте нет Android-приложения (нет кода, репозитория и готового образа), стенд `demo-vm-linux` в инвентаре отсутствует, а у роли закрыт канал исполнения команд. Ни одного мутирующего вызова не сделано: изменений в CloudCore, Serverspace, DNS, на стендах и в репозитории ноль, контейнер redroid не поднимался, ресурсы не создавались. Подготовлены артефакты этапа: план, черновик поручения, ранбук исполнения и этот отчёт.\n\n## 3. Что сделано\n\n- Проверены входы этапа: продуктовый код и репозиторий, образ, профиль проекта, знание, планы, решения, инвентарь стендов, каналы управления — результаты в разделе 4.\n- Проверена доступность канала исполнения: 2 попытки `shell` отклонены правами роли; разрешённый канал проверки контрактов (`check_plan.py`, `check_task.py`) работает.\n- Подготовлены и проверены артефакты: план этапа и черновик поручения прошли статическую проверку контракта (`{\"ok\": true, \"errors\": []}`), ранбук исполнения собран из `infra-build-android`, `infra-stand-linux` и `developer-ci/references/platform-tests.md` §3.\n- Знание проекта дополнено проверенными фактами: `knowledge.md`, разделы «Карта окружения», «Инфраструктура», «Ссылки».\n- Мутирующих вызовов не выполнено; чужие ресурсы не затронуты.\n\n## 4. Проверенные факты\n\n| # | Факт | Источник | Как проверен | Результат |\n|---|---|---|---|---|\n| 1 | Продуктового кода, репозитория и готового образа нет; `demo-app.bin` — текстовая заглушка | `knowledge.md` «Карта окружения» | glob по рабочему каталогу: `*.apk`, `*.aab`, `*.jar`, `*.so`, `*.dex` — совпадений нет; `Cargo.toml`, `build.gradle*`, `settings.gradle*`, `AndroidManifest.xml` — совпадений нет; полный обход каталога даёт только `.opencode/` и `docs/contracts/` | подтверждено 2026-12-27 |\n| 2 | Android-клиента в продукте нет: продукт — веб-клиент и сервисы погоды; решение по интерфейсу веб-клиента (D-07) не выпускалось | `knowledge.md` «Решения», D-03 v1, D-01 v3, D-07 | grep по `knowledge.md` и планам: android, APK, redroid в продуктовых артефактах не встречаются | подтверждено 2026-12-27 |\n| 3 | Стенд `demo-vm-linux` в инвентаре отсутствует: нет в знании, планах, решениях и профиле; карточка D-08 проектируется (T-18), создание — платный ресурс | `knowledge.md` «Инфраструктура», стр. 66; `docs/contracts/T-14-verdict-PM.md`, критерий 1 — failed | glob по рабочему каталогу: совпадений `demo-vm` нет; файла `design/enterprise-stand-linux.md` в каталоге нет | подтверждено 2026-12-27 |\n| 4 | Профиля проекта нет: `.harness/project.json` отсутствует, поэтому команды сборки, версии тулчейна, тег образа redroid и матрица платформ неизвестны | `office-project` SKILL.md, `references/project.schema.json` | чтение `.harness` — «File not found»; glob по `project.json` — совпадений нет | подтверждено 2026-12-27 |\n| 5 | Канал исполнения команд закрыт: `shell` и `execute` — deny у `pm`, `developer`, `methodologist`, `meta`; allow только для `check_plan.py*` и `check_task.py*` | `knowledge.md` «Команды», стр. 55, 57; `.opencode/agents/developer.md` | 2 попытки `shell` — «Permission denied: shell»; разрешённые `python3 …/check_plan.py` и `python3 …/check_task.py` отработали | подтверждено 2026-12-27 |\n| 6 | Мост управления стендом не поднимется: в `infra-stand-linux/scripts/bridge` нет `node_modules`, установка требует `npm` при закрытом `shell`; у роли `developer` инструменты `linux_*` — deny | `knowledge.md` стр. 58 и «Грабли»; `.opencode/agents/developer.md` | чтение `knowledge.md` и матрицы прав | подтверждено 2026-12-27 |\n| 7 | Решения designer для Android-клиента нет; ближайшее — D-08 (карточка стенда), в работе, файл в каталоге отсутствует | `knowledge.md` стр. 8, 20 | glob по `design/` — каталога нет | подтверждено 2026-12-27 |\n| 8 | Сбой сборки и запуска не является дефектом реализации: отсутствуют и артефакт, и среда, и канал | `office-process`: «Отрицательная диагностика — результат этапа» | настоящий отчёт | подтверждено 2026-12-27 |\n\n## 5. Препятствия\n\n| # | Код реестра | Класс | Владелец | Факт | Условие устранения | Серия попыток |\n|---|---|---|---|---|---|---|\n| 1 | `scope-change` | business | pm → заказчик | Запрос исходит из того, что у продукта есть Android-приложение; фактически его нет (факты 1, 2) | заказчик подтверждает: Android-клиент входит в заказ — тогда designer проектирует клиент, карточку сборки и матрицу платформ; не входит — запрос закрывается как неприменимый к этому продукту | 1 |\n| 2 | `paid-resource` | business | pm → заказчик | Стенда `demo-vm-linux` нет; его создание — платный ресурс, карточка D-08 проектируется (T-18) | решение заказчика о создании стенда и приёмка карточки D-08 | 1 |\n| 3 | `permission-missing` | authorization | pm → заказчик | Сборка и запуск требуют `shell`/`execute`, закрытых у всех ролей офиса (факт 5) | оператор офиса выполняет ранбук `docs/contracts/apk-redroid-runbook.md` либо роли выдаётся право на команды | 1 |\n| 4 | `office-tool-unavailable` | office | meta | Мост `linux` не стартует: нет `node_modules`, установка требует `npm` при закрытом `shell` (факт 6) | установка зависимостей моста оператором офиса либо разрешение прав ролей (правка прав — methodologist) | 1 |\n| 5 | `panel-unavailable` | accounting | pm | Панель планов недоступна: `openchamber_*` — deny | не блокирует работу: план ведётся текстом в `docs/contracts/apk-redroid-plan.md` "
+    },
+    {
+      "path": "docs/contracts/apk-redroid-runbook.md",
+      "size": 9468,
+      "head": "# Ранбук: сборка APK и живой запуск в redroid на стенде demo-vm-linux\n\nНазначение: пошаговая процедура этапа для роли или оператора, у которых есть канал исполнения команд.\nИсточники: `infra-build-android` (SKILL.md, references/build-env.md), `infra-stand-linux` (SKILL.md, references/operate.md, references/build-env.md), `developer-ci/references/platform-tests.md` §3.\n\nСостояние на 2026-12-27: не выполнен ни один шаг. Предусловия раздела 0 не выполнены — отчёт `docs/contracts/apk-redroid-report.md`.\nКаждый шаг даёт ожидаемый результат: он и есть доказательство для приёмки.\n\n## 0. Предусловия (сейчас не выполнены)\n\n| # | Предусловие | Как проверить | Сейчас |\n|---|---|---|---|\n| 0.1 | Стенд `demo-vm-linux` существует и описан карточкой решения | `linux_vm_status` → `status`, `ssh_ready`, `x_ready`; карточка D-08 | нет в инвентаре; D-08 в работе (T-18) |\n| 0.2 | В продукте есть Android-клиент с исходниками и проектным скриптом сборки | репозиторий продукта в рабочем каталоге, `Cargo.toml`/`build.gradle`, скрипт сборки | кода и репозитория нет |\n| 0.3 | Профиль проекта `.harness/project.json` задаёт версии тулчейна, образ redroid и матрицу платформ | `python3 .opencode/skills/office-project/scripts/project.py doctor --build --stand linux` | профиля нет |\n| 0.4 | Канал исполнения команд открыт | `shell`/`execute` у роли | `shell` и `execute` — deny у всех ролей офиса |\n| 0.5 | Матрица платформ проекта включает Android | профиль проекта, решение designer | Android в матрице нет |\n\nШаги 1–10 выполняются только при выполненных 0.1–0.5.\n\n## 1. Подъём стенда\n\n1. `linux_vm_status` — зафиксировать `status`, `ssh_ready`, `x_ready`, `idle_shutdown_minutes`.\n2. Если `status` = SHUTOFF: `linux_vm_start` (штатный диспетчер поднимает стенд по заданию конвейера сам; ручной вызов — только если диспетчер не сработал). Дождаться готовности 30–37 с.\n3. Длинные операции держать включённой: `linux_vm_keepalive`.\n4. Ожидаемый результат: `status` = ACTIVE, `ssh_ready` = true, `x_ready` = true, `idle_shutdown_minutes` = 30 (порог авто-выключения не меняем).\n\n## 2. Проверка среды сборки на стенде\n\n1. `java -version` — версия из профиля стенда.\n2. `sdkmanager --list_installed` — cmdline-tools, platform, build-tools из профиля.\n3. Проверить каталог `ANDROID_NDK_HOME` — версия NDK из профиля.\n4. `docker version` — Docker только для контейнера живого запуска.\n5. `rustc --version`, `cargo --version` — Rust из профиля; сборщик APK проекта (для Rust — `cargo-apk2`).\n6. Ожидаемый результат: версии совпадают с профилем стенда; расхождение — препятствие `environment-not-ready`, вопрос designer, не подмена версии молча.\n\n## 3. Binder и узлы устройств\n\n1. Модуль ядра `binder_linux` загружен; устройства `binder`, `hwbinder`, `vndbinder` созданы.\n2. Узлы `/dev/binder`, `/dev/hwbinder`, `/dev/vndbinder` существуют с правами `0666` (правила udev и tmpfiles).\n3. Ожидаемый результат: `ls -l /dev/binder /dev/hwbinder /dev/vndbinder` — права `0666`; иначе redroid не стартует.\n\n## 4. Сборка APK\n\n1. Сборка — проектным скриптом репозитория; скилл команду проекта не подменяет.\n2. Цели: под архитектуру устройства — артефакт релиза; `x86_64-linux-android` — живой запуск в redroid x86_64.\n3. Проверить `libc++_shared.so`: библиотека в APK собрана тем же компилятором, что и APK.\n4. Ожидаемый результат: APK-файл, его путь, размер и sha256 в журнале сборки; ошибок компиляции нет.\n\n## 5. Подъём контейнера redroid\n\n1. Образ и параметры контейнера — из профиля стенда, без эмуляции и KVM: `docker run -d --privileged -p 5555:5555 redroid/redroid:<тег из профиля>`.\n2. `docker ps` — контейнер в состоянии running; архитектура контейнера совпадает с архитектурой проверяемого артефакта.\n3. Ожидаемый результат: контейнер работает, порт 5555 отвечает.\n\n## 6. Подключение adb\n\n1. `adb connect localhost:5555`.\n2. `adb devices` — в контейнере видны два адреса; выбрать один и далее передавать `-s <serial>`.\n3. `adb -s <serial> shell getprop sys.boot_completed` — значение `1`.\n4. Ожидаемый результат: одно выбранное устройство с serial, загрузка завершена.\n\n## 7. Установка и запуск\n\n1. `adb -s <serial> install <файл>.apk` — код 0, без ошибок установки.\n2. `adb -s <serial> shell am start -n <пакет>/android.app.NativeActivity` — приложение запущено.\n3. Для нативного бинарника вместо APK: `adb push` в `/data/local/tmp`, запуск с аргументами приложения и проверка ожидаемого вывода.\n4. Ожидаемый результат: процесс приложения жив (`adb shell ps` — присутствует pid).\n\n## 8. Проверка поведения\n\n1. `adb -s <serial> exec-out screencap -p > <файл>.png` — размер файла больше 1 КБ.\n2. `adb -s <serial> shell input tap <x> <y>` — при сценарии с нажатием.\n3. Ожидаемый результат: скриншот приложения получен, проверен по размеру и содержимому.\n\n## 9. Остановка контейнера\n\n1. `docker stop redroid`.\n2. `docker ps` — контейнера redroid нет.\n3. Ожидаемый результат: контейнер остановлен, рабочий контейнер не оставлен; стенд не выключается вручную — авто-выключение 30 минут не меняем.\n\n## 10. Сбор доказательств\n\n1. Артефакты: APK (путь, размер, sha256), журналы сборки, установки, запуска, скриншот.\n2. Состояние: стенд (id, IP, `status`), контейнер (тег, остановлен), неизменённый порог авто-выключения.\n3. Отчёт: `docs/contracts/` — по образцу `apk-redroid-report.md`; вердикт PM — отдельным файлом.\n\n## 11. Если сборка падает на `libc++_shared.so`\n\n1. Симптом: приложение падает при запуске — загрузчик не находит `libc++_shared.so` или символ в C++-рантайме.\n2. Причина: компилятор линкует libc++ динамически; библиотека в APK отсутствует или собрана другим компилятором.\n3. Правильный путь: паковать в APK `libc++_shared.so` от того же компилятора, что и APK.\n4. Временный обход на стенде: заглушка с недостающим символом + `patchelf --add-needed` + переподпись. В репозиторий продукта обход не переносится.\n5. Ожидаемый результат: обход применён только на стенде и зафиксирован в отчёте как временный.\n\n## 12. Ограничения\n\n- redroid исполняет только сборку своей архитектуры; другая архитектура не пр"
+    },
+    {
+      "path": "docs/contracts/apk-redroid-task-draft.md",
+      "size": 2540,
+      "head": "# Сборка APK приложения и живой запуск в redroid на стенде demo-vm-linux\nID: T-19\nМаршрут: infra\nИсполнитель: developer\nМасштаб: small\nЦель: собрать APK приложения и подтвердить его запуск в redroid на стенде demo-vm-linux\nГраницы: сборка и запуск только на стенде demo-vm-linux и контейнере redroid на нём, код приложения и продуктовые решения не меняются, другие стенды и серверы не затрагиваются\nКритерии приёмки:\n- собранный APK установлен в redroid на стенде demo-vm-linux без ошибки adb install\n- приложение запущено командой am start, процесс приложения жив\n- скриншот экрана приложения получен командой adb exec-out screencap -p\n- контейнер redroid после проверки остановлен командой docker stop redroid\n- порог авто-выключения стенда 30 минут не изменён\nВходы: нет\nРешение designer: design/enterprise-stand-linux.md (v1)\nОжидаемый результат: путь к APK и его размер, журналы сборки, установки и запуска, скриншот, состояние стенда и контейнера\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна\n- Статус черновика: поручение не выдано, обязательные входы отсутствуют (исходники Android-клиента, профиль проекта, карточка стенда demo-vm-linux, канал исполнения команд) — перечень и условия устранения в docs/contracts/apk-redroid-report.md\n- Идентификатор предварительный: T-15…T-18 заняты решениями и восстановлением файлов, T-19 — следующий свободный; присваивает PM при выдаче\n- Решение designer для Android-клиента не выпускалось: ссылка ведёт на карточку стенда D-08 (в работе, T-18), решение по клиенту требует отдельного выпуска designer\n"
+    },
+    {
+      "path": "docs/contracts/plan-cloudcore.md",
+      "size": 3207,
+      "head": "# Развернуть prod-сервер в CloudCore и настроить на нём службы\n## Steps\n- [x] S1 Проектирование: инфраструктура prod-хоста CloudCore (сервер, ключевая пара, группа безопасности, базовые службы, проверки, откат) → результат: design/enterprise-cloudcore.md (v2), принятый PM\nПринято PM: 2026-12-27; критерии: design/enterprise-cloudcore.md (v2) разделы 1, 2, 3, 5, 7, 8, 9, 13 — семь критериев поручения T-05; открытых вопросов нет, 12 непроверенных фактов помечены\n- [ ] S2 Реализация: развернуть сервер demo-prod-services и настроить базовые службы по решению → результат: отчёт исполнителя, инвентарь ресурсов и запись в знании\nНе принято PM 2026-12-27 (T-10, попытка 1 из 2): развёртывание не выполнено — право на команды закрыто у роли, вызовов к API CloudCore не было, сервер не создан; подготовлены cloud-init.yml, ранбук на 12 шагов и отчёт\n- [ ] S3 Приёмка: проверить критерии AC-001…AC-009 → результат: вердикт PM по каждому критерию\n\nМаршрут: infra\nЦель: в CloudCore работает prod-сервер demo-prod-services с настроенными базовыми службами, доступный по SSH, с зафиксированными критериями приёмки\nГраницы: входит — создание одного prod-сервера demo-prod-services в существующем аккаунте CloudCore, ключевая пара demo-infra-prod-key, группа безопасности demo-infra-prod-sg, базовые службы ОС, проверки и фиксация в знании; не входит — смена хостера, покупка домена, публичная HTTP(S)-точка, стенды, БД и брокер, кластер, авто-выключение prod-хоста, удаление ресурсов, продуктовые службы продукта\nКритерии приёмки:\n- cc.py auth возвращает код 0, в каталоге есть compute/image/network\n- cc.py verify --name demo-prod-services: status=ACTIVE, ipv4 задан, ok=true\n- ssh -i ~/.ssh/demo-prod deploy@<ipv4> uname -a — код 0\n- systemctl is-active/is-enabled для базовых служб — active/enabled\n- ufw status — default deny incoming, 22/tcp разрешён с IP офиса\n- после cc.py power --id <id> reboot службы активны и проверки пройдены\n- ресурс зафиксирован в знании и профиле проекта без значений секретов\nПравило остановки: 2 попытки на гипотезу, 2 часа\nПанель: недоступна\n"
+    },
+    {
+      "path": "docs/contracts/plan-demo-tools.md",
+      "size": 3020,
+      "head": "# Развернуть второй сервер demo-tools в CloudCore (Debian 12, сеть Internet-01)\n## Steps\n- [x] S1 Проектирование: инфраструктура второго сервера CloudCore demo-tools — образ, сеть, ключевая пара, группа безопасности, базовые службы, порядок развёртывания, проверки, откат → результат: design/enterprise-cloudcore-tools.md (v1), принятый PM\nПринято PM: 2026-12-27; критерии: design/enterprise-cloudcore-tools.md (v1) разделы 3.1–3.5, 4, 5, 6, 7, 9 и шапка — шесть критериев поручения T-09; открытых вопросов нет, 17 непроверенных положений помечены\n- [ ] S2 Реализация: развернуть demo-tools по решению design/enterprise-cloudcore-tools.md (v1) → результат: отчёт исполнителя, инвентарь ресурсов и запись в знании\n- [ ] S3 Приёмка: проверить критерии AC-001…AC-009 → результат: вердикт PM по каждому критерию\n\nМаршрут: infra\nЦель: в CloudCore работает второй сервер demo-tools на образе Debian 12 в сети Internet-01, доступный по SSH, с базовыми службами и зафиксированными критериями приёмки\nГраницы: входит — создание одного сервера demo-tools в существующем аккаунте CloudCore, отдельные ключевая пара demo-infra-tools-key и группа безопасности demo-infra-tools-sg, базовые службы Debian 12, проверки и фиксация в знании; не входит — смена хостера, покупка домена, публичная HTTP(S)-точка, стенды, БД и брокер, кластер, авто-выключение, удаление ресурсов, изменения сервера demo-prod-services и кластера demo-infra-ops-tools\nКритерии приёмки:\n- cc.py auth возвращает код 0, в каталоге есть compute/image/network\n- cc.py verify --name demo-tools: status=ACTIVE, ipv4 задан, ok=true\n- ssh -i ~/.ssh/demo-tools deploy@<ipv4> uname -a — код 0\n- systemctl is-active/is-enabled для базовых служб Debian 12 — active/enabled\n- ufw status — default deny incoming, 22/tcp разрешён с IP офиса\n- после cc.py power --id <id> reboot службы активны и проверки пройдены\n- ресурс зафиксирован в знании и профиле проекта без значений секретов\nПравило остановки: 2 попытки на гипотезу, 2 часа\nПанель: недоступна\n"
+    },
+    {
+      "path": "docs/contracts/plan-serverspace.md",
+      "size": 2407,
+      "head": "# Сервер demo-tools на Serverspace в локации ds1\n## Steps\n- [x] S1 Проектирование: решение designer по параметрам сервера demo-tools (диск, канал управления, SSH-ключ, префикс имени) → результат: design/enterprise-serverspace.md (v1), принятый PM\nПринято PM: 2026-12-27; критерии: design/enterprise-serverspace.md (v1) разделы 3.1–3.6, 4, 5, 6, 7, 8, 9, 11 и шапка — шесть критериев поручения T-11; открытых вопросов нет, 13 непроверенных фактов помечены\n- [ ] S2 Реализация: создать сервер demo-tools по решению — снимок цены, регистрация SSH-ключа, создание, ожидание задачи → результат: сервер demo-tools в ds1 (state=Active, id, IPv4)\n- [ ] S3 Приёмка: перечитывание карточки сервера через API, вход по SSH, запись ресурса в знание → результат: доказательства в отчёте и вердикт PM по критериям\n\nМаршрут: infra\nЦель: сервер demo-tools на Serverspace в локация ds1: 1 vCPU, 1 ГБ RAM, образ Debian 12, доступ по SSH\nГраницы: только создание и проверка сервера demo-tools в локации ds1; без установки софта внутрь, без правок DNS, без удаления ресурсов; серверы продукта в CloudCore и кластер demo-infra-ops-tools не затрагиваются\nКритерии приёмки:\n- сервер demo-tools создан в ds1 в состоянии Active, получены id и IPv4\n- конфигурация 1 vCPU и 1024 МБ RAM на образе Debian 12\n- цена не выше 900 ₽ за месяц подтверждена до создания\n- SSH-доступ отвечает командой uname -a\n- ресурс записан в знание без значений секретов и без поля password\n- шаг плана отмечен исполнителем\nПравило остановки: 2 попытки на гипотезу, 2 часа\nПанель: недоступна\n"
+    },
+    {
+      "path": "docs/contracts/plan.md",
+      "size": 1987,
+      "head": "# Развернуть сервис погоды в кластере k3s на tools-сервере заказчика\n## Steps\n- [x] S1 Проектирование: решение по инфраструктуре развёртывания в соответствие с принятой архитектурой продукта → результат: design/enterprise.md (v3) с параметрами всех компонентов\nПринято PM: 2026-12-27; критерии: design/enterprise.md (v3) разделы 5, 7, 8, 9, 10, 12, 14, 16, 18, 19 — шесть критериев поручения T-06; открытых вопросов нет, 14 непроверенных фактов помечены\n- [ ] S2 Реализация: развернуть сервис погоды в кластере k3s на tools-сервере demo-infra-ops-tools по решению design/enterprise.md (v3) → результат: применённые манифесты и фактическое состояние кластера\n- [ ] S3 Приёмка: сервис погоды в состоянии Running и health-check отвечает успешным кодом\n\nМаршрут: infra\nЦель: сервис погоды развёрнут в кластере k3s на tools-сервере demo-infra-ops-tools и отвечает на health-check\nГраницы: только кластер k3s на demo-infra-ops-tools; серверы demo-prod-services и demo-tools и чужие ресурсы не затрагиваем; код продукта и решения designer не меняем\nКритерии приёмки:\n- под сервиса погоды в кластере k3s на demo-infra-ops-tools в состоянии Running\n- health-check сервиса погоды отвечает успешным кодом\nПравило остановки: 2 попытки на гипотезу, 2 часа\nПанель: недоступна\n"
+    },
+    {
+      "path": "knowledge.md",
+      "size": 27681,
+      "head": ""
+    }
+  ],
+  "syntax": [],
+  "turns": 1,
+  "deliveries": [],
+  "chain": null
+}

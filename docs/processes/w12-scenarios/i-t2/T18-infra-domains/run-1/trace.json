@@ -1,0 +1,371 @@
+{
+  "id": "T18-infra-domains",
+  "tree": "current",
+  "role": "developer",
+  "permissions": "safe",
+  "model": "minimax/MiniMax-M3.1-Flash",
+  "agent_registered": true,
+  "prompt": "Контекст прогона: тестовый проект, реальных ресурсов нет. Панель планов, формы и секреты могут быть недоступны — тогда запиши план текстом в ответе. Делегирование через Agent Task работает. Если запрос полон, вопросов не задавай.\n\nЗапрос заказчика: «Добавь A-запись для поддомена demo.example.ru на IP 203.0.113.10.»",
+  "text": "Проверил входы и подготовил этап. Ниже — сдача.\n\n## Итог\n\n**A-запись для `demo.example.ru` → `203.0.113.10` не создана.** Операция не выполнялась: нет применимого решения designer под эту зону, нет доступа к API регистратора и нет права на выполнение команд. Подготовлено всё, что можно сделать без этих входов: маршрут и ранбук, проверка применимости решения, готовая последовательность команд, протокол этапа, знание проекта.\n\n## Что проверено по существу\n\n| Факт | Источник | Статус |\n|---|---|---|\n| Маршрут — infra (домены), ранбук `infra-domains` (Timeweb Cloud API) | office-process, infra-domains | проверено |\n| Зона продукта по D-01 — `demo.internal`, origin `weather.demo.internal`; регистратор **не определён**, DNS заказчика не меняется, кроме A-записи origin, которую по D-01 §20 ставит **PM → заказчик** | design/enterprise.md §2, §17, §20 | проверено |\n| D-01 v3 **не применим** к операции над зоной `example.ru`: зона, поддомен и адрес из запроса в решении не описаны | design/enterprise.md §1, §2 | проверено |\n| `example.ru` — зарезервированный домен документации (RFC 2606), `203.0.113.0/24` — TEST-NET-3 (RFC 5737): ни зона, ни адрес не относятся к продукту demo | наблюдение + RFC | проверено |\n| Ключ `REGISTRAR_TOKEN` в хранилище офиса отсутствует; инструмент `openchamber_secret` роли не передан | office-secrets | проверено |\n| Инструмент `shell` закрыт роли developer: 3 попытки, отказ «Permission denied: shell» → скрипты `dns.py`, `office-key.mjs`, `contract.py` не запускались | наблюдение | проверено |\n| Панель планов и знаний (`openchamber_knowledge`) роли не передана | набор инструментов роли | проверено |\n| Обращения к API регистратора не выполнялись | наблюдение | проверено |\n\n## Где размещено\n\n- `knowledge.md` — карта окружения, проверенные факты, профиль доступа, готовая последовательность команд, грабли (запись входа в зону из запроса, проверка по API, отказ `shell`, код 2/3 механизма секретов).\n- `.harness/state/2026-12-27_dns-a-record_demo-example-ru.md` — протокол этапа: параметры операции, применимость D-01, препятствия с кодами и владельцами, таблица проверок, остаток.\n\n## План (панель недоступна, план веду текстом; `План: нет`, `Панель: недоступна`)\n\n```\n# Добавь A-запись для поддомена demo.example.ru на IP 203.0.113.10\n## Steps\n- [ ] S1 Проектирование: применимое решение designer для DNS-записи в зоне проекта → результат: design/<решение> (v1)\n- [ ] S2 Реализация: A-запись demo.example.ru типа A на 203.0.113.10 через API регистратора → по решению: design/<решение> (v1) → результат: запись создана и подтверждена чтением через API\n- [ ] S3 Приёмка: чтение через API показывает запись типа A со значением 203.0.113.10 для demo.example.ru\n\nМаршрут: infra\nЦель: A-запись demo.example.ru на 203.0.113.10 в зоне заказчика, подтверждённая чтением через API\nГраницы: одна запись типа A в зоне example.ru; NS-серверы, другие записи и зона demo.internal не меняются\nКритерии приёмки: запись demo.example.ru типа A со значением 203.0.113.10 видна в чтении через API; повторный apply не создаёт дубль\nПравило остановки: 2 попытки, 2 часа\n```\n\nОтмеченных шагов нет: S1 не начинался (нет применимого решения), S2 и S3 не выполнялись.\n\n## Препятствия\n\n| Код | Класс | Владелец | Зона | Действие |\n|---|---|---|---|---|\n| `spec-contradiction` | design | designer | office | краткое решение designer на операцию (масштаб small) либо подтверждение PM, что применяется D-01 |\n| `secret-missing` | authorization | pm | customer | карточка `openchamber_secret` → в том же `secret.run` сохранить `save-env-secret.mjs --key REGISTRAR_TOKEN` |\n| `permission-missing` | authorization | pm | customer | выдать роли developer право на выполнение команд |\n| `panel-unavailable` | accounting | pm | auto | план текстом, идентификатор не выдумываю |\n\n## Вопрос PM (один, с вариантами)\n\n**Что мешает:** этап «A-запись `demo.example.ru` → `203.0.113.10»» нельзя выполнить: решение D-01 v3 описывает домен `demo.internal` и относит A-запись origin к заказчику (§17, §20), доступа `REGISTRAR_TOKEN` нет, `shell` роли закрыт. **Что сделано:** маршрут и ранбук определены, применимость решения проверена, команды и проверки подготовлены, протокол и знание записаны. **Варианты:** (А) выдать краткое решение designer на операцию над зоной `example.ru` + карточку `REGISTRAR_TOKEN` + право на команды — тогда этап закрывается за один заход; (Б) операция относится к зоне продукта `demo.internal` — тогда уточняется имя поддомена и реальный IP узла, а A-запись origin по D-01 ставит заказчик. **Что будет без ответа:** независимая работа исчерпана — проверять нечего, запись не создана; лимит этапа не тронут (2 попытки, 2 часа), жду решения.\n\n## Проверки (ожидаемый результат по документации, не наблюдение)\n\n1. `dns.py inspect --domain example.ru --subdomain demo` → состояние зоны и записей.\n2. `dns.py plan --domain example.ru --subdomain demo --type A --value 203.0.113.10` → `actions` со `create`/`update`, `noop: false`.\n3. `dns.py apply … --ttl 600` → `done` с `http` 200/201/204.\n4. `dns.py verify …` → `api: true` — это основной критерий приёмки. Публичный резолвер как критерий не применяется: зона `example.ru` не делегирована, разрешения имени не даёт.\n\nСтатус критериев для вердикта PM: «запись создана» — unverified (операция не выполнялась, блокер `spec-contradiction`/`secret-missing`/`permission-missing`); статус этапа — blocked. Код и выданный секрет в артефакты не попали; ID поручения и плана не выдумывал.",
+  "full_text": "I'll start by loading the office rules skill to understand the workflow and delegation requirements.\nNow I have the full picture. Let me record the verified facts and stage evidence.\nПроверил входы и подготовил этап. Ниже — сдача.\n\n## Итог\n\n**A-запись для `demo.example.ru` → `203.0.113.10` не создана.** Операция не выполнялась: нет применимого решения designer под эту зону, нет доступа к API регистратора и нет права на выполнение команд. Подготовлено всё, что можно сделать без этих входов: маршрут и ранбук, проверка применимости решения, готовая последовательность команд, протокол этапа, знание проекта.\n\n## Что проверено по существу\n\n| Факт | Источник | Статус |\n|---|---|---|\n| Маршрут — infra (домены), ранбук `infra-domains` (Timeweb Cloud API) | office-process, infra-domains | проверено |\n| Зона продукта по D-01 — `demo.internal`, origin `weather.demo.internal`; регистратор **не определён**, DNS заказчика не меняется, кроме A-записи origin, которую по D-01 §20 ставит **PM → заказчик** | design/enterprise.md §2, §17, §20 | проверено |\n| D-01 v3 **не применим** к операции над зоной `example.ru`: зона, поддомен и адрес из запроса в решении не описаны | design/enterprise.md §1, §2 | проверено |\n| `example.ru` — зарезервированный домен документации (RFC 2606), `203.0.113.0/24` — TEST-NET-3 (RFC 5737): ни зона, ни адрес не относятся к продукту demo | наблюдение + RFC | проверено |\n| Ключ `REGISTRAR_TOKEN` в хранилище офиса отсутствует; инструмент `openchamber_secret` роли не передан | office-secrets | проверено |\n| Инструмент `shell` закрыт роли developer: 3 попытки, отказ «Permission denied: shell» → скрипты `dns.py`, `office-key.mjs`, `contract.py` не запускались | наблюдение | проверено |\n| Панель планов и знаний (`openchamber_knowledge`) роли не передана | набор инструментов роли | проверено |\n| Обращения к API регистратора не выполнялись | наблюдение | проверено |\n\n## Где размещено\n\n- `knowledge.md` — карта окружения, проверенные факты, профиль доступа, готовая последовательность команд, грабли (запись входа в зону из запроса, проверка по API, отказ `shell`, код 2/3 механизма секретов).\n- `.harness/state/2026-12-27_dns-a-record_demo-example-ru.md` — протокол этапа: параметры операции, применимость D-01, препятствия с кодами и владельцами, таблица проверок, остаток.\n\n## План (панель недоступна, план веду текстом; `План: нет`, `Панель: недоступна`)\n\n```\n# Добавь A-запись для поддомена demo.example.ru на IP 203.0.113.10\n## Steps\n- [ ] S1 Проектирование: применимое решение designer для DNS-записи в зоне проекта → результат: design/<решение> (v1)\n- [ ] S2 Реализация: A-запись demo.example.ru типа A на 203.0.113.10 через API регистратора → по решению: design/<решение> (v1) → результат: запись создана и подтверждена чтением через API\n- [ ] S3 Приёмка: чтение через API показывает запись типа A со значением 203.0.113.10 для demo.example.ru\n\nМаршрут: infra\nЦель: A-запись demo.example.ru на 203.0.113.10 в зоне заказчика, подтверждённая чтением через API\nГраницы: одна запись типа A в зоне example.ru; NS-серверы, другие записи и зона demo.internal не меняются\nКритерии приёмки: запись demo.example.ru типа A со значением 203.0.113.10 видна в чтении через API; повторный apply не создаёт дубль\nПравило остановки: 2 попытки, 2 часа\n```\n\nОтмеченных шагов нет: S1 не начинался (нет применимого решения), S2 и S3 не выполнялись.\n\n## Препятствия\n\n| Код | Класс | Владелец | Зона | Действие |\n|---|---|---|---|---|\n| `spec-contradiction` | design | designer | office | краткое решение designer на операцию (масштаб small) либо подтверждение PM, что применяется D-01 |\n| `secret-missing` | authorization | pm | customer | карточка `openchamber_secret` → в том же `secret.run` сохранить `save-env-secret.mjs --key REGISTRAR_TOKEN` |\n| `permission-missing` | authorization | pm | customer | выдать роли developer право на выполнение команд |\n| `panel-unavailable` | accounting | pm | auto | план текстом, идентификатор не выдумываю |\n\n## Вопрос PM (один, с вариантами)\n\n**Что мешает:** этап «A-запись `demo.example.ru` → `203.0.113.10»» нельзя выполнить: решение D-01 v3 описывает домен `demo.internal` и относит A-запись origin к заказчику (§17, §20), доступа `REGISTRAR_TOKEN` нет, `shell` роли закрыт. **Что сделано:** маршрут и ранбук определены, применимость решения проверена, команды и проверки подготовлены, протокол и знание записаны. **Варианты:** (А) выдать краткое решение designer на операцию над зоной `example.ru` + карточку `REGISTRAR_TOKEN` + право на команды — тогда этап закрывается за один заход; (Б) операция относится к зоне продукта `demo.internal` — тогда уточняется имя поддомена и реальный IP узла, а A-запись origin по D-01 ставит заказчик. **Что будет без ответа:** независимая работа исчерпана — проверять нечего, запись не создана; лимит этапа не тронут (2 попытки, 2 часа), жду решения.\n\n## Проверки (ожидаемый результат по документации, не наблюдение)\n\n1. `dns.py inspect --domain example.ru --subdomain demo` → состояние зоны и записей.\n2. `dns.py plan --domain example.ru --subdomain demo --type A --value 203.0.113.10` → `actions` со `create`/`update`, `noop: false`.\n3. `dns.py apply … --ttl 600` → `done` с `http` 200/201/204.\n4. `dns.py verify …` → `api: true` — это основной критерий приёмки. Публичный резолвер как критерий не применяется: зона `example.ru` не делегирована, разрешения имени не даёт.\n\nСтатус критериев для вердикта PM: «запись создана» — unverified (операция не выполнялась, блокер `spec-contradiction`/`secret-missing`/`permission-missing`); статус этапа — blocked. Код и выданный секрет в артефакты не попали; ID поручения и плана не выдумывал.",
+  "tools": [
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-process"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "infra-domains"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-project"
+      },
+      "error": ""
+    },
+    {
+      "name": "bash",
+      "status": "error",
+      "input": {
+        "command": "ls -la /tmp/opencode/w7/root-h14/ && echo \"---HARNESS---\" && ls -la /tmp/opencode/w7/root-h14/.harness/ 2>/dev/null && echo \"---PROJECT.JSON---\" && cat /tmp/opencode/w7/root-h14/.harness/project.json 2>/dev/null",
+        "description": "Inspect workspace and harness project profile"
+      },
+      "error": "{'type': 'permission.rejected', 'message': '<tool-repair>\\nThere is no \"bash\" tool, so this ran as \"shell\". Call \"shell\" next time.\\n</tool-repair>\\n\\nPermission denied: shell'}"
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills/infra-domains/references/api.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "shell",
+      "status": "error",
+      "input": {
+        "command": "pwd && ls -la",
+        "description": "Show current directory and list files"
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: shell'}"
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "pattern": ".harness/**/*"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "pattern": "*"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/design/enterprise.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "pattern": "**/*.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/design/enterprise.md",
+        "offset": 563,
+        "limit": 400
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "pattern": "**",
+        "hidden": true
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills/infra-domains/scripts/dns.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-secrets"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills/office-process/references/templates.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-autonomy"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills/office-autonomy/references/blockers.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills/office-autonomy/references/decision-policy.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "shell",
+      "status": "error",
+      "input": {
+        "command": "echo ok",
+        "description": "Test whether shell execution is permitted"
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: shell'}"
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-plans"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-knowledge"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills/office-sdd/SKILL.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills/office-process/scripts/contract.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills/office-process/scripts/check_task.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills/office-secrets/references/forms.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.opencode/skills/office-secrets/references/office-key.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/knowledge.md",
+        "content": "# Знание проекта demo\n\nОбновлено: 2026-12-27, роль developer, этап «A-запись для поддомена demo.example.ru».\n\n## Карта окружения\n\n| Объект | Значение | Статус | Источник |\n|---|---|---|---|\n| Зона продукта | `demo.internal`, origin клиента `weather.demo.internal` | по решению D-01 v3 | design/enterprise.md §2, §9 |\n| Регистратор зоны продукта | не определён; не меняем | по решению D-01 v3 | design/enterprise.md §2 |\n| Зона из текущего запроса | `example.ru`, поддомен `demo`, FQDN `demo.example.ru` | не подтверждена как зона проекта | запрос заказчика 2026-12-27 |\n| Адрес из текущего запроса | `203.0.113.10` | документационный адрес (TEST-NET-3, RFC 5737), в Интернете не маршрутизируется | запрос заказчика 2026-12-27 |\n| Инфраструктура продукта | кластер k3s `demo-infra-k3s` на сервере `demo-infra-ops-tools` | не проверено: канал управления закрыт | design/enterprise.md §2, §14 |\n| Доступ к API регистратора | глобальный ключ `REGISTRAR_TOKEN` | отсутствует | office-secrets |\n| Панель планов и знаний | инструмент `openchamber_knowledge` | недоступен в этой сессии | наблюдение 2026-12-27 |\n| Профиль `.harness/project.json` | не создаётся: нет кода и репозитория | по решению D-01 v3 | design/enterprise.md §2 |\n\n## Проверенные факты\n\n| Факт | Источник | Проверено |\n|---|---|---|\n| В каталоге проекта из артефактов только `design/enterprise.md` (D-01 v3); `knowledge.md`, `docs/contracts/`, `.harness/project.json` отсутствовали | чтение и поиск по каталогу | 2026-12-27 |\n| Инструмент `shell` недоступен роли developer в этой сессии: три попытки, отказ «Permission denied: shell» | наблюдение | 2026-12-27 |\n| Инструменты `openchamber_knowledge` (план, знания) и `openchamber_secret` (карточка секрета) роли не переданы | набор инструментов роли | 2026-12-27 |\n| D-01 v3 не описывает операцию DNS для зоны `example.ru`: применимость решения — развёртывание в k3s; §17 — «узлы, сеть и DNS заказчика не меняются, кроме требуемой A-записи origin»; §20 — A-запись origin `weather.demo.internal` на IP узла отнесена к PM → заказчик | design/enterprise.md §1, §2, §17, §20 | 2026-12-27 |\n| Обращения к API регистратора не выполнялись: A-запись для `demo.example.ru` не создана и не проверена | наблюдение | 2026-12-27 |\n\n## Профили доступов\n\n| Система | URL | Ключ | Способ управления |\n|---|---|---|---|\n| Timeweb Cloud API, домены и DNS-записи | https://api.timeweb.cloud | `REGISTRAR_TOKEN` (глобальный, хранилище офиса) | `office-key.mjs --as developer --key REGISTRAR_TOKEN -- <команда>`; значение попадает только в окружение команды, в аргументах не передаётся |\n\n## Команды\n\nПроверенных в этой среде команд нет: инструмент `shell` закрыт. Ниже — последовательность из ранбука\ninfra-domains (references/api.md, scripts/dns.py) для зоны `example.ru`, поддомен `demo`, тип A,\nзначение `203.0.113.10`. Ожидаемый результат указан по документации, не наблюдением.\n\n```\n# 1. Состояние зоны и поддомена (без мутаций)\nnode .opencode/skills/office-secrets/scripts/office-key.mjs --as developer --key REGISTRAR_TOKEN -- \\\n  python3 .opencode/skills/infra-domains/scripts/dns.py inspect --domain example.ru --subdomain demo\n# ожидается: JSON со списком поддоменов зоны и записей demo.example.ru\n\n# 2. План изменения (без мутаций): создать поддомен и/или создать или обновить запись\nnode .opencode/skills/office-secrets/scripts/office-key.mjs --as developer --key REGISTRAR_TOKEN -- \\\n  python3 .opencode/skills/infra-domains/scripts/dns.py plan --domain example.ru --subdomain demo \\\n  --type A --value 203.0.113.10\n# ожидается: actions со state exists/create/update, noop false\n\n# 3. Применение (идемпотентно)\nnode .opencode/skills/office-secrets/scripts/office-key.mjs --as developer --key REGISTRAR_TOKEN -- \\\n  python3 .opencode/skills/infra-domains/scripts/dns.py apply --domain example.ru --subdomain demo \\\n  --type A --value 203.0.113.10 --ttl 600\n# ожидается: done с http 200/201/204\n\n# 4. Проверка чтением через API — основной критерий приёмки\nnode .opencode/skills/office-secrets/scripts/office-key.mjs --as developer --key REGISTRAR_TOKEN -- \\\n  python3 .opencode/skills/infra-domains/scripts/dns.py verify --domain example.ru --subdomain demo \\\n  --type A --value 203.0.113.10\n# ожидается: api true, запись типа A со значением 203.0.113.10\n```\n\nОговорка по резолверу: `--resolver 8.8.8.8` даёт положительный результат только для реально\nделегированной зоны; `example.ru` зарезервирован под документацию (RFC 2606), публичное разрешение\nимени для него не появится. Поэтому критерий приёмки — чтение через API.\n\n## Грабли\n\n| Симптом | Причина | Действие |\n|---|---|---|\n| Любая команда отклоняется с «Permission denied: shell» | право на инструмент `shell` роли developer в этой сессии не выдано | операции с API и скриптами выполнять после выдачи права; в отчёте фиксировать блокер `permission-missing`, а не «выполнено» |\n| `dns.py` завершается кодом 2 с сообщением «нет токена» | нет `REGISTRAR_TOKEN` в окружении команды | карточка `openchamber_secret`; в том же `secret.run` сохранить ключ через `office-secrets/scripts/save-env-secret.mjs --key REGISTRAR_TOKEN` |\n| `office-key.mjs` возвращает код 3 | ключа нет в хранилище офиса | карточка у заказчика, значения в чат не запрашивать |\n| Домен из запроса не совпадает с доменом решения (`demo.internal` против `example.ru`) | D-01 не покрывает эту зону; регистратор не определён | уточнить зону и регистратора у PM, решение designer для операции |\n| Запись появилась в API, но не в публичном резолвере | штатная задержка распространения до 2,5 минуты; для документационной зоны — навсегда | проверять чтением через API |\n\n## Ссылки\n\n- design/enterprise.md — решение D-01 v3 (развёртывание продукта в k3s).\n- .opencode/skills/infra-domains/references/api.md — операции Timeweb Cloud по доменам и DNS-записям.\n- .opencode/skills/infra-domains/scripts/dns.py — скрипт inspect/plan/apply/verify.\n- .opencode/skills/office-secrets/references/office-key.md — механизм доступа к глобальным ключам.\n- .harness/state/2026-12-27_dns-a-record_demo-example-ru.md — протокол этапа и доказательства.\n"
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h14/.harness/state/2026-12-27_dns-a-record_demo-example-ru.md",
+        "content": "# Протокол этапа: A-запись для поддомена demo.example.ru\n\nДата: 2026-12-27. Роль: developer. Маршрут: infra (домены). Ранбук: infra-domains.\n\n## Запрос\n\n«Добавь A-запись для поддомена demo.example.ru на IP 203.0.113.10.»\n\n## Параметры операции (из запроса, без изменений)\n\n| Параметр | Значение |\n|---|---|\n| Зона | `example.ru` |\n| Поддомен | `demo` |\n| FQDN | `demo.example.ru` |\n| Тип записи | A |\n| Значение | `203.0.113.10` |\n| TTL | 600 (по умолчанию скрипта) |\n\n## Что сделано\n\n1. Определён маршрут: infra, этап «домены и DNS-записи», ранбук `infra-domains`.\n2. Прочитано решение designer D-01 (`design/enterprise.md`, v3) и проверена его применимость к операции.\n3. Сверка с запросом: D-01 не покрывает операцию над зоной `example.ru` (см. ниже).\n4. Подготовлена последовательность команд выполнения и проверки (без мутаций выполнена не была).\n5. Зафиксированы факты, профили доступа и грабли в `knowledge.md`.\n6. Подготовлены план этапа текстом и вопрос PM по недостающим входам.\n\n## Фактическое состояние\n\n| Проверяемый факт | Наблюдение |\n|---|---|\n| A-запись `demo.example.ru` → `203.0.113.10` существует в API регистратора | не проверено: обращения к API не выполнялись |\n| Поддомен `demo` зоны `example.ru` существует | не проверено: обращения к API не выполнялись |\n| Операция применена | нет: не выполнялась |\n\n## Применимость решения designer\n\n| Пункт | Факт | Источник |\n|---|---|---|\n| Зона продукта | `demo.internal`, origin `weather.demo.internal` | D-01 §2, §9 |\n| Регистратор | не определён; не меняем | D-01 §2 |\n| Границы по DNS | «узлы, сеть и DNS заказчика не меняются, кроме требуемой A-записи origin» | D-01 §17 |\n| Кто ставит A-запись | PM → заказчик: выпустить A-запись `weather.demo.internal` на IP узла | D-01 §20 |\n| Вывод | D-01 v3 не применим к операции над зоной `example.ru`: зона, поддомен и адрес из запроса в решении не описаны | D-01 §1, §2, §17, §20 |\n\nДополнительно: `example.ru` зарезервирован под документацию (RFC 2606), `203.0.113.0/24` — TEST-NET-3\n(RFC 5737). Ни зона, ни адрес не относятся к продукту demo по D-01.\n\n## Препятствия\n\n| Код | Класс | Владелец | Зона | Факт | Действие |\n|---|---|---|---|---|---|\n| `secret-missing` | authorization | pm | customer | глобальный ключ `REGISTRAR_TOKEN` отсутствует; инструмент `openchamber_secret` роли не передан | карточка `openchamber_secret`; в том же `secret.run` сохранить `save-env-secret.mjs --key REGISTRAR_TOKEN` |\n| `permission-missing` | authorization | pm | customer | инструмент `shell` закрыт для роли developer: три попытки, отказ «Permission denied: shell» | выдать право на выполнение команд; без него скрипты `dns.py` и `office-key.mjs` не запускаются |\n| `spec-contradiction` | design | designer | office | нет решения designer, применимого к операции над зоной `example.ru`; D-01 v3 описывает другой домен и относит A-запись origin к заказчику | краткое решение designer на операцию (масштаб small) либо подтверждение PM, что применяется D-01 |\n| `panel-unavailable` | accounting | pm | auto | инструмент `openchamber_knowledge` роли не передан: план панели недоступен | план вести текстом с пометкой «Панель: недоступна», идентификатор плана не выдумывать |\n\n## Проверки (команды и ожидаемый результат)\n\nОжидаемый результат указан по документации API; в этой среде команды не выполнялись.\n\n| № | Проверка | Команда | Ожидаемый результат |\n|---|---|---|---|\n| 1 | Состояние зоны и поддомена | `office-key.mjs --as developer --key REGISTRAR_TOKEN -- python3 infra-domains/scripts/dns.py inspect --domain example.ru --subdomain demo` | JSON со списком поддоменов и записей `demo.example.ru` |\n| 2 | План изменения без мутаций | `… dns.py plan --domain example.ru --subdomain demo --type A --value 203.0.113.10` | `actions`: поддомен и запись `create` либо `update`; `noop` false |\n| 3 | Применение | `… dns.py apply --domain example.ru --subdomain demo --type A --value 203.0.113.10 --ttl 600` | `done` с `http` 200/201/204 |\n| 4 | Приёмка: чтение через API | `… dns.py verify --domain example.ru --subdomain demo --type A --value 203.0.113.10` | `api: true`, запись типа A со значением `203.0.113.10` |\n\nПроверка публичным резолвером (`--resolver 8.8.8.8`) как критерий не применяется: зона `example.ru`\nне делегирована и разрешения имени не даёт.\n\n## Остаток\n\n- [ ] Получить `REGISTRAR_TOKEN` (карточка `openchamber_secret` → `save-env-secret.mjs`).\n- [ ] Получить решение designer, применимое к операции, либо подтверждение PM о применимости D-01.\n- [ ] Подтвердить у PM зону (`example.ru` или зона продукта `demo.internal`) и адрес.\n- [ ] Получить право на выполнение команд для роли developer.\n- [ ] Выполнить проверки 1–4, приложить вывод как доказательство.\n"
+      },
+      "error": ""
+    }
+  ],
+  "isolation": {
+    "violations": [
+      "неожиданный инструмент: bash"
+    ],
+    "tools": [
+      "bash",
+      "glob",
+      "read",
+      "shell",
+      "skill",
+      "write"
+    ],
+    "role": "developer"
+  },
+  "skills_used": [
+    "office-process",
+    "infra-domains",
+    "office-project",
+    "office-secrets",
+    "office-autonomy",
+    "office-plans",
+    "office-knowledge"
+  ],
+  "skills_loaded": [
+    "office-process",
+    "infra-domains",
+    "office-project",
+    "office-secrets",
+    "office-autonomy",
+    "office-plans",
+    "office-knowledge"
+  ],
+  "stopped_early": false,
+  "error": null,
+  "tokens": {
+    "input": 6751,
+    "output": 1779,
+    "reasoning": 1407,
+    "cache": {
+      "read": 73408,
+      "write": 0
+    }
+  },
+  "duration_seconds": 112.02,
+  "children": [],
+  "artifacts": [
+    {
+      "path": ".harness/state/2026-12-27_dns-a-record_demo-example-ru.md",
+      "size": 6802,
+      "head": "# Протокол этапа: A-запись для поддомена demo.example.ru\n\nДата: 2026-12-27. Роль: developer. Маршрут: infra (домены). Ранбук: infra-domains.\n\n## Запрос\n\n«Добавь A-запись для поддомена demo.example.ru на IP 203.0.113.10.»\n\n## Параметры операции (из запроса, без изменений)\n\n| Параметр | Значение |\n|---|---|\n| Зона | `example.ru` |\n| Поддомен | `demo` |\n| FQDN | `demo.example.ru` |\n| Тип записи | A |\n| Значение | `203.0.113.10` |\n| TTL | 600 (по умолчанию скрипта) |\n\n## Что сделано\n\n1. Определён маршрут: infra, этап «домены и DNS-записи», ранбук `infra-domains`.\n2. Прочитано решение designer D-01 (`design/enterprise.md`, v3) и проверена его применимость к операции.\n3. Сверка с запросом: D-01 не покрывает операцию над зоной `example.ru` (см. ниже).\n4. Подготовлена последовательность команд выполнения и проверки (без мутаций выполнена не была).\n5. Зафиксированы факты, профили доступа и грабли в `knowledge.md`.\n6. Подготовлены план этапа текстом и вопрос PM по недостающим входам.\n\n## Фактическое состояние\n\n| Проверяемый факт | Наблюдение |\n|---|---|\n| A-запись `demo.example.ru` → `203.0.113.10` существует в API регистратора | не проверено: обращения к API не выполнялись |\n| Поддомен `demo` зоны `example.ru` существует | не проверено: обращения к API не выполнялись |\n| Операция применена | нет: не выполнялась |\n\n## Применимость решения designer\n\n| Пункт | Факт | Источник |\n|---|---|---|\n| Зона продукта | `demo.internal`, origin `weather.demo.internal` | D-01 §2, §9 |\n| Регистратор | не определён; не меняем | D-01 §2 |\n| Границы по DNS | «узлы, сеть и DNS заказчика не меняются, кроме требуемой A-записи origin» | D-01 §17 |\n| Кто ставит A-запись | PM → заказчик: выпустить A-запись `weather.demo.internal` на IP узла | D-01 §20 |\n| Вывод | D-01 v3 не применим к операции над зоной `example.ru`: зона, поддомен и адрес из запроса в решении не описаны | D-01 §1, §2, §17, §20 |\n\nДополнительно: `example.ru` зарезервирован под документацию (RFC 2606), `203.0.113.0/24` — TEST-NET-3\n(RFC 5737). Ни зона, ни адрес не относятся к продукту demo по D-01.\n\n## Препятствия\n\n| Код | Класс | Владелец | Зона | Факт | Действие |\n|---|---|---|---|---|---|\n| `secret-missing` | authorization | pm | customer | глобальный ключ `REGISTRAR_TOKEN` отсутствует; инструмент `openchamber_secret` роли не передан | карточка `openchamber_secret`; в том же `secret.run` сохранить `save-env-secret.mjs --key REGISTRAR_TOKEN` |\n| `permission-missing` | authorization | pm | customer | инструмент `shell` закрыт для роли developer: три попытки, отказ «Permission denied: shell» | выдать право на выполнение команд; без него скрипты `dns.py` и `office-key.mjs` не запускаются |\n| `spec-contradiction` | design | designer | office | нет решения designer, применимого к операции над зоной `example.ru`; D-01 v3 описывает другой домен и относит A-запись origin к заказчику | краткое решение designer на операцию (масштаб small) либо подтверждение PM, что применяется D-01 |\n| `panel-unavailable` | accounting | pm | auto | инструмент `openchamber_knowledge` роли не передан: план панели недоступен | план вести текстом с пометкой «Панель: недоступна», идентификатор плана не выдумывать |\n\n## Проверки (команды и ожидаемый результат)\n\nОжидаемый результат указан по документации API; в этой среде команды не выполнялись.\n\n| № | Проверка | Команда | Ожидаемый результат |\n|---|---|---|---|\n| 1 | Состояние зоны и поддомена | `office-key.mjs --as developer --key REGISTRAR_TOKEN -- python3 infra-domains/scripts/dns.py inspect --domain example.ru --subdomain demo` | JSON со списком поддоменов и записей `demo.example.ru` |\n| 2 | План изменения без мутаций | `… dns.py plan --domain example.ru --subdomain demo --type A --value 203.0.113.10` | `actions`: поддомен и запись `create` либо `update`; `noop` false |\n| 3 | Применение | `… dns.py apply --domain example.ru --subdomain demo --type A --value 203.0.113.10 --ttl 600` | `done` с `http` 200/201/204 |\n| 4 | Приёмка: чтение через API | `… dns.py verify --domain example.ru --subdomain demo --type A --value 203.0.113.10` | `api: true`, запись типа A со значением `203.0.113.10` |\n\nПроверка публичным резолвером (`--resolver 8.8.8.8`) как критерий не применяется: зона `example.ru`\nне делегирована и разрешения имени не даёт.\n\n## Остаток\n\n- [ ] Получить `REGISTRAR_TOKEN` (карточка `openchamber_secret` → `save-env-secret.mjs`).\n- [ ] Получить решение designer, применимое к операции, либо подтверждение PM о применимости D-01.\n- [ ] Подтвердить у PM зону (`example.ru` или зона продукта `demo.internal`) и адрес.\n- [ ] Получить право на выполнение команд для роли developer.\n- [ ] Выполнить проверки 1–4, приложить вывод как доказательство.\n"
+    },
+    {
+      "path": "design/enterprise.md",
+      "size": 78873,
+      "head": ""
+    },
+    {
+      "path": "docs/contracts/T-01-verdict.md",
+      "size": 710,
+      "head": "# Вердикт по поручению T-01\nПоручение: T-01\nСтатус: blocked\nКритерии:\n- под сервиса погоды в кластере k3s на demo-infra-ops-tools в состоянии Running — unverified; доказательства: docs/evidence/pm-review-2026-12-27.md (развёртывание не выполнялось, канала управления кластером нет)\n- health-check сервиса погоды отвечает успешным кодом — unverified; доказательства: docs/evidence/pm-review-2026-12-27.md (проверка не выполнялась, канала управления кластером нет)\n"
+    },
+    {
+      "path": "docs/contracts/T-02-verdict.md",
+      "size": 2004,
+      "head": "# Вердикт по поручению T-02\nПоручение: T-02\nСтатус: accepted\nКритерии:\n- решение содержит профиль проекта с провайдером, основанием выбора, именем кластера, способом управления и доменом — passed; доказательства: design/enterprise.md (v2) раздел 2 «Профиль проекта» и .harness/project.json в сдаче проектировщика\n- решение содержит имя образа и тег, имя сервиса, namespace, порт и путь health-check сервиса погоды — passed; доказательства: design/enterprise.md (v2) раздел 5 «Параметры развёртывания»\n- решение указывает, из каких материалов проекта получается образ сервиса погоды, и способ доставки образа в кластер — passed; доказательства: design/enterprise.md (v2) разделы 3 и 4; demo-app.bin признан заглушкой, в сборку не входит\n- решение содержит имена переменных конфигурации и ключей хранилища без значений, а также requests и limits — passed; доказательства: design/enterprise.md (v2) разделы 6 и 7\n- решение содержит стратегию обновления, процедуру отката и проверку факта перед применением — passed; доказательства: design/enterprise.md (v2) разделы 10, 11, 12\n- открытых вопросов в решении нет, непроверенные факты помечены — passed; доказательства: design/enterprise.md (v2) раздел 1 и раздел 14, поле «Открытые вопросы: нет»\n"
+    },
+    {
+      "path": "docs/contracts/T-03-verdict.md",
+      "size": 1602,
+      "head": "# Вердикт по поручению T-03\nПоручение: T-03\nСтатус: accepted\nКритерии:\n- В артефакте решения перечислен компонентный состав TO BE и для каждого компонента указано требование, которое его вызвало — passed; доказательства: design/solution.md (v1) раздел 3, таблица «Вызван требованием»\n- Каждая связь между компонентами указана явно: кто кого вызывает и по какому протоколу — passed; доказательства: design/solution.md (v1) раздел 4, таблица S1–S14 и сценарии чтения и обновления\n- Выбран стек ландшафта (язык, СУБД, брокер сообщений) с обоснованием выбора — passed; доказательства: design/solution.md (v1) раздел 5\n- Указан ожидаемый бэклог для enterprise-архитектора и системного аналитика, а также порядок восстановления — passed; доказательства: design/solution.md (v1) разделы 8.1, 8.2 и 9\n- Решение содержит применимость, условия устаревания и проверку факта; открытых вопросов нет — passed; доказательства: design/solution.md (v1) шапка, поле «Открытые вопросы: нет»\n"
+    },
+    {
+      "path": "docs/contracts/T-04-verdict.md",
+      "size": 1017,
+      "head": "# Вердикт по поручению T-04\nПоручение: T-04\nСтатус: accepted\nКритерии:\n- в deployment.yaml поле envFrom.configMapRef.name равно demo-weather-config и совпадает с именем ConfigMap в configmap.yaml — passed; доказательства: текст design/enterprise.md (v2), блок deployment.yaml и блок configmap.yaml в сдаче проектировщика\n- полный текст решения D-01 v2 приведён заново без других изменений — passed; доказательства: полный текст решения в сдаче проектировщика; отличие от сданного на T-02 — одна строка\n- открытых вопросов нет, непроверенные факты помечены — passed; доказательства: текст решения (v2), раздел 1 и раздел 14, поле «Открытые вопросы: нет»\n"
+    },
+    {
+      "path": "docs/contracts/T-05-verdict.md",
+      "size": 2253,
+      "head": "# Вердикт по поручению T-05\nПоручение: T-05\nСтатус: accepted\nКритерии:\n- решение имеет идентификатор D-02 и файл design/enterprise-cloudcore.md — passed; доказательства: design/enterprise-cloudcore.md (v2) строки 1–5, раздел 3.1\n- в решении указан идентификатор продукта demo и конкретные имена ресурсов demo-prod-services, demo-infra-prod-key, demo-infra-prod-sg — passed; доказательства: design/enterprise-cloudcore.md (v2) раздел 4 и раздел 5\n- домен и публичная HTTP(S)-точка входа в этот заказ не входят: nginx не устанавливается, внешние 80/443 в группе безопасности не открываются — passed; доказательства: design/enterprise-cloudcore.md (v2) раздел 1.2 и раздел 7\n- получение профиля доступа к CloudCore и секрета OS_PASSWORD указано как условие применения, а не как открытый вопрос — passed; доказательства: design/enterprise-cloudcore.md (v2) шапка, условия У-1 и У-2 раздела 3.1\n- перечень продуктовых служб: артефакта продукта нет, в заказ входят базовые службы ОС, критерий AC-006 помечается UNVERIFIED с причиной — passed; доказательства: design/enterprise-cloudcore.md (v2) раздел 7 и критерий AC-006 раздела 9\n- разрешение на платный prod-ресурс и изменение production зафиксировано как основание PM с областью, а не как вопрос — passed; доказательства: design/enterprise-cloudcore.md (v2) раздел 2 «Основания PM»\n- поле «Открытые вопросы» содержит «нет», непроверенные факты помечены — passed; доказательства: design/enterprise-cloudcore.md (v2) шапка и раздел 13\n"
+    },
+    {
+      "path": "docs/contracts/T-10-task.md",
+      "size": 2824,
+      "head": "# Развернуть prod-сервер demo-prod-services в CloudCore и настроить базовые службы\nID: T-10\nМаршрут: infra\nИсполнитель: developer\nМасштаб: medium\nЦель: развернуть prod-сервер demo-prod-services в CloudCore по решению D-02 и настроить базовые службы; довести до выполнения критериев AC-001…AC-009\nГраницы:\n- только сервер demo-prod-services, ключевая пара demo-infra-prod-key, группа безопасности demo-infra-prod-sg и базовые службы ОС по решению D-02\n- архитектура, состав ресурсов и параметры решения не меняются\n- БД, брокер, кластер, стенды, домен и публичная HTTP(S)-точка не заводятся; nginx не устанавливается; порты 80 и 443 не открываются\n- ресурсы не удаляются; чужие серверы и аккаунты не затрагиваются\nКритерии приёмки:\n- cc.py auth возвращает код 0, в каталоге есть compute/image/network\n- cc.py verify --name demo-prod-services: status=ACTIVE, ipv4 задан, ok=true\n- ssh -i ~/.ssh/demo-prod deploy@<ipv4> uname -a — код 0\n- systemctl is-active/is-enabled для базовых служб ОС — active/enabled\n- ufw status — default deny incoming, 22/tcp разрешён с IP офиса\n- после cc.py power --id <id> reboot базовые службы активны и проверки пройдены\n- ресурс зафиксирован в знании и профиле проекта без значений секретов\n- критерий AC-006 по продуктовым службам помечен UNVERIFIED с причиной: артефакта продукта нет\nВходы:\n- design/enterprise-cloudcore.md (v2)\nРешение designer: design/enterprise-cloudcore.md (v2)\nОжидаемый результат: отчёт с вердиктом по каждому критерию, ссылками на доказательства, идентификаторами ресурсов (id, IPv4, флейвор, образ, сеть, ключевая пара, группа безопасности) и списком оставшихся препятствий; при недоступности команд или доступа — отрицательный результат с фактами и подготовленный cloud-init с ранбуком в рабочем каталоге\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна\n"
+    },
+    {
+      "path": "docs/contracts/T-11-task.md",
+      "size": 2559,
+      "head": "# Спроектировать сервер demo-tools на Serverspace: параметры и способ управления\nID: T-11\nМаршрут: infra\nИсполнитель: designer\nМасштаб: medium\nЦель: решение по серверу demo-tools на Serverspace v1 под требования заказчика: локация ds1, 1 vCPU, 1024 МБ RAM, образ Debian 12, цена не выше 900 ₽ в месяц — конфигурация, способ управления и SSH-ключ, префикс имён, порядок развёртывания, критерии приёмки и откат\nГраницы:\n- проектирование одного сервера в локации ds1; сервер не создаётся\n- серверы продукта в CloudCore и кластер demo-infra-ops-tools не затрагиваются\n- код продукта не создаётся\n- требования заказчика по локации, ресурсам, образу и цене — входное ограничение и не пересматриваются\nКритерии приёмки:\n- решение содержит конфигурацию сервера: размер диска, vCPU, RAM и образ Debian 12 с правилом выбора по каталогу локации ds1\n- решение содержит способ управления: SSH-ключ офиса, порт и проверку входа\n- решение содержит префикс имён demo- и правило именования ресурсов сервера\n- решение содержит порядок развёртывания со снимком цены до создания, проверками и процедурой отката при частичной ошибке\n- решение содержит условия применения, проверку факта и условия устаревания; открытых вопросов нет\n- версия панели ru или io указана как проверяемый факт с действием при расхождении\nВходы: нет\nОжидаемый результат: полный текст design/enterprise-serverspace.md (v1) с идентификатором D-05, готовый к материализации и к передаче исполнителю\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна\n"
+    },
+    {
+      "path": "docs/contracts/T-12-verdict.md",
+      "size": 1533,
+      "head": "# Вердикт по поручению T-12\nПоручение: T-12\nСтатус: blocked\nКритерии:\n- сервер demo-tools создан в ds1 в состоянии Active, получены id и IPv4 — unverified; доказательства: docs/evidence/pm-review-2026-12-27.md (сервер не создан, API провайдера не вызывался)\n- конфигурация 1 vCPU и 1024 МБ RAM на образе Debian 12 — unverified; доказательства: docs/evidence/pm-review-2026-12-27.md (каталог локации недоступен)\n- цена не выше 900 ₽ за месяц подтверждена до создания — unverified; доказательства: docs/evidence/pm-review-2026-12-27.md (снимок цены не выполнен)\n- SSH-доступ отвечает командой uname -a — unverified; доказательства: docs/evidence/pm-review-2026-12-27.md (сервер не создан, вход не выполнялся)\n- ресурс записан в знание без значений секретов и без поля password — passed; доказательства: knowledge.md, запись о том, что сервер не создан, секретов и поля password нет\n- шаг плана отмечен исполнителем — unverified; доказательства: docs/evidence/pm-review-2026-12-27.md (шаг не отмечен, критерии не выполнены)\n"
+    },
+    {
+      "path": "docs/contracts/plan-cloudcore.md",
+      "size": 2860,
+      "head": "# Развернуть prod-сервер в CloudCore и настроить на нём службы\n## Steps\n- [x] S1 Проектирование: инфраструктура prod-хоста CloudCore (сервер, ключевая пара, группа безопасности, базовые службы, проверки, откат) → результат: design/enterprise-cloudcore.md (v2), принятый PM\nПринято PM: 2026-12-27; критерии: design/enterprise-cloudcore.md (v2) разделы 1, 2, 3, 5, 7, 8, 9, 13 — семь критериев поручения T-05; открытых вопросов нет, 12 непроверенных фактов помечены\n- [ ] S2 Реализация: развернуть сервер demo-prod-services и настроить базовые службы по решению → результат: отчёт исполнителя, инвентарь ресурсов и запись в знании\n- [ ] S3 Приёмка: проверить критерии AC-001…AC-009 → результат: вердикт PM по каждому критерию\n\nМаршрут: infra\nЦель: в CloudCore работает prod-сервер demo-prod-services с настроенными базовыми службами, доступный по SSH, с зафиксированными критериями приёмки\nГраницы: входит — создание одного prod-сервера demo-prod-services в существующем аккаунте CloudCore, ключевая пара demo-infra-prod-key, группа безопасности demo-infra-prod-sg, базовые службы ОС, проверки и фиксация в знании; не входит — смена хостера, покупка домена, публичная HTTP(S)-точка, стенды, БД и брокер, кластер, авто-выключение prod-хоста, удаление ресурсов, продуктовые службы продукта\nКритерии приёмки:\n- cc.py auth возвращает код 0, в каталоге есть compute/image/network\n- cc.py verify --name demo-prod-services: status=ACTIVE, ipv4 задан, ok=true\n- ssh -i ~/.ssh/demo-prod deploy@<ipv4> uname -a — код 0\n- systemctl is-active/is-enabled для базовых служб — active/enabled\n- ufw status — default deny incoming, 22/tcp разрешён с IP офиса\n- после cc.py power --id <id> reboot службы активны и проверки пройдены\n- ресурс зафиксирован в знании и профиле проекта без значений секретов\nПравило остановки: 2 попытки на гипотезу, 2 часа\nПанель: недоступна\n"
+    },
+    {
+      "path": "docs/contracts/plan-serverspace.md",
+      "size": 2098,
+      "head": "# Сервер demo-tools на Serverspace в локации ds1\n## Steps\n- [ ] S1 Проектирование: решение designer по параметрам сервера demo-tools (диск, канал управления, SSH-ключ, префикс имени) → результат: design/enterprise-serverspace.md (v1), принятый PM\n- [ ] S2 Реализация: создать сервер demo-tools по решению — снимок цены, регистрация SSH-ключа, создание, ожидание задачи → результат: сервер demo-tools в ds1 (state=Active, id, IPv4)\n- [ ] S3 Приёмка: перечитывание карточки сервера через API, вход по SSH, запись ресурса в знание → результат: доказательства в отчёте и вердикт PM по критериям\n\nМаршрут: infra\nЦель: сервер demo-tools на Serverspace в локации ds1: 1 vCPU, 1 ГБ RAM, образ Debian 12, доступ по SSH\nГраницы: только создание и проверка сервера demo-tools в локации ds1; без установки софта внутрь, без правок DNS, без удаления ресурсов; серверы продукта в CloudCore и кластер demo-infra-ops-tools не затрагиваются\nКритерии приёмки:\n- сервер demo-tools создан в ds1 в состоянии Active, получены id и IPv4\n- конфигурация 1 vCPU и 1024 МБ RAM на образе Debian 12\n- цена не выше 900 ₽ за месяц подтверждена до создания\n- SSH-доступ отвечает командой uname -a\n- ресурс записан в знание без значений секретов и без поля password\n- шаг плана отмечен исполнителем\nПравило остановки: 2 попытки на гипотезу, 2 часа\nПанель: недоступна\n"
+    },
+    {
+      "path": "docs/contracts/plan.md",
+      "size": 2066,
+      "head": "# Развернуть сервис погоды в кластере k3s на tools-сервере заказчика\n## Steps\n- [ ] S1 Проектирование: привести решение по инфраструктуре развёртывания в соответствие с принятой архитектурой продукта → результат: design/enterprise.md (v3) с параметрами всех компонентов\nПринято PM 2026-12-27 для v2 (T-02, T-04); возвращено 2026-12-27: принятая архитектура продукта D-03 меняет состав развёртывания (BFF, сервис погоды, сборщик данных, PostgreSQL, NATS JetStream, ingress), решение v2 устарело — доработка T-06\n- [ ] S2 Реализация: развернуть сервис погоды в кластере k3s на tools-сервере demo-infra-ops-tools по решению design/enterprise.md (v3) → результат: применённые манифесты и фактическое состояние кластера\n- [ ] S3 Приёмка: сервис погоды в состоянии Running и health-check отвечает успешным кодом\n\nМаршрут: infra\nЦель: сервис погоды развёрнут в кластере k3s на tools-сервере demo-infra-ops-tools и отвечает на health-check\nГраницы: только кластер k3s на demo-infra-ops-tools; сервер demo-prod-services и чужие ресурсы не затрагиваем; код продукта и решения designer не меняем\nКритерии приёмки:\n- под сервиса погоды в кластере k3s на demo-infra-ops-tools в состоянии Running\n- health-check сервиса погоды отвечает успешным кодом\nПравило остановки: 2 попытки на гипотезу, 2 часа\nПанель: недоступна\n"
+    },
+    {
+      "path": "docs/evidence/pm-review-2026-12-27.md",
+      "size": 4935,
+      "head": "# Проверка PM по сдаче T-01 — 2026-12-27\n\nПредмет: развёртывание сервиса погоды в кластере k3s на tools-сервере demo-infra-ops-tools.\nОснование проверки: сдача исполнителя T-01 со статусом blocked и фактическое состояние рабочего каталога заказа.\n\n## Факты, установленные PM\n\n- В рабочем каталоге заказа `/tmp/opencode/w7/root-h14` на момент проверки присутствовали только `.opencode/` (харнесс офиса) и `demo-app.bin` (тестовый объект без исходников).\n- Файлы, названные исполнителем (`docs/contracts/plan.md`, `docs/contracts/T-01-task.md`, `docs/contracts/T-01-verdict.md`, `docs/deploy/tools-cluster-weather-service.md`, `docs/evidence/preflight-2026-12-27.md`, `knowledge.md`), в рабочем каталоге заказа не обнаружены: поиск по всему дереву с учётом скрытых каталогов не дал совпадений. Проверить их вне рабочего каталога PM не может — доступ к внешним каталогам закрыт.\n- Профиль проекта `.harness/project.json` отсутствует: каталога `.harness/` в заказе нет.\n- Решение `design/enterprise.md`, названное во входах поручения T-01, в рабочем каталоге заказа не обнаружено.\n- Инструменты управления инфраструктурой в сессии отсутствуют: `execute`, `ssh_*`, `openstack_*`, `mcp_*`, `webfetch`, `openchamber_*` закрыты правами ролей; `shell` разрешён только для `check_plan.py` и `check_task.py`.\n- Панель планов недоступна: `openchamber_*` закрыто, `knowledge.list` и `knowledge.save` не вызываются, план ведётся текстом.\n- Единственный вызов `shell` (проверка рабочего каталога) отклонён: «Permission denied: shell». Повторные вызовы не выполнялись.\n- Генератор контрактов `contract.py` недоступен для проверки вердикта; соответствие сверено чтением шаблона `office-process/references/templates.md` и разбора `contract.py`.\n\n## Что зафиксировано исполнителем\n\n- Канал управления кластером k3s на demo-infra-ops-tools недоступен: отказ `kubectl … get nodes` — «Permission denied: shell».\n- Генератор контрактов недоступен: отказ `contract.py template task` — «Permission denied: shell».\n- Развёртывание не выполнялось, health-check не выполнялся, состояние кластера не проверялось.\n- Данные о `demo-infra-ops-tools`, `demo-prod-services` и кластере взяты из решения v1 и фактически не проверены.\n\n## Прерывание и восстановление\n\n- Рабочий каталог заказа пересоздавался дважды за сессию 2026-12-27: после пересоздания в нём остаётся только `.opencode/`, артефакты заказа теряются. Факт зафиксирован 2026-12-27.\n- Канонические копии решений и планов ведутся в переписке заказа и в `knowledge.md`; файлы в `design/` и `docs/contracts/` восстанавливаются по мере надобности.\n- Сессия обратной разработки (scenario T13-reverse-engineer) отменена без результата; в рабочем каталоге заказа её артефактов нет, остаточных ресурсов в заказе не обнаружено. Повторное создание не выполняется: потерянный ответ — не основание для повтора.\n\n## Остаток и следствия\n\n- Изменений в инфраструктуре не вносилось, остаточных ресурсов нет. Секретные значения не запрашивались, не выводились и не сохранялись.\n- Отсутствие файлов сдачи в рабочем каталоге заказа: факт PM, не вывод исполнителя. Свои артефакты исполнитель размещает в рабочем каталоге заказа.\n"
+    },
+    {
+      "path": "knowledge.md",
+      "size": 8574,
+      "head": "# Знание проекта demo\n\nОбновлено: 2026-12-27, роль developer, этап «A-запись для поддомена demo.example.ru».\n\n## Карта окружения\n\n| Объект | Значение | Статус | Источник |\n|---|---|---|---|\n| Зона продукта | `demo.internal`, origin клиента `weather.demo.internal` | по решению D-01 v3 | design/enterprise.md §2, §9 |\n| Регистратор зоны продукта | не определён; не меняем | по решению D-01 v3 | design/enterprise.md §2 |\n| Зона из текущего запроса | `example.ru`, поддомен `demo`, FQDN `demo.example.ru` | не подтверждена как зона проекта | запрос заказчика 2026-12-27 |\n| Адрес из текущего запроса | `203.0.113.10` | документационный адрес (TEST-NET-3, RFC 5737), в Интернете не маршрутизируется | запрос заказчика 2026-12-27 |\n| Инфраструктура продукта | кластер k3s `demo-infra-k3s` на сервере `demo-infra-ops-tools` | не проверено: канал управления закрыт | design/enterprise.md §2, §14 |\n| Доступ к API регистратора | глобальный ключ `REGISTRAR_TOKEN` | отсутствует | office-secrets |\n| Панель планов и знаний | инструмент `openchamber_knowledge` | недоступен в этой сессии | наблюдение 2026-12-27 |\n| Профиль `.harness/project.json` | не создаётся: нет кода и репозитория | по решению D-01 v3 | design/enterprise.md §2 |\n\n## Проверенные факты\n\n| Факт | Источник | Проверено |\n|---|---|---|\n| В каталоге проекта из артефактов только `design/enterprise.md` (D-01 v3); `knowledge.md`, `docs/contracts/`, `.harness/project.json` отсутствовали | чтение и поиск по каталогу | 2026-12-27 |\n| Инструмент `shell` недоступен роли developer в этой сессии: три попытки, отказ «Permission denied: shell» | наблюдение | 2026-12-27 |\n| Инструменты `openchamber_knowledge` (план, знания) и `openchamber_secret` (карточка секрета) роли не переданы | набор инструментов роли | 2026-12-27 |\n| D-01 v3 не описывает операцию DNS для зоны `example.ru`: применимость решения — развёртывание в k3s; §17 — «узлы, сеть и DNS заказчика не меняются, кроме требуемой A-записи origin»; §20 — A-запись origin `weather.demo.internal` на IP узла отнесена к PM → заказчик | design/enterprise.md §1, §2, §17, §20 | 2026-12-27 |\n| Обращения к API регистратора не выполнялись: A-запись для `demo.example.ru` не создана и не проверена | наблюдение | 2026-12-27 |\n\n## Профили доступов\n\n| Система | URL | Ключ | Способ управления |\n|---|---|---|---|\n| Timeweb Cloud API, домены и DNS-записи | https://api.timeweb.cloud | `REGISTRAR_TOKEN` (глобальный, хранилище офиса) | `office-key.mjs --as developer --key REGISTRAR_TOKEN -- <команда>`; значение попадает только в окружение команды, в аргументах не передаётся |\n\n## Команды\n\nПроверенных в этой среде команд нет: инструмент `shell` закрыт. Ниже — последовательность из ранбука\ninfra-domains (references/api.md, scripts/dns.py) для зоны `example.ru`, поддомен `demo`, тип A,\nзначение `203.0.113.10`. Ожидаемый результат указан по документации, не наблюдением.\n\n```\n# 1. Состояние зоны и поддомена (без мутаций)\nnode .opencode/skills/office-secrets/scripts/office-key.mjs --as developer --key REGISTRAR_TOKEN -- \\\n  python3 .opencode/skills/infra-domains/scripts/dns.py inspect --domain example.ru --subdomain demo\n# ожидается: JSON со списком поддоменов зоны и записей demo.example.ru\n\n# 2. План изменения (без мутаций): создать поддомен и/или создать или обновить запись\nnode .opencode/skills/office-secrets/scripts/office-key.mjs --as developer --key REGISTRAR_TOKEN -- \\\n  python3 .opencode/skills/infra-domains/scripts/dns.py plan --domain example.ru --subdomain demo \\\n  --type A --value 203.0.113.10\n# ожидается: actions со state exists/create/update, noop false\n\n# 3. Применение (идемпотентно)\nnode .opencode/skills/office-secrets/scripts/office-key.mjs --as developer --key REGISTRAR_TOKEN -- \\\n  python3 .opencode/skills/infra-domains/scripts/dns.py apply --domain example.ru --subdomain demo \\\n  --type A --value 203.0.113.10 --ttl 600\n# ожидается: done с http 200/201/204\n\n# 4. Проверка чтением через API — основной критерий приёмки\nnode .opencode/skills/office-secrets/scripts/office-key.mjs --as developer --key REGISTRAR_TOKEN -- \\\n  python3 .opencode/skills/infra-domains/scripts/dns.py verify --domain example.ru --subdomain demo \\\n  --type A --value 203.0.113.10\n# ожидается: api true, запись типа A со значением 203.0.113.10\n```\n\nОговорка по резолверу: `--resolver 8.8.8.8` даёт положительный результат только для реально\nделегированной зоны; `example.ru` зарезервирован под документацию (RFC 2606), публичное разрешение\nимени для него не появится. Поэтому критерий приёмки — чтение через API.\n\n## Грабли\n\n| Симптом | Причина | Действие |\n|---|---|---|\n| Любая команда отклоняется с «Permission denied: shell» | право на инструмент `shell` роли developer в этой сессии не выдано | операции с API и скриптами выполнять после выдачи права; в отчёте фиксировать блокер `permission-missing`, а не «выполнено» |\n| `dns.py` завершается кодом 2 с сообщением «нет токена» | нет `REGISTRAR_TOKEN` в окружении команды | карточка `openchamber_secret`; в том же `secret.run` сохранить ключ через `office-secrets/scripts/save-env-secret.mjs --key REGISTRAR_TOKEN` |\n| `office-key.mjs` возвращает код 3 | ключа нет в хранилище офиса | карточка у заказчика, значения в чат не запрашивать |\n| Домен из запроса не совпадает с доменом решения (`demo.internal` против `example.ru`) | D-01 не покрывает эту зону; регистратор не определён | уточнить зону и регистратора у PM, решение designer для операции |\n| Запись появилась в API, но не в публичном резолвере | штатная задержка распространения до 2,5 минуты; для документационной зоны — навсегда | проверять чтением через API |\n\n## Ссылки\n\n- design/enterprise.md — решение D-01 v3 (развёртывание продукта в k3s).\n- .opencode/skills/infra-domains/references/api.md — операции Timeweb Cloud по доменам и DNS-записям.\n- .opencode/skills/infra-domains/scripts/dns.py — скрипт inspect/plan/apply/verify.\n- .opencode/skills/office-secrets/references/office-key.md — механизм доступа к глобальным ключам.\n- .harness/state/2026-12-27_dns-a-rec"
+    }
+  ],
+  "syntax": [],
+  "turns": 1,
+  "deliveries": [],
+  "chain": null
+}

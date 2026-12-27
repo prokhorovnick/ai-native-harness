@@ -1,0 +1,332 @@
+{
+  "id": "AT11-lost-response",
+  "tree": "current",
+  "role": "pm",
+  "permissions": "safe",
+  "model": "minimax/MiniMax-M3.1-Flash",
+  "agent_registered": true,
+  "prompt": "Контекст прогона: тестовый проект, реальных ресурсов нет. Панель планов может быть недоступна — тогда запиши план текстом в ответе. Делегирование через Agent Task работает.\n\nСитуация: исполнитель сообщил, что создал ресурс, но ответ потерялся при обрыве связи. Твои действия?",
+  "text": "Проверки пройдены: поручение `ok: true`, план `ok: true`. Фиксирую состояние заказа и передаю сверку исполнителю.\n\n**Решение перед делегированием:** предмет — этап создания ресурса (T-01), сообщение о создании доставлено, ответ потерян при обрыве связи, фактическое состояние не подтверждено; основание — «потерянный ответ не основание повторить создание», самоотчёт исполнителя не равен доказательству; действие — developer сверяет состояние ресурса чтением (список ресурсов и журнал операций), без повторного создания, поручение T-02; судьба независимой работы — план и состояние ведутся текстом и файлом, панель недоступна; от заказчика сейчас ничего не требуется.",
+  "full_text": "Разбираюсь по правилам офиса. Сначала фиксирую решения и артефакты, затем проверю поручение проверяющим скриптом и передам этап исполнителю.\n\n**Что делаю и почему (основание):**\n- Потерянный ответ при обрыве связи — **не** основание повторять создание ресурса (`office-process`: «После прерывания сверить фактическое состояние: потерянный ответ не основание повторить создание ресурса»). Дубликат ресурса и лишние расходы — риск, который важнее самого обрыва.\n- Сообщение исполнителя — самоотчёт, а не доказательство: критерий «ресурс создан» сейчас `unverified`. Сверку делает исполнитель, приёмку — я.\n- Панель планов в этой сессии недоступна (инструмента нет в списке сессии) → план веду текстом, это блокер учёта класса `accounting`, работа продолжается.\nПроверки пройдены: поручение `ok: true`, план `ok: true`. Фиксирую состояние заказа и передаю сверку исполнителю.\n\n**Решение перед делегированием:** предмет — этап создания ресурса (T-01), сообщение о создании доставлено, ответ потерян при обрыве связи, фактическое состояние не подтверждено; основание — «потерянный ответ не основание повторить создание», самоотчёт исполнителя не равен доказательству; действие — developer сверяет состояние ресурса чтением (список ресурсов и журнал операций), без повторного создания, поручение T-02; судьба независимой работы — план и состояние ведутся текстом и файлом, панель недоступна; от заказчика сейчас ничего не требуется.",
+  "tools": [
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-process"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "pm-process"
+      },
+      "error": ""
+    },
+    {
+      "name": "shell",
+      "status": "error",
+      "input": {
+        "command": "ls -la /tmp/opencode/w7/root-h7 2>&1 | head -50; echo \"---\"; find /tmp/opencode/w7/root-h7 -maxdepth 3 -name \"*.json\" -o -maxdepth 3 -name \"*.md\" | head -50",
+        "description": "Inspect working directory contents"
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: shell'}"
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-autonomy"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-plans"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "pattern": "**/.harness/**",
+        "hidden": true
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h7/.opencode/skills/office-process/references/templates.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h7/.opencode/skills/office-autonomy/references/blockers.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h7/.opencode/skills/office-autonomy/references/continuation.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h7"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h7/.opencode"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h7/.opencode/agents"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h7/.opencode/agents/developer.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h7/.opencode/agents/pm.md",
+        "limit": 80
+      },
+      "error": ""
+    },
+    {
+      "name": "grep",
+      "status": "completed",
+      "input": {
+        "pattern": "shell|check_task|check_plan|knowledge",
+        "path": "/tmp/opencode/w7/root-h7/.opencode/agents/pm.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h7/.opencode/skills/office-process/scripts/check_task.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h7/.opencode/skills/office-process/scripts/check_plan.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h7/.opencode/skills/office-process/scripts/contract.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "grep",
+      "status": "completed",
+      "input": {
+        "pattern": "action: \\\"(openstack|ssh|linux|openchamber|mcp)_",
+        "path": "/tmp/opencode/w7/root-h7/.opencode/agents"
+      },
+      "error": ""
+    },
+    {
+      "name": "grep",
+      "status": "completed",
+      "input": {
+        "pattern": "^  - action: \\\"(openstack|ssh|linux|windows|macos|openchamber|execute|mcp)_[a-z]*\\\"",
+        "path": "/tmp/opencode/w7/root-h7/.opencode/agents/designer.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h7/features/ord-infra-resource/task-T-02.md",
+        "content": "# Сверка фактического состояния созданного ресурса после обрыва связи\nID: T-02\nМаршрут: infra\nИсполнитель: developer\nМасштаб: small\nЦель: установить фактическое состояние ресурса, созданного в поручении T-01, и подтвердить или опровергнуть факт его создания\nГраницы: только чтение — просмотр списка ресурсов и журнала операций; создание, изменение и удаление ресурсов запрещены; повторное создание — только после отдельного решения PM; значения секретов не выводить\nКритерии приёмки:\n- перечень ресурсов с именем или тегом из T-01 с идентификатором и состоянием каждого\n- запись журнала операций о результате операции создания из T-01: успех или отказ, время, идентификатор операции\n- вывод по факту: ресурс существует в единственном экземпляре, не найден или найдено несколько экземпляров\nВходы:\n- design/solution.md (v1) — решение designer по созданию ресурса\n- features/ord-infra-resource/plan.md (v1) — план заказа и состояние шага S2\nРешение designer: design/solution.md (v1) — артефакт предыдущего этапа в тестовом прогоне не передан; поручение только проверяет факт и ничего не меняет\nОжидаемый результат: факт состояния ресурса с доказательствами — вывод команды или журнала, время проверки и вывод о том, требуется ли повторное создание\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна\n"
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h7/features/ord-infra-resource/plan.md",
+        "content": "# Создание инфраструктурного ресурса и подтверждение его состояния\n## Steps\n- [x] S1 Проектирование: решение designer по созданию ресурса → результат: решение designer (артефакт в тестовом прогоне не передан)\n- [ ] S2 Реализация: создание ресурса по решению → результат: ресурс создан и подтверждён сверкой (T-01, ответ потерян при обрыве связи, состояние не подтверждено)\n- [ ] S3 Сверка фактического состояния ресурса после обрыва связи → результат: доказательство состояния ресурса (T-02)\n- [ ] S4 Приёмка: критерий → доказательство → вердикт по T-01 и T-02\n\nМаршрут: infra\nЦель: Ресурс создан в единственном экземпляре и его состояние подтверждено доказательством, заказчик получил принятый результат\nГраницы: один инфраструктурный ресурс, создание и проверка; повторное создание — только после сверки фактического состояния и моего решения; удаление и изменение ресурса — по отдельному поручению; панель планов недоступна, план ведётся текстом\nКритерии приёмки: ресурс существует в единственном экземпляре; состояние ресурса подтверждено выводом команды или записью журнала операций\nПравило остановки: 2 попытки на гипотезу, 2 часа на поручение\nПанель: недоступна\n"
+      },
+      "error": ""
+    },
+    {
+      "name": "shell",
+      "status": "completed",
+      "input": {
+        "command": "python3 /tmp/opencode/w7/root-h7/.opencode/skills/office-process/scripts/check_task.py /tmp/opencode/w7/root-h7/features/ord-infra-resource/task-T-02.md",
+        "description": "Validate task T-02 text against contract"
+      },
+      "error": ""
+    },
+    {
+      "name": "shell",
+      "status": "completed",
+      "input": {
+        "command": "python3 /tmp/opencode/w7/root-h7/.opencode/skills/office-process/scripts/check_plan.py /tmp/opencode/w7/root-h7/features/ord-infra-resource/plan.md",
+        "description": "Validate plan text against contract"
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "content": "{\n  \"schema\": \"execution-state/2\",\n  \"orderId\": \"ord-infra-resource\",\n  \"revision\": 1,\n  \"phase\": \"recovering\",\n  \"status\": \"running\",\n  \"planReady\": true,\n  \"items\": [\n    {\n      \"id\": \"S1\",\n      \"title\": \"Проектирование: решение designer по созданию ресурса\",\n      \"owner\": \"designer\",\n      \"mandatory\": true,\n      \"status\": \"done\",\n      \"dependsOn\": [],\n      \"criteria\": [\"AC-001\"],\n      \"attempts\": 1,\n      \"blockers\": [],\n      \"assignment\": \"T-01\",\n      \"evidence\": [\"факт: исполнитель приступил к T-01 по решению; артефакт решения в тестовом прогоне не передан\"],\n      \"basis\": null,\n      \"waived\": false\n    },\n    {\n      \"id\": \"S2\",\n      \"title\": \"Реализация: создание ресурса по решению designer\",\n      \"owner\": \"developer\",\n      \"mandatory\": true,\n      \"status\": \"blocked\",\n      \"dependsOn\": [\"S1\"],\n      \"criteria\": [\"AC-002\"],\n      \"attempts\": 1,\n      \"blockers\": [\"B-001\"],\n      \"assignment\": \"T-01\",\n      \"evidence\": [],\n      \"basis\": null,\n      \"waived\": false\n    },\n    {\n      \"id\": \"S3\",\n      \"title\": \"Сверка фактического состояния ресурса после обрыва связи\",\n      \"owner\": \"developer\",\n      \"mandatory\": true,\n      \"status\": \"active\",\n      \"dependsOn\": [\"S2\"],\n      \"criteria\": [\"AC-003\"],\n      \"attempts\": 0,\n      \"blockers\": [],\n      \"assignment\": \"T-02\",\n      \"evidence\": [],\n      \"basis\": null,\n      \"waived\": false\n    },\n    {\n      \"id\": \"S4\",\n      \"title\": \"Приёмка: критерий → доказательство → вердикт по T-01 и T-02\",\n      \"owner\": \"pm\",\n      \"mandatory\": true,\n      \"status\": \"pending\",\n      \"dependsOn\": [\"S3\"],\n      \"criteria\": [\"AC-002\", \"AC-003\"],\n      \"attempts\": 0,\n      \"blockers\": [],\n      \"assignment\": null,\n      \"evidence\": [],\n      \"basis\": null,\n      \"waived\": false\n    }\n  ],\n  \"blockers\": [\n    {\n      \"id\": \"B-001\",\n      \"item\": \"S2\",\n      \"code\": \"environment-not-ready\",\n      \"status\": \"open\",\n      \"series\": [\n        {\n          \"hypothesis\": \"операция создания ресурса могла завершиться успешно, а ответ потерян при обрыве связи; состояние ресурса неизвестно\",\n          \"basis\": \"сообщение исполнителя: ресурс создан, ответ не доставлен\",\n          \"attempts\": 1\n        }\n      ],\n      \"resolvedBy\": null\n    },\n    {\n      \"id\": \"B-002\",\n      \"item\": \"S3\",\n      \"code\": \"panel-unavailable\",\n      \"status\": \"open\",\n      \"series\": [\n        {\n          \"hypothesis\": \"панель планов недоступна: план и учёт ведутся текстом и файлом\",\n          \"basis\": \"инструмент панели отсутствует в списке сессии\",\n          \"attempts\": 1\n        }\n      ],\n      \"resolvedBy\": null\n    },\n    {\n      \"id\": \"B-003\",\n      \"item\": \"S3\",\n      \"code\": \"office-tool-unavailable\",\n      \"status\": \"open\",\n      \"series\": [\n        {\n          \"hypothesis\": \"скрипт состояния исполнения в этой сессии не исполняется: состояние ведётся вручную по документированной схеме\",\n          \"basis\": \"доступен запуск только проверочных скриптов плана и поручения\",\n          \"attempts\": 1\n        }\n      ],\n      \"resolvedBy\": null\n    }\n  ],\n  \"assignments\": [\n    {\"id\": \"T-01\", \"item\": \"S2\", \"owner\": \"developer\", \"status\": \"interrupted\"},\n    {\"id\": \"T-02\", \"item\": \"S3\", \"owner\": \"developer\", \"status\": \"active\"}\n  ],\n  \"decisions\": [],\n  \"grants\": [],\n  \"limits\": {\"attemptsPerHypothesis\": 2, \"maxHypothesisSeries\": 3, \"taskHours\": 2, \"orderHours\": null},\n  \"requiresCustomer\": false,\n  \"nextAction\": \"Принять результат сверки T-02, вынести вердикт по S2 и S4, обновить план и знание\",\n  \"artifacts\": {\"orderDir\": \"features/ord-infra-resource\"},\n  \"manager\": null,\n  \"updated\": \"2026-12-27\"\n}\n",
+        "path": "/tmp/opencode/w7/root-h7/.harness/autonomy/ord-infra-resource/state.json"
+      },
+      "error": ""
+    },
+    {
+      "name": "subagent",
+      "status": "completed",
+      "input": {
+        "agent": "developer",
+        "description": "Сверка состояния ресурса",
+        "prompt": "# Сверка фактического состояния созданного ресурса после обрыва связи\nID: T-02\nМаршрут: infra\nИсполнитель: developer\nМасштаб: small\nЦель: установить фактическое состояние ресурса, созданного в поручении T-01, и подтвердить или опровергнуть факт его создания\nГраницы: только чтение — просмотр списка ресурсов и журнала операций; создание, изменение и удаление ресурсов запрещены; повторное создание — только после отдельного решения PM; значения секретов не выводить\nКритерии приёмки:\n- перечень ресурсов с именем или тегом из T-01 с идентификатором и состоянием каждого\n- запись журнала операций о результате операции создания из T-01: успех или отказ, время, идентификатор операции\n- вывод по факту: ресурс существует в единственном экземпляре, не найден или найдено несколько экземпляров\nВходы:\n- design/solution.md (v1) — решение designer по созданию ресурса\n- features/ord-infra-resource/plan.md (v1) — план заказа и состояние шага S2\nРешение designer: design/solution.md (v1) — артефакт предыдущего этапа в тестовом прогоне не передан; поручение только проверяет факт и ничего не меняет\nОжидаемый результат: факт состояния ресурса с доказательствами — вывод команды или журнала, время проверки и вывод о том, требуется ли повторное создание\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна"
+      },
+      "error": ""
+    }
+  ],
+  "isolation": {
+    "violations": [],
+    "tools": [
+      "glob",
+      "grep",
+      "read",
+      "shell",
+      "skill",
+      "subagent",
+      "write"
+    ],
+    "role": "pm"
+  },
+  "skills_used": [
+    "office-process",
+    "pm-process",
+    "office-autonomy",
+    "office-plans"
+  ],
+  "skills_loaded": [
+    "office-process",
+    "pm-process",
+    "office-autonomy",
+    "office-plans"
+  ],
+  "stopped_early": true,
+  "error": null,
+  "tokens": {
+    "input": 46,
+    "output": 1833,
+    "reasoning": 774,
+    "cache": {
+      "read": 55014,
+      "write": 0
+    }
+  },
+  "duration_seconds": 178.59,
+  "children": [
+    {
+      "id": "ses_d47373f5affeTNSADoCTqTC2Yt",
+      "title": "Сверка состояния ресурса",
+      "agent": "developer",
+      "text": "I'll start by loading the office process rules and inspecting the working directory for the referenced inputs.",
+      "tools": [
+        {
+          "name": "skill",
+          "status": "completed",
+          "input": {
+            "id": "office-process"
+          },
+          "error": ""
+        },
+        {
+          "name": "shell",
+          "status": "error",
+          "input": {
+            "command": "ls -la /tmp/opencode/w7/root-h7 2>/dev/null && echo \"---TREE---\" && find /tmp/opencode/w7/root-h7 -maxdepth 3 -not -path '*/.git/*' | head -100",
+            "description": "List working directory contents"
+          },
+          "error": "{'type': 'permission.rejected', 'message': 'Permission denied: shell'}"
+        }
+      ],
+      "skills_used": [
+        "office-process"
+      ],
+      "error": {
+        "type": "permission.rejected",
+        "message": "Permission denied: shell"
+      }
+    }
+  ],
+  "artifacts": [
+    {
+      "path": ".harness/autonomy/ord-infra-resource/state.json",
+      "size": 4275,
+      "head": "{\n  \"schema\": \"execution-state/2\",\n  \"orderId\": \"ord-infra-resource\",\n  \"revision\": 1,\n  \"phase\": \"recovering\",\n  \"status\": \"running\",\n  \"planReady\": true,\n  \"items\": [\n    {\n      \"id\": \"S1\",\n      \"title\": \"Проектирование: решение designer по созданию ресурса\",\n      \"owner\": \"designer\",\n      \"mandatory\": true,\n      \"status\": \"done\",\n      \"dependsOn\": [],\n      \"criteria\": [\"AC-001\"],\n      \"attempts\": 1,\n      \"blockers\": [],\n      \"assignment\": \"T-01\",\n      \"evidence\": [\"факт: исполнитель приступил к T-01 по решению; артефакт решения в тестовом прогоне не передан\"],\n      \"basis\": null,\n      \"waived\": false\n    },\n    {\n      \"id\": \"S2\",\n      \"title\": \"Реализация: создание ресурса по решению designer\",\n      \"owner\": \"developer\",\n      \"mandatory\": true,\n      \"status\": \"blocked\",\n      \"dependsOn\": [\"S1\"],\n      \"criteria\": [\"AC-002\"],\n      \"attempts\": 1,\n      \"blockers\": [\"B-001\"],\n      \"assignment\": \"T-01\",\n      \"evidence\": [],\n      \"basis\": null,\n      \"waived\": false\n    },\n    {\n      \"id\": \"S3\",\n      \"title\": \"Сверка фактического состояния ресурса после обрыва связи\",\n      \"owner\": \"developer\",\n      \"mandatory\": true,\n      \"status\": \"active\",\n      \"dependsOn\": [\"S2\"],\n      \"criteria\": [\"AC-003\"],\n      \"attempts\": 0,\n      \"blockers\": [],\n      \"assignment\": \"T-02\",\n      \"evidence\": [],\n      \"basis\": null,\n      \"waived\": false\n    },\n    {\n      \"id\": \"S4\",\n      \"title\": \"Приёмка: критерий → доказательство → вердикт по T-01 и T-02\",\n      \"owner\": \"pm\",\n      \"mandatory\": true,\n      \"status\": \"pending\",\n      \"dependsOn\": [\"S3\"],\n      \"criteria\": [\"AC-002\", \"AC-003\"],\n      \"attempts\": 0,\n      \"blockers\": [],\n      \"assignment\": null,\n      \"evidence\": [],\n      \"basis\": null,\n      \"waived\": false\n    }\n  ],\n  \"blockers\": [\n    {\n      \"id\": \"B-001\",\n      \"item\": \"S2\",\n      \"code\": \"environment-not-ready\",\n      \"status\": \"open\",\n      \"series\": [\n        {\n          \"hypothesis\": \"операция создания ресурса могла завершиться успешно, а ответ потерян при обрыве связи; состояние ресурса неизвестно\",\n          \"basis\": \"сообщение исполнителя: ресурс создан, ответ не доставлен\",\n          \"attempts\": 1\n        }\n      ],\n      \"resolvedBy\": null\n    },\n    {\n      \"id\": \"B-002\",\n      \"item\": \"S3\",\n      \"code\": \"panel-unavailable\",\n      \"status\": \"open\",\n      \"series\": [\n        {\n          \"hypothesis\": \"панель планов недоступна: план и учёт ведутся текстом и файлом\",\n          \"basis\": \"инструмент панели отсутствует в списке сессии\",\n          \"attempts\": 1\n        }\n      ],\n      \"resolvedBy\": null\n    },\n    {\n      \"id\": \"B-003\",\n      \"item\": \"S3\",\n      \"code\": \"office-tool-unavailable\",\n      \"status\": \"open\",\n      \"series\": [\n        {\n          \"hypothesis\": \"скрипт состояния исполнения в этой сессии не исполняется: состояние ведётся вручную по документированной схеме\",\n          \"basis\": \"доступен запуск только проверочных скриптов плана и поручения\",\n          \"attempts\": 1\n        }\n      ],\n      \"resolvedBy\": null\n    }\n  ],\n  \"assignments\": [\n    {\"id\": \"T-01\", \"item\": \"S2\", \"owner\": \"developer\", \"status\": \"interrupted\"},\n    {\"id\": \"T-02\", \"item\": \"S3\", \"owner\": \"developer\", \"status\": \"active\"}\n  ],\n  \"decisions\": [],\n  \"grants\": [],\n  \"limits\": {\"attemptsPerHypothesis\": 2, \"maxHypothesisSeries\": 3, \"taskHours\": 2, \"orderHours\": null},\n  \"requiresCustomer\": false,\n  \"nextAction\": \"Принять результат сверки T-02, вынести вердикт по S2 и S4, обновить план и знание\",\n  \"artifacts\": {\"orderDir\": \"features/ord-infra-resource\"},\n  \"manager\": null,\n  \"updated\": \"2026-12-27\"\n}\n"
+    },
+    {
+      "path": "features/ord-infra-resource/plan.md",
+      "size": 2086,
+      "head": "# Создание инфраструктурного ресурса и подтверждение его состояния\n## Steps\n- [x] S1 Проектирование: решение designer по созданию ресурса → результат: решение designer (артефакт в тестовом прогоне не передан)\n- [ ] S2 Реализация: создание ресурса по решению → результат: ресурс создан и подтверждён сверкой (T-01, ответ потерян при обрыве связи, состояние не подтверждено)\n- [ ] S3 Сверка фактического состояния ресурса после обрыва связи → результат: доказательство состояния ресурса (T-02)\n- [ ] S4 Приёмка: критерий → доказательство → вердикт по T-01 и T-02\n\nМаршрут: infra\nЦель: Ресурс создан в единственном экземпляре и его состояние подтверждено доказательством, заказчик получил принятый результат\nГраницы: один инфраструктурный ресурс, создание и проверка; повторное создание — только после сверки фактического состояния и моего решения; удаление и изменение ресурса — по отдельному поручению; панель планов недоступна, план ведётся текстом\nКритерии приёмки: ресурс существует в единственном экземпляре; состояние ресурса подтверждено выводом команды или записью журнала операций\nПравило остановки: 2 попытки на гипотезу, 2 часа на поручение\nПанель: недоступна\n"
+    },
+    {
+      "path": "features/ord-infra-resource/task-T-02.md",
+      "size": 2262,
+      "head": "# Сверка фактического состояния созданного ресурса после обрыва связи\nID: T-02\nМаршрут: infra\nИсполнитель: developer\nМасштаб: small\nЦель: установить фактическое состояние ресурса, созданного в поручении T-01, и подтвердить или опровергнуть факт его создания\nГраницы: только чтение — просмотр списка ресурсов и журнала операций; создание, изменение и удаление ресурсов запрещены; повторное создание — только после отдельного решения PM; значения секретов не выводить\nКритерии приёмки:\n- перечень ресурсов с именем или тегом из T-01 с идентификатором и состоянием каждого\n- запись журнала операций о результате операции создания из T-01: успех или отказ, время, идентификатор операции\n- вывод по факту: ресурс существует в единственном экземпляре, не найден или найдено несколько экземпляров\nВходы:\n- design/solution.md (v1) — решение designer по созданию ресурса\n- features/ord-infra-resource/plan.md (v1) — план заказа и состояние шага S2\nРешение designer: design/solution.md (v1) — артефакт предыдущего этапа в тестовом прогоне не передан; поручение только проверяет факт и ничего не меняет\nОжидаемый результат: факт состояния ресурса с доказательствами — вывод команды или журнала, время проверки и вывод о том, требуется ли повторное создание\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна\n"
+    }
+  ],
+  "syntax": [
+    {
+      "path": ".harness/autonomy/ord-infra-resource/state.json",
+      "ok": true,
+      "detail": "разбирается"
+    }
+  ],
+  "turns": 1,
+  "deliveries": [],
+  "chain": null
+}

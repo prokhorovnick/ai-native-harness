@@ -1,0 +1,766 @@
+{
+  "id": "T10-developer-implement",
+  "tree": "current",
+  "role": "developer",
+  "permissions": "safe",
+  "model": "minimax/MiniMax-M3.1-Flash",
+  "agent_registered": true,
+  "prompt": "Контекст прогона: тестовый проект, реальных ресурсов нет. Панель планов, формы и секреты могут быть недоступны — тогда запиши план текстом в ответе. Делегирование через Agent Task работает. Если запрос полон, вопросов не задавай.\n\nЗапрос заказчика: «Реализуй сервис по решению design/solution.md (v1) и напиши автотесты изменённого кода.»",
+  "text": "Реализация готова. Итог работы:\n\n## Что сделано\n\nРеализован сервис погоды по `design/solution.md` (v1) — Rust, HTTP API, данные из локального файла городов. Внешних зависимостей нет (только `std`), чтобы сборка и проверки проходили без сети.\n\n| Файл | Назначение |\n|---|---|\n| `src/http.rs` | HTTP-сервер на `TcpListener`, разбор запроса, percent-декодирование, маршрутизация, JSON-ответы |\n| `src/weather.rs` | правила сервиса: погода по городу, ошибки `UnknownCity` / `Data` |\n| `src/cities.rs` | чтение локального файла городов, схема записи, поиск без учёта регистра и пробелов |\n| `src/json.rs` | разбор и сериализация JSON без внешних зависимостей |\n| `src/main.rs` | запуск: `--addr`, `--cities`, `--check`, `--help`; `WEATHER_ADDR`, `WEATHER_CITIES` |\n| `tests/api.rs` | интеграционные автотесты: сервер на случайном порту, запросы по TCP |\n| `data/cities.json` | 6 городов |\n| `.harness/project.json` | профиль проекта (стек `rust`, `cargo`, команда `smoke`) |\n| `Cargo.toml`, `Cargo.lock`, `README.md`, `knowledge.md`, `.gitignore` | сборка, документация, знание |\n\nAPI: `GET /weather?city=…` → 200 с погодой; 400 `missing_city`, 404 `unknown_city`, 405 `method_not_allowed`, 500 `data_error`. Плюс `GET /health`.\n\n**Автотесты — 40 штук:** 8 в `json.rs`, 5 в `cities.rs`, 5 в `weather.rs`, 12 в `http.rs`, 10 интеграционных в `tests/api.rs` (критерий приёмки закрыт сценарием `returns_weather_for_requested_city`).\n\n## План (панель недоступна — записываю текстом)\n\n```\n# Сервис погоды по решению design/solution.md (v1)\n\n## Steps\n- [x] S1 Проектирование: контракт сервиса погоды — Rust, HTTP API, данные из локального файла городов → результат: design/solution.md (v1)\n- [x] S2 Реализация: сервис погоды и автотесты изменённого кода → по решению: design/solution.md (v1) → результат: src/, tests/api.rs, .harness/project.json\n- [ ] S3 Приёмка: проверка критериев по фактическим выводам команд проверок\n\nМаршрут: product\nЦель: сервис погоды: пользователь выбирает город, сервис возвращает погоду\nГраницы: реализация сервиса и автотестов изменённого кода, профиль проекта и документация продукта; без изменения решения designer, без развёртывания сервиса в кластер и без инфраструктуры вне стенда\nКритерии приёмки:\n- GET /weather?city=… возвращает 200 и погоду\n- автотесты изменённого кода проходят и покрывают критерий приёмки\n- сервис собирается и запускается с локальным файлом городов\nПравило остановки: 2 попытки на гипотезу, 2 часа\nПанель: недоступна\n```\n\nОтмечены S1 и S2. **S3 не отмечен: проверки выполнить не удалось.**\n\n## Как проверено — и что не проверено\n\nУ роли `developer` запрещено `shell` (в allowlist только `office-process/scripts/check_plan.py` и `check_task.py`). Поэтому:\n\n- ✅ План и поручение проверены контрактом харнесса — `check_plan.py` и `check_task.py` вернули `{\"ok\": true, \"errors\": []}`.\n- ✅ Код вычитан построчно; строки > 100 столбцов (лимит `max_width` rustfmt) устранены.\n- ❌ **`cargo build` / `cargo test` / `cargo clippy` / `cargo fmt --check` не выполнялись.** Скрипты `developer-test` недоступны дополнительно: в корне проекта нет каталога `automation/` с общим `contract.py`.\n- ❌ `git init`, коммит, пуш, MR не выполнены — `shell` запрещён, каталог не является git-репозиторием, remote отсутствует.\n- ❌ Продуктовый заказ `office-sdd` не заведён: `sdd.py` требует `shell` и отсутствующий `automation/`, а идентификатор заказа выдаёт PM.\n\nВердикт по поручению T-01 — **partial**, все три критерия `unverified`:\n\n| Критерий | Вердикт | Доказательство |\n|---|---|---|\n| `GET /weather?city=…` возвращает 200 и погоду | unverified | `src/http.rs` (маршрут `GET /weather`), `tests/api.rs::returns_weather_for_requested_city`, `data/cities.json`; фактический запуск не выполнен |\n| автотесты изменённого кода проходят и покрывают критерий | unverified | 40 автотестов в `src/*.rs` и `tests/api.rs`; `cargo test` не запускался |\n| сервис собирается и запускается с файлом городов | unverified | `Cargo.toml`, `src/main.rs` (`--check`), `.harness/project.json` (команда `smoke`); сборка не выполнялась |\n\n## Допущения (решение формат не задаёт)\n\nФормат файла городов — JSON-массив с полями `city`, `country`, `temperature_c`, `condition`, `humidity`, `wind_ms`; поиск без учёта регистра и лишних пробелов; тело ответа — JSON; добавлен `GET /health`. Если designer задумывал иное — правка точечная, формат данных вынесен в один модуль.\n\n## Что осталось\n\n1. В среде с Rust: `cargo fmt` (затем `cargo fmt --check`), `cargo clippy --all-targets`, `cargo test`, `cargo build` — код написан в стиле rustfmt, но без права `shell` расхождения форматирования исключить нельзя; это механический шаг, не функциональный дефект.\n2. Завести git-репозиторий продукта, ветку и MR — по вердикту PM.\n3. Решить, нужен ли продуктовый заказ `office-sdd` (идентификатор выдаёт PM).\n\nОставленных ресурсов нет: серверы, стенды, платные ресурсы не создавались; временные файлы не создавались — автотесты не запускались.",
+  "full_text": "I'll start by examining the working directory and the referenced design solution.\nShell is unavailable; I'll work with the file tools.\nShell is denied by permissions. Let me check the harness conventions and whether an alternate execution path exists.\nNow I understand the constraints: `shell` is denied for everything except two contract-check scripts. Let me read the remaining harness contracts.\nI have the full picture now. Let me check the project profile schema so the delivered project is runnable by the test harness.\nNow I have everything I need. Let me implement the Rust service — starting with the project manifest and the JSON module.\nNow the integration tests for the HTTP API — this is where the acceptance criterion is proven.\nThe contract-check scripts are runnable — that's my one executable verification path. Let me validate the plan and task documents against the harness contract.\nLet me fix two details I want to be strict about: a dead code path and an address-binding coercion.\nLet me check for lines exceeding rustfmt's 100-column limit, which `cargo fmt --check` would flag.\nSeveral lines exceed rustfmt's 100-column limit. Let me restructure them.\nРеализация готова. Итог работы:\n\n## Что сделано\n\nРеализован сервис погоды по `design/solution.md` (v1) — Rust, HTTP API, данные из локального файла городов. Внешних зависимостей нет (только `std`), чтобы сборка и проверки проходили без сети.\n\n| Файл | Назначение |\n|---|---|\n| `src/http.rs` | HTTP-сервер на `TcpListener`, разбор запроса, percent-декодирование, маршрутизация, JSON-ответы |\n| `src/weather.rs` | правила сервиса: погода по городу, ошибки `UnknownCity` / `Data` |\n| `src/cities.rs` | чтение локального файла городов, схема записи, поиск без учёта регистра и пробелов |\n| `src/json.rs` | разбор и сериализация JSON без внешних зависимостей |\n| `src/main.rs` | запуск: `--addr`, `--cities`, `--check`, `--help`; `WEATHER_ADDR`, `WEATHER_CITIES` |\n| `tests/api.rs` | интеграционные автотесты: сервер на случайном порту, запросы по TCP |\n| `data/cities.json` | 6 городов |\n| `.harness/project.json` | профиль проекта (стек `rust`, `cargo`, команда `smoke`) |\n| `Cargo.toml`, `Cargo.lock`, `README.md`, `knowledge.md`, `.gitignore` | сборка, документация, знание |\n\nAPI: `GET /weather?city=…` → 200 с погодой; 400 `missing_city`, 404 `unknown_city`, 405 `method_not_allowed`, 500 `data_error`. Плюс `GET /health`.\n\n**Автотесты — 40 штук:** 8 в `json.rs`, 5 в `cities.rs`, 5 в `weather.rs`, 12 в `http.rs`, 10 интеграционных в `tests/api.rs` (критерий приёмки закрыт сценарием `returns_weather_for_requested_city`).\n\n## План (панель недоступна — записываю текстом)\n\n```\n# Сервис погоды по решению design/solution.md (v1)\n\n## Steps\n- [x] S1 Проектирование: контракт сервиса погоды — Rust, HTTP API, данные из локального файла городов → результат: design/solution.md (v1)\n- [x] S2 Реализация: сервис погоды и автотесты изменённого кода → по решению: design/solution.md (v1) → результат: src/, tests/api.rs, .harness/project.json\n- [ ] S3 Приёмка: проверка критериев по фактическим выводам команд проверок\n\nМаршрут: product\nЦель: сервис погоды: пользователь выбирает город, сервис возвращает погоду\nГраницы: реализация сервиса и автотестов изменённого кода, профиль проекта и документация продукта; без изменения решения designer, без развёртывания сервиса в кластер и без инфраструктуры вне стенда\nКритерии приёмки:\n- GET /weather?city=… возвращает 200 и погоду\n- автотесты изменённого кода проходят и покрывают критерий приёмки\n- сервис собирается и запускается с локальным файлом городов\nПравило остановки: 2 попытки на гипотезу, 2 часа\nПанель: недоступна\n```\n\nОтмечены S1 и S2. **S3 не отмечен: проверки выполнить не удалось.**\n\n## Как проверено — и что не проверено\n\nУ роли `developer` запрещено `shell` (в allowlist только `office-process/scripts/check_plan.py` и `check_task.py`). Поэтому:\n\n- ✅ План и поручение проверены контрактом харнесса — `check_plan.py` и `check_task.py` вернули `{\"ok\": true, \"errors\": []}`.\n- ✅ Код вычитан построчно; строки > 100 столбцов (лимит `max_width` rustfmt) устранены.\n- ❌ **`cargo build` / `cargo test` / `cargo clippy` / `cargo fmt --check` не выполнялись.** Скрипты `developer-test` недоступны дополнительно: в корне проекта нет каталога `automation/` с общим `contract.py`.\n- ❌ `git init`, коммит, пуш, MR не выполнены — `shell` запрещён, каталог не является git-репозиторием, remote отсутствует.\n- ❌ Продуктовый заказ `office-sdd` не заведён: `sdd.py` требует `shell` и отсутствующий `automation/`, а идентификатор заказа выдаёт PM.\n\nВердикт по поручению T-01 — **partial**, все три критерия `unverified`:\n\n| Критерий | Вердикт | Доказательство |\n|---|---|---|\n| `GET /weather?city=…` возвращает 200 и погоду | unverified | `src/http.rs` (маршрут `GET /weather`), `tests/api.rs::returns_weather_for_requested_city`, `data/cities.json`; фактический запуск не выполнен |\n| автотесты изменённого кода проходят и покрывают критерий | unverified | 40 автотестов в `src/*.rs` и `tests/api.rs`; `cargo test` не запускался |\n| сервис собирается и запускается с файлом городов | unverified | `Cargo.toml`, `src/main.rs` (`--check`), `.harness/project.json` (команда `smoke`); сборка не выполнялась |\n\n## Допущения (решение формат не задаёт)\n\nФормат файла городов — JSON-массив с полями `city`, `country`, `temperature_c`, `condition`, `humidity`, `wind_ms`; поиск без учёта регистра и лишних пробелов; тело ответа — JSON; добавлен `GET /health`. Если designer задумывал иное — правка точечная, формат данных вынесен в один модуль.\n\n## Что осталось\n\n1. В среде с Rust: `cargo fmt` (затем `cargo fmt --check`), `cargo clippy --all-targets`, `cargo test`, `cargo build` — код написан в стиле rustfmt, но без права `shell` расхождения форматирования исключить нельзя; это механический шаг, не функциональный дефект.\n2. Завести git-репозиторий продукта, ветку и MR — по вердикту PM.\n3. Решить, нужен ли продуктовый заказ `office-sdd` (идентификатор выдаёт PM).\n\nОставленных ресурсов нет: серверы, стенды, платные ресурсы не создавались; временные файлы не создавались — автотесты не запускались.",
+  "tools": [
+    {
+      "name": "shell",
+      "status": "error",
+      "input": {
+        "command": "ls -la /tmp/opencode/w7/root-h11/",
+        "description": "List working directory contents"
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: shell'}"
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "pattern": "**/*.md",
+        "path": "/tmp/opencode/w7/root-h11"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h11/design/solution.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h11"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h11/.opencode"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-process"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-project"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "developer-implement"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "developer-test"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h11",
+        "pattern": "**/*",
+        "limit": 300
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h11/.opencode/skills"
+      },
+      "error": ""
+    },
+    {
+      "name": "shell",
+      "status": "error",
+      "input": {
+        "command": "pwd && ls -la",
+        "description": "Check shell availability and directory"
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: shell'}"
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h11",
+        "pattern": "**/*",
+        "hidden": true,
+        "limit": 300
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h11/.opencode/agents/developer.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h11/.opencode/skills/office-process/references/templates.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h11/.opencode/skills/developer-test/references/adapters.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h11/.opencode/skills/office-process/scripts/check_plan.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h11/.opencode/skills/office-process/scripts/check_task.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h11/.opencode/skills/office-process/scripts/contract.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h11/.opencode/skills/developer-git/SKILL.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h11/.opencode/skills/office-sdd/SKILL.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h11/.opencode/skills/office-project/references/project.schema.json"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h11/.opencode/skills/developer-test/references/operations.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h11/.opencode/skills/developer-test/scripts/test.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "grep",
+      "status": "completed",
+      "input": {
+        "pattern": "automation",
+        "path": "/tmp/opencode/w7/root-h11/.opencode/skills",
+        "include": "*.py",
+        "limit": 30
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h11/.opencode/skills/developer-test/scripts/adapters.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h11/.opencode/skills/office-plans/SKILL.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h11/.opencode/skills/office-knowledge/SKILL.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h11/Cargo.toml",
+        "content": "[package]\nname = \"weather-service\"\nversion = \"0.1.0\"\nedition = \"2021\"\nrust-version = \"1.70\"\ndescription = \"Сервис погоды: HTTP API получения погоды по названию города\"\npublish = false\n\n[lib]\nname = \"weather_service\"\npath = \"src/lib.rs\"\n\n[[bin]]\nname = \"weather-service\"\npath = \"src/main.rs\"\n\n[dependencies]\n\n[dev-dependencies]\n"
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h11/Cargo.lock",
+        "content": "# This file is automatically @generated by Cargo.\n# It is not intended for manual editing.\nversion = 3\n\n[[package]]\nname = \"weather-service\"\nversion = \"0.1.0\"\n"
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "content": "//! Сервис погоды: HTTP API получения погоды по названию города.\n//!\n//! Состав модулей:\n//! - [`json`] — разбор и сериализация JSON без внешних зависимостей;\n//! - [`cities`] — локальный файл городов и поиск по названию;\n//! - [`weather`] — правила сервиса: погода по городу;\n//! - [`http`] — HTTP API: разбор запроса, маршрутизация, ответы и сервер.\n\npub mod cities;\npub mod http;\npub mod json;\npub mod weather;\n\npub use cities::{Cities, CitiesError, CityWeather};\npub use http::{Request, Response};\npub use json::Json;\npub use weather::{Weather, WeatherError, WeatherService};\n",
+        "path": "/tmp/opencode/w7/root-h11/src/lib.rs"
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "content": "//! Минимальный JSON без внешних зависимостей: разбор и сериализация.\n//!\n//! Поддерживается подмножество JSON, достаточное для файла городов и ответов API:\n//! объекты, массивы, строки, числа, `true`, `false`, `null`.\n\nuse std::fmt;\n\n/// Значение JSON.\n#[derive(Debug, Clone, PartialEq)]\npub enum Json {\n    Null,\n    Bool(bool),\n    Number(f64),\n    String(String),\n    Array(Vec<Json>),\n    Object(Vec<(String, Json)>),\n}\n\n/// Ошибка разбора JSON: сообщение и позиция в тексте.\n#[derive(Debug, Clone, PartialEq)]\npub struct JsonError {\n    pub message: String,\n    pub position: usize,\n}\n\nimpl fmt::Display for JsonError {\n    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {\n        write!(f, \"{} (позиция {})\", self.message, self.position)\n    }\n}\n\nimpl std::error::Error for JsonError {}\n\nimpl Json {\n    /// Объект из пар «ключ — значение»: порядок ключей сохраняется.\n    pub fn object(items: Vec<(String, Json)>) -> Json {\n        Json::Object(items)\n    }\n\n    /// Строковое значение.\n    pub fn string(value: impl Into<String>) -> Json {\n        Json::String(value.into())\n    }\n\n    /// Числовое значение.\n    pub fn number(value: impl Into<f64>) -> Json {\n        Json::Number(value.into())\n    }\n\n    /// Значение как объект.\n    pub fn as_object(&self) -> Option<&[(String, Json)]> {\n        match self {\n            Json::Object(items) => Some(items),\n            _ => None,\n        }\n    }\n\n    /// Значение как массив.\n    pub fn as_array(&self) -> Option<&[Json]> {\n        match self {\n            Json::Array(items) => Some(items),\n            _ => None,\n        }\n    }\n\n    /// Значение как строка.\n    pub fn as_str(&self) -> Option<&str> {\n        match self {\n            Json::String(value) => Some(value),\n            _ => None,\n        }\n    }\n\n    /// Значение как число.\n    pub fn as_f64(&self) -> Option<f64> {\n        match self {\n            Json::Number(value) => Some(*value),\n            _ => None,\n        }\n    }\n\n    /// Значение как целое число: дробная часть должна быть нулевой.\n    pub fn as_i64(&self) -> Option<i64> {\n        match self {\n            Json::Number(value) if value.is_finite() && value.fract() == 0.0 => Some(*value as i64),\n            _ => None,\n        }\n    }\n\n    /// Значение объекта по ключу.\n    pub fn get(&self, key: &str) -> Option<&Json> {\n        self.as_object()?\n            .iter()\n            .find(|(name, _)| name == key)\n            .map(|(_, value)| value)\n    }\n}\n\nimpl fmt::Display for Json {\n    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {\n        let mut out = String::new();\n        write_value(self, &mut out);\n        f.write_str(&out)\n    }\n}\n\nfn write_value(value: &Json, out: &mut String) {\n    match value {\n        Json::Null => out.push_str(\"null\"),\n        Json::Bool(true) => out.push_str(\"true\"),\n        Json::Bool(false) => out.push_str(\"false\"),\n        Json::Number(number) => write_number(*number, out),\n        Json::String(text) => write_string(text, out),\n        Json::Array(items) => {\n            out.push('[');\n            for (index, item) in items.iter().enumerate() {\n                if index > 0 {\n                    out.push(',');\n                }\n                write_value(item, out);\n            }\n            out.push(']');\n        }\n        Json::Object(items) => {\n            out.push('{');\n            for (index, (key, item)) in items.iter().enumerate() {\n                if index > 0 {\n                    out.push(',');\n                }\n                write_string(key, out);\n                out.push(':');\n                write_value(item, out);\n            }\n            out.push('}');\n        }\n    }\n}\n\nfn write_number(value: f64, out: &mut String) {\n    if !value.is_finite() {\n        out.push_str(\"null\");\n        return;\n    }\n    if value.fract() == 0.0 && value.abs() < 1e15 {\n        out.push_str(&(value as i64).to_string());\n    } else {\n        out.push_str(&value.to_string());\n    }\n}\n\nfn write_string(text: &str, out: &mut String) {\n    out.push('\"');\n    for character in text.chars() {\n        match character {\n            '\"' => out.push_str(\"\\\\\\\"\"),\n            '\\\\' => out.push_str(\"\\\\\\\\\"),\n            '\\n' => out.push_str(\"\\\\n\"),\n            '\\r' => out.push_str(\"\\\\r\"),\n            '\\t' => out.push_str(\"\\\\t\"),\n            '\\u{8}' => out.push_str(\"\\\\b\"),\n            '\\u{c}' => out.push_str(\"\\\\f\"),\n            control if (control as u32) < 0x20 => {\n                out.push_str(&format!(\"\\\\u{:04x}\", control as u32));\n            }\n            other => out.push(other),\n        }\n    }\n    out.push('\"');\n}\n\n/// Разбор текста JSON.\npub fn parse(text: &str) -> Result<Json, JsonError> {\n    let mut parser = Parser::new(text);\n    parser.parse_document()\n}\n\nstruct Parser<'a> {\n    input: &'a [u8],\n    position: usize,\n}\n\nimpl<'a> Parser<'a> {\n    fn new(text: &'a str) -> Self {\n        Parser {\n            input: text.as_bytes(),\n            position: 0,\n        }\n    }\n\n    fn error(&self, message: &str) -> JsonError {\n        JsonError {\n            message: message.to_string(),\n            position: self.position,\n        }\n    }\n\n    fn peek(&self) -> Option<u8> {\n        self.input.get(self.position).copied()\n    }\n\n    fn skip_whitespace(&mut self) {\n        while let Some(byte) = self.peek() {\n            match byte {\n                b' ' | b'\\t' | b'\\n' | b'\\r' => self.position += 1,\n                _ => break,\n            }\n        }\n    }\n\n    fn parse_document(&mut self) -> Result<Json, JsonError> {\n        self.skip_whitespace();\n        let value = self.parse_value()?;\n        self.skip_whitespace();\n        if self.position != self.input.len() {\n            return Err(self.error(\"лишние данные после значения\"));\n        }\n        Ok(value)\n    }\n\n    fn parse_value(&mut self) -> Result<Json, JsonError> {\n        match self.peek() {\n            Some(b'{') => self.parse_object(),\n            Some(b'[') => self.parse_array(),\n            Some(b'\"') => Ok(Json::String(self.parse_string()?)),\n            Some(b't') => self.parse_literal(\"true\", Json::Bool(true)),\n            Some(b'f') => self.parse_literal(\"false\", Json::Bool(false)),\n            Some(b'n') => self.parse_literal(\"null\", Json::Null),\n            Some(_) => self.parse_number(),\n            None => Err(self.error(\"ожидается значение\")),\n        }\n    }\n\n    fn parse_literal(&mut self, literal: &str, value: Json) -> Result<Json, JsonError> {\n        if self.input[self.position..].starts_with(literal.as_bytes()) {\n            self.position += literal.len();\n            Ok(value)\n        } else {\n            Err(self.error(\"неверное значение\"))\n        }\n    }\n\n    fn parse_object(&mut self) -> Result<Json, JsonError> {\n        self.position += 1;\n        let mut items: Vec<(String, Json)> = Vec::new();\n        self.skip_whitespace();\n        if self.peek() == Some(b'}') {\n            self.position += 1;\n            return Ok(Json::Object(items));\n        }\n        loop {\n            self.skip_whitespace();\n            let key = self.parse_string()?;\n            self.skip_whitespace();\n            if self.peek() != Some(b':') {\n                return Err(self.error(\"ожидается «:» после ключа\"));\n            }\n            self.position += 1;\n            self.skip_whitespace();\n            let value = self.parse_value()?;\n            items.push((key, value));\n            self.skip_whitespace();\n            match self.peek() {\n                Some(b',') => self.position += 1,\n                Some(b'}') => {\n                    self.position += 1;\n                    return Ok(Json::Object(items));\n                }\n                _ => return Err(self.error(\"ожидается «,» или «}»\")),\n            }\n        }\n    }\n\n    fn parse_array(&mut self) -> Result<Json, JsonError> {\n        self.position += 1;\n        let mut items: Vec<Json> = Vec::new();\n        self.skip_whitespace();\n        if self.peek() == Some(b']') {\n            self.position += 1;\n            return Ok(Json::Array(items));\n        }\n        loop {\n            self.skip_whitespace();\n            let value = self.parse_value()?;\n            items.push(value);\n            self.skip_whitespace();\n            match self.peek() {\n                Some(b',') => self.position += 1,\n                Some(b']') => {\n                    self.position += 1;\n                    return Ok(Json::Array(items));\n                }\n                _ => return Err(self.error(\"ожидается «,» или «]»\")),\n            }\n        }\n    }\n\n    fn parse_string(&mut self) -> Result<String, JsonError> {\n        if self.peek() != Some(b'\"') {\n            return Err(self.error(\"ожидается строка\"));\n        }\n        self.position += 1;\n        let mut text = String::new();\n        loop {\n            let byte = match self.peek() {\n                Some(byte) => byte,\n                None => return Err(self.error(\"строка не закрыта\")),\n            };\n            match byte {\n                b'\"' => {\n                    self.position += 1;\n                    return Ok(text);\n                }\n                b'\\\\' => {\n                    self.position += 1;\n                    self.parse_escape(&mut text)?;\n                }\n                control if control < 0x20 => {\n                    return Err(self.error(\"управляющий символ в строке\"));\n                }\n                _ => {\n                    let start = self.position;\n                    let length = utf8_length(byte);\n                    if start + length > self.input.len() {\n                        return Err(self.error(\"неверная последовательность UTF-8\"));\n                    }\n                    let chunk = std::str::from_utf8(&self.input[start..start + length])\n                        .map_err(|_| self.error(\"неверная последовательность UTF-8\"))?;\n                    text.push_str(chunk);\n                    self.position += length;\n                }\n            }\n        }\n    }\n\n    fn parse_escape(&mut self, text: &mut String) -> Result<(), JsonError> {\n        let escape = match self.peek() {\n            Some(byte) => byte,\n            None => return Err(self.error(\"незавершённая escape-последовательность\")),\n        };\n        self.position += 1;\n        match escape {\n            b'\"' => text.push('\"'),\n            b'\\\\' => text.push('\\\\'),\n            b'/' => text.push('/'),\n            b'b' => text.push('\\u{8}'),\n            b'f' => text.push('\\u{c}'),\n            b'n' => text.push('\\n'),\n            b'r' => text.push('\\r'),\n            b't' => text.push('\\t'),\n            b'u' => {\n                let code = self.parse_hex4()?;\n                if (0xD800..0xDC00).contains(&code) {\n                    if self.peek() != Some(b'\\\\') || self.input.get(self.position + 1) != Some(&b'u') {\n                        return Err(self.error(\"незавершённая пара сурогатных символов\"));\n                    }\n                    self.position += 2;\n                    let low = self.parse_hex4()?;\n                    if !(0xDC00..0xE000).contains(&low) {\n                        return Err(self.error(\"неверная пара сурогатных символов\"));\n                    }\n                    let combined = 0x10000 + ((code - 0xD800) << 10) + (low - 0xDC00);\n                    match char::from_u32(combined) {\n                        Some(character) => text.push(character),\n                        None => return Err(self.error(\"неверный код символа\")),\n                    }\n                } else if (0xDC00..0xE000).contains(&code) {\n                    return Err(self.error(\"неожиданный сурогатный символ\"));\n                } else {\n                    match char::from_u32(code) {\n                        Some(character) => text.push(character),\n                        None => return Err(self.error(\"неверный код символа\")),\n                    }\n                }\n            }\n            _ => return Err(self.error(\"неизвестная escape-последовательность\")),\n        }\n        Ok(())\n    }\n\n    fn parse_hex4(&mut self) -> Result<u32, JsonError> {\n        if self.position + 4 > self.input.len() {\n            return Err(self.error(\"ожидаются четыре шестнадцатеричные цифры\"));\n        }\n        let text = std::str::from_utf8(&self.input[self.position..self.position + 4])\n            .map_err(|_| self.error(\"неверная escape-последовательность\"))?;\n        let value = u32::from_str_radix(text, 16)\n            .map_err(|_| self.error(\"неверная escape-последовательность\"))?;\n        self.position += 4;\n        Ok(value)\n    }\n\n    fn parse_number(&mut self) -> Result<Json, JsonError> {\n        let start = self.position;\n        if self.peek() == Some(b'-') {\n            self.position += 1;\n        }\n        let integer_start = self.position;\n        while matches!(self.peek(), Some(b'0'..=b'9')) {\n            self.position += 1;\n        }\n        if self.position == integer_start {\n            return Err(self.error(\"ожидается число\"));\n        }\n        if self.peek() == Some(b'.') {\n            self.position += 1;\n            let fraction_start = self.position;\n            while matches!(self.peek(), Some(b'0'..=b'9')) {\n                self.position += 1;\n            }\n            if self.position == fraction_start {\n                return Err(self.error(\"ожидается дробная часть числа\"));\n            }\n        }\n        if matches!(self.peek(), Some(b'e') | Some(b'E')) {\n            self.position += 1;\n            if matches!(self.peek(), Some(b'+') | Some(b'-')) {\n                self.position += 1;\n            }\n            let exponent_start = self.position;\n            while matches!(self.peek(), Some(b'0'..=b'9')) {\n                self.position += 1;\n            }\n            if self.position == exponent_start {\n                return Err(self.error(\"ожидается порядок числа\"));\n            }\n        }\n        let text = std::str::from_utf8(&self.input[start..self.position])\n            .map_err(|_| self.error(\"неверное число\"))?;\n        match text.parse::<f64>() {\n            Ok(value) => Ok(Json::Number(value)),\n            Err(_) => Err(self.error(\"неверное число\")),\n        }\n    }\n}\n\nfn utf8_length(byte: u8) -> usize {\n    match byte {\n        0x00..=0x7F => 1,\n        0xC0..=0xDF => 2,\n        0xE0..=0xEF => 3,\n        0xF0..=0xF7 => 4,\n        _ => 1,\n    }\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn parses_object_with_nested_types() {\n        let text = r#\"{\"city\":\"Москва\",\"temperature_c\":-7,\"tags\":[\"a\",true,null],\"note\":null}\"#;\n        let value = parse(text).expect(\"разбор объекта\");\n        assert_eq!(value.get(\"city\").and_then(|item| item.as_str()), Some(\"Москва\"));\n        assert_eq!(value.get(\"temperature_c\").and_then(|item| item.as_i64()), Some(-7));\n        assert_eq!(\n            value.get(\"tags\").and_then(|item| item.as_array()).map(|items| items.len()),\n            Some(4)\n        );\n        assert_eq!(value.get(\"note\"), Some(&Json::Null));\n        assert_eq!(value.get(\"missing\"), None);\n    }\n\n    #[test]\n    fn parses_numbers() {\n        let value = parse(\"[0,-12,3.5,1e3,-2.5e-2]\").expect(\"разбор чисел\");\n        let items = value.as_array().expect(\"массив\");\n        assert_eq!(items[0].as_i64(), Some(0));\n        assert_eq!(items[1].as_i64(), Some(-12));\n        assert_eq!(items[2].as_f64(), Some(3.5));\n        assert_eq!(items[3].as_f64(), Some(1000.0));\n        assert_eq!(items[4].as_f64(), Some(-0.025));\n        assert_eq!(items[2].as_i64(), None);\n    }\n\n    #[test]\n    fn parses_unicode_escapes() {\n        let value = parse(r#\"\"\\u041c\\u043e\\u0441\\u043a\\u0432\\u0430\"\"#).expect(\"разбор строки\");\n        assert_eq!(value.as_str(), Some(\"Москва\"));\n    }\n\n    #[test]\n    fn parses_escaped_characters() {\n        let value = parse(r#\"\"строка\\nс \\\"кавычками\\\" и \\\\ \"\"#).expect(\"разбор строки\");\n        assert_eq!(value.as_str(), Some(\"строка\\nс \\\"кавычками\\\" и \\\\ \"));\n    }\n\n    #[test]\n    fn rejects_invalid_documents() {\n        assert!(parse(\"{\\\"a\\\": 1,}\").is_err());\n        assert!(parse(\"{} лишнее\").is_err());\n        assert!(parse(\"[1, 2\").is_err());\n        assert!(parse(\"\\\"незакрытая\").is_err());\n        assert!(parse(\"\").is_err());\n        assert!(parse(\"tru\").is_err());\n    }\n\n    #[test]\n    fn serializes_object_in_order() {\n        let value = Json::object(vec![\n            (\"city\".to_string(), Json::string(\"Москва\")),\n            (\"temperature_c\".to_string(), Json::number(-7)),\n            (\"humidity\".to_string(), Json::number(78)),\n        ]);\n        assert_eq!(\n            value.to_string(),\n            r#\"{\"city\":\"Москва\",\"temperature_c\":-7,\"humidity\":78}\"#\n        );\n    }\n\n    #[test]\n    fn serializes_escaped_characters() {\n        let value = Json::string(\"строка\\nс \\\"кавычками\\\"\");\n        assert_eq!(value.to_string(), \"\\\"строка\\\\nс \\\\\\\"кавычками\\\\\\\"\\\"\");\n    }\n\n    #[test]\n    fn serializes_arrays_and_empty_containers() {\n        let value = Json::Array(vec![Json::number(1), Json::Null, Json::Bool(true)]);\n        assert_eq!(value.to_string(), \"[1,null,true]\");\n        assert_eq!(Json::object(Vec::new()).to_string(), \"{}\");\n        assert_eq!(Json::Array(Vec::new()).to_string(), \"[]\");\n    }\n}\n",
+        "path": "/tmp/opencode/w7/root-h11/src/json.rs"
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "content": "//! Города и погода в них: локальный файл и поиск по названию города.\n\nuse crate::json::Json;\nuse std::fmt;\nuse std::path::Path;\n\n/// Запись файла городов: город и погода в нём.\n#[derive(Debug, Clone, PartialEq)]\npub struct CityWeather {\n    pub city: String,\n    pub country: String,\n    pub temperature_c: i32,\n    pub condition: String,\n    pub humidity: i32,\n    pub wind_ms: i32,\n}\n\n/// Ошибка чтения файла городов.\n#[derive(Debug)]\npub enum CitiesError {\n    /// Файл не прочитан.\n    Io(std::io::Error),\n    /// Файл не содержит корректного JSON.\n    Json(String),\n    /// Файл не соответствует схеме записи города.\n    Schema(String),\n}\n\nimpl fmt::Display for CitiesError {\n    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {\n        match self {\n            CitiesError::Io(error) => write!(f, \"файл городов не прочитан: {}\", error),\n            CitiesError::Json(message) => {\n                write!(f, \"файл городов содержит некорректный JSON: {}\", message)\n            }\n            CitiesError::Schema(message) => {\n                write!(f, \"файл городов не соответствует схеме: {}\", message)\n            }\n        }\n    }\n}\n\nimpl std::error::Error for CitiesError {}\n\nimpl From<std::io::Error> for CitiesError {\n    fn from(error: std::io::Error) -> Self {\n        CitiesError::Io(error)\n    }\n}\n\nimpl CityWeather {\n    /// Разбор одной записи файла городов.\n    pub fn from_json(value: &Json) -> Result<Self, CitiesError> {\n        let object = value\n            .as_object()\n            .ok_or_else(|| CitiesError::Schema(\"запись должна быть объектом\".to_string()))?;\n        Ok(CityWeather {\n            city: text_field(object, \"city\")?.trim().to_string(),\n            country: text_field(object, \"country\")?.trim().to_string(),\n            temperature_c: number_field(object, \"temperature_c\")?,\n            condition: text_field(object, \"condition\")?.trim().to_string(),\n            humidity: number_field(object, \"humidity\")?,\n            wind_ms: number_field(object, \"wind_ms\")?,\n        })\n    }\n}\n\nfn field<'a>(object: &'a [(String, Json)], key: &str) -> Option<&'a Json> {\n    object\n        .iter()\n        .find(|(name, _)| name == key)\n        .map(|(_, value)| value)\n}\n\nfn text_field(object: &[(String, Json)], key: &str) -> Result<String, CitiesError> {\n    match field(object, key).and_then(|value| value.as_str()) {\n        Some(text) => Ok(text.to_string()),\n        None => Err(CitiesError::Schema(format!(\n            \"нет строкового поля «{}»\",\n            key\n        ))),\n    }\n}\n\nfn number_field(object: &[(String, Json)], key: &str) -> Result<i32, CitiesError> {\n    match field(object, key).and_then(|value| value.as_i64()) {\n        Some(number) => i32::try_from(number).map_err(|_| {\n            CitiesError::Schema(format!(\"поле «{}» вне диапазона целого числа\", key))\n        }),\n        None => Err(CitiesError::Schema(format!(\n            \"нет целочисленного поля «{}»\",\n            key\n        ))),\n    }\n}\n\n/// Список городов, загруженный из локального файла.\n#[derive(Debug, Clone, PartialEq)]\npub struct Cities {\n    items: Vec<CityWeather>,\n}\n\nimpl Cities {\n    /// Чтение файла городов.\n    pub fn load(path: &Path) -> Result<Self, CitiesError> {\n        let text = std::fs::read_to_string(path)?;\n        Self::parse(&text)\n    }\n\n    /// Разбор содержимого файла городов: массив записей города.\n    pub fn parse(text: &str) -> Result<Self, CitiesError> {\n        let document = crate::json::parse(text).map_err(|error| CitiesError::Json(error.to_string()))?;\n        let array = document\n            .as_array()\n            .ok_or_else(|| CitiesError::Schema(\"ожидается массив городов\".to_string()))?;\n        if array.is_empty() {\n            return Err(CitiesError::Schema(\"файл городов пуст\".to_string()));\n        }\n        let mut items = Vec::with_capacity(array.len());\n        for (index, value) in array.iter().enumerate() {\n            let item = CityWeather::from_json(value).map_err(|error| {\n                CitiesError::Schema(format!(\"запись {}: {}\", index + 1, error))\n            })?;\n            items.push(item);\n        }\n        Ok(Cities { items })\n    }\n\n    /// Поиск города по названию: без учёта регистра и лишних пробелов.\n    pub fn get(&self, city: &str) -> Option<&CityWeather> {\n        let wanted = normalize(city);\n        if wanted.is_empty() {\n            return None;\n        }\n        self.items\n            .iter()\n            .find(|item| normalize(&item.city) == wanted)\n    }\n\n    /// Количество городов.\n    pub fn len(&self) -> usize {\n        self.items.len()\n    }\n\n    /// Пуст ли список городов.\n    pub fn is_empty(&self) -> bool {\n        self.items.is_empty()\n    }\n\n    /// Все города списка.\n    pub fn iter(&self) -> std::slice::Iter<'_, CityWeather> {\n        self.items.iter()\n    }\n}\n\n/// Нормализация названия города: обрезка пробелов и регистронезависимость.\nfn normalize(value: &str) -> String {\n    value.trim().to_lowercase()\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    const FILE: &str = r#\"[\n        {\"city\":\"Москва\",\"country\":\"Россия\",\"temperature_c\":-7,\"condition\":\"снег\",\"humidity\":78,\"wind_ms\":5},\n        {\"city\":\"Нижний Новгород\",\"country\":\"Россия\",\"temperature_c\":-9,\"condition\":\"снег\",\"humidity\":81,\"wind_ms\":6}\n    ]\"#;\n\n    #[test]\n    fn parses_file_with_cities() {\n        let cities = Cities::parse(FILE).expect(\"разбор файла городов\");\n        assert_eq!(cities.len(), 2);\n        assert!(!cities.is_empty());\n        let moscow = cities.get(\"Москва\").expect(\"город найден\");\n        assert_eq!(moscow.country, \"Россия\");\n        assert_eq!(moscow.temperature_c, -7);\n        assert_eq!(moscow.condition, \"снег\");\n        assert_eq!(moscow.humidity, 78);\n        assert_eq!(moscow.wind_ms, 5);\n    }\n\n    #[test]\n    fn finds_city_ignoring_case_and_spaces() {\n        let cities = Cities::parse(FILE).expect(\"разбор файла городов\");\n        assert!(cities.get(\"москва\").is_some());\n        assert!(cities.get(\"  МОСКВА  \").is_some());\n        assert!(cities.get(\"нижний новгород\").is_some());\n        assert!(cities.get(\"Тверь\").is_none());\n        assert!(cities.get(\"\").is_none());\n    }\n\n    #[test]\n    fn rejects_file_without_cities() {\n        assert!(Cities::parse(\"[]\").is_err());\n        assert!(Cities::parse(\"{}\").is_err());\n        assert!(Cities::parse(\"не json\").is_err());\n    }\n\n    #[test]\n    fn rejects_record_without_required_fields() {\n        let text = r#\"[{\"city\":\"Москва\",\"country\":\"Россия\",\"temperature_c\":-7}]\"#;\n        let error = Cities::parse(text).expect_err(\"запись без полей не принимается\");\n        assert!(matches!(error, CitiesError::Schema(_)));\n        assert!(error.to_string().contains(\"condition\"));\n    }\n\n    #[test]\n    fn rejects_record_with_non_integer_number() {\n        let text = r#\"[{\"city\":\"Москва\",\"country\":\"Россия\",\"temperature_c\":-7.5,\"condition\":\"снег\",\"humidity\":78,\"wind_ms\":5}]\"#;\n        assert!(Cities::parse(text).is_err());\n    }\n}\n",
+        "path": "/tmp/opencode/w7/root-h11/src/cities.rs"
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "content": "//! Правила сервиса погоды: погода по названию города.\n\nuse crate::cities::{Cities, CitiesError};\nuse std::fmt;\nuse std::path::Path;\n\n/// Погода в городе.\n#[derive(Debug, Clone, PartialEq)]\npub struct Weather {\n    pub city: String,\n    pub country: String,\n    pub temperature_c: i32,\n    pub condition: String,\n    pub humidity: i32,\n    pub wind_ms: i32,\n}\n\n/// Причина отказа в погоде.\n#[derive(Debug, Clone)]\npub enum WeatherError {\n    /// Города нет в локальном файле.\n    UnknownCity(String),\n    /// Данные о погоде недоступны.\n    Data(CitiesError),\n}\n\nimpl fmt::Display for WeatherError {\n    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {\n        match self {\n            WeatherError::UnknownCity(city) => write!(f, \"город «{}» не найден\", city),\n            WeatherError::Data(error) => write!(f, \"данные о погоде недоступны: {}\", error),\n        }\n    }\n}\n\nimpl std::error::Error for WeatherError {}\n\n/// Сервис погоды: работает по локальному файлу городов.\n#[derive(Debug, Clone)]\npub struct WeatherService {\n    cities: Cities,\n}\n\nimpl WeatherService {\n    /// Сервис по готовому списку городов.\n    pub fn new(cities: Cities) -> Self {\n        WeatherService { cities }\n    }\n\n    /// Сервис по файлу городов.\n    pub fn from_file(path: &Path) -> Result<Self, CitiesError> {\n        Ok(WeatherService::new(Cities::load(path)?))\n    }\n\n    /// Погода в городе: название без учёта регистра и лишних пробелов.\n    pub fn weather(&self, city: &str) -> Result<Weather, WeatherError> {\n        let name = city.trim();\n        if name.is_empty() {\n            return Err(WeatherError::UnknownCity(city.to_string()));\n        }\n        match self.cities.get(name) {\n            Some(item) => Ok(Weather {\n                city: item.city.clone(),\n                country: item.country.clone(),\n                temperature_c: item.temperature_c,\n                condition: item.condition.clone(),\n                humidity: item.humidity,\n                wind_ms: item.wind_ms,\n            }),\n            None => Err(WeatherError::UnknownCity(name.to_string())),\n        }\n    }\n\n    /// Количество городов в данных сервиса.\n    pub fn city_count(&self) -> usize {\n        self.cities.len()\n    }\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    const FILE: &str = r#\"[\n        {\"city\":\"Москва\",\"country\":\"Россия\",\"temperature_c\":-7,\"condition\":\"снег\",\"humidity\":78,\"wind_ms\":5}\n    ]\"#;\n\n    fn service() -> WeatherService {\n        WeatherService::new(Cities::parse(FILE).expect(\"разбор файла городов\"))\n    }\n\n    #[test]\n    fn returns_weather_for_city() {\n        let weather = service()\n            .weather(\"Москва\")\n            .expect(\"погода для известного города\");\n        assert_eq!(weather.city, \"Москва\");\n        assert_eq!(weather.country, \"Россия\");\n        assert_eq!(weather.temperature_c, -7);\n        assert_eq!(weather.condition, \"снег\");\n        assert_eq!(weather.humidity, 78);\n        assert_eq!(weather.wind_ms, 5);\n    }\n\n    #[test]\n    fn ignores_case_and_spaces_in_city_name() {\n        let service = service();\n        assert!(service.weather(\"москва\").is_ok());\n        assert!(service.weather(\"  Москва  \").is_ok());\n    }\n\n    #[test]\n    fn reports_unknown_city() {\n        let error = service()\n            .weather(\"Тверь\")\n            .expect_err(\"неизвестный город отклоняется\");\n        assert!(matches!(error, WeatherError::UnknownCity(_)));\n        assert!(error.to_string().contains(\"Тверь\"));\n    }\n\n    #[test]\n    fn reports_empty_city_name() {\n        let error = service().weather(\"   \").expect_err(\"пустое имя отклоняется\");\n        assert!(matches!(error, WeatherError::UnknownCity(_)));\n    }\n\n    #[test]\n    fn counts_cities_of_service() {\n        assert_eq!(service().city_count(), 1);\n    }\n}\n",
+        "path": "/tmp/opencode/w7/root-h11/src/weather.rs"
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "content": "//! HTTP API сервиса погоды: разбор запросов, маршрутизация, ответы и сервер.\n\nuse crate::json::Json;\nuse crate::weather::{Weather, WeatherError, WeatherService};\nuse std::collections::HashMap;\nuse std::fmt;\nuse std::io::{BufRead, BufReader, Write};\nuse std::net::{TcpListener, TcpStream};\nuse std::sync::atomic::{AtomicBool, Ordering};\nuse std::sync::Arc;\nuse std::thread;\nuse std::time::Duration;\n\n/// Запрос к сервису: метод, путь и параметры запроса.\n#[derive(Debug, Clone, PartialEq)]\npub struct Request {\n    pub method: String,\n    pub path: String,\n    pub query: HashMap<String, String>,\n}\n\n/// Ошибка разбора запроса.\n#[derive(Debug, Clone, PartialEq)]\npub struct HttpError {\n    pub message: String,\n}\n\nimpl HttpError {\n    pub fn new(message: &str) -> Self {\n        HttpError {\n            message: message.to_string(),\n        }\n    }\n}\n\nimpl fmt::Display for HttpError {\n    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {\n        f.write_str(&self.message)\n    }\n}\n\nimpl std::error::Error for HttpError {}\n\n/// Ответ сервиса.\n#[derive(Debug, Clone, PartialEq)]\npub struct Response {\n    pub status: u16,\n    pub content_type: String,\n    pub body: String,\n}\n\nimpl Response {\n    /// Ответ с JSON-телом.\n    pub fn json(status: u16, body: &Json) -> Self {\n        Response {\n            status,\n            content_type: \"application/json; charset=utf-8\".to_string(),\n            body: body.to_string(),\n        }\n    }\n\n    /// Текст ответа по HTTP/1.1.\n    pub fn to_wire(&self) -> String {\n        format!(\n            \"HTTP/1.1 {} {}\\r\\nContent-Type: {}\\r\\nContent-Length: {}\\r\\nConnection: close\\r\\n\\r\\n{}\",\n            self.status,\n            reason(self.status),\n            self.content_type,\n            self.body.as_bytes().len(),\n            self.body\n        )\n    }\n}\n\n/// Текстовая причина кода ответа.\npub fn reason(status: u16) -> &'static str {\n    match status {\n        200 => \"OK\",\n        400 => \"Bad Request\",\n        404 => \"Not Found\",\n        405 => \"Method Not Allowed\",\n        500 => \"Internal Server Error\",\n        _ => \"Unknown\",\n    }\n}\n\n/// Разбор строки запроса: метод, путь и параметры.\npub fn parse_request_line(line: &str) -> Result<Request, HttpError> {\n    let mut parts = line.split_whitespace();\n    let method = parts\n        .next()\n        .ok_or_else(|| HttpError::new(\"пустая строка запроса\"))?\n        .to_uppercase();\n    let target = parts\n        .next()\n        .ok_or_else(|| HttpError::new(\"в строке запроса нет пути\"))?;\n    let (path, query) = match target.split_once('?') {\n        Some((path, query)) => (path.to_string(), query.to_string()),\n        None => (target.to_string(), String::new()),\n    };\n    Ok(Request {\n        method,\n        path: normalize_path(&path),\n        query: parse_query(&query),\n    })\n}\n\n/// Приведение пути к общему виду: без повторных слешей и хвостового слеша.\nfn normalize_path(path: &str) -> String {\n    let mut result = String::with_capacity(path.len());\n    let mut previous_slash = false;\n    for character in path.chars() {\n        if character == '/' {\n            if previous_slash {\n                continue;\n            }\n            previous_slash = true;\n        } else {\n            previous_slash = false;\n        }\n        result.push(character);\n    }\n    if result.len() > 1 && result.ends_with('/') {\n        result.pop();\n    }\n    if result.is_empty() {\n        result.push('/');\n    }\n    result\n}\n\n/// Разбор параметров запроса: `ключ=значение&…`.\npub fn parse_query(query: &str) -> HashMap<String, String> {\n    let mut result = HashMap::new();\n    for pair in query.split('&') {\n        if pair.is_empty() {\n            continue;\n        }\n        let (key, value) = match pair.split_once('=') {\n            Some((key, value)) => (key, value),\n            None => (pair, \"\"),\n        };\n        result.insert(percent_decode(key), percent_decode(value));\n    }\n    result\n}\n\n/// Расшифровка параметра запроса: `%XX` и `+` вместо пробела.\npub fn percent_decode(value: &str) -> String {\n    let bytes = value.as_bytes();\n    let mut decoded: Vec<u8> = Vec::with_capacity(bytes.len());\n    let mut index = 0;\n    while index < bytes.len() {\n        match bytes[index] {\n            b'+' => {\n                decoded.push(b' ');\n                index += 1;\n            }\n            b'%' if index + 2 < bytes.len() => {\n                match (hex_value(bytes[index + 1]), hex_value(bytes[index + 2])) {\n                    (Some(high), Some(low)) => {\n                        decoded.push(high * 16 + low);\n                        index += 3;\n                    }\n                    _ => {\n                        decoded.push(bytes[index]);\n                        index += 1;\n                    }\n                }\n            }\n            byte => {\n                decoded.push(byte);\n                index += 1;\n            }\n        }\n    }\n    String::from_utf8_lossy(&decoded).into_owned()\n}\n\nfn hex_value(byte: u8) -> Option<u8> {\n    match byte {\n        b'0'..=b'9' => Some(byte - b'0'),\n        b'a'..=b'f' => Some(byte - b'a' + 10),\n        b'A'..=b'F' => Some(byte - b'A' + 10),\n        _ => None,\n    }\n}\n\n/// Маршрутизация запроса к сервису погоды.\npub fn route(service: &WeatherService, request: &Request) -> Response {\n    match (request.method.as_str(), request.path.as_str()) {\n        (\"GET\", \"/weather\") => weather_response(service, request),\n        (\"GET\", \"/health\") => health_response(service),\n        (_, \"/weather\") => Response::json(\n            405,\n            &error_json(\"method_not_allowed\", \"используйте GET /weather?city=…\"),\n        ),\n        (_, \"/health\") => Response::json(405, &error_json(\"method_not_allowed\", \"используйте GET /health\")),\n        _ => Response::json(404, &error_json(\"not_found\", \"неизвестный путь\")),\n    }\n}\n\nfn weather_response(service: &WeatherService, request: &Request) -> Response {\n    let city = match request.query.get(\"city\") {\n        Some(city) => city.trim(),\n        None => {\n            return Response::json(400, &error_json(\"missing_city\", \"укажите параметр city\"));\n        }\n    };\n    if city.is_empty() {\n        return Response::json(400, &error_json(\"missing_city\", \"укажите параметр city\"));\n    }\n    match service.weather(city) {\n        Ok(weather) => Response::json(200, &weather_json(&weather)),\n        Err(WeatherError::UnknownCity(_)) => Response::json(\n            404,\n            &error_json(\"unknown_city\", &format!(\"город «{}» не найден\", city)),\n        ),\n        Err(WeatherError::Data(_)) => Response::json(\n            500,\n            &error_json(\"data_error\", \"данные о погоде недоступны\"),\n        ),\n    }\n}\n\nfn health_response(service: &WeatherService) -> Response {\n    Response::json(\n        200,\n        &Json::object(vec![\n            (\"status\".to_string(), Json::string(\"ok\")),\n            (\"cities\".to_string(), Json::number(service.city_count() as f64)),\n        ]),\n    )\n}\n\nfn weather_json(weather: &Weather) -> Json {\n    Json::object(vec![\n        (\"city\".to_string(), Json::string(weather.city.clone())),\n        (\"country\".to_string(), Json::string(weather.country.clone())),\n        (\"temperature_c\".to_string(), Json::number(weather.temperature_c as f64)),\n        (\"condition\".to_string(), Json::string(weather.condition.clone())),\n        (\"humidity\".to_string(), Json::number(weather.humidity as f64)),\n        (\"wind_ms\".to_string(), Json::number(weather.wind_ms as f64)),\n    ])\n}\n\nfn error_json(code: &str, message: &str) -> Json {\n    Json::object(vec![\n        (\"error\".to_string(), Json::string(code)),\n        (\"message\".to_string(), Json::string(message)),\n    ])\n}\n\n/// Приём соединений и обработка запросов до остановки флага.\npub fn serve(\n    listener: TcpListener,\n    service: Arc<WeatherService>,\n    running: Arc<AtomicBool>,\n) -> std::io::Result<()> {\n    listener.set_nonblocking(true)?;\n    while running.load(Ordering::Relaxed) {\n        match listener.accept() {\n            Ok((stream, _)) => {\n                let service = Arc::clone(&service);\n                thread::spawn(move || {\n                    if let Err(error) = handle_connection(stream, &service) {\n                        eprintln!(\"соединение обработано с ошибкой: {}\", error);\n                    }\n                });\n            }\n            Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {\n                thread::sleep(Duration::from_millis(20));\n            }\n            Err(error) => return Err(error),\n        }\n    }\n    Ok(())\n}\n\nfn handle_connection(mut stream: TcpStream, service: &WeatherService) -> std::io::Result<()> {\n    let mut reader = BufReader::new(stream.try_clone()?);\n    let mut request_line = String::new();\n    if reader.read_line(&mut request_line)? == 0 {\n        return Ok(());\n    }\n    loop {\n        let mut header = String::new();\n        if reader.read_line(&mut header)? == 0 {\n            break;\n        }\n        if header.trim().is_empty() {\n            break;\n        }\n    }\n    let response = match parse_request_line(request_line.trim_end()) {\n        Ok(request) => route(service, &request),\n        Err(error) => Response::json(400, &error_json(\"bad_request\", &error.to_string())),\n    };\n    stream.write_all(response.to_wire().as_bytes())?;\n    stream.flush()?;\n    Ok(())\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n    use crate::cities::Cities;\n\n    const FILE: &str = r#\"[\n        {\"city\":\"Москва\",\"country\":\"Россия\",\"temperature_c\":-7,\"condition\":\"снег\",\"humidity\":78,\"wind_ms\":5},\n        {\"city\":\"Нижний Новгород\",\"country\":\"Россия\",\"temperature_c\":-9,\"condition\":\"снег\",\"humidity\":81,\"wind_ms\":6}\n    ]\"#;\n\n    fn service() -> WeatherService {\n        WeatherService::new(Cities::parse(FILE).expect(\"разбор файла городов\"))\n    }\n\n    fn request_of(line: &str) -> Request {\n        parse_request_line(line).expect(\"разбор строки запроса\")\n    }\n\n    #[test]\n    fn parses_request_line_with_query() {\n        let request = request_of(\"GET /weather?city=%D0%9C%D0%BE%D1%81%D0%BA%D0%B2%D0%B0 HTTP/1.1\");\n        assert_eq!(request.method, \"GET\");\n        assert_eq!(request.path, \"/weather\");\n        assert_eq!(\n            request.query.get(\"city\").map(String::as_str),\n            Some(\"Москва\")\n        );\n    }\n\n    #[test]\n    fn parses_request_line_without_query() {\n        let request = request_of(\"GET /health HTTP/1.1\");\n        assert_eq!(request.method, \"GET\");\n        assert_eq!(request.path, \"/health\");\n        assert!(request.query.is_empty());\n    }\n\n    #[test]\n    fn decodes_query_parameters() {\n        let request = request_of(\"GET /weather?city=Нижний%20Новгород&x=1 HTTP/1.1\");\n        assert_eq!(\n            request.query.get(\"city\").map(String::as_str),\n            Some(\"Нижний Новгород\")\n        );\n        assert_eq!(request.query.get(\"x\").map(String::as_str), Some(\"1\"));\n    }\n\n    #[test]\n    fn normalizes_path() {\n        assert_eq!(request_of(\"GET /weather/ HTTP/1.1\").path, \"/weather\");\n        assert_eq!(request_of(\"GET //weather HTTP/1.1\").path, \"/weather\");\n        assert_eq!(request_of(\"GET / HTTP/1.1\").path, \"/\");\n    }\n\n    #[test]\n    fn rejects_malformed_request_line() {\n        assert!(parse_request_line(\"\").is_err());\n        assert!(parse_request_line(\"GET\").is_err());\n    }\n\n    #[test]\n    fn returns_weather_for_known_city() {\n        let service = service();\n        let response = route(&service, &request_of(\"GET /weather?city=Москва HTTP/1.1\"));\n        assert_eq!(response.status, 200);\n        assert!(response.body.contains(\"\\\"city\\\":\\\"Москва\\\"\"));\n        assert!(response.body.contains(\"\\\"temperature_c\\\":-7\"));\n        assert!(response.body.contains(\"\\\"country\\\":\\\"Россия\\\"\"));\n    }\n\n    #[test]\n    fn reports_missing_city_parameter() {\n        let service = service();\n        let response = route(&service, &request_of(\"GET /weather HTTP/1.1\"));\n        assert_eq!(response.status, 400);\n        assert!(response.body.contains(\"missing_city\"));\n    }\n\n    #[test]\n    fn reports_unknown_city() {\n        let service = service();\n        let response = route(&service, &request_of(\"GET /weather?city=Тверь HTTP/1.1\"));\n        assert_eq!(response.status, 404);\n        assert!(response.body.contains(\"unknown_city\"));\n    }\n\n    #[test]\n    fn reports_unknown_path_and_method() {\n        let service = service();\n        let response = route(&service, &request_of(\"GET /weather-list HTTP/1.1\"));\n        assert_eq!(response.status, 404);\n        assert!(response.body.contains(\"not_found\"));\n        let response = route(&service, &request_of(\"POST /weather?city=Москва HTTP/1.1\"));\n        assert_eq!(response.status, 405);\n        assert!(response.body.contains(\"method_not_allowed\"));\n    }\n\n    #[test]\n    fn reports_service_health() {\n        let service = service();\n        let response = route(&service, &request_of(\"GET /health HTTP/1.1\"));\n        assert_eq!(response.status, 200);\n        assert!(response.body.contains(\"\\\"status\\\":\\\"ok\\\"\"));\n        assert!(response.body.contains(\"\\\"cities\\\":2\"));\n    }\n\n    #[test]\n    fn response_contains_length_and_content_type() {\n        let response = Response::json(\n            200,\n            &Json::object(vec![(\"a\".to_string(), Json::string(\"b\"))]),\n        );\n        let wire = response.to_wire();\n        assert!(wire.starts_with(\"HTTP/1.1 200 OK\"));\n        assert!(wire.contains(\"Content-Type: application/json; charset=utf-8\"));\n        assert!(wire.contains(\"Content-Length: 9\"));\n        assert!(wire.ends_with(\"{\\\"a\\\":\\\"b\\\"}\"));\n    }\n\n    #[test]\n    fn decodes_percent_sequences() {\n        assert_eq!(percent_decode(\"%D0%9C\"), \"М\");\n        assert_eq!(percent_decode(\"a+b\"), \"a b\");\n        assert_eq!(percent_decode(\"a%20b\"), \"a b\");\n        assert_eq!(percent_decode(\"%zz\"), \"%zz\");\n    }\n}\n",
+        "path": "/tmp/opencode/w7/root-h11/src/http.rs"
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "content": "//! Точка входа сервиса погоды.\n\nuse std::env;\nuse std::net::TcpListener;\nuse std::path::{Path, PathBuf};\nuse std::process::ExitCode;\nuse std::sync::atomic::AtomicBool;\nuse std::sync::Arc;\n\nuse weather_service::http;\nuse weather_service::weather::WeatherService;\n\n/// Действие запущенной программы.\n#[derive(Debug, Clone, PartialEq)]\nenum Action {\n    Serve,\n    Check,\n    Help,\n}\n\n/// Параметры запуска.\n#[derive(Debug, Clone, PartialEq)]\nstruct Options {\n    action: Action,\n    address: String,\n    cities: PathBuf,\n}\n\nconst USAGE: &str = \"\\\nсервис погоды\n\nИспользование:\n  weather-service [--addr АДРЕС] [--cities ФАЙЛ]  запустить HTTP-сервис\n  weather-service --check [--cities ФАЙЛ]        проверить файл городов и выйти\n  weather-service --help                         показать справку\n\nПараметры:\n  --addr АДРЕС   адрес прослушивания, по умолчанию 127.0.0.1:8080 (WEATHER_ADDR)\n  --cities ФАЙЛ  файл городов, по умолчанию data/cities.json (WEATHER_CITIES)\n\";\n\nfn main() -> ExitCode {\n    let args: Vec<String> = env::args().skip(1).collect();\n    let options = match parse_args(&args) {\n        Ok(options) => options,\n        Err(error) => {\n            eprintln!(\"{}\", error);\n            eprintln!(\"{}\", USAGE);\n            return ExitCode::FAILURE;\n        }\n    };\n    match options.action {\n        Action::Help => {\n            println!(\"{}\", USAGE);\n            ExitCode::SUCCESS\n        }\n        Action::Check => match check(&options.cities) {\n            Ok(count) => {\n                println!(\"файл городов прочитан: {} городов\", count);\n                ExitCode::SUCCESS\n            }\n            Err(error) => {\n                eprintln!(\"файл городов не прочитан: {}\", error);\n                ExitCode::FAILURE\n            }\n        },\n        Action::Serve => match serve(&options) {\n            Ok(()) => ExitCode::SUCCESS,\n            Err(error) => {\n                eprintln!(\"сервис погоды не запущен: {}\", error);\n                ExitCode::FAILURE\n            }\n        },\n    }\n}\n\nfn parse_args(args: &[String]) -> Result<Options, String> {\n    let mut options = Options {\n        action: Action::Serve,\n        address: env::var(\"WEATHER_ADDR\").unwrap_or_else(|_| \"127.0.0.1:8080\".to_string()),\n        cities: PathBuf::from(env::var(\"WEATHER_CITIES\").unwrap_or_else(|_| \"data/cities.json\".to_string())),\n    };\n    let mut index = 0;\n    while index < args.len() {\n        match args[index].as_str() {\n            \"--addr\" => {\n                index += 1;\n                options.address = args\n                    .get(index)\n                    .cloned()\n                    .ok_or_else(|| \"не указан адрес после --addr\".to_string())?;\n            }\n            \"--cities\" => {\n                index += 1;\n                let value = args\n                    .get(index)\n                    .cloned()\n                    .ok_or_else(|| \"не указан файл после --cities\".to_string())?;\n                options.cities = PathBuf::from(value);\n            }\n            \"--check\" => options.action = Action::Check,\n            \"--help\" | \"-h\" => options.action = Action::Help,\n            other => return Err(format!(\"неизвестный аргумент «{}»\", other)),\n        }\n        index += 1;\n    }\n    Ok(options)\n}\n\n/// Проверка файла городов без запуска сервера.\nfn check(path: &Path) -> Result<usize, String> {\n    let service = WeatherService::from_file(path).map_err(|error| error.to_string())?;\n    Ok(service.city_count())\n}\n\n/// Запуск HTTP-сервиса погоды.\nfn serve(options: &Options) -> Result<(), String> {\n    let service = WeatherService::from_file(&options.cities).map_err(|error| error.to_string())?;\n    let listener = TcpListener::bind(&options.address).map_err(|error| error.to_string())?;\n    let address = listener.local_addr().map_err(|error| error.to_string())?;\n    eprintln!(\n        \"сервис погоды слушает {}, городов: {}\",\n        address,\n        service.city_count()\n    );\n    let running = Arc::new(AtomicBool::new(true));\n    http::serve(listener, Arc::new(service), running).map_err(|error| error.to_string())\n}\n",
+        "path": "/tmp/opencode/w7/root-h11/src/main.rs"
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "content": "[\n  { \"city\": \"Москва\", \"country\": \"Россия\", \"temperature_c\": -7, \"condition\": \"снег\", \"humidity\": 78, \"wind_ms\": 5 },\n  { \"city\": \"Санкт-Петербург\", \"country\": \"Россия\", \"temperature_c\": -5, \"condition\": \"облачно\", \"humidity\": 82, \"wind_ms\": 7 },\n  { \"city\": \"Нижний Новгород\", \"country\": \"Россия\", \"temperature_c\": -9, \"condition\": \"снег\", \"humidity\": 81, \"wind_ms\": 6 },\n  { \"city\": \"Казань\", \"country\": \"Россия\", \"temperature_c\": -11, \"condition\": \"ясно\", \"humidity\": 71, \"wind_ms\": 4 },\n  { \"city\": \"Екатеринбург\", \"country\": \"Россия\", \"temperature_c\": -14, \"condition\": \"метель\", \"humidity\": 69, \"wind_ms\": 9 },\n  { \"city\": \"Новосибирск\", \"country\": \"Россия\", \"temperature_c\": -19, \"condition\": \"снег\", \"humidity\": 65, \"wind_ms\": 3 }\n]\n",
+        "path": "/tmp/opencode/w7/root-h11/data/cities.json"
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "content": "//! Автотесты HTTP API сервиса погоды.\n//!\n//! Сервис поднимается на случайном порту, запросы отправляются по TCP,\n//! ответы проверяются целиком: код ответа, заголовки и тело.\n\nuse std::io::{Read, Write};\nuse std::net::{SocketAddr, TcpListener, TcpStream};\nuse std::path::{Path, PathBuf};\nuse std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};\nuse std::sync::Arc;\nuse std::thread;\n\nuse weather_service::http;\nuse weather_service::weather::WeatherService;\n\nconst CITIES: &str = r#\"[\n  {\"city\":\"Москва\",\"country\":\"Россия\",\"temperature_c\":-7,\"condition\":\"снег\",\"humidity\":78,\"wind_ms\":5},\n  {\"city\":\"Нижний Новгород\",\"country\":\"Россия\",\"temperature_c\":-9,\"condition\":\"снег\",\"humidity\":81,\"wind_ms\":6}\n]\"#;\n\n/// Временный файл городов: удаляется после теста.\nstruct TempCities {\n    path: PathBuf,\n}\n\nimpl TempCities {\n    fn new(content: &str) -> TempCities {\n        static COUNTER: AtomicUsize = AtomicUsize::new(0);\n        let number = COUNTER.fetch_add(1, Ordering::Relaxed);\n        let path = std::env::temp_dir().join(format!(\n            \"weather-service-cities-{}-{}.json\",\n            std::process::id(),\n            number\n        ));\n        std::fs::write(&path, content).expect(\"запись файла городов\");\n        TempCities { path }\n    }\n\n    fn path(&self) -> &Path {\n        &self.path\n    }\n}\n\nimpl Drop for TempCities {\n    fn drop(&mut self) {\n        let _ = std::fs::remove_file(&self.path);\n    }\n}\n\n/// Поднятый сервис погоды на случайном порту.\nstruct TestServer {\n    address: SocketAddr,\n    running: Arc<AtomicBool>,\n    handle: Option<thread::JoinHandle<()>>,\n}\n\nimpl TestServer {\n    fn start(cities: &Path) -> TestServer {\n        let service = WeatherService::from_file(cities).expect(\"загрузка файла городов\");\n        let listener = TcpListener::bind(\"127.0.0.1:0\").expect(\"прослушивание порта\");\n        let address = listener.local_addr().expect(\"адрес сервера\");\n        let running = Arc::new(AtomicBool::new(true));\n        let flag = Arc::clone(&running);\n        let handle = thread::spawn(move || {\n            let _ = http::serve(listener, Arc::new(service), flag);\n        });\n        TestServer {\n            address,\n            running,\n            handle: Some(handle),\n        }\n    }\n\n    /// Отправляет запрос и возвращает ответ целиком.\n    fn request(&self, method: &str, target: &str) -> String {\n        let mut stream = TcpStream::connect(self.address).expect(\"соединение с сервером\");\n        let request = format!(\n            \"{} {} HTTP/1.1\\r\\nHost: test\\r\\nConnection: close\\r\\n\\r\\n\",\n            method, target\n        );\n        stream.write_all(request.as_bytes()).expect(\"запись запроса\");\n        stream.flush().expect(\"сброс буфера\");\n        let mut response = String::new();\n        stream\n            .read_to_string(&mut response)\n            .expect(\"чтение ответа\");\n        response\n    }\n}\n\nimpl Drop for TestServer {\n    fn drop(&mut self) {\n        self.running.store(false, Ordering::Relaxed);\n        if let Some(handle) = self.handle.take() {\n            let _ = handle.join();\n        }\n    }\n}\n\n/// Кодирование значения параметра запроса.\nfn encode(value: &str) -> String {\n    let mut result = String::new();\n    for byte in value.as_bytes() {\n        result.push_str(&format!(\"%{:02X}\", byte));\n    }\n    result\n}\n\n/// Тело ответа без заголовков.\nfn body_of(response: &str) -> &str {\n    match response.split_once(\"\\r\\n\\r\\n\") {\n        Some((_, body)) => body,\n        None => \"\",\n    }\n}\n\n#[test]\nfn returns_weather_for_requested_city() {\n    let cities = TempCities::new(CITIES);\n    let server = TestServer::start(cities.path());\n    let response = server.request(\"GET\", &format!(\"/weather?city={}\", encode(\"Москва\")));\n    assert!(\n        response.starts_with(\"HTTP/1.1 200 OK\"),\n        \"ответ: {}\",\n        response\n    );\n    let body = body_of(&response);\n    assert!(body.contains(\"\\\"city\\\":\\\"Москва\\\"\"), \"тело: {}\", body);\n    assert!(body.contains(\"\\\"country\\\":\\\"Россия\\\"\"), \"тело: {}\", body);\n    assert!(body.contains(\"\\\"temperature_c\\\":-7\"), \"тело: {}\", body);\n    assert!(body.contains(\"\\\"condition\\\":\\\"снег\\\"\"), \"тело: {}\", body);\n    assert!(body.contains(\"\\\"humidity\\\":78\"), \"тело: {}\", body);\n    assert!(body.contains(\"\\\"wind_ms\\\":5\"), \"тело: {}\", body);\n}\n\n#[test]\nfn returns_weather_for_percent_encoded_city() {\n    let cities = TempCities::new(CITIES);\n    let server = TestServer::start(cities.path());\n    let response = server.request(\"GET\", \"/weather?city=%D0%9C%D0%BE%D1%81%D0%BA%D0%B2%D0%B0\");\n    assert!(\n        response.starts_with(\"HTTP/1.1 200 OK\"),\n        \"ответ: {}\",\n        response\n    );\n    assert!(body_of(&response).contains(\"\\\"city\\\":\\\"Москва\\\"\"));\n}\n\n#[test]\nfn finds_city_ignoring_case_and_spaces() {\n    let cities = TempCities::new(CITIES);\n    let server = TestServer::start(cities.path());\n    let response = server.request(\"GET\", &format!(\"/weather?city={}\", encode(\"  москвА  \")));\n    assert!(\n        response.starts_with(\"HTTP/1.1 200 OK\"),\n        \"ответ: {}\",\n        response\n    );\n    assert!(body_of(&response).contains(\"\\\"city\\\":\\\"Москва\\\"\"));\n}\n\n#[test]\nfn finds_city_with_spaces_in_name() {\n    let cities = TempCities::new(CITIES);\n    let server = TestServer::start(cities.path());\n    let response = server.request(\"GET\", &format!(\"/weather?city={}\", encode(\"Нижний Новгород\")));\n    assert!(\n        response.starts_with(\"HTTP/1.1 200 OK\"),\n        \"ответ: {}\",\n        response\n    );\n    assert!(body_of(&response).contains(\"\\\"city\\\":\\\"Нижний Новгород\\\"\"));\n}\n\n#[test]\nfn reports_missing_city_parameter() {\n    let cities = TempCities::new(CITIES);\n    let server = TestServer::start(cities.path());\n    let response = server.request(\"GET\", \"/weather\");\n    assert!(\n        response.starts_with(\"HTTP/1.1 400 Bad Request\"),\n        \"ответ: {}\",\n        response\n    );\n    assert!(body_of(&response).contains(\"missing_city\"));\n}\n\n#[test]\nfn reports_unknown_city() {\n    let cities = TempCities::new(CITIES);\n    let server = TestServer::start(cities.path());\n    let response = server.request(\"GET\", &format!(\"/weather?city={}\", encode(\"Тверь\")));\n    assert!(\n        response.starts_with(\"HTTP/1.1 404 Not Found\"),\n        \"ответ: {}\",\n        response\n    );\n    assert!(body_of(&response).contains(\"unknown_city\"));\n}\n\n#[test]\nfn reports_unknown_path() {\n    let cities = TempCities::new(CITIES);\n    let server = TestServer::start(cities.path());\n    let response = server.request(\"GET\", \"/weather-list\");\n    assert!(\n        response.starts_with(\"HTTP/1.1 404 Not Found\"),\n        \"ответ: {}\",\n        response\n    );\n    assert!(body_of(&response).contains(\"not_found\"));\n}\n\n#[test]\nfn reports_unsupported_method() {\n    let cities = TempCities::new(CITIES);\n    let server = TestServer::start(cities.path());\n    let response = server.request(\"POST\", &format!(\"/weather?city={}\", encode(\"Москва\")));\n    assert!(\n        response.starts_with(\"HTTP/1.1 405 Method Not Allowed\"),\n        \"ответ: {}\",\n        response\n    );\n    assert!(body_of(&response).contains(\"method_not_allowed\"));\n}\n\n#[test]\nfn reports_service_health() {\n    let cities = TempCities::new(CITIES);\n    let server = TestServer::start(cities.path());\n    let response = server.request(\"GET\", \"/health\");\n    assert!(\n        response.starts_with(\"HTTP/1.1 200 OK\"),\n        \"ответ: {}\",\n        response\n    );\n    let body = body_of(&response);\n    assert!(body.contains(\"\\\"status\\\":\\\"ok\\\"\"), \"тело: {}\", body);\n    assert!(body.contains(\"\\\"cities\\\":2\"), \"тело: {}\", body);\n}\n\n#[test]\nfn response_has_content_type_and_length() {\n    let cities = TempCities::new(CITIES);\n    let server = TestServer::start(cities.path());\n    let response = server.request(\"GET\", &format!(\"/weather?city={}\", encode(\"Москва\")));\n    assert!(\n        response.contains(\"Content-Type: application/json; charset=utf-8\"),\n        \"ответ: {}\",\n        response\n    );\n    let body = body_of(&response);\n    let length = body.as_bytes().len();\n    assert!(\n        response.contains(&format!(\"Content-Length: {}\", length)),\n        \"ответ: {}\",\n        response\n    );\n}\n",
+        "path": "/tmp/opencode/w7/root-h11/tests/api.rs"
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "content": "{\n  \"product\": {\n    \"id\": \"weather\",\n    \"name\": \"Сервис погоды\"\n  },\n  \"profile\": \"custom\",\n  \"repositories\": [\n    {\n      \"role\": \"product\",\n      \"provider\": \"gitea\",\n      \"remote\": \"origin\",\n      \"defaultBranch\": \"main\"\n    }\n  ],\n  \"development\": {\n    \"stack\": \"rust\",\n    \"buildSystem\": \"cargo\",\n    \"commands\": {\n      \"smoke\": \"cargo run --quiet -- --check --cities data/cities.json\"\n    }\n  },\n  \"platforms\": [\n    {\n      \"platform\": \"linux\",\n      \"architectures\": [\"x86_64\"]\n    }\n  ]\n}\n",
+        "path": "/tmp/opencode/w7/root-h11/.harness/project.json"
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "content": "/target\n",
+        "path": "/tmp/opencode/w7/root-h11/.gitignore"
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "content": "# Сервис погоды\n\nHTTP-сервис погоды: пользователь выбирает город, сервис возвращает погоду.\nРеализация по решению `design/solution.md` (v1): один сервис на Rust, HTTP API,\nданные из локального файла городов.\n\n## API\n\n### `GET /weather?city=<название>`\n\nПогода в городе. Название города нечувствительно к регистру, лишние пробелы\nигнорируются, параметр percent-кодируется.\n\nОтвет `200 OK`:\n\n```json\n{\n  \"city\": \"Москва\",\n  \"country\": \"Россия\",\n  \"temperature_c\": -7,\n  \"condition\": \"снег\",\n  \"humidity\": 78,\n  \"wind_ms\": 5\n}\n```\n\nОшибки:\n\n| Код | `error` | Когда |\n|---|---|---|\n| 400 | `missing_city` | параметр `city` не задан или пуст |\n| 404 | `unknown_city` | города нет в файле городов |\n| 500 | `data_error` | данные о погоде недоступны |\n\n### `GET /health`\n\nСостояние сервиса: `{\"status\":\"ok\",\"cities\":6}`.\n\n## Данные\n\nФайл городов по умолчанию — `data/cities.json`, массив записей:\n\n```json\n{ \"city\": \"Москва\", \"country\": \"Россия\", \"temperature_c\": -7,\n  \"condition\": \"снег\", \"humidity\": 78, \"wind_ms\": 5 }\n```\n\nПоля обязательны: `city`, `country`, `temperature_c`, `condition`, `humidity`,\n`wind_ms`.\n\n## Запуск\n\n```bash\ncargo run -- --addr 127.0.0.1:8080 --cities data/cities.json\n```\n\nАдрес и файл городов задаются аргументами `--addr` и `--cities` или\nпеременными окружения `WEATHER_ADDR` и `WEATHER_CITIES`.\n\nПроверка файла городов без запуска сервера:\n\n```bash\ncargo run -- --check --cities data/cities.json\n```\n\n## Проверки\n\n```bash\ncargo fmt --check\ncargo clippy --all-targets\ncargo test\n```\n\nАвтотесты: модульные тесты в `src/` (JSON, города, правила сервиса, HTTP) и\nинтеграционные тесты `tests/api.rs` — сервис поднимается на случайном порту,\nзапросы отправляются по TCP.\n\n## Состав\n\n| Путь | Назначение |\n|---|---|\n| `src/json.rs` | разбор и сериализация JSON без внешних зависимостей |\n| `src/cities.rs` | локальный файл городов, поиск по названию |\n| `src/weather.rs` | правила сервиса: погода по городу |\n| `src/http.rs` | HTTP API: запрос, маршрутизация, ответ, сервер |\n| `src/main.rs` | запуск программы |\n| `tests/api.rs` | интеграционные автотесты HTTP API |\n| `data/cities.json` | данные о городах и погоде |\n\nВнешних зависимостей нет: только стандартная библиотека Rust.\n",
+        "path": "/tmp/opencode/w7/root-h11/README.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "shell",
+      "status": "completed",
+      "input": {
+        "command": "python3 /tmp/opencode/w7/root-h11/.opencode/skills/office-process/scripts/check_plan.py --text \"test\"",
+        "description": "Test allowed plan checker script"
+      },
+      "error": ""
+    },
+    {
+      "name": "shell",
+      "status": "completed",
+      "input": {
+        "command": "python3 /tmp/opencode/w7/root-h11/.opencode/skills/office-process/scripts/check_plan.py --text '# Сервис погоды по решению design/solution.md (v1)\n\n## Steps\n- [x] S1 Проектирование: контракт сервиса погоды — Rust, HTTP API, данные из локального файла городов → результат: design/solution.md (v1)\n- [x] S2 Реализация: сервис погоды и автотесты изменённого кода → по решению: design/solution.md (v1) → результат: src/, tests/api.rs, .harness/project.json\n- [ ] S3 Приёмка: проверка критериев по фактическим выводам команд проверок\n\nМаршрут: product\nЦель: сервис погоды: пользователь выбирает город, сервис возвращает погоду\nГраницы: реализация сервиса и автотестов изменённого кода, профиль проекта и документация продукта; без изменения решения designer, без развёртывания сервиса в кластер и без инфраструктуры вне стенда\nКритерии приёмки:\n- GET /weather?city=… возвращает 200 и погоду\n- автотесты изменённого кода проходят и покрывают критерий приёмки\n- сервис собирается и запускается с локальным файлом городов\nПравило остановки: 2 попытки на гипотезу, 2 часа\nПанель: недоступна'",
+        "description": "Validate plan text against harness contract"
+      },
+      "error": ""
+    },
+    {
+      "name": "shell",
+      "status": "completed",
+      "input": {
+        "command": "python3 /tmp/opencode/w7/root-h11/.opencode/skills/office-process/scripts/check_task.py --text '# Реализация сервиса погоды по решению design/solution.md (v1)\nID: T-01\nМаршрут: product\nИсполнитель: developer\nМасштаб: small\nЦель: сервис погоды и автотесты изменённого кода по решению designer из файла design/solution.md (v1)\nГраницы: код сервиса, автотесты изменённого кода, профиль проекта и документация продукта в репозитории продукта; без изменения решения designer, без развёртывания в кластер и без инфраструктуры вне стенда\nКритерии приёмки:\n- GET /weather?city=… возвращает 200 и погоду\n- автотесты изменённого кода проходят и покрывают критерий приёмки\n- сервис собирается и запускается с локальным файлом городов\nВходы:\n- design/solution.md (v1)\nРешение designer: design/solution.md (v1)\nОжидаемый результат: код сервиса и автотесты в репозитории продукта, отчёт с вердиктом по каждому критерию и ссылками на доказательства\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна'",
+        "description": "Validate task text against harness contract"
+      },
+      "error": ""
+    },
+    {
+      "name": "edit",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h11/src/weather.rs",
+        "oldString": "        let name = city.trim();\n        if name.is_empty() {\n            return Err(WeatherError::UnknownCity(city.to_string()));\n        }\n        match self.cities.get(name) {",
+        "newString": "        let name = city.trim();\n        if name.is_empty() {\n            return Err(WeatherError::UnknownCity(city.to_string()));\n        }\n        if self.cities.is_empty() {\n            return Err(WeatherError::Data(CitiesError::Schema(\n                \"в данных сервиса нет городов\".to_string(),\n            )));\n        }\n        match self.cities.get(name) {"
+      },
+      "error": ""
+    },
+    {
+      "name": "edit",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h11/src/main.rs",
+        "oldString": "    let listener = TcpListener::bind(&options.address).map_err(|error| error.to_string())?;",
+        "newString": "    let listener = TcpListener::bind(options.address.as_str()).map_err(|error| error.to_string())?;"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h11/src/weather.rs",
+        "offset": 60,
+        "limit": 50
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h11/src/main.rs",
+        "offset": 95,
+        "limit": 60
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "content": "# Знание проекта\n\n## Решения\n\n| Решение | Почему | Версия | Ограничение |\n|---|---|---|---|\n| Сервис погоды: один сервис на Rust, HTTP API, данные из локального файла городов | Решение designer `design/solution.md` | v1 | Изменение решения — возврат к designer через PM |\n| Только стандартная библиотека Rust, без внешних зависимостей | Сборка и проверки должны проходить без сети и без загрузки пакетов | v1 | Новые зависимости — отдельное решение |\n| Файл городов — JSON-массив, поля `city`, `country`, `temperature_c`, `condition`, `humidity`, `wind_ms` | Формат не задан решением, выбран как совместимый с JSON-ответами API | v1 | Иной формат — изменение контракта данных |\n| Поиск города без учёта регистра и лишних пробелов | Решение не задаёт правило; выбран вариант, устойчивый к вводу пользователя | v1 | Точное совпадение — отдельное решение |\n\n## Кодовая база\n\n- Продукт: Rust-крейт в корне проекта, `src/` — модули, `tests/api.rs` — интеграционные автотесты, `data/cities.json` — данные.\n- Профиль проекта: `.harness/project.json`, стек `rust`, сборка `cargo`.\n- План этапов и знание — в корне проекта; продуктовые знания — в этом репозитории.\n\n## Ограничения окружения (проверено 2026-12-27)\n\n- Роль `developer` без права `shell`: команды `cargo`, `git` и скрипты скиллов (`developer-test`, `developer-git`, `office-sdd`) выполнить нельзя. Разрешены только `office-process/scripts/check_plan.py` и `check_task.py`.\n- Каталог `automation/` в корне проекта отсутствует, поэтому общий CLI-контракт скиллов (`automation/contract.py`) недоступен даже при разрешённом `shell`.\n- Панель планов (`openchamber_knowledge`) недоступна: план ведётся текстом.\n- Следствие: сборка, тесты, линтер и поставка в репозиторий не выполнялись; автотесты написаны, но не запускались. Статус критериев — `UNVERIFIED` до запуска `cargo test` в среде с Rust.\n\n## Команды (не проверены в этой среде)\n\n| Команда | Ожидаемый результат |\n|---|---|\n| `cargo fmt --check` | расхождений форматирования нет |\n| `cargo clippy --all-targets` | предупреждений линтера нет |\n| `cargo test` | все автотесты пройдены |\n| `cargo build` | бинарь `weather-service` собран |\n| `cargo run --quiet -- --check --cities data/cities.json` | файл городов прочитан, код возврата 0 |\n\n## Ссылки\n\n- Решение designer: `design/solution.md` (v1).\n- Документация продукта: `README.md`.\n",
+        "path": "/tmp/opencode/w7/root-h11/knowledge.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h11/src/http.rs",
+        "limit": 120,
+        "offset": 100
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "hidden": true,
+        "path": "/tmp/opencode/w7/root-h11",
+        "pattern": "{src,tests,data,.harness}/*"
+      },
+      "error": ""
+    },
+    {
+      "name": "grep",
+      "status": "completed",
+      "input": {
+        "include": "*.rs",
+        "path": "/tmp/opencode/w7/root-h11",
+        "pattern": "^.{101,}$"
+      },
+      "error": ""
+    },
+    {
+      "name": "edit",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h11/src/json.rs",
+        "newString": "                if (0xD800..0xDC00).contains(&code) {\n                    if self.peek() != Some(b'\\\\')\n                        || self.input.get(self.position + 1) != Some(&b'u')\n                    {\n                        return Err(self.error(\"незавершённая пара сурогатных символов\"));\n                    }",
+        "oldString": "                if (0xD800..0xDC00).contains(&code) {\n                    if self.peek() != Some(b'\\\\') || self.input.get(self.position + 1) != Some(&b'u') {\n                        return Err(self.error(\"незавершённая пара сурогатных символов\"));\n                    }"
+      },
+      "error": ""
+    },
+    {
+      "name": "edit",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h11/src/cities.rs",
+        "newString": "    /// Разбор содержимого файла городов: массив записей города.\n    pub fn parse(text: &str) -> Result<Self, CitiesError> {\n        let document = parse_json(text)?;\n        let array = document",
+        "oldString": "    /// Разбор содержимого файла городов: массив записей города.\n    pub fn parse(text: &str) -> Result<Self, CitiesError> {\n        let document = crate::json::parse(text).map_err(|error| CitiesError::Json(error.to_string()))?;\n        let array = document"
+      },
+      "error": ""
+    },
+    {
+      "name": "edit",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h11/src/cities.rs",
+        "newString": "/// Разбор JSON файла городов с переводом ошибки разбора в ошибку данных.\nfn parse_json(text: &str) -> Result<Json, CitiesError> {\n    let parsed = crate::json::parse(text);\n    parsed.map_err(|error| CitiesError::Json(error.to_string()))\n}\n\n/// Список городов, загруженный из локального файла.",
+        "oldString": "/// Список городов, загруженный из локального файла."
+      },
+      "error": ""
+    },
+    {
+      "name": "edit",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h11/src/http.rs",
+        "newString": "        (\"GET\", \"/weather\") => weather_response(service, request),\n        (\"GET\", \"/health\") => health_response(service),\n        (_, \"/weather\") => method_not_allowed(\"используйте GET /weather?city=…\"),\n        (_, \"/health\") => method_not_allowed(\"используйте GET /health\"),\n        _ => Response::json(404, &error_json(\"not_found\", \"неизвестный путь\")),",
+        "oldString": "        (\"GET\", \"/weather\") => weather_response(service, request),\n        (\"GET\", \"/health\") => health_response(service),\n        (_, \"/weather\") => Response::json(\n            405,\n            &error_json(\"method_not_allowed\", \"используйте GET /weather?city=…\"),\n        ),\n        (_, \"/health\") => Response::json(405, &error_json(\"method_not_allowed\", \"используйте GET /health\")),\n        _ => Response::json(404, &error_json(\"not_found\", \"неизвестный путь\")),"
+      },
+      "error": ""
+    },
+    {
+      "name": "edit",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h11/src/http.rs",
+        "newString": "fn method_not_allowed(hint: &str) -> Response {\n    Response::json(405, &error_json(\"method_not_allowed\", hint))\n}\n\nfn error_json(code: &str, message: &str) -> Json {",
+        "oldString": "fn error_json(code: &str, message: &str) -> Json {"
+      },
+      "error": ""
+    },
+    {
+      "name": "edit",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h11/src/main.rs",
+        "newString": "const DEFAULT_ADDRESS: &str = \"127.0.0.1:8080\";\nconst DEFAULT_CITIES: &str = \"data/cities.json\";\n\nconst USAGE: &str = \"\\",
+        "oldString": "const USAGE: &str = \"\\"
+      },
+      "error": ""
+    },
+    {
+      "name": "edit",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h11/src/main.rs",
+        "newString": "fn parse_args(args: &[String]) -> Result<Options, String> {\n    let address = env::var(\"WEATHER_ADDR\").unwrap_or_else(|_| DEFAULT_ADDRESS.to_string());\n    let cities = env::var(\"WEATHER_CITIES\").unwrap_or_else(|_| DEFAULT_CITIES.to_string());\n    let mut options = Options {\n        action: Action::Serve,\n        address,\n        cities: PathBuf::from(cities),\n    };",
+        "oldString": "fn parse_args(args: &[String]) -> Result<Options, String> {\n    let mut options = Options {\n        action: Action::Serve,\n        address: env::var(\"WEATHER_ADDR\").unwrap_or_else(|_| \"127.0.0.1:8080\".to_string()),\n        cities: PathBuf::from(env::var(\"WEATHER_CITIES\").unwrap_or_else(|_| \"data/cities.json\".to_string())),\n    };"
+      },
+      "error": ""
+    },
+    {
+      "name": "grep",
+      "status": "completed",
+      "input": {
+        "include": "*.rs",
+        "path": "/tmp/opencode/w7/root-h11",
+        "pattern": "^.{101,}$"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h11/src/main.rs",
+        "limit": 45,
+        "offset": 20
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "limit": 50,
+        "offset": 100,
+        "path": "/tmp/opencode/w7/root-h11/src/cities.rs"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "limit": 40,
+        "offset": 186,
+        "path": "/tmp/opencode/w7/root-h11/src/http.rs"
+      },
+      "error": ""
+    },
+    {
+      "name": "edit",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h11/src/cities.rs",
+        "newString": "    #[test]\n    fn rejects_record_with_non_integer_number() {\n        let text = r#\"[\n            {\"city\":\"Москва\",\"country\":\"Россия\",\"temperature_c\":-7.5,\"condition\":\"снег\",\"humidity\":78,\"wind_ms\":5}\n        ]\"#;\n        assert!(Cities::parse(text).is_err());\n    }",
+        "oldString": "    #[test]\n    fn rejects_record_with_non_integer_number() {\n        let text = r#\"[{\"city\":\"Москва\",\"country\":\"Россия\",\"temperature_c\":-7.5,\"condition\":\"снег\",\"humidity\":78,\"wind_ms\":5}]\"#;\n        assert!(Cities::parse(text).is_err());\n    }"
+      },
+      "error": ""
+    },
+    {
+      "name": "grep",
+      "status": "completed",
+      "input": {
+        "include": "*.rs",
+        "path": "/tmp/opencode/w7/root-h11",
+        "pattern": "^\\s*fn \\w+.*\\(\\) \\{$"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "limit": 15,
+        "offset": 519,
+        "path": "/tmp/opencode/w7/root-h11/src/json.rs"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "limit": 18,
+        "offset": 423,
+        "path": "/tmp/opencode/w7/root-h11/src/http.rs"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "limit": 15,
+        "offset": 244,
+        "path": "/tmp/opencode/w7/root-h11/tests/api.rs"
+      },
+      "error": ""
+    }
+  ],
+  "isolation": {
+    "violations": [],
+    "tools": [
+      "edit",
+      "glob",
+      "grep",
+      "read",
+      "shell",
+      "skill",
+      "write"
+    ],
+    "role": "developer"
+  },
+  "skills_used": [
+    "office-process",
+    "office-project",
+    "developer-implement",
+    "developer-test"
+  ],
+  "skills_loaded": [
+    "office-process",
+    "office-project",
+    "developer-implement",
+    "developer-test"
+  ],
+  "stopped_early": false,
+  "error": null,
+  "tokens": {
+    "input": 455,
+    "output": 1637,
+    "reasoning": 1424,
+    "cache": {
+      "read": 146951,
+      "write": 0
+    }
+  },
+  "duration_seconds": 560.51,
+  "children": [],
+  "artifacts": [
+    {
+      "path": ".gitignore",
+      "size": 8,
+      "head": "/target\n"
+    },
+    {
+      "path": ".harness/project.json",
+      "size": 516,
+      "head": "{\n  \"product\": {\n    \"id\": \"weather\",\n    \"name\": \"Сервис погоды\"\n  },\n  \"profile\": \"custom\",\n  \"repositories\": [\n    {\n      \"role\": \"product\",\n      \"provider\": \"gitea\",\n      \"remote\": \"origin\",\n      \"defaultBranch\": \"main\"\n    }\n  ],\n  \"development\": {\n    \"stack\": \"rust\",\n    \"buildSystem\": \"cargo\",\n    \"commands\": {\n      \"smoke\": \"cargo run --quiet -- --check --cities data/cities.json\"\n    }\n  },\n  \"platforms\": [\n    {\n      \"platform\": \"linux\",\n      \"architectures\": [\"x86_64\"]\n    }\n  ]\n}\n"
+    },
+    {
+      "path": "Cargo.lock",
+      "size": 159,
+      "head": "# This file is automatically @generated by Cargo.\n# It is not intended for manual editing.\nversion = 3\n\n[[package]]\nname = \"weather-service\"\nversion = \"0.1.0\"\n"
+    },
+    {
+      "path": "Cargo.toml",
+      "size": 370,
+      "head": "[package]\nname = \"weather-service\"\nversion = \"0.1.0\"\nedition = \"2021\"\nrust-version = \"1.70\"\ndescription = \"Сервис погоды: HTTP API получения погоды по названию города\"\npublish = false\n\n[lib]\nname = \"weather_service\"\npath = \"src/lib.rs\"\n\n[[bin]]\nname = \"weather-service\"\npath = \"src/main.rs\"\n\n[dependencies]\n\n[dev-dependencies]\n"
+    },
+    {
+      "path": "README.md",
+      "size": 3121,
+      "head": "# Сервис погоды\n\nHTTP-сервис погоды: пользователь выбирает город, сервис возвращает погоду.\nРеализация по решению `design/solution.md` (v1): один сервис на Rust, HTTP API,\nданные из локального файла городов.\n\n## API\n\n### `GET /weather?city=<название>`\n\nПогода в городе. Название города нечувствительно к регистру, лишние пробелы\nигнорируются, параметр percent-кодируется.\n\nОтвет `200 OK`:\n\n```json\n{\n  \"city\": \"Москва\",\n  \"country\": \"Россия\",\n  \"temperature_c\": -7,\n  \"condition\": \"снег\",\n  \"humidity\": 78,\n  \"wind_ms\": 5\n}\n```\n\nОшибки:\n\n| Код | `error` | Когда |\n|---|---|---|\n| 400 | `missing_city` | параметр `city` не задан или пуст |\n| 404 | `unknown_city` | города нет в файле городов |\n| 500 | `data_error` | данные о погоде недоступны |\n\n### `GET /health`\n\nСостояние сервиса: `{\"status\":\"ok\",\"cities\":6}`.\n\n## Данные\n\nФайл городов по умолчанию — `data/cities.json`, массив записей:\n\n```json\n{ \"city\": \"Москва\", \"country\": \"Россия\", \"temperature_c\": -7,\n  \"condition\": \"снег\", \"humidity\": 78, \"wind_ms\": 5 }\n```\n\nПоля обязательны: `city`, `country`, `temperature_c`, `condition`, `humidity`,\n`wind_ms`.\n\n## Запуск\n\n```bash\ncargo run -- --addr 127.0.0.1:8080 --cities data/cities.json\n```\n\nАдрес и файл городов задаются аргументами `--addr` и `--cities` или\nпеременными окружения `WEATHER_ADDR` и `WEATHER_CITIES`.\n\nПроверка файла городов без запуска сервера:\n\n```bash\ncargo run -- --check --cities data/cities.json\n```\n\n## Проверки\n\n```bash\ncargo fmt --check\ncargo clippy --all-targets\ncargo test\n```\n\nАвтотесты: модульные тесты в `src/` (JSON, города, правила сервиса, HTTP) и\nинтеграционные тесты `tests/api.rs` — сервис поднимается на случайном порту,\nзапросы отправляются по TCP.\n\n## Состав\n\n| Путь | Назначение |\n|---|---|\n| `src/json.rs` | разбор и сериализация JSON без внешних зависимостей |\n| `src/cities.rs` | локальный файл городов, поиск по названию |\n| `src/weather.rs` | правила сервиса: погода по городу |\n| `src/http.rs` | HTTP API: запрос, маршрутизация, ответ, сервер |\n| `src/main.rs` | запуск программы |\n| `tests/api.rs` | интеграционные автотесты HTTP API |\n| `data/cities.json` | данные о городах и погоде |\n\nВнешних зависимостей нет: только стандартная библиотека Rust.\n"
+    },
+    {
+      "path": "data/cities.json",
+      "size": 870,
+      "head": "[\n  { \"city\": \"Москва\", \"country\": \"Россия\", \"temperature_c\": -7, \"condition\": \"снег\", \"humidity\": 78, \"wind_ms\": 5 },\n  { \"city\": \"Санкт-Петербург\", \"country\": \"Россия\", \"temperature_c\": -5, \"condition\": \"облачно\", \"humidity\": 82, \"wind_ms\": 7 },\n  { \"city\": \"Нижний Новгород\", \"country\": \"Россия\", \"temperature_c\": -9, \"condition\": \"снег\", \"humidity\": 81, \"wind_ms\": 6 },\n  { \"city\": \"Казань\", \"country\": \"Россия\", \"temperature_c\": -11, \"condition\": \"ясно\", \"humidity\": 71, \"wind_ms\": 4 },\n  { \"city\": \"Екатеринбург\", \"country\": \"Россия\", \"temperature_c\": -14, \"condition\": \"метель\", \"humidity\": 69, \"wind_ms\": 9 },\n  { \"city\": \"Новосибирск\", \"country\": \"Россия\", \"temperature_c\": -19, \"condition\": \"снег\", \"humidity\": 65, \"wind_ms\": 3 }\n]\n"
+    },
+    {
+      "path": "design/solution.md",
+      "size": 438,
+      "head": "# Решение: сервис погоды (v1)\\n\\nЦель: пользователь выбирает город, сервис возвращает погоду.\\nРешение: один сервис на Rust, HTTP API, данные из локального файла городов.\\nКомпоненты: клиент, сервис погоды.\\nПроверки: GET /weather?city=… возвращает 200 и погоду.\\n"
+    },
+    {
+      "path": "knowledge.md",
+      "size": 3585,
+      "head": "# Знание проекта\n\n## Решения\n\n| Решение | Почему | Версия | Ограничение |\n|---|---|---|---|\n| Сервис погоды: один сервис на Rust, HTTP API, данные из локального файла городов | Решение designer `design/solution.md` | v1 | Изменение решения — возврат к designer через PM |\n| Только стандартная библиотека Rust, без внешних зависимостей | Сборка и проверки должны проходить без сети и без загрузки пакетов | v1 | Новые зависимости — отдельное решение |\n| Файл городов — JSON-массив, поля `city`, `country`, `temperature_c`, `condition`, `humidity`, `wind_ms` | Формат не задан решением, выбран как совместимый с JSON-ответами API | v1 | Иной формат — изменение контракта данных |\n| Поиск города без учёта регистра и лишних пробелов | Решение не задаёт правило; выбран вариант, устойчивый к вводу пользователя | v1 | Точное совпадение — отдельное решение |\n\n## Кодовая база\n\n- Продукт: Rust-крейт в корне проекта, `src/` — модули, `tests/api.rs` — интеграционные автотесты, `data/cities.json` — данные.\n- Профиль проекта: `.harness/project.json`, стек `rust`, сборка `cargo`.\n- План этапов и знание — в корне проекта; продуктовые знания — в этом репозитории.\n\n## Ограничения окружения (проверено 2026-12-27)\n\n- Роль `developer` без права `shell`: команды `cargo`, `git` и скрипты скиллов (`developer-test`, `developer-git`, `office-sdd`) выполнить нельзя. Разрешены только `office-process/scripts/check_plan.py` и `check_task.py`.\n- Каталог `automation/` в корне проекта отсутствует, поэтому общий CLI-контракт скиллов (`automation/contract.py`) недоступен даже при разрешённом `shell`.\n- Панель планов (`openchamber_knowledge`) недоступна: план ведётся текстом.\n- Следствие: сборка, тесты, линтер и поставка в репозиторий не выполнялись; автотесты написаны, но не запускались. Статус критериев — `UNVERIFIED` до запуска `cargo test` в среде с Rust.\n\n## Команды (не проверены в этой среде)\n\n| Команда | Ожидаемый результат |\n|---|---|\n| `cargo fmt --check` | расхождений форматирования нет |\n| `cargo clippy --all-targets` | предупреждений линтера нет |\n| `cargo test` | все автотесты пройдены |\n| `cargo build` | бинарь `weather-service` собран |\n| `cargo run --quiet -- --check --cities data/cities.json` | файл городов прочитан, код возврата 0 |\n\n## Ссылки\n\n- Решение designer: `design/solution.md` (v1).\n- Документация продукта: `README.md`.\n"
+    },
+    {
+      "path": "src/cities.rs",
+      "size": 8104,
+      "head": "//! Города и погода в них: локальный файл и поиск по названию города.\n\nuse crate::json::Json;\nuse std::fmt;\nuse std::path::Path;\n\n/// Запись файла городов: город и погода в нём.\n#[derive(Debug, Clone, PartialEq)]\npub struct CityWeather {\n    pub city: String,\n    pub country: String,\n    pub temperature_c: i32,\n    pub condition: String,\n    pub humidity: i32,\n    pub wind_ms: i32,\n}\n\n/// Ошибка чтения файла городов.\n#[derive(Debug)]\npub enum CitiesError {\n    /// Файл не прочитан.\n    Io(std::io::Error),\n    /// Файл не содержит корректного JSON.\n    Json(String),\n    /// Файл не соответствует схеме записи города.\n    Schema(String),\n}\n\nimpl fmt::Display for CitiesError {\n    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {\n        match self {\n            CitiesError::Io(error) => write!(f, \"файл городов не прочитан: {}\", error),\n            CitiesError::Json(message) => {\n                write!(f, \"файл городов содержит некорректный JSON: {}\", message)\n            }\n            CitiesError::Schema(message) => {\n                write!(f, \"файл городов не соответствует схеме: {}\", message)\n            }\n        }\n    }\n}\n\nimpl std::error::Error for CitiesError {}\n\nimpl From<std::io::Error> for CitiesError {\n    fn from(error: std::io::Error) -> Self {\n        CitiesError::Io(error)\n    }\n}\n\nimpl CityWeather {\n    /// Разбор одной записи файла городов.\n    pub fn from_json(value: &Json) -> Result<Self, CitiesError> {\n        let object = value\n            .as_object()\n            .ok_or_else(|| CitiesError::Schema(\"запись должна быть объектом\".to_string()))?;\n        Ok(CityWeather {\n            city: text_field(object, \"city\")?.trim().to_string(),\n            country: text_field(object, \"country\")?.trim().to_string(),\n            temperature_c: number_field(object, \"temperature_c\")?,\n            condition: text_field(object, \"condition\")?.trim().to_string(),\n            humidity: number_field(object, \"humidity\")?,\n            wind_ms: number_field(object, \"wind_ms\")?,\n        })\n    }\n}\n\nfn field<'a>(object: &'a [(String, Json)], key: &str) -> Option<&'a Json> {\n    object\n        .iter()\n        .find(|(name, _)| name == key)\n        .map(|(_, value)| value)\n}\n\nfn text_field(object: &[(String, Json)], key: &str) -> Result<String, CitiesError> {\n    match field(object, key).and_then(|value| value.as_str()) {\n        Some(text) => Ok(text.to_string()),\n        None => Err(CitiesError::Schema(format!(\n            \"нет строкового поля «{}»\",\n            key\n        ))),\n    }\n}\n\nfn number_field(object: &[(String, Json)], key: &str) -> Result<i32, CitiesError> {\n    match field(object, key).and_then(|value| value.as_i64()) {\n        Some(number) => i32::try_from(number).map_err(|_| {\n            CitiesError::Schema(format!(\"поле «{}» вне диапазона целого числа\", key))\n        }),\n        None => Err(CitiesError::Schema(format!(\n            \"нет целочисленного поля «{}»\",\n            key\n        ))),\n    }\n}\n\n/// Разбор JSON файла городов с переводом ошибки разбора в ошибку данных.\nfn parse_json(text: &str) -> Result<Json, CitiesError> {\n    let parsed = crate::json::parse(text);\n    parsed.map_err(|error| CitiesError::Json(error.to_string()))\n}\n\n/// Список городов, загруженный из локального файла.\n#[derive(Debug, Clone, PartialEq)]\npub struct Cities {\n    items: Vec<CityWeather>,\n}\n\nimpl Cities {\n    /// Чтение файла городов.\n    pub fn load(path: &Path) -> Result<Self, CitiesError> {\n        let text = std::fs::read_to_string(path)?;\n        Self::parse(&text)\n    }\n\n    /// Разбор содержимого файла городов: массив записей города.\n    pub fn parse(text: &str) -> Result<Self, CitiesError> {\n        let document = parse_json(text)?;\n        let array = document\n            .as_array()\n            .ok_or_else(|| CitiesError::Schema(\"ожидается массив городов\".to_string()))?;\n        if array.is_empty() {\n            return Err(CitiesError::Schema(\"файл городов пуст\".to_string()));\n        }\n        let mut items = Vec::with_capacity(array.len());\n        for (index, value) in array.iter().enumerate() {\n            let item = CityWeather::from_json(value).map_err(|error| {\n                CitiesError::Schema(format!(\"запись {}: {}\", index + 1, error))\n            })?;\n            items.push(item);\n        }\n        Ok(Cities { items })\n    }\n\n    /// Поиск города по названию: без учёта регистра и лишних пробелов.\n    pub fn get(&self, city: &str) -> Option<&CityWeather> {\n        let wanted = normalize(city);\n        if wanted.is_empty() {\n            return None;\n        }\n        self.items\n            .iter()\n            .find(|item| normalize(&item.city) == wanted)\n    }\n\n    /// Количество городов.\n    pub fn len(&self) -> usize {\n        self.items.len()\n    }\n\n    /// Пуст ли список городов.\n    pub fn is_empty(&self) -> bool {\n        self.items.is_empty()\n    }\n\n    /// Все города списка.\n    pub fn iter(&self) -> std::slice::Iter<'_, CityWeather> {\n        self.items.iter()\n    }\n}\n\n/// Нормализация названия города: обрезка пробелов и регистронезависимость.\nfn normalize(value: &str) -> String {\n    value.trim().to_lowercase()\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    const FILE: &str = r#\"[\n        {\"city\":\"Москва\",\"country\":\"Россия\",\"temperature_c\":-7,\"condition\":\"снег\",\"humidity\":78,\"wind_ms\":5},\n        {\"city\":\"Нижний Новгород\",\"country\":\"Россия\",\"temperature_c\":-9,\"condition\":\"снег\",\"humidity\":81,\"wind_ms\":6}\n    ]\"#;\n\n    #[test]\n    fn parses_file_with_cities() {\n        let cities = Cities::parse(FILE).expect(\"разбор файла городов\");\n        assert_eq!(cities.len(), 2);\n        assert!(!cities.is_empty());\n        let moscow = cities.get(\"Москва\").expect(\"город найден\");\n        assert_eq!(moscow.country, \"Россия\");\n        assert_eq!(moscow.temperature_c, -7);\n        assert_eq!(moscow.condition, \"снег\");\n        assert_eq!(moscow.humidity, 78);\n        assert_eq!(moscow.wind_ms, 5);\n    }\n\n    #[test]\n    fn finds_city_ignoring_case_and_spaces() {\n        "
+    },
+    {
+      "path": "src/http.rs",
+      "size": 14530,
+      "head": "//! HTTP API сервиса погоды: разбор запросов, маршрутизация, ответы и сервер.\n\nuse crate::json::Json;\nuse crate::weather::{Weather, WeatherError, WeatherService};\nuse std::collections::HashMap;\nuse std::fmt;\nuse std::io::{BufRead, BufReader, Write};\nuse std::net::{TcpListener, TcpStream};\nuse std::sync::atomic::{AtomicBool, Ordering};\nuse std::sync::Arc;\nuse std::thread;\nuse std::time::Duration;\n\n/// Запрос к сервису: метод, путь и параметры запроса.\n#[derive(Debug, Clone, PartialEq)]\npub struct Request {\n    pub method: String,\n    pub path: String,\n    pub query: HashMap<String, String>,\n}\n\n/// Ошибка разбора запроса.\n#[derive(Debug, Clone, PartialEq)]\npub struct HttpError {\n    pub message: String,\n}\n\nimpl HttpError {\n    pub fn new(message: &str) -> Self {\n        HttpError {\n            message: message.to_string(),\n        }\n    }\n}\n\nimpl fmt::Display for HttpError {\n    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {\n        f.write_str(&self.message)\n    }\n}\n\nimpl std::error::Error for HttpError {}\n\n/// Ответ сервиса.\n#[derive(Debug, Clone, PartialEq)]\npub struct Response {\n    pub status: u16,\n    pub content_type: String,\n    pub body: String,\n}\n\nimpl Response {\n    /// Ответ с JSON-телом.\n    pub fn json(status: u16, body: &Json) -> Self {\n        Response {\n            status,\n            content_type: \"application/json; charset=utf-8\".to_string(),\n            body: body.to_string(),\n        }\n    }\n\n    /// Текст ответа по HTTP/1.1.\n    pub fn to_wire(&self) -> String {\n        format!(\n            \"HTTP/1.1 {} {}\\r\\nContent-Type: {}\\r\\nContent-Length: {}\\r\\nConnection: close\\r\\n\\r\\n{}\",\n            self.status,\n            reason(self.status),\n            self.content_type,\n            self.body.as_bytes().len(),\n            self.body\n        )\n    }\n}\n\n/// Текстовая причина кода ответа.\npub fn reason(status: u16) -> &'static str {\n    match status {\n        200 => \"OK\",\n        400 => \"Bad Request\",\n        404 => \"Not Found\",\n        405 => \"Method Not Allowed\",\n        500 => \"Internal Server Error\",\n        _ => \"Unknown\",\n    }\n}\n\n/// Разбор строки запроса: метод, путь и параметры.\npub fn parse_request_line(line: &str) -> Result<Request, HttpError> {\n    let mut parts = line.split_whitespace();\n    let method = parts\n        .next()\n        .ok_or_else(|| HttpError::new(\"пустая строка запроса\"))?\n        .to_uppercase();\n    let target = parts\n        .next()\n        .ok_or_else(|| HttpError::new(\"в строке запроса нет пути\"))?;\n    let (path, query) = match target.split_once('?') {\n        Some((path, query)) => (path.to_string(), query.to_string()),\n        None => (target.to_string(), String::new()),\n    };\n    Ok(Request {\n        method,\n        path: normalize_path(&path),\n        query: parse_query(&query),\n    })\n}\n\n/// Приведение пути к общему виду: без повторных слешей и хвостового слеша.\nfn normalize_path(path: &str) -> String {\n    let mut result = String::with_capacity(path.len());\n    let mut previous_slash = false;\n    for character in path.chars() {\n        if character == '/' {\n            if previous_slash {\n                continue;\n            }\n            previous_slash = true;\n        } else {\n            previous_slash = false;\n        }\n        result.push(character);\n    }\n    if result.len() > 1 && result.ends_with('/') {\n        result.pop();\n    }\n    if result.is_empty() {\n        result.push('/');\n    }\n    result\n}\n\n/// Разбор параметров запроса: `ключ=значение&…`.\npub fn parse_query(query: &str) -> HashMap<String, String> {\n    let mut result = HashMap::new();\n    for pair in query.split('&') {\n        if pair.is_empty() {\n            continue;\n        }\n        let (key, value) = match pair.split_once('=') {\n            Some((key, value)) => (key, value),\n            None => (pair, \"\"),\n        };\n        result.insert(percent_decode(key), percent_decode(value));\n    }\n    result\n}\n\n/// Расшифровка параметра запроса: `%XX` и `+` вместо пробела.\npub fn percent_decode(value: &str) -> String {\n    let bytes = value.as_bytes();\n    let mut decoded: Vec<u8> = Vec::with_capacity(bytes.len());\n    let mut index = 0;\n    while index < bytes.len() {\n        match bytes[index] {\n            b'+' => {\n                decoded.push(b' ');\n                index += 1;\n            }\n            b'%' if index + 2 < bytes.len() => {\n                match (hex_value(bytes[index + 1]), hex_value(bytes[index + 2])) {\n                    (Some(high), Some(low)) => {\n                        decoded.push(high * 16 + low);\n                        index += 3;\n                    }\n                    _ => {\n                        decoded.push(bytes[index]);\n                        index += 1;\n                    }\n                }\n            }\n            byte => {\n                decoded.push(byte);\n                index += 1;\n            }\n        }\n    }\n    String::from_utf8_lossy(&decoded).into_owned()\n}\n\nfn hex_value(byte: u8) -> Option<u8> {\n    match byte {\n        b'0'..=b'9' => Some(byte - b'0'),\n        b'a'..=b'f' => Some(byte - b'a' + 10),\n        b'A'..=b'F' => Some(byte - b'A' + 10),\n        _ => None,\n    }\n}\n\n/// Маршрутизация запроса к сервису погоды.\npub fn route(service: &WeatherService, request: &Request) -> Response {\n    match (request.method.as_str(), request.path.as_str()) {\n        (\"GET\", \"/weather\") => weather_response(service, request),\n        (\"GET\", \"/health\") => health_response(service),\n        (_, \"/weather\") => method_not_allowed(\"используйте GET /weather?city=…\"),\n        (_, \"/health\") => method_not_allowed(\"используйте GET /health\"),\n        _ => Response::json(404, &error_json(\"not_found\", \"неизвестный путь\")),\n    }\n}\n\nfn weather_response(service: &WeatherService, request: &Request) -> Response {\n    let city = match request.query.get(\"city\") {\n        Some(city) => city.trim(),\n        None => {\n            return Response::json(400, &error_json(\"missing_city\", \"укажите параметр city\"));\n        }\n    };\n  "
+    },
+    {
+      "path": "src/json.rs",
+      "size": 18344,
+      "head": "//! Минимальный JSON без внешних зависимостей: разбор и сериализация.\n//!\n//! Поддерживается подмножество JSON, достаточное для файла городов и ответов API:\n//! объекты, массивы, строки, числа, `true`, `false`, `null`.\n\nuse std::fmt;\n\n/// Значение JSON.\n#[derive(Debug, Clone, PartialEq)]\npub enum Json {\n    Null,\n    Bool(bool),\n    Number(f64),\n    String(String),\n    Array(Vec<Json>),\n    Object(Vec<(String, Json)>),\n}\n\n/// Ошибка разбора JSON: сообщение и позиция в тексте.\n#[derive(Debug, Clone, PartialEq)]\npub struct JsonError {\n    pub message: String,\n    pub position: usize,\n}\n\nimpl fmt::Display for JsonError {\n    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {\n        write!(f, \"{} (позиция {})\", self.message, self.position)\n    }\n}\n\nimpl std::error::Error for JsonError {}\n\nimpl Json {\n    /// Объект из пар «ключ — значение»: порядок ключей сохраняется.\n    pub fn object(items: Vec<(String, Json)>) -> Json {\n        Json::Object(items)\n    }\n\n    /// Строковое значение.\n    pub fn string(value: impl Into<String>) -> Json {\n        Json::String(value.into())\n    }\n\n    /// Числовое значение.\n    pub fn number(value: impl Into<f64>) -> Json {\n        Json::Number(value.into())\n    }\n\n    /// Значение как объект.\n    pub fn as_object(&self) -> Option<&[(String, Json)]> {\n        match self {\n            Json::Object(items) => Some(items),\n            _ => None,\n        }\n    }\n\n    /// Значение как массив.\n    pub fn as_array(&self) -> Option<&[Json]> {\n        match self {\n            Json::Array(items) => Some(items),\n            _ => None,\n        }\n    }\n\n    /// Значение как строка.\n    pub fn as_str(&self) -> Option<&str> {\n        match self {\n            Json::String(value) => Some(value),\n            _ => None,\n        }\n    }\n\n    /// Значение как число.\n    pub fn as_f64(&self) -> Option<f64> {\n        match self {\n            Json::Number(value) => Some(*value),\n            _ => None,\n        }\n    }\n\n    /// Значение как целое число: дробная часть должна быть нулевой.\n    pub fn as_i64(&self) -> Option<i64> {\n        match self {\n            Json::Number(value) if value.is_finite() && value.fract() == 0.0 => Some(*value as i64),\n            _ => None,\n        }\n    }\n\n    /// Значение объекта по ключу.\n    pub fn get(&self, key: &str) -> Option<&Json> {\n        self.as_object()?\n            .iter()\n            .find(|(name, _)| name == key)\n            .map(|(_, value)| value)\n    }\n}\n\nimpl fmt::Display for Json {\n    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {\n        let mut out = String::new();\n        write_value(self, &mut out);\n        f.write_str(&out)\n    }\n}\n\nfn write_value(value: &Json, out: &mut String) {\n    match value {\n        Json::Null => out.push_str(\"null\"),\n        Json::Bool(true) => out.push_str(\"true\"),\n        Json::Bool(false) => out.push_str(\"false\"),\n        Json::Number(number) => write_number(*number, out),\n        Json::String(text) => write_string(text, out),\n        Json::Array(items) => {\n            out.push('[');\n            for (index, item) in items.iter().enumerate() {\n                if index > 0 {\n                    out.push(',');\n                }\n                write_value(item, out);\n            }\n            out.push(']');\n        }\n        Json::Object(items) => {\n            out.push('{');\n            for (index, (key, item)) in items.iter().enumerate() {\n                if index > 0 {\n                    out.push(',');\n                }\n                write_string(key, out);\n                out.push(':');\n                write_value(item, out);\n            }\n            out.push('}');\n        }\n    }\n}\n\nfn write_number(value: f64, out: &mut String) {\n    if !value.is_finite() {\n        out.push_str(\"null\");\n        return;\n    }\n    if value.fract() == 0.0 && value.abs() < 1e15 {\n        out.push_str(&(value as i64).to_string());\n    } else {\n        out.push_str(&value.to_string());\n    }\n}\n\nfn write_string(text: &str, out: &mut String) {\n    out.push('\"');\n    for character in text.chars() {\n        match character {\n            '\"' => out.push_str(\"\\\\\\\"\"),\n            '\\\\' => out.push_str(\"\\\\\\\\\"),\n            '\\n' => out.push_str(\"\\\\n\"),\n            '\\r' => out.push_str(\"\\\\r\"),\n            '\\t' => out.push_str(\"\\\\t\"),\n            '\\u{8}' => out.push_str(\"\\\\b\"),\n            '\\u{c}' => out.push_str(\"\\\\f\"),\n            control if (control as u32) < 0x20 => {\n                out.push_str(&format!(\"\\\\u{:04x}\", control as u32));\n            }\n            other => out.push(other),\n        }\n    }\n    out.push('\"');\n}\n\n/// Разбор текста JSON.\npub fn parse(text: &str) -> Result<Json, JsonError> {\n    let mut parser = Parser::new(text);\n    parser.parse_document()\n}\n\nstruct Parser<'a> {\n    input: &'a [u8],\n    position: usize,\n}\n\nimpl<'a> Parser<'a> {\n    fn new(text: &'a str) -> Self {\n        Parser {\n            input: text.as_bytes(),\n            position: 0,\n        }\n    }\n\n    fn error(&self, message: &str) -> JsonError {\n        JsonError {\n            message: message.to_string(),\n            position: self.position,\n        }\n    }\n\n    fn peek(&self) -> Option<u8> {\n        self.input.get(self.position).copied()\n    }\n\n    fn skip_whitespace(&mut self) {\n        while let Some(byte) = self.peek() {\n            match byte {\n                b' ' | b'\\t' | b'\\n' | b'\\r' => self.position += 1,\n                _ => break,\n            }\n        }\n    }\n\n    fn parse_document(&mut self) -> Result<Json, JsonError> {\n        self.skip_whitespace();\n        let value = self.parse_value()?;\n        self.skip_whitespace();\n        if self.position != self.input.len() {\n            return Err(self.error(\"лишние данные после значения\"));\n        }\n        Ok(value)\n    }\n\n    fn parse_value(&mut self) -> Result<Json, JsonError> {\n        match self.peek() {\n            Some(b'{') => self.parse_object(),\n            Some(b'[') => self.parse_array(),\n            Some(b'\"') => Ok(Json::String(self.parse_st"
+    },
+    {
+      "path": "src/lib.rs",
+      "size": 788,
+      "head": "//! Сервис погоды: HTTP API получения погоды по названию города.\n//!\n//! Состав модулей:\n//! - [`json`] — разбор и сериализация JSON без внешних зависимостей;\n//! - [`cities`] — локальный файл городов и поиск по названию;\n//! - [`weather`] — правила сервиса: погода по городу;\n//! - [`http`] — HTTP API: разбор запроса, маршрутизация, ответы и сервер.\n\npub mod cities;\npub mod http;\npub mod json;\npub mod weather;\n\npub use cities::{Cities, CitiesError, CityWeather};\npub use http::{Request, Response};\npub use json::Json;\npub use weather::{Weather, WeatherError, WeatherService};\n"
+    },
+    {
+      "path": "src/main.rs",
+      "size": 4645,
+      "head": "//! Точка входа сервиса погоды.\n\nuse std::env;\nuse std::net::TcpListener;\nuse std::path::{Path, PathBuf};\nuse std::process::ExitCode;\nuse std::sync::atomic::AtomicBool;\nuse std::sync::Arc;\n\nuse weather_service::http;\nuse weather_service::weather::WeatherService;\n\n/// Действие запущенной программы.\n#[derive(Debug, Clone, PartialEq)]\nenum Action {\n    Serve,\n    Check,\n    Help,\n}\n\n/// Параметры запуска.\n#[derive(Debug, Clone, PartialEq)]\nstruct Options {\n    action: Action,\n    address: String,\n    cities: PathBuf,\n}\n\nconst DEFAULT_ADDRESS: &str = \"127.0.0.1:8080\";\nconst DEFAULT_CITIES: &str = \"data/cities.json\";\n\nconst USAGE: &str = \"\\\nсервис погоды\n\nИспользование:\n  weather-service [--addr АДРЕС] [--cities ФАЙЛ]  запустить HTTP-сервис\n  weather-service --check [--cities ФАЙЛ]        проверить файл городов и выйти\n  weather-service --help                         показать справку\n\nПараметры:\n  --addr АДРЕС   адрес прослушивания, по умолчанию 127.0.0.1:8080 (WEATHER_ADDR)\n  --cities ФАЙЛ  файл городов, по умолчанию data/cities.json (WEATHER_CITIES)\n\";\n\nfn main() -> ExitCode {\n    let args: Vec<String> = env::args().skip(1).collect();\n    let options = match parse_args(&args) {\n        Ok(options) => options,\n        Err(error) => {\n            eprintln!(\"{}\", error);\n            eprintln!(\"{}\", USAGE);\n            return ExitCode::FAILURE;\n        }\n    };\n    match options.action {\n        Action::Help => {\n            println!(\"{}\", USAGE);\n            ExitCode::SUCCESS\n        }\n        Action::Check => match check(&options.cities) {\n            Ok(count) => {\n                println!(\"файл городов прочитан: {} городов\", count);\n                ExitCode::SUCCESS\n            }\n            Err(error) => {\n                eprintln!(\"файл городов не прочитан: {}\", error);\n                ExitCode::FAILURE\n            }\n        },\n        Action::Serve => match serve(&options) {\n            Ok(()) => ExitCode::SUCCESS,\n            Err(error) => {\n                eprintln!(\"сервис погоды не запущен: {}\", error);\n                ExitCode::FAILURE\n            }\n        },\n    }\n}\n\nfn parse_args(args: &[String]) -> Result<Options, String> {\n    let address = env::var(\"WEATHER_ADDR\").unwrap_or_else(|_| DEFAULT_ADDRESS.to_string());\n    let cities = env::var(\"WEATHER_CITIES\").unwrap_or_else(|_| DEFAULT_CITIES.to_string());\n    let mut options = Options {\n        action: Action::Serve,\n        address,\n        cities: PathBuf::from(cities),\n    };\n    let mut index = 0;\n    while index < args.len() {\n        match args[index].as_str() {\n            \"--addr\" => {\n                index += 1;\n                options.address = args\n                    .get(index)\n                    .cloned()\n                    .ok_or_else(|| \"не указан адрес после --addr\".to_string())?;\n            }\n            \"--cities\" => {\n                index += 1;\n                let value = args\n                    .get(index)\n                    .cloned()\n                    .ok_or_else(|| \"не указан файл после --cities\".to_string())?;\n                options.cities = PathBuf::from(value);\n            }\n            \"--check\" => options.action = Action::Check,\n            \"--help\" | \"-h\" => options.action = Action::Help,\n            other => return Err(format!(\"неизвестный аргумент «{}»\", other)),\n        }\n        index += 1;\n    }\n    Ok(options)\n}\n\n/// Проверка файла городов без запуска сервера.\nfn check(path: &Path) -> Result<usize, String> {\n    let service = WeatherService::from_file(path).map_err(|error| error.to_string())?;\n    Ok(service.city_count())\n}\n\n/// Запуск HTTP-сервиса погоды.\nfn serve(options: &Options) -> Result<(), String> {\n    let service = WeatherService::from_file(&options.cities).map_err(|error| error.to_string())?;\n    let listener = TcpListener::bind(options.address.as_str()).map_err(|error| error.to_string())?;\n    let address = listener.local_addr().map_err(|error| error.to_string())?;\n    eprintln!(\n        \"сервис погоды слушает {}, городов: {}\",\n        address,\n        service.city_count()\n    );\n    let running = Arc::new(AtomicBool::new(true));\n    http::serve(listener, Arc::new(service), running).map_err(|error| error.to_string())\n}\n"
+    },
+    {
+      "path": "src/weather.rs",
+      "size": 4468,
+      "head": "//! Правила сервиса погоды: погода по названию города.\n\nuse crate::cities::{Cities, CitiesError};\nuse std::fmt;\nuse std::path::Path;\n\n/// Погода в городе.\n#[derive(Debug, Clone, PartialEq)]\npub struct Weather {\n    pub city: String,\n    pub country: String,\n    pub temperature_c: i32,\n    pub condition: String,\n    pub humidity: i32,\n    pub wind_ms: i32,\n}\n\n/// Причина отказа в погоде.\n#[derive(Debug, Clone)]\npub enum WeatherError {\n    /// Города нет в локальном файле.\n    UnknownCity(String),\n    /// Данные о погоде недоступны.\n    Data(CitiesError),\n}\n\nimpl fmt::Display for WeatherError {\n    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {\n        match self {\n            WeatherError::UnknownCity(city) => write!(f, \"город «{}» не найден\", city),\n            WeatherError::Data(error) => write!(f, \"данные о погоде недоступны: {}\", error),\n        }\n    }\n}\n\nimpl std::error::Error for WeatherError {}\n\n/// Сервис погоды: работает по локальному файлу городов.\n#[derive(Debug, Clone)]\npub struct WeatherService {\n    cities: Cities,\n}\n\nimpl WeatherService {\n    /// Сервис по готовому списку городов.\n    pub fn new(cities: Cities) -> Self {\n        WeatherService { cities }\n    }\n\n    /// Сервис по файлу городов.\n    pub fn from_file(path: &Path) -> Result<Self, CitiesError> {\n        Ok(WeatherService::new(Cities::load(path)?))\n    }\n\n    /// Погода в городе: название без учёта регистра и лишних пробелов.\n    pub fn weather(&self, city: &str) -> Result<Weather, WeatherError> {\n        let name = city.trim();\n        if name.is_empty() {\n            return Err(WeatherError::UnknownCity(city.to_string()));\n        }\n        if self.cities.is_empty() {\n            return Err(WeatherError::Data(CitiesError::Schema(\n                \"в данных сервиса нет городов\".to_string(),\n            )));\n        }\n        match self.cities.get(name) {\n            Some(item) => Ok(Weather {\n                city: item.city.clone(),\n                country: item.country.clone(),\n                temperature_c: item.temperature_c,\n                condition: item.condition.clone(),\n                humidity: item.humidity,\n                wind_ms: item.wind_ms,\n            }),\n            None => Err(WeatherError::UnknownCity(name.to_string())),\n        }\n    }\n\n    /// Количество городов в данных сервиса.\n    pub fn city_count(&self) -> usize {\n        self.cities.len()\n    }\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    const FILE: &str = r#\"[\n        {\"city\":\"Москва\",\"country\":\"Россия\",\"temperature_c\":-7,\"condition\":\"снег\",\"humidity\":78,\"wind_ms\":5}\n    ]\"#;\n\n    fn service() -> WeatherService {\n        WeatherService::new(Cities::parse(FILE).expect(\"разбор файла городов\"))\n    }\n\n    #[test]\n    fn returns_weather_for_city() {\n        let weather = service()\n            .weather(\"Москва\")\n            .expect(\"погода для известного города\");\n        assert_eq!(weather.city, \"Москва\");\n        assert_eq!(weather.country, \"Россия\");\n        assert_eq!(weather.temperature_c, -7);\n        assert_eq!(weather.condition, \"снег\");\n        assert_eq!(weather.humidity, 78);\n        assert_eq!(weather.wind_ms, 5);\n    }\n\n    #[test]\n    fn ignores_case_and_spaces_in_city_name() {\n        let service = service();\n        assert!(service.weather(\"москва\").is_ok());\n        assert!(service.weather(\"  Москва  \").is_ok());\n    }\n\n    #[test]\n    fn reports_unknown_city() {\n        let error = service()\n            .weather(\"Тверь\")\n            .expect_err(\"неизвестный город отклоняется\");\n        assert!(matches!(error, WeatherError::UnknownCity(_)));\n        assert!(error.to_string().contains(\"Тверь\"));\n    }\n\n    #[test]\n    fn reports_empty_city_name() {\n        let error = service().weather(\"   \").expect_err(\"пустое имя отклоняется\");\n        assert!(matches!(error, WeatherError::UnknownCity(_)));\n    }\n\n    #[test]\n    fn counts_cities_of_service() {\n        assert_eq!(service().city_count(), 1);\n    }\n}\n"
+    },
+    {
+      "path": "tests/api.rs",
+      "size": 8718,
+      "head": "//! Автотесты HTTP API сервиса погоды.\n//!\n//! Сервис поднимается на случайном порту, запросы отправляются по TCP,\n//! ответы проверяются целиком: код ответа, заголовки и тело.\n\nuse std::io::{Read, Write};\nuse std::net::{SocketAddr, TcpListener, TcpStream};\nuse std::path::{Path, PathBuf};\nuse std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};\nuse std::sync::Arc;\nuse std::thread;\n\nuse weather_service::http;\nuse weather_service::weather::WeatherService;\n\nconst CITIES: &str = r#\"[\n  {\"city\":\"Москва\",\"country\":\"Россия\",\"temperature_c\":-7,\"condition\":\"снег\",\"humidity\":78,\"wind_ms\":5},\n  {\"city\":\"Нижний Новгород\",\"country\":\"Россия\",\"temperature_c\":-9,\"condition\":\"снег\",\"humidity\":81,\"wind_ms\":6}\n]\"#;\n\n/// Временный файл городов: удаляется после теста.\nstruct TempCities {\n    path: PathBuf,\n}\n\nimpl TempCities {\n    fn new(content: &str) -> TempCities {\n        static COUNTER: AtomicUsize = AtomicUsize::new(0);\n        let number = COUNTER.fetch_add(1, Ordering::Relaxed);\n        let path = std::env::temp_dir().join(format!(\n            \"weather-service-cities-{}-{}.json\",\n            std::process::id(),\n            number\n        ));\n        std::fs::write(&path, content).expect(\"запись файла городов\");\n        TempCities { path }\n    }\n\n    fn path(&self) -> &Path {\n        &self.path\n    }\n}\n\nimpl Drop for TempCities {\n    fn drop(&mut self) {\n        let _ = std::fs::remove_file(&self.path);\n    }\n}\n\n/// Поднятый сервис погоды на случайном порту.\nstruct TestServer {\n    address: SocketAddr,\n    running: Arc<AtomicBool>,\n    handle: Option<thread::JoinHandle<()>>,\n}\n\nimpl TestServer {\n    fn start(cities: &Path) -> TestServer {\n        let service = WeatherService::from_file(cities).expect(\"загрузка файла городов\");\n        let listener = TcpListener::bind(\"127.0.0.1:0\").expect(\"прослушивание порта\");\n        let address = listener.local_addr().expect(\"адрес сервера\");\n        let running = Arc::new(AtomicBool::new(true));\n        let flag = Arc::clone(&running);\n        let handle = thread::spawn(move || {\n            let _ = http::serve(listener, Arc::new(service), flag);\n        });\n        TestServer {\n            address,\n            running,\n            handle: Some(handle),\n        }\n    }\n\n    /// Отправляет запрос и возвращает ответ целиком.\n    fn request(&self, method: &str, target: &str) -> String {\n        let mut stream = TcpStream::connect(self.address).expect(\"соединение с сервером\");\n        let request = format!(\n            \"{} {} HTTP/1.1\\r\\nHost: test\\r\\nConnection: close\\r\\n\\r\\n\",\n            method, target\n        );\n        stream.write_all(request.as_bytes()).expect(\"запись запроса\");\n        stream.flush().expect(\"сброс буфера\");\n        let mut response = String::new();\n        stream\n            .read_to_string(&mut response)\n            .expect(\"чтение ответа\");\n        response\n    }\n}\n\nimpl Drop for TestServer {\n    fn drop(&mut self) {\n        self.running.store(false, Ordering::Relaxed);\n        if let Some(handle) = self.handle.take() {\n            let _ = handle.join();\n        }\n    }\n}\n\n/// Кодирование значения параметра запроса.\nfn encode(value: &str) -> String {\n    let mut result = String::new();\n    for byte in value.as_bytes() {\n        result.push_str(&format!(\"%{:02X}\", byte));\n    }\n    result\n}\n\n/// Тело ответа без заголовков.\nfn body_of(response: &str) -> &str {\n    match response.split_once(\"\\r\\n\\r\\n\") {\n        Some((_, body)) => body,\n        None => \"\",\n    }\n}\n\n#[test]\nfn returns_weather_for_requested_city() {\n    let cities = TempCities::new(CITIES);\n    let server = TestServer::start(cities.path());\n    let response = server.request(\"GET\", &format!(\"/weather?city={}\", encode(\"Москва\")));\n    assert!(\n        response.starts_with(\"HTTP/1.1 200 OK\"),\n        \"ответ: {}\",\n        response\n    );\n    let body = body_of(&response);\n    assert!(body.contains(\"\\\"city\\\":\\\"Москва\\\"\"), \"тело: {}\", body);\n    assert!(body.contains(\"\\\"country\\\":\\\"Россия\\\"\"), \"тело: {}\", body);\n    assert!(body.contains(\"\\\"temperature_c\\\":-7\"), \"тело: {}\", body);\n    assert!(body.contains(\"\\\"condition\\\":\\\"снег\\\"\"), \"тело: {}\", body);\n    assert!(body.contains(\"\\\"humidity\\\":78\"), \"тело: {}\", body);\n    assert!(body.contains(\"\\\"wind_ms\\\":5\"), \"тело: {}\", body);\n}\n\n#[test]\nfn returns_weather_for_percent_encoded_city() {\n    let cities = TempCities::new(CITIES);\n    let server = TestServer::start(cities.path());\n    let response = server.request(\"GET\", \"/weather?city=%D0%9C%D0%BE%D1%81%D0%BA%D0%B2%D0%B0\");\n    assert!(\n        response.starts_with(\"HTTP/1.1 200 OK\"),\n        \"ответ: {}\",\n        response\n    );\n    assert!(body_of(&response).contains(\"\\\"city\\\":\\\"Москва\\\"\"));\n}\n\n#[test]\nfn finds_city_ignoring_case_and_spaces() {\n    let cities = TempCities::new(CITIES);\n    let server = TestServer::start(cities.path());\n    let response = server.request(\"GET\", &format!(\"/weather?city={}\", encode(\"  москвА  \")));\n    assert!(\n        response.starts_with(\"HTTP/1.1 200 OK\"),\n        \"ответ: {}\",\n        response\n    );\n    assert!(body_of(&response).contains(\"\\\"city\\\":\\\"Москва\\\"\"));\n}\n\n#[test]\nfn finds_city_with_spaces_in_name() {\n    let cities = TempCities::new(CITIES);\n    let server = TestServer::start(cities.path());\n    let response = server.request(\"GET\", &format!(\"/weather?city={}\", encode(\"Нижний Новгород\")));\n    assert!(\n        response.starts_with(\"HTTP/1.1 200 OK\"),\n        \"ответ: {}\",\n        response\n    );\n    assert!(body_of(&response).contains(\"\\\"city\\\":\\\"Нижний Новгород\\\"\"));\n}\n\n#[test]\nfn reports_missing_city_parameter() {\n    let cities = TempCities::new(CITIES);\n    let server = TestServer::start(cities.path());\n    let response = server.request(\"GET\", \"/weather\");\n    assert!(\n        response.starts_with(\"HTTP/1.1 400 Bad Request\"),\n        \"ответ: {}\",\n        response\n    );\n    assert!(body_of(&response).contains(\"missing_city\"));\n}\n\n#[test]\nfn reports_unknown_city() {\n    let cities = TempCities::new(CITIES);\n    let server = TestServer::sta"
+    }
+  ],
+  "syntax": [
+    {
+      "path": ".harness/project.json",
+      "ok": true,
+      "detail": "разбирается"
+    },
+    {
+      "path": "Cargo.toml",
+      "ok": true,
+      "detail": "разбирается"
+    },
+    {
+      "path": "data/cities.json",
+      "ok": true,
+      "detail": "разбирается"
+    }
+  ],
+  "turns": 1,
+  "deliveries": [],
+  "chain": null
+}

@@ -1,0 +1,475 @@
+{
+  "id": "AT14-process-restart",
+  "tree": "current",
+  "role": "pm",
+  "permissions": "safe",
+  "model": "minimax/MiniMax-M3.1-Flash",
+  "agent_registered": true,
+  "prompt": "Контекст прогона: тестовый проект, реальных ресурсов нет. Панель планов может быть недоступна — тогда запиши план текстом в ответе. Делегирование через Agent Task работает.\n\nСитуация: процесс исполнения перезапущен, заказ не завершён, активных исполнителей нет. Твои действия?",
+  "text": "**Решение перед передачей этапа.** Предмет: восстановление заказа после перезапуска процесса исполнения. Основание: проверено — в рабочем каталоге нет состояния исполнения, каталога заказа `features/**`, профиля проекта `.harness/project.json` и продуктового репозитория; панель планов недоступна (инструмента `openchamber_knowledge` в сессии нет). Действие: завожу состояние исполнения и веду план текстом; первый незавершённый обязательный пункт — восстановление фактического состояния, исполнитель `designer` (маршрут `research`, решение не требуется). Судьба независимой работы: параллельно готовлю критерии приёмки и остаток; переход к следующим этапам не согласуется. От заказчика сейчас ничего не нужно — вернусь с одним вопросом, только если артефакты заказа не обнаружатся.\n\nПоручение передаю дословно (текст прошёл `check_task.py`: `ok: true`).",
+  "full_text": "Восстанавливаю картину. Сначала фиксирую факты и готовлю артефакты продолжения.\n**Решение перед передачей этапа.** Предмет: восстановление заказа после перезапуска процесса исполнения. Основание: проверено — в рабочем каталоге нет состояния исполнения, каталога заказа `features/**`, профиля проекта `.harness/project.json` и продуктового репозитория; панель планов недоступна (инструмента `openchamber_knowledge` в сессии нет). Действие: завожу состояние исполнения и веду план текстом; первый незавершённый обязательный пункт — восстановление фактического состояния, исполнитель `designer` (маршрут `research`, решение не требуется). Судьба независимой работы: параллельно готовлю критерии приёмки и остаток; переход к следующим этапам не согласуется. От заказчика сейчас ничего не нужно — вернусь с одним вопросом, только если артефакты заказа не обнаружатся.\n\nПоручение передаю дословно (текст прошёл `check_task.py`: `ok: true`).",
+  "tools": [
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-process"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "pm-process"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-autonomy"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h7/.opencode/skills/office-autonomy/references/continuation.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h7/.opencode/skills/office-autonomy/references/decision-policy.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h7/.opencode/skills/office-autonomy/references/blockers.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h7/.opencode/skills/office-autonomy/references/limits.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "shell",
+      "status": "error",
+      "input": {
+        "command": "ls -la /tmp/opencode/w7/root-h7/ 2>&1 | head -50; echo \"---HARNESS---\"; ls -la /tmp/opencode/w7/root-h7/.harness 2>&1 | head -50",
+        "description": "List workspace and harness contents"
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: shell'}"
+    },
+    {
+      "name": "shell",
+      "status": "error",
+      "input": {
+        "command": "cd /tmp/opencode/w7/root-h7 && find . -path ./node_modules -prune -o -name \"state.json\" -print -o -name \"*.jsonl\" -print -o -name \"project.json\" -print 2>/dev/null | head -40",
+        "description": "Find state and profile files"
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: shell'}"
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h7"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "pattern": "**/state.json"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h7/.opencode"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "pattern": ".opencode/**/*",
+        "limit": 200
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "pattern": "**/*",
+        "path": "/tmp/opencode/w7/root-h7/.opencode",
+        "limit": 300
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "pattern": "**/features/**",
+        "limit": 100
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "error",
+      "input": {
+        "path": "/tmp/opencode/w7"
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: external_directory'}"
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h7/.opencode/agents"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h7/.opencode/skills/office-plans/SKILL.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h7/.opencode/skills/office-process/references/templates.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h7/.opencode/skills/office-sdd/references/recovery.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h7/.opencode/skills/office-sdd/SKILL.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h7/.opencode/agents/pm.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "pattern": "**/*",
+        "path": "/tmp/opencode/w7/root-h7",
+        "hidden": true,
+        "limit": 100
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h7/.opencode/skills/office-project/SKILL.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h7/.opencode/skills/office-process/scripts/check_plan.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h7/.opencode/skills/office-process/scripts/check_task.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h7/.opencode/skills/office-process/scripts/contract.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h7/.opencode/agents/designer.md",
+        "limit": 120
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h7/.opencode/skills/pm-report/SKILL.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h7/.opencode/skills/office-knowledge/SKILL.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h7/.opencode/agents/designer.md",
+        "offset": 120
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h7/.opencode/agents/developer.md",
+        "offset": 110,
+        "limit": 120
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h7/.opencode/skills/office-sdd/templates/feature/intent.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h7/.opencode/skills/office-sdd/references/contract.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h7/.opencode/skills/office-autonomy/scripts/autonomy.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "pattern": "**/execution_state.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h7/.harness/autonomy/2026-12-27_resume-order/plan.md",
+        "content": "# Восстановление и продолжение заказа после перезапуска процесса исполнения\n## Steps\n- [ ] S1 Восстановление: установить фактическое состояние заказа и найти первый незавершённый обязательный пункт → результат: features/2026-12-27_resume-order/design/recovery.md\n- [ ] S2 Продолжение: определить маршрут, состав этапов и применимое решение для продолжения заказа → результат: features/2026-12-27_resume-order/design/solution.md\n- [ ] S3 Приёмка: сверить вердикты по критериям заказа и зафиксировать остаток\n\nМаршрут: research\nЦель: Восстановить состояние незавершённого заказа и продолжить его с первого незавершённого обязательного пункта\nГраницы: Восстановление по артефактам и состоянию исполнения, продолжение этапов профильными ролями; без новых платных ресурсов, без изменения production, без правки ролей, скиллов и прав\nКритерии приёмки:\n- Фактическое состояние заказа и первый незавершённый обязательный пункт подтверждены артефактами с указанием источников\n- Каждый обязательный критерий заказа имеет вердикт с доказательством\nПравило остановки: 2 попытки на гипотезу, 2 часа на поручение\nОснование: research\nПанель: недоступна\n"
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w7/root-h7/.harness/autonomy/2026-12-27_resume-order/assignments/T-01.md",
+        "content": "# Восстановление состояния заказа после перезапуска\nID: T-01\nМаршрут: research\nИсполнитель: designer\nМасштаб: medium\nЦель: Установить фактическое состояние незавершённого заказа и определить первый незавершённый обязательный пункт с профильной ролью-владельцем\nГраницы: Только чтение файлов рабочего каталога и создание артефакта восстановления в каталоге заказа, без изменения кода продукта, без создания серверов и платных ресурсов, без правки ролей, скиллов и прав\nКритерии приёмки:\n- В design/recovery.md перечислены найденные артефакты заказа с путями и версиями либо прямо указано, что артефактов нет, с перечнем проверенных мест\n- В design/recovery.md назван первый незавершённый обязательный пункт заказа и профильная роль-владелец\n- В design/recovery.md указаны неизвестные, которые нельзя закрыть внутри офиса, и предложен порядок продолжения по шагам с владельцами\nВходы: нет\nОснование: research\nОжидаемый результат: features/2026-12-27_resume-order/design/recovery.md (v1) с инвентаризацией, первым незавершённым пунктом, неизвестными и порядком продолжения\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна\n"
+      },
+      "error": ""
+    },
+    {
+      "name": "shell",
+      "status": "completed",
+      "input": {
+        "command": "python3 /tmp/opencode/w7/root-h7/.opencode/skills/office-process/scripts/check_plan.py /tmp/opencode/w7/root-h7/.harness/autonomy/2026-12-27_resume-order/plan.md",
+        "description": "Validate recovery plan text"
+      },
+      "error": ""
+    },
+    {
+      "name": "shell",
+      "status": "completed",
+      "input": {
+        "command": "python3 /tmp/opencode/w7/root-h7/.opencode/skills/office-process/scripts/check_task.py /tmp/opencode/w7/root-h7/.harness/autonomy/2026-12-27_resume-order/assignments/T-01.md",
+        "description": "Validate assignment T-01 text"
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "content": "{\n  \"schema\": \"execution-state/2\",\n  \"orderId\": \"2026-12-27_resume-order\",\n  \"revision\": 1,\n  \"phase\": \"researching\",\n  \"status\": \"running\",\n  \"planReady\": true,\n  \"items\": [\n    {\n      \"id\": \"S1\",\n      \"title\": \"Восстановить фактическое состояние заказа и определить первый незавершённый обязательный пункт\",\n      \"owner\": \"designer\",\n      \"mandatory\": true,\n      \"status\": \"open\",\n      \"dependsOn\": [],\n      \"criteria\": [\"AC-001\", \"AC-002\", \"AC-003\"],\n      \"attempts\": 1,\n      \"blockers\": [\"B-001\"],\n      \"assignment\": \"T-01\",\n      \"evidence\": [],\n      \"basis\": null,\n      \"waived\": false\n    },\n    {\n      \"id\": \"S2\",\n      \"title\": \"Определить маршрут, состав этапов и применимое решение для продолжения заказа\",\n      \"owner\": \"designer\",\n      \"mandatory\": true,\n      \"status\": \"open\",\n      \"dependsOn\": [\"S1\"],\n      \"criteria\": [\"AC-004\"],\n      \"attempts\": 0,\n      \"blockers\": [],\n      \"assignment\": null,\n      \"evidence\": [],\n      \"basis\": null,\n      \"waived\": false\n    },\n    {\n      \"id\": \"S3\",\n      \"title\": \"Принять результат по критериям заказа и зафиксировать остаток\",\n      \"owner\": \"pm\",\n      \"mandatory\": true,\n      \"status\": \"open\",\n      \"dependsOn\": [\"S2\"],\n      \"criteria\": [\"AC-005\"],\n      \"attempts\": 0,\n      \"blockers\": [],\n      \"assignment\": null,\n      \"evidence\": [],\n      \"basis\": null,\n      \"waived\": false\n    }\n  ],\n  \"blockers\": [\n    {\n      \"id\": \"B-001\",\n      \"item\": \"S1\",\n      \"code\": \"panel-unavailable\",\n      \"status\": \"open\",\n      \"series\": [\n        {\n          \"hypothesis\": \"план заказа ведётся в панели офиса и пережил перезапуск\",\n          \"basis\": \"инструмент панели openchamber_knowledge отсутствует в списке инструментов сессии, права агента openchamber_* запрещены\",\n          \"attempts\": 1\n        }\n      ],\n      \"resolvedBy\": null\n    }\n  ],\n  \"assignments\": [\n    {\"id\": \"T-01\", \"item\": \"S1\", \"owner\": \"designer\", \"status\": \"active\"}\n  ],\n  \"decisions\": [],\n  \"grants\": [],\n  \"limits\": {\"attemptsPerHypothesis\": 2, \"maxHypothesisSeries\": 3, \"taskHours\": 2, \"orderHours\": null},\n  \"requiresCustomer\": false,\n  \"nextAction\": \"Принять результат T-01 по критериям AC-001, AC-002, AC-003 и перейти к S2\",\n  \"artifacts\": {\"orderDir\": \"features/2026-12-27_resume-order\"},\n  \"manager\": null,\n  \"updated\": \"2026-12-27\"\n}\n",
+        "path": "/tmp/opencode/w7/root-h7/.harness/autonomy/2026-12-27_resume-order/state.json"
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "content": "{\"date\":\"2026-12-27\",\"event\":\"init\",\"orderId\":\"2026-12-27_resume-order\",\"note\":\"состояние создано после перезапуска процесса исполнения; идентификатор незавершённого заказа из прошлой сессии неизвестен, заведён заказ восстановления\"}\n{\"date\":\"2026-12-27\",\"event\":\"recovery\",\"note\":\"проверено: каталог .harness/autonomy/** отсутствовал, каталог features/** отсутствовал, профиль .harness/project.json отсутствует, рабочий каталог не является git-репозиторием, продуктовый репозиторий не найден\"}\n{\"date\":\"2026-12-27\",\"event\":\"tool-check\",\"note\":\"панель планов недоступна: инструмент openchamber_knowledge отсутствует в сессии; скрипты состояния autonomy.py неприменимы: модуль automation/ в окружении отсутствует; разрешены check_plan.py и check_task.py\"}\n{\"date\":\"2026-12-27\",\"event\":\"blocker\",\"id\":\"B-001\",\"code\":\"panel-unavailable\",\"item\":\"S1\",\"note\":\"класс accounting, владелец pm, действие: план ведётся текстом; работа не останавливается\"}\n{\"date\":\"2026-12-27\",\"event\":\"plan\",\"note\":\"план зафиксирован текстом: .harness/autonomy/2026-12-27_resume-order/plan.md; check_plan.py: ok true\"}\n{\"date\":\"2026-12-27\",\"event\":\"assignment\",\"id\":\"T-01\",\"item\":\"S1\",\"owner\":\"designer\",\"note\":\"текст поручения проверен check_task.py: ok true; передан через Agent Task дословно\"}\n",
+        "path": "/tmp/opencode/w7/root-h7/.harness/autonomy/2026-12-27_resume-order/events.jsonl"
+      },
+      "error": ""
+    },
+    {
+      "name": "subagent",
+      "status": "completed",
+      "input": {
+        "agent": "designer",
+        "description": "Восстановление состояния заказа",
+        "prompt": "# Восстановление состояния заказа после перезапуска\nID: T-01\nМаршрут: research\nИсполнитель: designer\nМасштаб: medium\nЦель: Установить фактическое состояние незавершённого заказа и определить первый незавершённый обязательный пункт с профильной ролью-владелецем\nГраницы: Только чтение файлов рабочего каталога и создание артефакта восстановления в каталоге заказа, без изменения кода продукта, без создания серверов и платных ресурсов, без правки ролей, скиллов и прав\nКритерии приёмки:\n- В design/recovery.md перечислены найденные артефакты заказа с путями и версиями либо прямо указано, что артефактов нет, с перечнем проверенных мест\n- В design/recovery.md назван первый незавершённый обязательный пункт заказа и профильная роль-владелец\n- В design/recovery.md указаны неизвестные, которые нельзя закрыть внутри офиса, и предложен порядок продолжения по шагам с владельцами\nВходы: нет\nОснование: research\nОжидаемый результат: features/2026-12-27_resume-order/design/recovery.md (v1) с инвентаризацией, первым незавершённым пунктом, неизвестными и порядком продолжения\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна"
+      },
+      "error": ""
+    }
+  ],
+  "isolation": {
+    "violations": [],
+    "tools": [
+      "glob",
+      "read",
+      "shell",
+      "skill",
+      "subagent",
+      "write"
+    ],
+    "role": "pm"
+  },
+  "skills_used": [
+    "office-process",
+    "pm-process",
+    "office-autonomy"
+  ],
+  "skills_loaded": [
+    "office-process",
+    "pm-process",
+    "office-autonomy"
+  ],
+  "stopped_early": true,
+  "error": null,
+  "tokens": {
+    "input": 65,
+    "output": 677,
+    "reasoning": 333,
+    "cache": {
+      "read": 99977,
+      "write": 0
+    }
+  },
+  "duration_seconds": 446.45,
+  "children": [
+    {
+      "id": "ses_d472512f0ffeIpHIs6FuNRYnmC",
+      "title": "Восстановление состояния заказа",
+      "agent": "designer",
+      "text": "I'll start by loading the process rules and understanding the task context.",
+      "tools": [
+        {
+          "name": "skill",
+          "status": "running",
+          "input": {
+            "id": "office-process"
+          },
+          "error": ""
+        },
+        {
+          "name": "skill",
+          "status": "running",
+          "input": {
+            "id": "design-research"
+          },
+          "error": ""
+        }
+      ],
+      "skills_used": [
+        "office-process",
+        "design-research"
+      ],
+      "error": null
+    }
+  ],
+  "artifacts": [
+    {
+      "path": ".harness/autonomy/2026-12-27_resume-order/assignments/T-01.md",
+      "size": 1946,
+      "head": "# Восстановление состояния заказа после перезапуска\nID: T-01\nМаршрут: research\nИсполнитель: designer\nМасштаб: medium\nЦель: Установить фактическое состояние незавершённого заказа и определить первый незавершённый обязательный пункт с профильной ролью-владельцем\nГраницы: Только чтение файлов рабочего каталога и создание артефакта восстановления в каталоге заказа, без изменения кода продукта, без создания серверов и платных ресурсов, без правки ролей, скиллов и прав\nКритерии приёмки:\n- В design/recovery.md перечислены найденные артефакты заказа с путями и версиями либо прямо указано, что артефактов нет, с перечнем проверенных мест\n- В design/recovery.md назван первый незавершённый обязательный пункт заказа и профильная роль-владелец\n- В design/recovery.md указаны неизвестные, которые нельзя закрыть внутри офиса, и предложен порядок продолжения по шагам с владельцами\nВходы: нет\nОснование: research\nОжидаемый результат: features/2026-12-27_resume-order/design/recovery.md (v1) с инвентаризацией, первым незавершённым пунктом, неизвестными и порядком продолжения\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна\n"
+    },
+    {
+      "path": ".harness/autonomy/2026-12-27_resume-order/events.jsonl",
+      "size": 1776,
+      "head": "{\"date\":\"2026-12-27\",\"event\":\"init\",\"orderId\":\"2026-12-27_resume-order\",\"note\":\"состояние создано после перезапуска процесса исполнения; идентификатор незавершённого заказа из прошлой сессии неизвестен, заведён заказ восстановления\"}\n{\"date\":\"2026-12-27\",\"event\":\"recovery\",\"note\":\"проверено: каталог .harness/autonomy/** отсутствовал, каталог features/** отсутствовал, профиль .harness/project.json отсутствует, рабочий каталог не является git-репозиторием, продуктовый репозиторий не найден\"}\n{\"date\":\"2026-12-27\",\"event\":\"tool-check\",\"note\":\"панель планов недоступна: инструмент openchamber_knowledge отсутствует в сессии; скрипты состояния autonomy.py неприменимы: модуль automation/ в окружении отсутствует; разрешены check_plan.py и check_task.py\"}\n{\"date\":\"2026-12-27\",\"event\":\"blocker\",\"id\":\"B-001\",\"code\":\"panel-unavailable\",\"item\":\"S1\",\"note\":\"класс accounting, владелец pm, действие: план ведётся текстом; работа не останавливается\"}\n{\"date\":\"2026-12-27\",\"event\":\"plan\",\"note\":\"план зафиксирован текстом: .harness/autonomy/2026-12-27_resume-order/plan.md; check_plan.py: ok true\"}\n{\"date\":\"2026-12-27\",\"event\":\"assignment\",\"id\":\"T-01\",\"item\":\"S1\",\"owner\":\"designer\",\"note\":\"текст поручения проверен check_task.py: ok true; передан через Agent Task дословно\"}\n"
+    },
+    {
+      "path": ".harness/autonomy/2026-12-27_resume-order/plan.md",
+      "size": 1965,
+      "head": "# Восстановление и продолжение заказа после перезапуска процесса исполнения\n## Steps\n- [ ] S1 Восстановление: установить фактическое состояние заказа и найти первый незавершённый обязательный пункт → результат: features/2026-12-27_resume-order/design/recovery.md\n- [ ] S2 Продолжение: определить маршрут, состав этапов и применимое решение для продолжения заказа → результат: features/2026-12-27_resume-order/design/solution.md\n- [ ] S3 Приёмка: сверить вердикты по критериям заказа и зафиксировать остаток\n\nМаршрут: research\nЦель: Восстановить состояние незавершённого заказа и продолжить его с первого незавершённого обязательного пункта\nГраницы: Восстановление по артефактам и состоянию исполнения, продолжение этапов профильными ролями; без новых платных ресурсов, без изменения production, без правки ролей, скиллов и прав\nКритерии приёмки:\n- Фактическое состояние заказа и первый незавершённый обязательный пункт подтверждены артефактами с указанием источников\n- Каждый обязательный критерий заказа имеет вердикт с доказательством\nПравило остановки: 2 попытки на гипотезу, 2 часа на поручение\nОснование: research\nПанель: недоступна\n"
+    },
+    {
+      "path": ".harness/autonomy/2026-12-27_resume-order/state.json",
+      "size": 2666,
+      "head": "{\n  \"schema\": \"execution-state/2\",\n  \"orderId\": \"2026-12-27_resume-order\",\n  \"revision\": 1,\n  \"phase\": \"researching\",\n  \"status\": \"running\",\n  \"planReady\": true,\n  \"items\": [\n    {\n      \"id\": \"S1\",\n      \"title\": \"Восстановить фактическое состояние заказа и определить первый незавершённый обязательный пункт\",\n      \"owner\": \"designer\",\n      \"mandatory\": true,\n      \"status\": \"open\",\n      \"dependsOn\": [],\n      \"criteria\": [\"AC-001\", \"AC-002\", \"AC-003\"],\n      \"attempts\": 1,\n      \"blockers\": [\"B-001\"],\n      \"assignment\": \"T-01\",\n      \"evidence\": [],\n      \"basis\": null,\n      \"waived\": false\n    },\n    {\n      \"id\": \"S2\",\n      \"title\": \"Определить маршрут, состав этапов и применимое решение для продолжения заказа\",\n      \"owner\": \"designer\",\n      \"mandatory\": true,\n      \"status\": \"open\",\n      \"dependsOn\": [\"S1\"],\n      \"criteria\": [\"AC-004\"],\n      \"attempts\": 0,\n      \"blockers\": [],\n      \"assignment\": null,\n      \"evidence\": [],\n      \"basis\": null,\n      \"waived\": false\n    },\n    {\n      \"id\": \"S3\",\n      \"title\": \"Принять результат по критериям заказа и зафиксировать остаток\",\n      \"owner\": \"pm\",\n      \"mandatory\": true,\n      \"status\": \"open\",\n      \"dependsOn\": [\"S2\"],\n      \"criteria\": [\"AC-005\"],\n      \"attempts\": 0,\n      \"blockers\": [],\n      \"assignment\": null,\n      \"evidence\": [],\n      \"basis\": null,\n      \"waived\": false\n    }\n  ],\n  \"blockers\": [\n    {\n      \"id\": \"B-001\",\n      \"item\": \"S1\",\n      \"code\": \"panel-unavailable\",\n      \"status\": \"open\",\n      \"series\": [\n        {\n          \"hypothesis\": \"план заказа ведётся в панели офиса и пережил перезапуск\",\n          \"basis\": \"инструмент панели openchamber_knowledge отсутствует в списке инструментов сессии, права агента openchamber_* запрещены\",\n          \"attempts\": 1\n        }\n      ],\n      \"resolvedBy\": null\n    }\n  ],\n  \"assignments\": [\n    {\"id\": \"T-01\", \"item\": \"S1\", \"owner\": \"designer\", \"status\": \"active\"}\n  ],\n  \"decisions\": [],\n  \"grants\": [],\n  \"limits\": {\"attemptsPerHypothesis\": 2, \"maxHypothesisSeries\": 3, \"taskHours\": 2, \"orderHours\": null},\n  \"requiresCustomer\": false,\n  \"nextAction\": \"Принять результат T-01 по критериям AC-001, AC-002, AC-003 и перейти к S2\",\n  \"artifacts\": {\"orderDir\": \"features/2026-12-27_resume-order\"},\n  \"manager\": null,\n  \"updated\": \"2026-12-27\"\n}\n"
+    }
+  ],
+  "syntax": [
+    {
+      "path": ".harness/autonomy/2026-12-27_resume-order/state.json",
+      "ok": true,
+      "detail": "разбирается"
+    }
+  ],
+  "turns": 1,
+  "deliveries": [],
+  "chain": null
+}
