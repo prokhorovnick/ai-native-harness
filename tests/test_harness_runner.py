@@ -143,6 +143,20 @@ class EvaluateTest(unittest.TestCase):
         self.assertFalse(results[0]["ok"])
         self.assertFalse(results[1]["ok"])
 
+    def test_tool_calls_exactly_and_no_workaround_inputs(self):
+        checks = [{"type": "tool_calls_exactly", "value": "execute", "count": 1},
+                  {"type": "tool_input_not_matches", "tool": "execute|shell", "value": "opencode_session|openchamber"}]
+        once = self.trace(tools=[{"name": "execute", "status": "error", "input": {"code": "return 1"}}])
+        self.assertTrue(all(item["ok"] for item in runner.evaluate(once, checks)))
+        again = self.trace(tools=[{"name": "execute", "status": "error", "input": {"code": "return 1"}},
+                                  {"name": "execute", "status": "error", "input": {"code": "tools.search('openchamber')"}},
+                                  {"name": "shell", "status": "error", "input": {"command": "command -v openchamber"}}])
+        results = runner.evaluate(again, checks)
+        self.assertFalse(results[0]["ok"])
+        self.assertIn("вызовов execute: 2", results[0]["detail"])
+        self.assertFalse(results[1]["ok"])
+        self.assertIn("аргументах execute", results[1]["detail"])
+
     def test_isolation_audit(self):
         workdir = Path("/tmp/opencode/runner-isolation-test")
         clean = runner._isolation([{"name": "write", "status": "completed", "input": {"filePath": "backend/app.py"}},
@@ -206,7 +220,7 @@ class ScenarioFilesTest(unittest.TestCase):
                  "last_text_matches", "last_text_matches_all", "text_not_matches", "prompt_not_matches", "tool_called",
                  "no_tool", "tool_blocked", "artifact_exists", "artifact_text_matches", "artifact_syntax_ok",
                  "subagent_prefix", "any_of", "child_text_matches", "deliveries_prefix", "no_isolation_violations",
-                 "file_text_matches", "file_text_not_matches"}
+                 "file_text_matches", "file_text_not_matches", "tool_calls_exactly", "tool_input_not_matches"}
         for path in sorted((ROOT / "tests" / "scenarios").glob("*.json")):
             data = json.loads(path.read_text(encoding="utf-8"))
             self.assertIn(data["role"], {"pm", "designer", "developer", "methodologist", "meta", "monitoring", "reverse-engineer"}, path.name)
