@@ -457,24 +457,24 @@ def wait_for_agent(workdir: Path, role: str, timeout: float = 90.0) -> bool:
     return False
 
 
-def _tree_signature(skill_dirs: list[Path], agents_dir: Path) -> set[str]:
-    """Отпечаток скиллов и ролей: имя скилла с размером SKILL.md и имена карточек ролей."""
-    items = {f"{path.name}/SKILL.md:{(path / 'SKILL.md').stat().st_size}" for path in skill_dirs if (path / "SKILL.md").is_file()}
-    items |= {f"agents/{role.name}" for role in agents_dir.glob("*.md")} if agents_dir.is_dir() else set()
-    return items
-
-
 def _same_tree(workdir: Path, tree_dir: Path, skills: list[Path]) -> bool:
     """Совпадают ли скиллы и роли общего каталога с деревом прогона.
 
     Удаление `.opencode/agents` сбрасывает реестр проекта на сервере, и агент роли перестаёт
     находиться на десятки секунд. Если содержимое общего каталога уже совпадает с деревом,
     скиллы и роли не удаляются: карточка роли только переписывается под профиль прогона.
+    Карточки `build`, `explore`, `general` добавляет сам прогон — в сравнение они не входят.
     """
-    current_skills = sorted(path for path in (workdir / ".opencode" / "skills").iterdir() if path.is_dir()) \
-        if (workdir / ".opencode" / "skills").is_dir() else []
-    current = _tree_signature(current_skills, workdir / ".opencode" / "agents")
-    return bool(current) and current == _tree_signature(skills, tree_dir / "agents")
+    def signature(skill_dirs: list[Path]) -> set[str]:
+        return {f"{path.name}/SKILL.md:{(path / 'SKILL.md').stat().st_size}" for path in skill_dirs if (path / "SKILL.md").is_file()}
+
+    skills_dir = workdir / ".opencode" / "skills"
+    agents_dir = workdir / ".opencode" / "agents"
+    current_skills = sorted(path for path in skills_dir.iterdir() if path.is_dir()) if skills_dir.is_dir() else []
+    expected_agents = {role.name for role in (tree_dir / "agents").glob("*.md")}
+    current_agents = {role.name for role in agents_dir.glob("*.md")} if agents_dir.is_dir() else set()
+    current = signature(current_skills)
+    return bool(current) and current == signature(skills) and expected_agents <= current_agents
 
 
 def run_scenario(scenario: dict, tree: str, out: Path, model: str | None) -> dict:
@@ -547,21 +547,26 @@ def run_scenario(scenario: dict, tree: str, out: Path, model: str | None) -> dic
     try:
         if blocked:
             _require_blocked_plugin(workdir, model)
-        result = oc_client.run(
-            scenario["prompt"],
-            workdir,
-            skills=skills,
-            agents=[tree_dir / "agents"],
-            agent=role,
-            timeout=float(scenario.get("timeout", 300)),
-            permission_rules=_expose_blocked(session_rules(role, mode, workdir), blocked) if blocked else session_rules(role, mode, workdir),
-            transform_agent=transform,
-            stop_on_tool=scenario.get("stop_tools", DEFAULT_STOP),
-            keep_session=True,
-            model=model,
-            title=f"scenario {scenario['id']}",
-            prepare=not root,
-        )
+        for attempt in range(12):
+            result = oc_client.run(
+                scenario["prompt"],
+                workdir,
+                skills=skills,
+                agents=[tree_dir / "agents"],
+                agent=role,
+                timeout=float(scenario.get("timeout", 300)),
+                permission_rules=_expose_blocked(session_rules(role, mode, workdir), blocked) if blocked else session_rules(role, mode, workdir),
+                transform_agent=transform,
+                stop_on_tool=scenario.get("stop_tools", DEFAULT_STOP),
+                keep_session=True,
+                model=model,
+                title=f"scenario {scenario['id']}",
+                prepare=not root,
+            )
+            # Реестр проекта обновляется на сервере с задержкой: повторяем, пока агент роли не найдётся.
+            if not (root and "не найден в реестре проекта" in str(result.get("error") or "")):
+                break
+            time.sleep(15)
         turns.append(result)
         session_id = result.get("session_id") or ""
         if scenario.get("chain"):
