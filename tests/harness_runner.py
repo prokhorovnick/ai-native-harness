@@ -457,6 +457,26 @@ def wait_for_agent(workdir: Path, role: str, timeout: float = 90.0) -> bool:
     return False
 
 
+def _tree_signature(skill_dirs: list[Path], agents_dir: Path) -> set[str]:
+    """Отпечаток скиллов и ролей: имя скилла с размером SKILL.md и имена карточек ролей."""
+    items = {f"{path.name}/SKILL.md:{(path / 'SKILL.md').stat().st_size}" for path in skill_dirs if (path / "SKILL.md").is_file()}
+    items |= {f"agents/{role.name}" for role in agents_dir.glob("*.md")} if agents_dir.is_dir() else set()
+    return items
+
+
+def _same_tree(workdir: Path, tree_dir: Path, skills: list[Path]) -> bool:
+    """Совпадают ли скиллы и роли общего каталога с деревом прогона.
+
+    Удаление `.opencode/agents` сбрасывает реестр проекта на сервере, и агент роли перестаёт
+    находиться на десятки секунд. Если содержимое общего каталога уже совпадает с деревом,
+    скиллы и роли не удаляются: карточка роли только переписывается под профиль прогона.
+    """
+    current_skills = sorted(path for path in (workdir / ".opencode" / "skills").iterdir() if path.is_dir()) \
+        if (workdir / ".opencode" / "skills").is_dir() else []
+    current = _tree_signature(current_skills, workdir / ".opencode" / "agents")
+    return bool(current) and current == _tree_signature(skills, tree_dir / "agents")
+
+
 def run_scenario(scenario: dict, tree: str, out: Path, model: str | None) -> dict:
     out.mkdir(parents=True, exist_ok=True)
     for stale in out.glob(".work*"):
@@ -466,6 +486,7 @@ def run_scenario(scenario: dict, tree: str, out: Path, model: str | None) -> dic
     # HARNESS_RUN_ROOT — общий каталог сессии-владельца (дочерние сессии наследуют его): содержимое очищается.
     root = os.environ.get("HARNESS_RUN_ROOT")
     lock_file = None
+    keep_registration = False
     if root:
         workdir = Path(root)
         if fcntl is not None:
@@ -473,13 +494,15 @@ def run_scenario(scenario: dict, tree: str, out: Path, model: str | None) -> dic
             # файлы сценария, сбор сессий). Сериализуем их блокировкой рядом с каталогом.
             lock_file = open(f"{workdir}.lock", "w")
             fcntl.flock(lock_file, fcntl.LOCK_EX)
+        keep_registration = _same_tree(workdir, tree_dir, sorted(path.parent for path in (tree_dir / "skills").rglob("SKILL.md") if not _hidden(path)))
         for item in workdir.iterdir():
             if item.is_dir():
                 if item.name == ".opencode":
                     # Плагины каталога не удаляем: сервер не перечитывает их на лету, и без плагина
-                    # отказа сценарий с запрещённым инструментом не пойдёт.
+                    # отказа сценарий с запрещённым инструментом не пойдёт. Скиллы и роли не удаляем,
+                    # если они уже совпадают с деревом: иначе сбрасывается реестр проекта.
                     for inner in item.iterdir():
-                        if inner.name == "plugins":
+                        if inner.name == "plugins" or (keep_registration and inner.name in ("skills", "agents")):
                             continue
                         if inner.is_dir():
                             shutil.rmtree(inner, ignore_errors=True)
@@ -496,7 +519,16 @@ def run_scenario(scenario: dict, tree: str, out: Path, model: str | None) -> dic
     mode = scenario.get("permissions", "safe")
     transform = make_transform(int(scenario.get("steps", 40)), mode)
     workdir.mkdir(parents=True, exist_ok=True)
-    oc_client.prepare_workdir(workdir, skills, [tree_dir / "agents"], transform)
+    if keep_registration:
+        agents_dir = workdir / ".opencode" / "agents"
+        agents_dir.mkdir(parents=True, exist_ok=True)
+        for role_path in sorted((tree_dir / "agents").glob("*.md")):
+            target = agents_dir / role_path.name
+            shutil.copy2(role_path, target)
+            transform(target)
+        oc_client.write_run_agent_cards(workdir)
+    else:
+        oc_client.prepare_workdir(workdir, skills, [tree_dir / "agents"], transform)
     blocked = [str(item["value"]) for item in scenario.get("assert", []) if item.get("type") == "tool_blocked"]
     if blocked:
         _declare_blocked_tools(workdir)
@@ -505,7 +537,7 @@ def run_scenario(scenario: dict, tree: str, out: Path, model: str | None) -> dic
         target = workdir / name
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(content, encoding="utf-8")
-    registered = wait_for_agent(workdir, role)
+    registered = wait_for_agent(workdir, role, timeout=300.0 if root else 90.0)
     result: dict = {}
     session_id = ""
     turns: list[dict] = []

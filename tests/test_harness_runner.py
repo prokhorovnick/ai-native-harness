@@ -250,6 +250,47 @@ class BlockedPluginProbeRunTest(unittest.TestCase):
             self._run_with({"error": "timeout 120s", "tools": []})
 
 
+class SameTreeTest(unittest.TestCase):
+    def _tree(self, root: Path, size: int = 10) -> tuple[Path, list[Path]]:
+        skill = root / "tree" / "skills" / "office" / "office-process"
+        skill.mkdir(parents=True)
+        (skill / "SKILL.md").write_text("x" * size, encoding="utf-8")
+        agents = root / "tree" / "agents"
+        agents.mkdir(parents=True)
+        (agents / "pm.md").write_text("pm", encoding="utf-8")
+        return root / "tree", [skill]
+
+    def _workdir(self, root: Path, size: int = 10) -> Path:
+        workdir = root / "work"
+        skill = workdir / ".opencode" / "skills" / "office-process"
+        skill.mkdir(parents=True)
+        (skill / "SKILL.md").write_text("x" * size, encoding="utf-8")
+        agents = workdir / ".opencode" / "agents"
+        agents.mkdir(parents=True)
+        (agents / "pm.md").write_text("transformed", encoding="utf-8")
+        return workdir
+
+    def test_matching_content_keeps_registration(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            tree_dir, skills = self._tree(root)
+            workdir = self._workdir(root)
+            self.assertTrue(runner._same_tree(workdir, tree_dir, skills))
+
+    def test_changed_skill_size_forces_full_clean(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            tree_dir, skills = self._tree(root, size=11)
+            workdir = self._workdir(root, size=10)
+            self.assertFalse(runner._same_tree(workdir, tree_dir, skills))
+
+    def test_empty_workdir_forces_full_clean(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            tree_dir, skills = self._tree(root)
+            self.assertFalse(runner._same_tree(root / "empty", tree_dir, skills))
+
+
 class DescendantsTest(unittest.TestCase):
     def test_only_descendants_of_run_session(self):
         sessions = [
