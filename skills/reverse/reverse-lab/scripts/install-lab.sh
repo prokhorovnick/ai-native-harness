@@ -22,6 +22,8 @@ RESEARCH_ROOT="${LAB_DIR}/research"
 CHECKPOINT_DIR="${RESEARCH_ROOT}/checkpoints/ghidra"
 STAMPS="${LAB_DIR}/stamps"
 LOG="${LAB_DIR}/install.log"
+RESEARCH_USER="researcher"
+RESEARCH_HOME=""
 export JAVA_HOME="${JDK_DIR}"
 export PATH="${NODE_DIR}/bin:${JDK_DIR}/bin:${PATH}"
 PACKAGES=(ca-certificates curl gnupg unzip xz-utils jq file binutils bsdextrautils python3 python3-venv
@@ -145,15 +147,23 @@ install_rea() {
 }
 
 configure_rea() {
-  rea config --set "GHIDRA_INSTALL_DIR=${GHIDRA_DIR}" >/dev/null 2>&1 || return 1
+  as_researcher rea config --set "GHIDRA_INSTALL_DIR=${GHIDRA_DIR}" >/dev/null 2>&1 || return 1
   stamp config
 }
 
+# Команда от непривилегированного пользователя исследования: анализ не выполняется от root.
+as_researcher() {
+  runuser -u "${RESEARCH_USER}" -- env HOME="${RESEARCH_HOME}" PATH="${NODE_DIR}/bin:${JDK_DIR}/bin:${PATH}" \
+    JAVA_HOME="${JDK_DIR}" REA_GHIDRA_CHECKPOINT_DIR="${CHECKPOINT_DIR}" "$@"
+}
+
 prepare_dirs() {
+  id -u "${RESEARCH_USER}" >/dev/null 2>&1 || useradd -m -s /bin/bash "${RESEARCH_USER}"
+  RESEARCH_HOME="$(getent passwd "${RESEARCH_USER}" | cut -d: -f6)"
   install -d -m 0755 "${LAB_DIR}" "${STAMPS}"
-  install -d -m 0777 "${RESEARCH_ROOT}"
+  install -d -o "${RESEARCH_USER}" -g "${RESEARCH_USER}" -m 0750 "${RESEARCH_ROOT}"
   for dir in original workspace projects checkpoints/ghidra evidence captures fixtures sessions registry exports logs tmp; do
-    install -d -m 0777 "${RESEARCH_ROOT}/${dir}"
+    install -d -o "${RESEARCH_USER}" -g "${RESEARCH_USER}" -m 0750 "${RESEARCH_ROOT}/${dir}"
   done
   stamp dirs
 }
@@ -170,7 +180,7 @@ check() {
   [ -n "${ghidra}" ] || missing+=("ghidra")
   [ -n "${rea}" ] || missing+=("rea")
   if [ -n "${rea}" ] && [ -n "${ghidra}" ]; then
-    if REA_GHIDRA_CHECKPOINT_DIR="${CHECKPOINT_DIR}" JAVA_HOME="${JDK_DIR}" rea doctor --provider ghidra >/dev/null 2>&1; then
+    if as_researcher rea doctor --provider ghidra >/dev/null 2>&1; then
       doctor="ok"
     else
       doctor="failed"
@@ -179,9 +189,13 @@ check() {
   fi
   probe="skipped"
   if [ -n "${rea}" ]; then
-    install -d -m 0777 "${RESEARCH_ROOT}/tmp"
+    if [ -z "${RESEARCH_HOME}" ] && id -u "${RESEARCH_USER}" >/dev/null 2>&1; then
+      RESEARCH_HOME="$(getent passwd "${RESEARCH_USER}" | cut -d: -f6)"
+    fi
+    install -d -o "${RESEARCH_USER}" -g "${RESEARCH_USER}" -m 0750 "${RESEARCH_ROOT}/tmp"
     cp -f /bin/true "${RESEARCH_ROOT}/tmp/rea-probe.elf" 2>/dev/null
-    if REA_GHIDRA_CHECKPOINT_DIR="${CHECKPOINT_DIR}" JAVA_HOME="${JDK_DIR}" timeout 600 rea inspect-artifact "${RESEARCH_ROOT}/tmp/rea-probe.elf" 2>/dev/null | head -c 4000 | grep -q "sha256"; then
+    chown "${RESEARCH_USER}:${RESEARCH_USER}" "${RESEARCH_ROOT}/tmp/rea-probe.elf" 2>/dev/null
+    if [ -n "${RESEARCH_HOME}" ] && as_researcher timeout 600 rea inspect-artifact "${RESEARCH_ROOT}/tmp/rea-probe.elf" 2>/dev/null | head -c 4000 | grep -q "sha256"; then
       probe="ok"
     else
       probe="failed"
