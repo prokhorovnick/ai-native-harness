@@ -1,23 +1,23 @@
 # Установка и инициализация в двух проектах
 
-Установщик: `/home/openchamber/.local/share/ai-native-deploy/platform/office/bin/office-hire`. Источник харнесса: `/data/projects/ai-native-harness` (SHA `1833eeb`).
+Установщик: `/home/openchamber/.local/share/ai-native-deploy/platform/office/bin/office-hire`. Источник харнесса: `/data/projects/ai-native-harness` (SHA `8133d86`).
 Офис не затрагивался: проекты созданы во временном каталоге.
 
 ## zephyr — профиль `web`, стек `rust`
 
-- Путь: `/tmp/w2-install-6z4sn_bw/a/zephyr`
-- Установка: выполнена, office-hire: файлов установлено: 250
+- Путь: `/tmp/w2-install-_9xqf1dn/a/zephyr`
+- Установка: выполнена, office-hire: файлов установлено: 284
 - Обнаружено: стек `rust`, сборка `cargo`, ветка `main`, remote `https://gitea.example/zephyr/zephyr.git`
 - Профиль: `init` — `ready`, `show` — `ready`, окружения: {'environment:prod': 'ready', 'environment:stand-linux': 'ready'}
-- `doctor`: статус `missing`, блокеры: tool:rustc, tool:cargo, ci, предел стендов 1 (profile)
-- Проверки: `profile` ready, `environment:prod` ready, `environment:stand-linux` ready, `stack` ready, `tool:rustc` missing, `tool:cargo` missing, `lock` ready, `repository` ready, `ci` missing, `build-command` ready, `stand:linux` ready
+- `doctor`: статус `missing`, блокеры: ci, предел стендов 1 (profile)
+- Проверки: `profile` ready, `environment:prod` ready, `environment:stand-linux` ready, `stack` ready, `tool:rustc` ready, `tool:cargo` ready, `lock` ready, `repository` ready, `ci` missing, `build-command` ready, `stand:linux` ready
 - Повторная инициализация: отказ без `--force` — True, с `--force` — True, профиль побайтно тот же — True, дерево проекта не изменено — True
 - Повторная установка: выполнена, изменённых файлов — False
 
 ## pulsar-lib — профиль `library`, стек `typescript`
 
-- Путь: `/tmp/w2-install-6z4sn_bw/b/deep/nested/pulsar-lib`
-- Установка: выполнена, office-hire: файлов установлено: 250
+- Путь: `/tmp/w2-install-_9xqf1dn/b/deep/nested/pulsar-lib`
+- Установка: выполнена, office-hire: файлов установлено: 284
 - Обнаружено: стек `typescript`, сборка `npm`, ветка `main`, remote `https://github.com/example/pulsar-lib.git`
 - Профиль: `init` — `ready`, `show` — `ready`, окружения: нет
 - `doctor`: статус `ready`, блокеры: нет, предел стендов 1 (profile)
