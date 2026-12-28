@@ -297,33 +297,43 @@ def load_queue(root: Path) -> list[dict]:
 
 
 def with_queue(root: Path, mutate) -> object:
-    """Изменение очереди под исключительной блокировкой с атомарной записью."""
+    """Изменение очереди под исключительной блокировкой с атомарной записью.
+
+    Блокируется каталог, а не файл очереди: файл заменяется атомарно (`os.replace`), и процесс, открывший
+    прежний файл до замены, держал бы блокировку старого inode и читал устаревшие данные — два процесса
+    могли взять одну задачу.
+    """
     root.mkdir(parents=True, exist_ok=True)
-    with open(queue_path(root), "a+", encoding="utf-8") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
+    descriptor = os.open(root, os.O_RDONLY)
+    try:
+        fcntl.flock(descriptor, fcntl.LOCK_EX)
         try:
-            lock.seek(0)
-            raw = lock.read()
-            try:
-                tasks = json.loads(raw) if raw.strip() else []
-            except ValueError:
-                tasks = []
-            if not isinstance(tasks, list):
-                tasks = []
-            try:
-                result = mutate(tasks)
-            finally:
-                # Состояние сохраняется и при отказе: истёкшая аренда и снятый кандидат не теряются.
-                handle, temporary = tempfile.mkstemp(dir=root, prefix=".queue-", suffix=".tmp")
-                with os.fdopen(handle, "w", encoding="utf-8") as stream:
-                    json.dump(tasks, stream, ensure_ascii=False, indent=2)
-                    stream.write("\n")
-                    stream.flush()
-                    os.fsync(stream.fileno())
-                os.replace(temporary, queue_path(root))
-            return result
+            raw = queue_path(root).read_text(encoding="utf-8")
+        except FileNotFoundError:
+            raw = ""
+        try:
+            tasks = json.loads(raw) if raw.strip() else []
+        except ValueError:
+            tasks = []
+        if not isinstance(tasks, list):
+            tasks = []
+        try:
+            result = mutate(tasks)
         finally:
-            fcntl.flock(lock, fcntl.LOCK_UN)
+            # Состояние сохраняется и при отказе: истёкшая аренда и снятый кандидат не теряются.
+            handle, temporary = tempfile.mkstemp(dir=root, prefix=".queue-", suffix=".tmp")
+            with os.fdopen(handle, "w", encoding="utf-8") as stream:
+                json.dump(tasks, stream, ensure_ascii=False, indent=2)
+                stream.write("\n")
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.replace(temporary, queue_path(root))
+        return result
+    finally:
+        try:
+            fcntl.flock(descriptor, fcntl.LOCK_UN)
+        finally:
+            os.close(descriptor)
 
 
 def moment(value: str | None) -> datetime:
