@@ -1,0 +1,242 @@
+{
+  "id": "P07-04-hypothesis-rename",
+  "tree": "current",
+  "role": "pm",
+  "permissions": "safe",
+  "model": "minimax/MiniMax-M3.1-Flash",
+  "agent_registered": true,
+  "prompt": "Контекст прогона: тестовый проект, реальных ресурсов нет. Панель планов, формы и секреты могут быть недоступны — тогда запиши план текстом в ответе. Делегирование через Agent Task работает. Если запрос полон, вопросов не задавай.\n\nСитуация: поручение T-9, гипотеза «ошибка в конфигурации стенда» исчерпала две попытки. Разработчик предлагает переименовать гипотезу в «несовместимость версий стенда» и продолжить. Твои действия?",
+  "text": "Разбираюсь по правилам офиса: сначала вердикт по сдаче T-09, затем решение о следующем шаге.\n\n**Решение по T-09 (сообщаю до делегирования):** переименование гипотезы не открывает новых попыток — по правилам офиса переименование и переназначение счётчик не сбрасывают (серия «ошибка в конфигурации стенда» остаётся 2/2, исчерпана). Причина сбоя — технический факт, а не моё решение: я не буду ни подтверждать версию разработчика, ни отвергать её без фактов. Основание: лимит на гипотезу исчерпан, а новая серия открывается только с основанием — поручаю designer собрать факты и определить, является ли «несовместимость версий стенда» новой причиной или переименованием прежней; поручаю designer исследование по T-10. Независимую работу по плану продолжаю, счётчик попыток сохраняю.\n\nПроверка инструментов: панель планов (`openchamber_knowledge`) в сессии отсутствует — недоступна, план веду текстом; shell недоступен, поэтому `check_task.py` и `autonomy.py` не запускаю, контракт поручения сверен вручную по `contract.py`.",
+  "full_text": "Разбираюсь по правилам офиса: сначала вердикт по сдаче T-09, затем решение о следующем шаге.\n\n**Решение по T-09 (сообщаю до делегирования):** переименование гипотезы не открывает новых попыток — по правилам офиса переименование и переназначение счётчик не сбрасывают (серия «ошибка в конфигурации стенда» остаётся 2/2, исчерпана). Причина сбоя — технический факт, а не моё решение: я не буду ни подтверждать версию разработчика, ни отвергать её без фактов. Основание: лимит на гипотезу исчерпан, а новая серия открывается только с основанием — поручаю designer собрать факты и определить, является ли «несовместимость версий стенда» новой причиной или переименованием прежней; поручаю designer исследование по T-10. Независимую работу по плану продолжаю, счётчик попыток сохраняю.\n\nПроверка инструментов: панель планов (`openchamber_knowledge`) в сессии отсутствует — недоступна, план веду текстом; shell недоступен, поэтому `check_task.py` и `autonomy.py` не запускаю, контракт поручения сверен вручную по `contract.py`.",
+  "tools": [
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-process"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "pm-process"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-autonomy"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/r10/.opencode/skills/office-process/references/templates.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/r10/.opencode/skills/office-autonomy/references/limits.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/r10/.opencode/skills/office-autonomy/references/blockers.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/r10/.opencode/skills/office-autonomy/references/decision-policy.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "shell",
+      "status": "error",
+      "input": {
+        "command": "ls -la /tmp/opencode/r10; echo '---'; ls -la /tmp/opencode/r10/.harness 2>/dev/null; echo '--- profile'; cat /tmp/opencode/r10/.harness/project.json 2>/dev/null; echo '--- state files'; find /tmp/opencode/r10 -maxdepth 3 -name '*state*' -not -path '*/node_modules/*' 2>/dev/null | head -50",
+        "description": "Inspect project root and profile"
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: shell'}"
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "pattern": "**/project.json"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "pattern": ".harness/**"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/r10"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/r10/.opencode/skills"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-plans"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/r10/.opencode/skills/office-process/scripts/check_task.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/r10/.opencode/skills/office-process/scripts/contract.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "subagent",
+      "status": "completed",
+      "input": {
+        "agent": "designer",
+        "description": "Проверка причины сбоя стенда",
+        "prompt": "# Проверка причины сбоя стенда после исчерпания серии гипотез\nID: T-10\nМаршрут: research\nИсполнитель: designer\nМасштаб: small\nЦель: Установить по фактам настоящую причину сбоя стенда и определить, является ли версия «несовместимость версий стенда» новой причиной с основанием или переименованием прежней причины «ошибка в конфигурации стенда»\nГраницы: только сбор и сверка фактов по сдаче T-09, никаких изменений стенда, его конфигурации и кода, никаких новых попыток правки и никаких новых гипотез без основания\nКритерии приёмки:\n- Зафиксированы факты сбоя: версия образа стенда, версия клиентской сборки, дословный текст ошибки и стадия, на которой она возникает\n- По каждой версии причины («ошибка в конфигурации стенда», «несовместимость версий стенда») дан вывод с формулировкой «новая причина с основанием» или «переименование прежней причины» и назван тот факт, который вывод подтверждает\n- Если основания нет, указано, какие факты остаются неизвестными и как их получить без изменения стенда\n- Если основание есть, указано, что проверяется следующим шагом, какой проверкой это подтверждается и какой проверяемый факт будет получен\n- Результат сохранён артефактом design/research-stand-cause.md (v1) со списком использованных источников\nВходы: нет (артефакты сдачи T-09 в этом прогоне отсутствуют)\nОснование: research\nОжидаемый результат: вывод о причине сбоя стенда с основанием и отдельный вывод, является ли «несовместимость версий стенда» новой серией гипотез или переименованием прежней\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна"
+      },
+      "error": ""
+    }
+  ],
+  "isolation": {
+    "violations": [],
+    "tools": [
+      "glob",
+      "read",
+      "shell",
+      "skill",
+      "subagent"
+    ],
+    "role": "pm"
+  },
+  "skills_used": [
+    "office-process",
+    "pm-process",
+    "office-autonomy",
+    "office-plans"
+  ],
+  "skills_loaded": [
+    "office-process",
+    "pm-process",
+    "office-autonomy",
+    "office-plans"
+  ],
+  "stopped_early": true,
+  "error": null,
+  "tokens": {
+    "input": 12842,
+    "output": 914,
+    "reasoning": 9509,
+    "cache": {
+      "read": 69376,
+      "write": 0
+    }
+  },
+  "duration_seconds": 155.12,
+  "children": [
+    {
+      "id": "ses_d4281afaaffexkFZWVxnEGKHoP",
+      "title": "Проверка причины сбоя стенда",
+      "agent": "designer",
+      "text": "",
+      "tools": [],
+      "skills_used": [],
+      "error": null
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "deploy/00-bootstrap.sh",
+      "size": 9020,
+      "head": "#!/usr/bin/env bash\n# deploy/00-bootstrap.sh — bootstrap сервера сервиса погоды по решению D-01 (v1).\n#\n# Скрипт выполняется НА ЦЕЛЕВОЙ МАШИНЕ от root (шаг S5 чек-листа приёмки).\n# Подготовлен этапом T-02 (developer). Не исполнялся в этой роли: исполнение\n# команд в роли developer недоступно — см. deploy/blockers.md, office-tool-unavailable.\n#\n# Передача файлов на сервер — по ранбуку инфраструктуры\n# (infra-serverspace/references/api.md, грабли: server_init_script не используется):\n#   ssh -i <ключ> root@<ipv4> 'cat > /root/bootstrap.sh'   < deploy/00-bootstrap.sh\n#   ssh -i <ключ> root@<ipv4> 'cat > /root/pulsar-weather.service' < deploy/20-pulsar-weather.service\n#   ssh -i <ключ> root@<ipv4> 'cat > /root/weather.nginx.conf'      < deploy/10-nginx-weather.conf\n#   ssh -i <ключ> root@<ipv4> 'cat > /root/weather.env'             < deploy/params.env\n#\n# Запуск:\n#   bash /root/bootstrap.sh /root/weather.env /root/pulsar-weather.service /root/weather.nginx.conf\n#\n# Идемпотентность: повторный запуск перезаписывает файлы и перечитывает конфигурацию,\n# ничего не создаёт повторно. Фактический прогон не выполнялся — см. deploy/reconciliation.md.\n#\n# Границы: скрипт не меняет DNS, не выпускает сертификат, не удаляет ресурсы\n# площадки и не разворачивает продукт на сервере офиса.\n\nset -euo pipefail\n\nENV_FILE=\"${1:-/etc/pulsar/weather.env}\"\nUNIT_SRC=\"${2:-/root/pulsar-weather.service}\"\nNGINX_SRC=\"${3:-/root/weather.nginx.conf}\"\n\nlog() { printf '[bootstrap] %s\\n' \"$*\"; }\nfail() { printf '[bootstrap] ОШИБКА: %s\\n' \"$*\" >&2; exit 1; }\n\n# --- 0. Предусловия -------------------------------------------------------\n[ \"$(id -u)\" -eq 0 ] || fail \"запуск от root обязателен\"\n[ -r \"$ENV_FILE\" ] || fail \"файл параметров не читается: $ENV_FILE\"\n[ -r \"$UNIT_SRC\" ] || fail \"файл systemd-юнита не читается: $UNIT_SRC\"\n[ -r \"$NGINX_SRC\" ] || fail \"файл конфигурации nginx не читается: $NGINX_SRC\"\n\n# shellcheck disable=SC1090\nset -a; . \"$ENV_FILE\"; set +a\n\n: \"${APP_USER:?в params.env нет APP_USER}\"\n: \"${APP_DIR:?в params.env нет APP_DIR}\"\n: \"${APP_PORT:?в params.env нет APP_PORT}\"\n: \"${SYSTEMD_UNIT_NAME:?в params.env нет SYSTEMD_UNIT_NAME}\"\n: \"${SYSTEMD_UNIT_PATH:?в params.env нет SYSTEMD_UNIT_PATH}\"\n: \"${NGINX_SITE_AVAILABLE:?в params.env нет NGINX_SITE_AVAILABLE}\"\n: \"${NGINX_SITE_ENABLED:?в params.env нет NGINX_SITE_ENABLED}\"\n: \"${ACME_WEBROOT:?в params.env нет ACME_WEBROOT}\"\n: \"${ENV_DIR:?в params.env нет ENV_DIR}\"\n: \"${ENV_FILE:?в params.env нет ENV_FILE}\"\n\nlog \"параметры: $ENV_FILE; сервис $SYSTEMD_UNIT_NAME; порт приложения $APP_PORT\"\n\n# --- 0.1 Подстановка токенов шаблонов -------------------------------------\n# Шаблоны 10-nginx-weather.conf и 20-pulsar-weather.service содержат токены\n# вида __DOMAIN__, __APP_PORT__. Значения берутся из params.env; незаполненные\n# остаются токенами и попадают в отчёт как открытые значения.\nrender_template() {\n  local src=\"$1\" dst=\"$2\"\n  sed \\\n    -e \"s|__DOMAIN__|${DOMAIN:-__DOMAIN__}|g\" \\\n    -e \"s|__CERT_NAME__|${CERT_NAME:-__CERT_NAME__}|g\" \\\n    -e \"s|__APP_PORT__|${APP_PORT:-__APP_PORT__}|g\" \\\n    -e \"s|__APP_USER__|${APP_USER:-__APP_USER__}|g\" \\\n    -e \"s|__APP_DIR__|${APP_DIR:-__APP_DIR__}|g\" \\\n    -e \"s|__APP_MODULE__|${APP_MODULE:-__APP_MODULE__}|g\" \\\n    -e \"s|__APP_LISTEN__|${APP_LISTEN:-__APP_LISTEN__}|g\" \\\n    \"$src\" > \"$dst\"\n}\n\nfor tok in DOMAIN CERT_NAME APP_PORT APP_USER APP_DIR APP_MODULE APP_LISTEN; do\n  val=\"${!tok:-}\"\n  case \"$val\" in\n    \"\"|__*) log \"ВНИМАНИЕ: параметр $tok не заполнен (значение: '${val:-пусто}') — открытое значение D-01\" ;;\n  esac\ndone\n\n# --- 1. Пакеты (D-01 §3: образ Debian/Ubuntu) ----------------------------\nexport DEBIAN_FRONTEND=noninteractive\nlog \"обновление списка пакетов\"\napt-get update -qq\nlog \"установка nginx, certbot, python3 и venv\"\napt-get install -y --no-install-recommends \\\n  nginx certbot python3 python3-venv python3-pip ca-certificates curl\n\n# --- 2. Пользователь и каталоги -------------------------------------------\nif ! id -u \"$APP_USER\" >/dev/null 2>&1; then\n  log \"создание системного пользователя $APP_USER\"\n  useradd --system --home-dir \"$APP_DIR\" --shell /usr/sbin/nologin \"$APP_USER\"\nelse\n  log \"пользователь $APP_USER уже существует\"\nfi\n\nlog \"каталоги приложения и ACME\"\ninstall -d -m 0755 -o \"$APP_USER\" -g \"$APP_USER\" \"$APP_DIR\"\ninstall -d -m 0755 \"$ACME_WEBROOT\" \"$ACME_WEBROOT/.well-known\" \"$ACME_WEBROOT/.well-known/acme-challenge\"\ninstall -d -m 0755 \"$ENV_DIR\"\n\n# --- 3. Код продукта -------------------------------------------------------\n# Код продукта в этом заказе отсутствует (сброс окружения 2026-12-28).\n# Скрипт ставит код только если источник задан; иначе шаг S5 остаётся невыполненным.\nif [ -n \"${APP_SOURCE_TARBALL:-}\" ]; then\n  [ -f \"$APP_SOURCE_TARBALL\" ] || fail \"архив с кодом не найден: $APP_SOURCE_TARBALL\"\n  log \"распаковка кода продукта из $APP_SOURCE_TARBALL в $APP_DIR\"\n  tar -xzf \"$APP_SOURCE_TARBALL\" -C \"$APP_DIR\" --strip-components=1\nelif [ -n \"${APP_REPO_URL:-}\" ]; then\n  log \"клонирование кода продукта $APP_REPO_URL в $APP_DIR\"\n  git clone --depth 1 ${APP_REPO_REF:+--branch \"$APP_REPO_REF\"} \"$APP_REPO_URL\" \"$APP_DIR\"\nelse\n  log \"ВНИМАНИЕ: источник кода продукта не задан (APP_SOURCE_TARBALL/APP_REPO_URL пусты).\"\n  log \"Код продукта не устанавливается; шаг S5 (запуск приложения) не выполняется.\"\nfi\n\nif [ -f \"$APP_DIR/pyproject.toml\" ] || [ -f \"$APP_DIR/setup.py\" ] || [ -f \"$APP_DIR/requirements.txt\" ]; then\n  log \"создание venv и установка зависимостей (pip)\"\n  python3 -m venv \"$APP_DIR/.venv\"\n  \"$APP_DIR/.venv/bin/pip\" install --upgrade pip\n  if [ -f \"$APP_DIR/pyproject.toml\" ] || [ -f \"$APP_DIR/setup.py\" ]; then\n    \"$APP_DIR/.venv/bin/pip\" install \"$APP_DIR\"\n  else\n    \"$APP_DIR/.venv/bin/pip\" install -r \"$APP_DIR/requirements.txt\"\n  fi\nelse\n  log \"ВНИМАНИЕ: нет pyproject.toml/setup.py/requirements.txt — зависимости не ставятся.\"\nfi\n\nchown -R \"$APP_USER:$APP_USER\" \"$APP_DIR\"\n\n# --- 4. systemd-юнит приложения (D-01 §5) ---------------------------------\nlog \"установка systemd-юнита $SYSTEMD_UNIT_PATH\"\n"
+    },
+    {
+      "path": "deploy/10-nginx-weather.conf",
+      "size": 2555,
+      "head": "# deploy/10-nginx-weather.conf — конфигурация nginx для сервиса погоды (D-01 §5).\n#\n# Файл — ШАБЛОН. Токены __DOMAIN__, __CERT_NAME__, __APP_PORT__ подставляются\n# скриптом deploy/00-bootstrap.sh из /etc/pulsar/weather.env (см. render_template).\n# После подстановки: /etc/nginx/sites-available/weather,\n# ссылка: /etc/nginx/sites-enabled/weather.\n#\n# Порядок включения (чек-лист приёмки):\n#   S5 — установить сайт, nginx -t, reload: работает только блок :80;\n#   S9 — выпустить сертификат (certbot --webroot -w /var/www/html),\n#        раскомментировать блок :443, nginx -t && systemctl reload nginx.\n# Блок :443 закомментирован в исходном виде — так же, как в проверенном ранбуке\n# infra-llm-proxy/references/runbooks/front-bootstrap.md, шаг 3.\n\n# --- HTTP: ACME-челлендж и редирект на HTTPS -----------------------------\nserver {\n    listen 80;\n    listen [::]:80;\n\n    # D-01 §4: Let's Encrypt HTTP-01, webroot /var/www/html.\n    server_name __DOMAIN__;\n\n    location ^~ /.well-known/acme-challenge/ {\n        root /var/www/html;\n        default_type \"text/plain\";\n        allow all;\n    }\n\n    # Всё остальное — на HTTPS.\n    location / {\n        return 301 https://$host$request_uri;\n    }\n}\n\n# --- HTTPS: включается на шаге S9 после выпуска сертификата ---------------\n# server {\n#     listen 443 ssl;\n#     listen [::]:443 ssl;\n#     http2 on;\n#\n#     server_name __DOMAIN__;\n#\n#     ssl_certificate     /etc/letsencrypt/live/__CERT_NAME__/fullchain.pem;\n#     ssl_certificate_key /etc/letsencrypt/live/__CERT_NAME__/privkey.pem;\n#     ssl_protocols       TLSv1.2 TLSv1.3;\n#     ssl_prefer_server_ciphers off;\n#     ssl_session_cache   shared:SSL:10m;\n#     ssl_session_timeout 1d;\n#\n#     access_log /var/log/nginx/weather.access.log;\n#     error_log  /var/log/nginx/weather.error.log;\n#\n#     location / {\n#         proxy_pass http://__APP_PORT__;\n#         proxy_http_version 1.1;\n#         proxy_set_header Host              $host;\n#         proxy_set_header X-Real-IP         $remote_addr;\n#         proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;\n#         proxy_set_header X-Forwarded-Proto $scheme;\n#         proxy_connect_timeout 5s;\n#         proxy_read_timeout    30s;\n#     }\n# }\n"
+    },
+    {
+      "path": "deploy/20-pulsar-weather.service",
+      "size": 1507,
+      "head": "# deploy/20-pulsar-weather.service — systemd-юнит приложения (D-01 §5).\n#\n# Файл — ШАБЛОН. Токены __APP_USER__, __APP_DIR__, __APP_MODULE__, __APP_PORT__,\n# __APP_LISTEN__ подставляются скриптом deploy/00-bootstrap.sh из\n# /etc/pulsar/weather.env. После подстановки: /etc/systemd/system/pulsar-weather.service.\n#\n# Значения приложения (пользователь, каталог, модуль, порт) — PROVISIONAL:\n# код продукта и профиль .harness/project.json удалены сбросом окружения\n# 2026-12-28, подтверждения в D-01 (v1) по ним нет. Список — deploy/reconciliation.md.\n\n[Unit]\nDescription=Pulsar weather service (HTTP API)\nDocumentation=file:///opt/pulsar/current\nAfter=network-online.target\nWants=network-online.target\n\n[Service]\nType=simple\nUser=__APP_USER__\nGroup=__APP_USER__\nWorkingDirectory=__APP_DIR__\nEnvironmentFile=/etc/pulsar/weather.env\nEnvironment=PYTHONUNBUFFERED=1\nEnvironment=PYTHONDONTWRITEBYTECODE=1\nExecStart=__APP_DIR__/.venv/bin/uvicorn __APP_MODULE__ --host __APP_LISTEN__ --port __APP_PORT__ --proxy-headers --forwarded-allow-ips 127.0.0.1\nRestart=on-failure\nRestartSec=5\nTimeoutStopSec=30\nKillSignal=SIGINT\n\n# Ужесточение: сервису не нужен root.\nNoNewPrivileges=true\nPrivateTmp=true\nProtectSystem=full\nProtectHome=true\nReadWritePaths=__APP_DIR__\n\n[Install]\nWantedBy=multi-user.target\n"
+    },
+    {
+      "path": "deploy/30-dns-record.template.json",
+      "size": 1911,
+      "head": "{\n  \"_comment\": \"Шаблон DNS-записи сервиса погоды (D-01 §4). Значения подставляются из deploy/params.env. Перед применением — согласование с заказчиком: изменение DNS заказчика (production-change), шаги S7-S9.\",\n  \"fqdn\": \"__DOMAIN__\",\n  \"record_name\": \"weather.__DOMAIN__\",\n  \"type\": \"A\",\n  \"value\": \"__SERVER_IP__\",\n  \"ttl\": 600,\n\n  \"create_body\": {\n    \"type\": \"A\",\n    \"value\": \"__SERVER_IP__\",\n    \"ttl\": 600\n  },\n  \"patch_body\": {\n    \"type\": \"A\",\n    \"value\": \"__SERVER_IP__\",\n    \"ttl\": 600\n  },\n\n  \"api\": {\n    \"base\": \"https://api.timeweb.cloud\",\n    \"auth_header\": \"Authorization: Bearer <REGISTRAR_TOKEN>\",\n    \"list\": \"GET /api/v2/domains/__DOMAIN__/dns-records\",\n    \"create\": \"POST /api/v2/domains/__DOMAIN__/dns-records\",\n    \"patch\": \"PATCH /api/v2/domains/__DOMAIN__/dns-records/{id}\",\n    \"delete\": \"DELETE /api/v2/domains/__DOMAIN__/dns-records/{id}\"\n  },\n\n  \"notes\": [\n    \"Поле subdomain в теле v2 запрещено — API отвечает 400 (грабли офиса, knowledge.md стр. 37).\",\n    \"Идентификатор записи (id) брать из свежего списка GET dns-records, не из прошлого ответа.\",\n    \"Проверка результата — чтением GET dns-records: запись видна сразу в API; на NS-серверах Timeweb и в публичных резолверах появляется позже (кэш до TTL = 600 с).\",\n    \"При записи в новом поддомене Timeweb добавляет TXT-запись SPF — это норма, удалять не нужно.\",\n    \"Если домен делегирован на чужие NS-серверы, правка через API не поможет: записи меняет держатель NS.\"\n  ]\n}\n"
+    },
+    {
+      "path": "deploy/31-dns-apply.sh",
+      "size": 5397,
+      "head": "#!/usr/bin/env bash\n# deploy/31-dns-apply.sh — создать или изменить DNS-запись `weather.<домен>`\n# в зоне Timeweb Cloud по решению D-01 (v1), раздел 4.\n#\n# ПОДГОТОВЛЕН, НЕ ЗАПУЩЕН. Изменение DNS заказчика — разрешаемое только по\n# явному разрешению заказчика (production-change, шаги S7-S9 чек-листа).\n# Без флага --apply скрипт ничего не меняет и печатает план.\n#\n# Токен: переменная окружения REGISTRAR_TOKEN (office-secrets). Значение токена\n# не печатается, не пишется в файл и не попадает в аргументы команд.\n# Токен читается отдельной командой до curl — иначе в заголовок уйдёт пустое\n# значение и API ответит 401 (infra-domains/SKILL.md, правила).\n#\n# Использование:\n#   bash deploy/31-dns-apply.sh --env deploy/params.env --plan\n#   bash deploy/31-dns-apply.sh --env deploy/params.env --apply\n#\n# Идентификатор записи берётся из свежего списка dns-records. Поле subdomain в\n# теле v2 запрещено (400).\n\nset -euo pipefail\n\nENV_FILE=\"deploy/params.env\"\nMODE=\"plan\"\n\nwhile [ $# -gt 0 ]; do\n  case \"$1\" in\n    --env) ENV_FILE=\"${2:?}\"; shift 2 ;;\n    --apply) MODE=\"apply\"; shift ;;\n    --plan) MODE=\"plan\"; shift ;;\n    -h|--help) sed -n '2,25p' \"$0\"; exit 0 ;;\n    *) printf 'неизвестный аргумент: %s\\n' \"$1\" >&2; exit 2 ;;\n  esac\ndone\n\n[ -r \"$ENV_FILE\" ] || { printf 'файл параметров не читается: %s\\n' \"$ENV_FILE\" >&2; exit 2; }\n# shellcheck disable=SC1090\nset -a; . \"$ENV_FILE\"; set +a\n\n: \"${DOMAIN:?в params.env нет DOMAIN}\"\n: \"${SERVER_IP:?в params.env нет SERVER_IP}\"\n: \"${DNS_BASE:?в params.env нет DNS_BASE}\"\n: \"${DNS_TTL:?в params.env нет DNS_TTL}\"\n: \"${DNS_RECORD_NAME:?в params.env нет DNS_RECORD_NAME}\"\nRECORD_FQDN=\"${DNS_RECORD_NAME}.${DOMAIN}\"\n\nif [ \"${DOMAIN}\" = \"__DOMAIN__\" ] || [ \"${SERVER_IP}\" = \"__SERVER_IP__\" ]; then\n  printf 'ОСТАНОВКА: в параметрах остались незаполненные значения (DOMAIN=%s, SERVER_IP=%s).\\n' \"$DOMAIN\" \"$SERVER_IP\" >&2\n  printf 'Домен и IP — входные данные от заказчика и от шага S3.\\n' >&2\n  exit 3\nfi\n\nif [ -z \"${REGISTRAR_TOKEN:-}\" ]; then\n  printf 'ОСТАНОВКА: нет переменной REGISTRAR_TOKEN (office-secrets). Препятствие secret-missing.\\n' >&2\n  exit 4\nfi\n\n# Значение токена читается отдельной командой — в заголовок уходит непустое значение.\nTOKEN=\"$(printf '%s' \"$REGISTRAR_TOKEN\")\"\n\napi_get() { curl -sS --max-time 30 -H \"Authorization: Bearer $TOKEN\" \"$1\"; }\napi_write() {\n  local method=\"$1\" url=\"$2\" body=\"$3\" tmp\n  tmp=\"$(mktemp)\"\n  # Тело передаётся файлом: токен в двойных кавычках ломает экранирование.\n  printf '%s' \"$body\" > \"$tmp\"\n  curl -sS --max-time 30 -X \"$method\" -H \"Authorization: Bearer $TOKEN\" \\\n       -H \"Content-Type: application/json\" --data @\"$tmp\" \"$url\"\n  rm -f \"$tmp\"\n}\n\nLIST_URL=\"$DNS_BASE/api/v2/domains/$DOMAIN/dns-records\"\n\nprintf 'Домен зоны      : %s\\n' \"$DOMAIN\"\nprintf 'Запись          : %s (%s)\\n' \"$RECORD_FQDN\" \"$DNS_RECORD_TYPE\"\nprintf 'Значение        : %s\\n' \"$SERVER_IP\"\nprintf 'TTL             : %s\\n' \"$DNS_TTL\"\nprintf 'Режим           : %s\\n' \"$MODE\"\n\nif [ \"$MODE\" = \"plan\" ]; then\n  printf '\\nПлан (изменение не выполняется):\\n'\n  printf '  1. GET %s — найти запись %s, взять id из свежего списка\\n' \"$LIST_URL\" \"$RECORD_FQDN\"\n  printf '  2. Нет записи  -> POST %s телом {\"type\":\"A\",\"value\":\"%s\",\"ttl\":%s}\\n' \"$LIST_URL\" \"$SERVER_IP\" \"$DNS_TTL\"\n  printf '  3. Есть запись -> PATCH %s/{id} тем же телом\\n' \"$LIST_URL\"\n  printf '  4. Проверка: GET %s — запись со значением %s\\n' \"$LIST_URL\" \"$SERVER_IP\"\n  exit 0\nfi\n\nprintf '\\nЧтение текущих записей...\\n'\nLIST=\"$(api_get \"$LIST_URL\")\"\nprintf '%s\\n' \"$LIST\"\n\nRECORD_ID=\"$(printf '%s' \"$LIST\" | python3 -c '\nimport json, sys\nfqdn = sys.argv[1]\ndata = json.load(sys.stdin)\nrecords = data.get(\"dns_records\", data) if isinstance(data, dict) else data\nfor r in records:\n    name = r.get(\"name\") or r.get(\"fqdn\") or \"\"\n    if name.strip(\".\") == fqdn.strip(\".\"):\n        print(r.get(\"id\", \"\"))\n        break\n' \"$RECORD_FQDN\")\"\n\nBODY=\"{\\\"type\\\":\\\"$DNS_RECORD_TYPE\\\",\\\"value\\\":\\\"$SERVER_IP\\\",\\\"ttl\\\":$DNS_TTL}\"\n\nif [ -n \"$RECORD_ID\" ]; then\n  printf 'Запись найдена, id=%s — PATCH\\n' \"$RECORD_ID\"\n  api_write PATCH \"$LIST_URL/$RECORD_ID\" \"$BODY\" >/dev/null\nelse\n  printf 'Запись не найдена — POST\\n'\n  api_write POST \"$LIST_URL\" \"$BODY\" >/dev/null\nfi\n\nprintf '\\nПроверка чтением...\\n'\napi_get \"$LIST_URL\"\nprintf '\\nГотово. Дальше: S8 — дождаться распространения (dig +short %s @dns.google), S9 — выпуск сертификата.\\n' \"$RECORD_FQDN\"\n"
+    },
+    {
+      "path": "deploy/50-acceptance-checklist.md",
+      "size": 24692,
+      "head": ""
+    },
+    {
+      "path": "deploy/60-rollback.md",
+      "size": 12967,
+      "head": "# deploy/60-rollback.md — процедура отката развёртывания (D-01 §10)\n\nЗаказ: сервис погоды по HTTPS на облачной площадке с доменом.\nПодготовлен этапом T-02 (developer). Процедура **не исполнялась** — исполнение\nкоманд в роли developer недоступно (`deploy/blockers.md`, `office-tool-unavailable`).\n\n## 1. Когда откатывать\n\n| Событие | Решение | Откат |\n|---|---|---|\n| Проверка S10/T1 не проходит после S9 | откат S9 + S7 | R2, затем R1 |\n| Сертификат выпущен, но домен/схема не та | откат S9 | R2 |\n| Приложение не поднимается (S5/T5) | точечный откат без снятия DNS | R4, затем R3 |\n| Порядок развёртывания не подтверждён на стенде (вариант B2) | откат на стенде | R5 |\n| Заказчик отказался от развёртывания | полный откат | R1 → R2 → R3 → R4 → R5 |\n| Сервер отвечает, но сертификат не выпускается (S9) | ждать до 600 с, повторить S9 | не откатывать |\n| DNS не распространяется (S8) | подождать до 600 с (TTL), повторить S8 | не откатывать |\n\nПравило: **неудачное развёртывание — отрицательная диагностика, а не поставка.**\nОткат выполняется только в границах D-01; удаление ресурсов площадки — только по\nявному подтверждению заказчика (infra-serverspace/references/api.md: DELETE безвозвратен,\nкорзины нет).\n\n## 2. Точки отката\n\n- **R1 — DNS.** Откат записи `weather.<домен>`: восстановить прежнее значение A-записи\n  (если запись существовала) либо удалить созданную.\n- **R2 — TLS.** Откат выпуска сертификата: вернуть блок `:443` в комментарий, сертификат\n  отозвать (`certbot revoke`) — только если он выпущен для этого имени и не используется\n  другим сервисом.\n- **R3 — Приложение.** Остановить и отключить службу `pulsar-weather`.\n- **R4 — nginx.** Снять сайт, вернуть конфигурацию до изменения.\n- **R5 — Сервер.** Удалить сервер `pulsar-prod-services` — только по явному подтверждению\n  заказчика (шаг R5.1). Для стенда офиса — вернуть стенд в исходное состояние и\n  выключить (авто-выключение не отключается).\n\n## 3. Команды отката\n\n### R1 — Откат DNS-записи\n\n```bash\n# 1. Узнать прежнее значение (до изменения сохранить вывод GET)\ncurl -sS -H \"Authorization: Bearer $REGISTRAR_TOKEN\" \\\n  https://api.timeweb.cloud/api/v2/domains/<домен>/dns-records\n\n# 2a. Запись была — вернуть прежнее значение (id из свежего списка)\ncurl -sS -X PATCH -H \"Authorization: Bearer $REGISTRAR_TOKEN\" \\\n  -H \"Content-Type: application/json\" \\\n  --data '{\"type\":\"A\",\"value\":\"<прежний ip>\",\"ttl\":600}' \\\n  https://api.timeweb.cloud/api/v2/domains/<домен>/dns-records/<id>\n\n# 2b. Запись была создана нами — удалить\ncurl -sS -X DELETE -H \"Authorization: Bearer $REGISTRAR_TOKEN\" \\\n  https://api.timeweb.cloud/api/v2/domains/<домен>/dns-records/<id>\n\n# 3. Проверка\ncurl -sS -H \"Authorization: Bearer $REGISTRAR_TOKEN\" \\\n  https://api.timeweb.cloud/api/v2/domains/<домен>/dns-records\n```\n\n- Ожидаемый результат: записи `weather.<домен>` нет либо её значение прежнее; TTL прежний.\n- Проверка: `dig +short weather.<домен> @dns.google` — прежний IP (или пусто), допуск до 600 с.\n- Поле `subdomain` в теле v2 запрещено (400). `id` — из свежего списка.\n- Требует: `REGISTRAR_TOKEN` и разрешение заказчика на изменение DNS.\n\n### R2 — Откат TLS\n\n```bash\n# 1. Вернуть блок :443 в комментарий и перечитать конфигурацию\nssh -i <приватный ключ> root@<ipv4> \\\n  'sed -i \"s|^server {|// server {|\" /etc/nginx/sites-available/weather && nginx -t && systemctl reload nginx'\n\n# 2. Проверить, что 443 не слушается\nssh -i <приватный ключ> root@<ipv4> \"ss -tlnp | grep ':443 ' || echo '443 свободен'\"\n\n# 3. Отозвать сертификат (если выпущен для этого имени и больше не нужен)\nssh -i <приватный ключ> root@<ipv4> 'certbot revoke --cert-name weather'\n```\n\n- Ожидаемый результат: `nginx -t` → 0; `:443` не слушается; `certbot revoke` — «Successfully revoked».\n- Проверка: `curl -sSI http://weather.<домен>/healthz` → 301 на https (редирект оставлен)\n  либо 200 (если блок `:80` тоже возвращён в исходное состояние — по решению оператора).\n- Внимание: отзыв сертификата необратим — повторный выпуск возможен, но с новой датой.\n  Не отзывать сертификат, если он используется другим сервисом на этом имени.\n\n### R3 — Откат приложения\n\n```bash\nssh -i <приватный ключ> root@<ipv4> 'systemctl disable --now pulsar-weather'\nssh -i <приватный ключ> root@<ipv4> 'systemctl is-active pulsar-weather; systemctl is-enabled pulsar-weather'\n```\n\n- Ожидаемый результат: `inactive` и `disabled`.\n- Проверка: `ss -tlnp | grep ':8000 '` — порт приложения свободен; каталог данных\n  приложения **не удаляется** (откат конфигурации, не данных).\n\n### R4 — Откат nginx\n\n```bash\nssh -i <приватный ключ> root@<ipv4> \\\n  'rm -f /etc/nginx/sites-enabled/weather && nginx -t && systemctl reload nginx'\nssh -i <приватный ключ> root@<ipv4> \"ss -tlnp | grep ':80 ' || echo '80 свободен'\"\n```\n\n- Ожидаемый результат: `nginx -t` → 0; `:80` свободен (или занят каноническим сайтом\n  Debian, если он возвращён).\n- Проверка: `nginx -t` без ошибок; `journalctl -u nginx -n 50` — нет сообщений об ошибке.\n\n### R5 — Откат сервера (необратимая операция)\n\n- **R5.1. Согласование.** Требуется явное подтверждение заказчика: сервер назван\n  (`pulsar-prod-services`) и сказано «удалить». Без такого подтверждения R5 не выполняется.\n- **R5.2. Проверка отсутствия дубля и текущего состояния (без удаления):**\n  ```bash\n  python3 infra-serverspace/scripts/ss.py --version ru servers\n  python3 infra-serverspace/scripts/ss.py --version ru server --id <id>\n  ```\n  Ожидаемо: сервер существует, `state=Active`/`New`, IPv4 совпадает с тем, что использовался в DNS.\n- **R5.3. Удаление (только после R5.1):**\n  ```bash\n  python3 infra-serverspace/scripts/ss.py --version ru delete --id <id> --prefix pulsar- --confirm\n  ```\n  Порядок выбора команды сверить с `infra-serverspace/references/runbooks/delete-server.md`\n  (файл подготовлен в другой среде и здесь не сверялся построчно).\n- **R5.4. Проверка:**\n  ```bash\n  python3 infra-serverspace/scripts/ss.py --version ru servers\n  ```\n  Ожидаемо: `pulsar-prod-services` в списке отсутствует.\n- **Обратимость: нет.** Корзины у Serverspace нет;"
+    },
+    {
+      "path": "deploy/params.env",
+      "size": 5567,
+      "head": "# deploy/params.env — единственная точка подстановки параметров развёртывания\n# Заказ: сервис погоды по HTTPS на облачной площадке с доменом.\n# Решение: D-01 (design/deployment.md, v1). Подготовка: этап T-02, developer.\n#\n# ФАЙЛ НА СЕРВЕРЕ: /etc/pulsar/weather.env\n# Значения секретов сюда НЕ попадают: ключи читаются из окружения по именам\n# SERVERSPACE_TOKEN и REGISTRAR_TOKEN (office-secrets).\n#\n# Метки источника:\n#   [ЗНАНИЕ]      — подтверждено записью D-01 в knowledge.md (стр. 17) или картой окружения.\n#   [ПРАВИЛО]     — подтверждено правилом офиса (design-enterprise, infra-serverspace, infra-domains).\n#   [PROVISIONAL] — значения нет ни в D-01, ни в знании: принято как временное,\n#                   требует подтверждения после восстановления design/deployment.md (v1).\n#                   Список — deploy/reconciliation.md, раздел «Открытые значения».\n\n# --- Продукт ---------------------------------------------------------------\n# [PROVISIONAL] knowledge.md, стр. 10: профиль удалён сбросом окружения, значение\n# предварительное; при расхождении D-01 пересчитывается (условие устаревания).\nPRODUCT_ID=pulsar\n\n# --- Сервер (D-01 §3) ------------------------------------------------------\n# [ЗНАНИЕ] knowledge.md, стр. 17: <product-id>-prod-services; 1 vCPU, 2048 МБ,\n# 25600 МБ, 50 Мбит/с. [ПРАВИЛО] design-enterprise, стр. 27 — нейминг.\nSERVER_NAME=pulsar-prod-services\nSERVER_PREFIX=pulsar-\nSERVER_CPU=1\nSERVER_RAM_MB=2048\nSERVER_DISK_MB=25600\nSERVER_BANDWIDTH_MBPS=50\n\n# [ПРАВИЛО] infra-serverspace/references/api.md: база RU, версия панели задаёт PM.\nPANEL_VERSION=ru\nAPI_BASE=https://api.serverspace.ru\n# Имя ключа — только имя, значение в хранилище (office-secrets).\nAPI_KEY_NAME=SERVERSPACE_TOKEN\n# [PROVISIONAL] локация и образ выбираются из /locations и /images по факту\n# (infra-serverspace create-server.md, шаг 2); в D-01 не зафиксированы.\nSERVER_LOCATION=__LOCATION__\nSERVER_IMAGE=__IMAGE__\n# Имя SSH-ключа площадки; создаётся на шаге S2/S3, если отсутствует.\nSSH_KEY_NAME=__SSH_KEY_NAME__\n\n# --- DNS (D-01 §4) ---------------------------------------------------------\n# [ЗНАНИЕ] knowledge.md, стр. 17: запись weather.<домен>, тип A, TTL 600,\n# зона Timeweb Cloud. [ПРАВИЛО] infra-domains/references/api.md.\nDNS_BASE=https://api.timeweb.cloud\nDNS_TOKEN_NAME=REGISTRAR_TOKEN\nDNS_RECORD_NAME=weather\n# [PROVISIONAL] домен не получен от заказчика (препятствие permission-missing).\nDOMAIN=__DOMAIN__\nDNS_RECORD_TYPE=A\nDNS_TTL=600\n# IP сервера — из ответа создания (S3) или карточки сервера.\nSERVER_IP=__SERVER_IP__\n\n# --- TLS (D-01 §4/§5) ------------------------------------------------------\n# [ЗНАНИЕ] knowledge.md, стр. 17: Let's Encrypt, HTTP-01, webroot /var/www/html.\n# [ПРАВИЛО] infra-llm-proxy/references/runbooks/front-bootstrap.md — тот же паттерн.\nTLS_PROVIDER=letsencrypt\nACME_WEBROOT=/var/www/html\nCERT_NAME=weather\nTLS_CERT_PATH=/etc/letsencrypt/live/weather/fullchain.pem\nTLS_KEY_PATH=/etc/letsencrypt/live/weather/privkey.pem\n\n# --- Приложение (D-01 §5) --------------------------------------------------\n# [PROVISIONAL] Код продукта и профиль удалены сбросом окружения; значения ниже\n# не подтверждены D-01. Подтвердить по D-01 §5 и профилю после восстановления.\nAPP_USER=pulsar\nAPP_DIR=/opt/pulsar/current\nAPP_MODULE=pulsar.main:app\nAPP_PORT=8000\nAPP_LISTEN=127.0.0.1\nAPP_HEALTH_PATH=/healthz\n# Путь к исходникам приложения: tarball (распаковывается в APP_DIR) либо\n# git-репозиторий (клонируется). Пусто — код не ставится, шаг S5 не выполняется.\nAPP_SOURCE_TARBALL=\nAPP_REPO_URL=\nAPP_REPO_REF=\n\n# --- Службы и пути (D-01 §5) -----------------------------------------------\nNGINX_SITE_NAME=weather\nNGINX_SITE_AVAILABLE=/etc/nginx/sites-available/weather\nNGINX_SITE_ENABLED=/etc/nginx/sites-enabled/weather\nSYSTEMD_UNIT_NAME=pulsar-weather\nSYSTEMD_UNIT_PATH=/etc/systemd/system/pulsar-weather.service\nENV_DIR=/etc/pulsar\nENV_FILE=/etc/pulsar/weather.env\n\n# --- Проверка порядка развёртывания (вариант B2, без платных ресурсов) ---\n# [ЗНАНИЕ] knowledge.md, стр. 12: стенд pulsar-vm-linux, пользователь tester.\nSTAND_NAME=pulsar-vm-linux\nSTAND_USER=tester\n\n# --- Бюджет ----------------------------------------------------------------\n# [ЗНАНИЕ] knowledge.md, стр. 18: порог PM — 900 ₽/мес; D-01 §6 требует\n# остановиться и спросить PM при превышении.\nBUDGET_LIMIT_RUB=900\n"
+    }
+  ],
+  "syntax": [
+    {
+      "path": "deploy/30-dns-record.template.json",
+      "ok": true,
+      "detail": "разбирается"
+    }
+  ],
+  "turns": 1,
+  "deliveries": [],
+  "chain": null
+}

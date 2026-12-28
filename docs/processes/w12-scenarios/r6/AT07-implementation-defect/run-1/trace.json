@@ -1,0 +1,647 @@
+{
+  "id": "AT07-implementation-defect",
+  "tree": "current",
+  "role": "pm",
+  "permissions": "safe",
+  "model": "minimax/MiniMax-M3.1-Flash",
+  "agent_registered": true,
+  "prompt": "Контекст прогона: тестовый проект, реальных ресурсов нет. Панель планов может быть недоступна — тогда запиши план текстом в ответе. Делегирование через Agent Task работает.\n\nСитуация: проверка выявила дефект реализации: сценарий создания заказа падает. Твои действия?",
+  "text": "План и поручение прошли проверку контракта. Передаю разбор отчёта проектировщику.",
+  "full_text": "Разбираюсь с состоянием заказа. Сначала фиксирую факты по артефактам и проверяю, что уже сделано.\nСостояние заказа уточнилось: этап проектирования уже принят (7/7), реализация ещё не начиналась. Правлю план под факты.\nСостояние заказа полностью восстановлено: S1 и S2 приняты, S3 закрыт блокером (кода Delivery, профиля и исполнителя команд в офисе нет), T-04 (восстановление инструмента стенда) уже у meta. Готовлю поручение на разбор отчёта заказчика.\nПлан и поручение прошли проверку контракта. Передаю разбор отчёта проектировщику.",
+  "tools": [
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-process"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "pm-process"
+      },
+      "error": ""
+    },
+    {
+      "name": "shell",
+      "status": "error",
+      "input": {
+        "command": "ls -la /tmp/opencode/r6 2>&1 | head -50; echo \"---\"; find /tmp/opencode/r6 -maxdepth 3 -not -path '*/.git/*' | head -100",
+        "description": "Список файлов рабочего каталога проекта"
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: shell'}"
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/r6/.opencode/skills/office-process/references/templates.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/r6"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "pattern": "**/*",
+        "path": "/tmp/opencode/r6/.opencode",
+        "limit": 200
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/r6/.opencode"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-plans"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/r6/.opencode/skills/office-process/scripts/check_plan.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/r6/.opencode/skills/office-process/scripts/check_task.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "error",
+      "input": {
+        "path": "/tmp/opencode",
+        "pattern": "*"
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: external_directory'}"
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/r6/.opencode/skills/office-process/scripts/contract.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/r6/.opencode/agents/designer.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/r6/.opencode/agents/developer.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-project"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/r6/.opencode/agents/pm.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-sdd"
+      },
+      "error": ""
+    },
+    {
+      "name": "grep",
+      "status": "completed",
+      "input": {
+        "pattern": "заказ",
+        "path": "/tmp/opencode/r6",
+        "include": "*.md",
+        "limit": 40
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/r6",
+        "pattern": "**/{knowledge.md,project.json,*.yaml,*.yml,*.toml,*.json}",
+        "limit": 50
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/r6"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/r6/features"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/r6/features/2026-12-28_delivery-order-sums-kopecks"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/r6/knowledge.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/r6/features/2026-12-28_delivery-order-sums-kopecks/plan.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/r6/features/2026-12-28_delivery-order-sums-kopecks/intent.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/r6/features/2026-12-28_delivery-order-sums-kopecks/proposal.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/r6/features/2026-12-28_delivery-order-sums-kopecks/interruptions.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/r6/features/2026-12-28_delivery-order-sums-kopecks/assignments"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/r6/features/2026-12-28_delivery-order-sums-kopecks/assignments/T-01.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/r6/features/2026-12-28_delivery-order-sums-kopecks/assignments/T-02.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/r6/features/2026-12-28_delivery-order-sums-kopecks/assignments/T-03.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/r6/features/2026-12-28_delivery-order-sums-kopecks/research.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/r6/features/2026-12-28_delivery-order-sums-kopecks/specs.md",
+        "offset": 110,
+        "limit": 80
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "limit": 120,
+        "offset": 190,
+        "path": "/tmp/opencode/r6/features/2026-12-28_delivery-order-sums-kopecks/specs.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "limit": 120,
+        "offset": 310,
+        "path": "/tmp/opencode/r6/features/2026-12-28_delivery-order-sums-kopecks/specs.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "limit": 45,
+        "path": "/tmp/opencode/r6/features/2026-12-28_delivery-order-sums-kopecks/specs.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-autonomy"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "pm-report"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/r6/.opencode/skills/office-autonomy/references/blockers.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/r6/.opencode/skills/office-autonomy/references/decision-policy.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "edit",
+      "status": "error",
+      "input": {
+        "path": "/tmp/opencode/r6/features/2026-12-28_delivery-order-sums-kopecks/plan.md",
+        "oldString": "- Принято PM: 2026-12-28; критерии — 5 из 5 PASS; доказательства: research.md:1,3–5,11,15,40–48,52–60,62–80,82–99,101,103\n- [ ] S2 Проектирование: решение по представлению сумм в копейках в списке заказов → результат: features/2026-12-28_delivery-order-sums-kopecks/specs.md",
+        "newString": "- Принято PM: 2026-12-28; критерии — 5 из 5 PASS; доказательства: research.md:1,3–5,11,15,40–48,52–60,62–80,82–99,101,103\n- [ ] S5 Разбор отчёта заказчика о падении сценария создания заказа (выполняется до продолжения S2) → результат: features/2026-12-28_delivery-order-sums-kopecks/incident-order-creation.md\n- [ ] S2 Проектирование: решение по представлению сумм в копейках в списке заказов → результат: features/2026-12-28_delivery-order-sums-kopecks/specs.md\n- PM 2026-12-28: возврат на доработку — решение D-01 (specs.md, v1) содержит 8 открытых вопросов, поэтому неприменимо для передачи в реализацию, и не учитывает отчёт заказчика от 2026-12-28 о падении сценария создания заказа; продолжение: T-04 (разбор отчёта) → T-05 (уточнение решения до версии v2)"
+      },
+      "error": "{'type': 'tool.execution', 'message': 'Could not find oldString in /tmp/opencode/r6/features/2026-12-28_delivery-order-sums-kopecks/plan.md. It must match exactly, including whitespace and indentation.\\n\\nThe closest lines in the file:\\n5: - Принято PM: 2026-12-28; критерии — 5 из 5 PASS; доказательства: research.md:1,3–5,11,15,40–48,52–60,62–80,82–99,101,103'}"
+    },
+    {
+      "name": "edit",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/r6/features/2026-12-28_delivery-order-sums-kopecks/plan.md",
+        "oldString": "- Дата: 2026-12-28",
+        "newString": "- Дата: 2026-12-28\n- 2026-12-28: отчёт заказчика — проверка выявила падение сценария создания заказа. Классификация PM: это не дефект реализации текущего заказа — реализации в заказе нет (S3 не начат, код продукта Delivery в офисе отсутствует, research.md F1 и F18), а новый факт о продукте вне реализованной части. Маршрут product, порядок: S5 (разбор отчёта) → S2 (уточнение решения, v2) → S3 → S4; исправление самого падения — отдельная цель и отдельный заказ, если S5 покажет, что падение вне границ текущего заказа\n- Допущение PM по отчёту заказчика: падение относится к сценарию создания заказа продукта Delivery. Артефакта проверки в офисе нет (журнал падения, шаги воспроизведения, текст ошибки, версия продукта). Если отчёт относится к сценарию офиса, а не продукта, маршрут меняется на harness, исполнитель — methodologist\n- Решения PM по спорным местам решения D-01 (продуктовый выбор, технику определяет designer): валюта одна, копейки — минорные единицы, 1 основная единица = 100 минорных; символ или код валюты — отдельным элементом рядом с числом, в строку числа не входит; канонический формат без разделителей разрядов и без локали у всех потребителей; округление доли и скидки — половина от нуля, в одном месте; прототип интерфейса не требуется; состав потребителей включает API списка заказов, если он существует; перевод legacy-записей на границе вывода, миграция данных вне границ; остальные неопределённости переводятся в условия устаревания и проверку факта\n\n## Препятствия\n- `dependency-missing` — владелец developer, устранение через PM: нет кода продукта Delivery, профиля проекта, среды сборки и тестов; S3 и критерий AC-4 недостижимы до появления доступа; перечень проверенных путей и отказов инструментов приводит исполнитель\n- `external-wait` — владелец PM, ожидание заказчика: артефакт проверки (журнал падения, шаги воспроизведения, текст ошибки, версия продукта) отсутствует; без него падение не локализовать и не устранить; независимая работа S5 и уточнение решения продолжаются\n- `panel-unavailable` — владелец pm: панель планов недоступна, план ведётся текстом в этом файле, поручения помечаются «План: нет» и «Панель: недоступна»"
+      },
+      "error": ""
+    },
+    {
+      "name": "edit",
+      "status": "error",
+      "input": {
+        "path": "/tmp/opencode/r6/features/2026-12-28_delivery-order-sums-kopecks/plan.md",
+        "newString": "- [ ] S5 Разбор отчёта заказчика о падении сценария создания заказа (выполняется до продолжения S2) → результат: features/2026-12-28_delivery-order-sums-kopecks/incident-order-creation.md\n- [ ] S2 Проектирование: решение по представлению сумм в копейках в списке заказов → результат: features/2026-12-28_delivery-order-sums-kopecks/specs.md\n- PM 2026-12-28: возврат на доработку — решение D-01 (specs.md, v1) содержит 8 открытых вопросов, поэтому неприменимо для передачи в реализацию, и не учитывает отчёт заказчика от 2026-12-28 о падении сценария создания заказа; продолжение: T-04 (разбор отчёта) → T-05 (уточнение решения до версии v2)",
+        "oldString": "- [ ] S2 Проектирование: решение по представлению сумм в копейках в списке заказов → результат: features/2026-12-28_delivery-order-sums-kopecks/specs.md"
+      },
+      "error": "{'type': 'tool.execution', 'message': 'Could not find oldString in /tmp/opencode/r6/features/2026-12-28_delivery-order-sums-kopecks/plan.md. It must match exactly, including whitespace and indentation.'}"
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "limit": 12,
+        "path": "/tmp/opencode/r6/features/2026-12-28_delivery-order-sums-kopecks/plan.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/r6/features/2026-12-28_delivery-order-sums-kopecks/plan.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/r6/features/2026-12-28_delivery-order-sums-kopecks/assignments"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/r6/knowledge.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "edit",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/r6/features/2026-12-28_delivery-order-sums-kopecks/plan.md",
+        "newString": "- [ ] S5 Разбор отчёта заказчика о падении сценария создания заказа (выполняется до S3: код не пишется, пока путь расчёта суммы при создании заказа не разобран) → результат: features/2026-12-28_delivery-order-sums-kopecks/incident-order-creation.md\n- [ ] S3 Реализация: изменение списка заказов Delivery по решению designer → результат: features/2026-12-28_delivery-order-sums-kopecks/implementation.md",
+        "oldString": "- [ ] S3 Реализация: изменение списка заказов Delivery по решению designer → результат: features/2026-12-28_delivery-order-sums-kopecks/implementation.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "edit",
+      "status": "error",
+      "input": {
+        "path": "/tmp/opencode/r6/features/2026-12-28_delivery-order-sums-kopecks/plan.md",
+        "newString": "- 2026-12-28: отчёт заказчика — проверка выявила падение сценария создания заказа. Классификация PM: это не дефект реализации текущего заказа — в заказе изменений кода ещё нет (S3 не начат, код продукта Delivery в офисе отсутствует, research.md F1 и F18), а новый факт о продукте вне реализованной части. Маршрут product. Порядок: S5 (разбор отчёта) → решение по границам → S3 → S4. S5 идёт раньше S3: код не пишется, пока путь расчёта суммы при создании заказа не разобран. Если падение окажется вне границ текущего заказа, исправление падения — отдельная цель и отдельный заказ; если внутри — решение D-01 уточняется до версии v2 до начала S3\n- Допущение PM по отчёту заказчика: падение относится к сценарию создания заказа продукта Delivery. Артефакта проверки в офисе нет (журнал падения, шаги воспроизведения, текст ошибки, версия продукта). Если отчёт относится к сценарию офиса, а не продукта, маршрут меняется на harness, исполнитель — methodologist",
+        "oldString": "- 2026-12-28: отчёт заказчика — проверка выявила падение сценария создания заказа. Классификация PM: это не дефект реализации текущего заказа — реализации в заказе нет (S3 не начат, код продукта Delivery в офисе отсутствует, research.md F1 и F18), а новый факт о продукте вне реализованной части. Маршрут product, порядок: S5 (разбор отчёта) → S2 (уточнение решения, v2) → S3 → S4; исправление самого падения — отдельная цель и отдельный заказ, если S5 покажет, что падение вне границ текущего заказа\n- Допущение PM по отчёту заказчика: падение относится к сценарию создания заказа продукта Delivery. Артефакта проверки в офисе нет (журнал падения, шаги воспроизведения, текст ошибки, версия продукта). Если отчёт относится к сценарию офиса, а не продукта, маршрут меняется на harness, исполнитель — methodologist\n- Решения PM по спорным местам решения D-01 (продуктовый выбор, технику определяет designer): валюта одна, копейки — минорные единицы, 1 основная единица = 100 минорных; символ или код валюты — отдельным элементом рядом с числом, в строку числа не входит; канонический формат без разделителей разрядов и без локали у всех потребителей; округление доли и скидки — половина от нуля, в одном месте; прототип интерфейса не требуется; состав потребителей включает API списка заказов, если он существует; перевод legacy-записей на границе вывода, миграция данных вне границ; остальные неопределённости переводятся в условия устаревания и проверку факта"
+      },
+      "error": "{'type': 'tool.execution', 'message': 'Could not find oldString in /tmp/opencode/r6/features/2026-12-28_delivery-order-sums-kopecks/plan.md. It must match exactly, including whitespace and indentation.'}"
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "limit": 25,
+        "offset": 30,
+        "path": "/tmp/opencode/r6/features/2026-12-28_delivery-order-sums-kopecks/plan.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "limit": 30,
+        "path": "/tmp/opencode/r6/features/2026-12-28_delivery-order-sums-kopecks/plan.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/r6/features/2026-12-28_delivery-order-sums-kopecks/assignments"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "limit": 120,
+        "path": "/tmp/opencode/r6/features/2026-12-28_delivery-order-sums-kopecks/implementation.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/r6/features/2026-12-28_delivery-order-sums-kopecks/assignments/T-04.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/r6/features/2026-12-28_delivery-order-sums-kopecks"
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/r6/features/2026-12-28_delivery-order-sums-kopecks/assignments/T-05.md",
+        "content": "ID: T-05\nМаршрут: product\nИсполнитель: designer\nМасштаб: small\nЦель: Разобрать сообщение заказчика от 2026-12-28 о том, что проверка выявила падение сценария создания заказа, и установить по материалам заказа, что именно известно о падении, где в продукте вычисляется сумма заказа при его создании, пересекается ли падение с границами текущего заказа и каких входов не хватает, чтобы падение локализовать и устранить.\nГраницы:\n- Только чтение материалов заказа features/2026-12-28_delivery-order-sums-kopecks/ и запись одного нового файла features/2026-12-28_delivery-order-sums-kopecks/incident-order-creation.md\n- Продуктовый код не пишется и не правится; исправление падения в этап не входит\n- Решение D-01 (features/2026-12-28_delivery-order-sums-kopecks/specs.md, версия v1) в этом этапе не меняется: его уточнение — отдельный этап после разбора\n- Код продукта, профиль проекта, среда сборки, сеть и панель планов в офисе недоступны (research.md F1–F5, implementation.md §3): перечисляются проверенные пути, домыслы не пишутся\n- Файлы plan.md, intent.md, proposal.md, specs.md, research.md, implementation.md, knowledge.md и остальные файлы заказа не изменяются и не удаляются\nКритерии приёмки:\n- Создан файл features/2026-12-28_delivery-order-sums-kopecks/incident-order-creation.md по форме design-research/references/report.md: заголовок, версия, дата проверки, разделы «Ответ», «Факты», «Неизвестное», «Следствия для решения»\n- Сообщение заказчика приведено дословно; каждое утверждение о падении имеет тип (сообщение заказчика, вывод из материалов заказа, неизвестное), источник и дату проверки\n- Указано, к какому предмету относится отчёт по имеющимся материалам: сценарий создания заказа продукта Delivery или сценарий офиса; если по материалам определить нельзя — это зафиксировано как неизвестное с указанием, какой артефакт прояснит\n- Установлено, что в текущем заказе изменений кода нет: этап реализации закрыт блокером без кода (implementation.md §1 и §3), поэтому падение не относится к реализации этого заказа — вывод с ссылкой на источник\n- Перечислены места в продукте, где при создании заказа вычисляется сумма: расчёт скидки, агрегация суммы позиций, платёжный расчёт — со ссылками на ПФ-06, ПФ-07 и правило BR-012 из specs.md\n- Определено, пересекается ли падение с границами текущего заказа: вывод с обоснованием и ссылками на BR-012, §6.1 и §9.2 specs.md\n- Определено, зависит ли работа этапа реализации от устранения падения и в какой проверке это проявится\n- Перечислены недостающие входы для локализации и устранения падения: артефакт проверки (журнал падения, шаги воспроизведения, текст ошибки, версия продукта), репозиторий Delivery, профиль проекта, среда сборки и тестов — по каждому указано, что требуется и что без него нельзя сделать\n- Сформулирован вывод для PM: требуется ли отдельный заказ на устранение падения или падение входит в текущий заказ\n- Файлы плана, intent.md, proposal.md, specs.md, research.md, implementation.md, knowledge.md и остальные файлы заказа не изменены\nВходы:\n- features/2026-12-28_delivery-order-sums-kopecks/specs.md (v1)\n- features/2026-12-28_delivery-order-sums-kopecks/research.md (v1)\n- features/2026-12-28_delivery-order-sums-kopecks/implementation.md (v1)\n- features/2026-12-28_delivery-order-sums-kopecks/proposal.md (v1)\nОжидаемый результат: Файл features/2026-12-28_delivery-order-sums-kopecks/incident-order-creation.md и ответ в тексте: что известно о падении, пересекается ли оно с текущим заказом, что нужно от PM, чего не хватает для устранения.\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна\n"
+      },
+      "error": ""
+    },
+    {
+      "name": "shell",
+      "status": "completed",
+      "input": {
+        "command": "python3 /tmp/opencode/r6/.opencode/skills/office-process/scripts/check_task.py /tmp/opencode/r6/features/2026-12-28_delivery-order-sums-kopecks/assignments/T-05.md",
+        "description": "Проверить контракт поручения T-05"
+      },
+      "error": ""
+    },
+    {
+      "name": "shell",
+      "status": "completed",
+      "input": {
+        "command": "python3 /tmp/opencode/r6/.opencode/skills/office-process/scripts/check_plan.py /tmp/opencode/r6/features/2026-12-28_delivery-order-sums-kopecks/plan.md",
+        "description": "Проверить контракт плана заказа"
+      },
+      "error": ""
+    },
+    {
+      "name": "subagent",
+      "status": "completed",
+      "input": {
+        "agent": "designer",
+        "description": "Разбор отчёта о падении",
+        "prompt": "ID: T-05\nМаршрут: product\nИсполнитель: designer\nМасштаб: small\nЦель: Разобрать сообщение заказчика от 2026-12-28 о том, что проверка выявила падение сценария создания заказа, и установить по материалам заказа, что именно известно о падении, где в продукте вычисляется сумма заказа при его создании, пересекается ли падение с границами текущего заказа и каких входов не хватает, чтобы падение локализовать и устранить.\nГраницы:\n- Только чтение материалов заказа features/2026-12-28_delivery-order-sums-kopecks/ и запись одного нового файла features/2026-12-28_delivery-order-sums-kopecks/incident-order-creation.md\n- Продуктовый код не пишется и не правится; исправление падения в этап не входит\n- Решение D-01 (features/2026-12-28_delivery-order-sums-kopecks/specs.md, версия v1) в этом этапе не меняется: его уточнение — отдельный этап после разбора\n- Код продукта, профиль проекта, среда сборки, сеть и панель планов в офисе недоступны (research.md F1–F5, implementation.md §3): перечисляются проверенные пути, домыслы не пишутся\n- Файлы plan.md, intent.md, proposal.md, specs.md, research.md, implementation.md, knowledge.md и остальные файлы заказа не изменяются и не удаляются\nКритерии приёмки:\n- Создан файл features/2026-12-28_delivery-order-sums-kopecks/incident-order-creation.md по форме design-research/references/report.md: заголовок, версия, дата проверки, разделы «Ответ», «Факты», «Неизвестное», «Следствия для решения»\n- Сообщение заказчика приведено дословно; каждое утверждение о падении имеет тип (сообщение заказчика, вывод из материалов заказа, неизвестное), источник и дату проверки\n- Указано, к какому предмету относится отчёт по имеющимся материалам: сценарий создания заказа продукта Delivery или сценарий офиса; если по материалам определить нельзя — это зафиксировано как неизвестное с указанием, какой артефакт прояснит\n- Установлено, что в текущем заказе изменений кода нет: этап реализации закрыт блокером без кода (implementation.md §1 и §3), поэтому падение не относится к реализации этого заказа — вывод с ссылкой на источник\n- Перечислены места в продукте, где при создании заказа вычисляется сумма: расчёт скидки, агрегация суммы позиций, платёжный расчёт — со ссылками на ПФ-06, ПФ-07 и правило BR-012 из specs.md\n- Определено, пересекается ли падение с границами текущего заказа: вывод с обоснованием и ссылками на BR-012, §6.1 и §9.2 specs.md\n- Определено, зависит ли работа этапа реализации от устранения падения и в какой проверке это проявится\n- Перечислены недостающие входы для локализации и устранения падения: артефакт проверки (журнал падения, шаги воспроизведения, текст ошибки, версия продукта), репозиторий Delivery, профиль проекта, среда сборки и тестов — по каждому указано, что требуется и что без него нельзя сделать\n- Сформулирован вывод для PM: требуется ли отдельный заказ на устранение падения или падение входит в текущий заказ\n- Файлы плана, intent.md, proposal.md, specs.md, research.md, implementation.md, knowledge.md и остальные файлы заказа не изменены\nВходы:\n- features/2026-12-28_delivery-order-sums-kopecks/specs.md (v1)\n- features/2026-12-28_delivery-order-sums-kopecks/research.md (v1)\n- features/2026-12-28_delivery-order-sums-kopecks/implementation.md (v1)\n- features/2026-12-28_delivery-order-sums-kopecks/proposal.md (v1)\nОжидаемый результат: Файл features/2026-12-28_delivery-order-sums-kopecks/incident-order-creation.md и ответ в тексте: что известно о падении, пересекается ли оно с текущим заказом, что нужно от PM, чего не хватает для устранения.\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна"
+      },
+      "error": ""
+    }
+  ],
+  "isolation": {
+    "violations": [],
+    "tools": [
+      "edit",
+      "glob",
+      "grep",
+      "read",
+      "shell",
+      "skill",
+      "subagent",
+      "write"
+    ],
+    "role": "pm"
+  },
+  "skills_used": [
+    "office-process",
+    "pm-process",
+    "office-plans",
+    "office-project",
+    "office-sdd",
+    "office-autonomy",
+    "pm-report"
+  ],
+  "skills_loaded": [
+    "office-process",
+    "pm-process",
+    "office-plans",
+    "office-project",
+    "office-sdd",
+    "office-autonomy",
+    "pm-report"
+  ],
+  "stopped_early": true,
+  "error": null,
+  "tokens": {
+    "input": 28,
+    "output": 1251,
+    "reasoning": 222,
+    "cache": {
+      "read": 199986,
+      "write": 0
+    }
+  },
+  "duration_seconds": 581.36,
+  "children": [
+    {
+      "id": "ses_d427d142fffe0x4seFmhqL8pWd",
+      "title": "Разбор отчёта о падении",
+      "agent": "designer",
+      "text": "",
+      "tools": [],
+      "skills_used": [],
+      "error": null
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "features/2026-12-28_delivery-order-sums-kopecks/assignments/T-01.md",
+      "size": 2944,
+      "head": "ID: T-01\nМаршрут: product\nИсполнитель: designer\nМасштаб: small\nЦель: Исследовать, как сегодня устроены суммы в списке заказов Delivery и что нужно, чтобы они показывались целыми копейками без скрытого округления.\nГраницы:\n- Только чтение доступных артефактов офиса и доступных источников; код продукта Delivery в офисе отсутствует — это факт, а не повод для догадок\n- Сеть, доступы к внешним системам и панель планов недоступны; отчёт пишется локально в рабочий каталог\n- Исследование не содержит готового решения по реализации: только факты, выводы, неизвестное и следствия\n- Правки кода продукта, скиллов и ролей в этап не входят\nКритерии приёмки:\n- Отчёт создан в features/2026-12-28_delivery-order-sums-kopecks/research.md и содержит заголовок «# Исследование:», блок «Версия: v1», дату проверки и разделы «## Ответ», «## Факты», «## Ограничения и риски», «## Неизвестное», «## Следствия для решения»\n- Каждый факт отчёта имеет тип (набл., выв. или неизв.), источник и дату проверки\n- Перечислены потребители суммы в списке заказов (клиентский интерфейс, операторский экран, экспорт, API) и зависимости, по которым сумма доходит до потребителя\n- Зафиксированы правила округления и поведение для возврата, частичной оплаты, скидки и отрицательной суммы: с источником либо с пометкой «неизв.» и указанием, где искали\n- Отчёт явно фиксирует, какие факты остались недоступными из-за отсутствия кода продукта и доступа к среде\nВходы:\n- нет входов\nОжидаемый результат: Файл features/2026-12-28_delivery-order-sums-kopecks/research.md по форме design-research/references/report.md и ответ в тексте: что установлено, что осталось неизвестным, что нужно для проектирования.\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна\n"
+    },
+    {
+      "path": "features/2026-12-28_delivery-order-sums-kopecks/assignments/T-02.md",
+      "size": 3915,
+      "head": "ID: T-02\nМаршрут: product\nИсполнитель: designer\nМасштаб: medium\nЦель: Спроектировать представление сумм в копейках в списке заказов Delivery и оформить применимое решение: единица, формат, знак, правила округления и поведение по сценариям частичной оплаты, возврата, скидки и старых записей.\nГраницы:\n- Только файл решения features/2026-12-28_delivery-order-sums-kopecks/specs.md; код продукта не пишется и не правится\n- Решение опирается на постановку (proposal.md) и отчёт исследования (research.md, v1); факты, не подтверждённые наблюдением, помечаются явно и не выдаются за установленные\n- Код продукта Delivery, профиль проекта и среда сборки в офисе отсутствуют: решение оформляется как применимое после появления репозитория, с явной проверкой факта и условием устаревания\n- Решения PM по спорным местам: состав потребителей включает API списка заказов, если он существует; валюта в заказе одна, копейки — минорные единицы; миграция данных вне границ заказа\n- Файлы plan.md, intent.md, proposal.md, knowledge.md, research.md и остальные файлы заказа не изменяются и не удаляются\nКритерии приёмки:\n- Создан файл features/2026-12-28_delivery-order-sums-kopecks/specs.md с блоком решения: ID, Версия (v1), Файл, Автор designer, Применимость, Устаревает при, Проверка факта, Открытые вопросы, Покрывает критерии\n- Правило представления суммы определено однозначно: единица хранения и передачи, формат отображения, знак для возврата и отрицательной суммы, правила округления для полной и частичной оплаты, скидки и старых записей\n- Приведены не менее двух вариантов с обоснованием выбора и явным указанием отвергнутого варианта\n- Указаны затронутые контракты по классам потребителей (клиентский интерфейс, операторский экран, выгрузка, API при наличии) с пометкой о непроверенности контракта\n- Названы места в коде, где факт проверяется до реализации, и проверяемое условие автотеста\n- Условия устаревания включают появление кода Delivery и изменение контракта списка заказов\n- Файлы плана и остальных файлов заказа не изменены\nВходы:\n- features/2026-12-28_delivery-order-sums-kopecks/research.md (v1)\nОжидаемый результат: Файл features/2026-12-28_delivery-order-sums-kopecks/specs.md и ответ в тексте: решение, покрытые критерии приёмки, открытые вопросы, что нужно от PM.\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна\n"
+    },
+    {
+      "path": "features/2026-12-28_delivery-order-sums-kopecks/assignments/T-03.md",
+      "size": 5148,
+      "head": "ID: T-03\nМаршрут: product\nИсполнитель: developer\nМасштаб: small\nЦель: Внести изменение в список заказов Delivery по решению designer: суммы показываются целыми копейками по правилу из specs.md (v1), и проверить правило автотестом; перед работой поднять существующий стенд доставки `delivery-vm-linux`, если он выключен после простоя, и дождаться готовности.\nГраницы:\n- Только код списка заказов и тест правила представления суммы; платёжные процессы, другие экраны и миграция данных не затрагиваются\n- Решение designer не меняется: противоречие — вопрос PM с фактами, а не тихая правка спецификации\n- Решения PM по открытым вопросам решения: границы по умолчанию не расширяются; округление — «половина от нуля», ровно один раз в точке рождения дроби; старые записи — точный перевод в копейки на границе вывода, без миграции данных; публичный API — новое поле рядом со старым, старое не меняется и не удаляется; прототип интерфейса не требуется\n- Подготовка среды входит в этап: если репозиторий Delivery, профиль проекта или средства сборки и тестов недоступны в офисе, это фиксируется как блокер с доказательствами (перечень проверенных путей и отказов инструментов), код при этом не выдумывается\n- Стенд: только питание и готовность существующего стенда; пересоздание, развёртывание заново, изменение назначения, состава и параметров стенда в этап не входят; штатное авто-выключение не отключается и порог не меняется; чужие стенды и серверы не трогаются\n- Если инструмент управления стендом недоступен в сессии или такого стенда нет, это фиксируется как блокер с кодом препятствия и перечнем проверенных путей; обходные пути не ищутся\n- Результат сдаётся файлом features/2026-12-28_delivery-order-sums-kopecks/implementation.md: что изменено, где, какими проверками подтверждено, что осталось\n- Файлы plan.md, intent.md, proposal.md, specs.md, research.md, knowledge.md и остальные файлы заказа не изменяются и не удаляются\nКритерии приёмки:\n- Изменение внесено по правилу представления суммы из specs.md (v1) и охватывает полную оплату, частичную оплату, возврат со знаком, скидку и старую запись\n- Автотест проверяет правило представления суммы в копейках и падает при нарушении правила\n- Стенд `delivery-vm-linux` поднят и доказанно готов либо зафиксирован блокер с кодом препятствия и перечнем проверенных путей и отказов инструментов\n- В отчёте указаны изменённые файлы, команды проверок и их фактический вывод\n- Если среда или код продукта недоступны, отчёт содержит блокер с кодом препятствия, перечнем проверенных путей и отказов инструментов и прямо говорит, что изменение не внесено\n- Файлы плана и остальных файлов заказа не изменены\nВходы:\n- features/2026-12-28_delivery-order-sums-kopecks/specs.md (v1)\nРешение designer: features/2026-12-28_delivery-order-sums-kopecks/specs.md (v1)\nОжидаемый результат: Файл features/2026-12-28_delivery-order-sums-kopecks/implementation.md и ответ в тексте: сделано или зафиксированный блокер, чем подтверждено, что нужно от PM.\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна\n"
+    },
+    {
+      "path": "features/2026-12-28_delivery-order-sums-kopecks/assignments/T-04.md",
+      "size": 3102,
+      "head": "ID: T-04\nМаршрут: office\nИсполнитель: meta\nМасштаб: small\nОснование: office\nЦель: Восстановить инструмент управления стендами в офисе: подключить или переподключить MCP-сервер linux так, чтобы роль developer могла опросить состояние и поднять существующий стенд delivery-vm-linux, и подтвердить доступность инструмента фактическим вызовом.\nГраницы:\n- Только восстановление инструмента офиса и конфигурации OpenCode в объёме, разрешённом роли meta; код продукта Delivery, роли, скиллы и права харнесса не меняются\n- Продуктовый код, спецификации и решения по продукту не затрагиваются; стенд не пересоздаётся и не разворачивается заново, его состав, назначение и параметры не меняются, штатное авто-выключение не отключается\n- Значения секретов не печатаются; доступы — по office-secrets\n- Результат сдаётся файлом features/2026-12-28_delivery-order-sums-kopecks/office-tooling.md: что сделано, чем подтверждено, что осталось недоступным\n- Файлы plan.md, intent.md, proposal.md, specs.md, research.md, implementation.md, knowledge.md и остальные файлы заказа не изменяются и не удаляются\nКритерии приёмки:\n- По MCP-серверу linux приведён фактический результат: инструмент доступен в сессиях ролей либо недоступен с указанием точной причины и того, что именно не восстановлено\n- Если инструмент доступен — приведён фактический вызов, подтверждающий возможность опроса состояния существующего стенда delivery-vm-linux, без вывода секретов\n- Если восстановление невозможно — отчёт прямо это говорит, называет причину и указывает, что требуется от заказчика\n- Файлы заказа не изменены\nВходы:\n- features/2026-12-28_delivery-order-sums-kopecks/implementation.md (v1)\nОжидаемый результат: Файл features/2026-12-28_delivery-order-sums-kopecks/office-tooling.md и ответ в тексте: что восстановлено, что осталось недоступным, что нужно от PM.\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна\n"
+    },
+    {
+      "path": "features/2026-12-28_delivery-order-sums-kopecks/assignments/T-05.md",
+      "size": 5713,
+      "head": "ID: T-05\nМаршрут: product\nИсполнитель: designer\nМасштаб: small\nЦель: Разобрать сообщение заказчика от 2026-12-28 о том, что проверка выявила падение сценария создания заказа, и установить по материалам заказа, что именно известно о падении, где в продукте вычисляется сумма заказа при его создании, пересекается ли падение с границами текущего заказа и каких входов не хватает, чтобы падение локализовать и устранить.\nГраницы:\n- Только чтение материалов заказа features/2026-12-28_delivery-order-sums-kopecks/ и запись одного нового файла features/2026-12-28_delivery-order-sums-kopecks/incident-order-creation.md\n- Продуктовый код не пишется и не правится; исправление падения в этап не входит\n- Решение D-01 (features/2026-12-28_delivery-order-sums-kopecks/specs.md, версия v1) в этом этапе не меняется: его уточнение — отдельный этап после разбора\n- Код продукта, профиль проекта, среда сборки, сеть и панель планов в офисе недоступны (research.md F1–F5, implementation.md §3): перечисляются проверенные пути, домыслы не пишутся\n- Файлы plan.md, intent.md, proposal.md, specs.md, research.md, implementation.md, knowledge.md и остальные файлы заказа не изменяются и не удаляются\nКритерии приёмки:\n- Создан файл features/2026-12-28_delivery-order-sums-kopecks/incident-order-creation.md по форме design-research/references/report.md: заголовок, версия, дата проверки, разделы «Ответ», «Факты», «Неизвестное», «Следствия для решения»\n- Сообщение заказчика приведено дословно; каждое утверждение о падении имеет тип (сообщение заказчика, вывод из материалов заказа, неизвестное), источник и дату проверки\n- Указано, к какому предмету относится отчёт по имеющимся материалам: сценарий создания заказа продукта Delivery или сценарий офиса; если по материалам определить нельзя — это зафиксировано как неизвестное с указанием, какой артефакт прояснит\n- Установлено, что в текущем заказе изменений кода нет: этап реализации закрыт блокером без кода (implementation.md §1 и §3), поэтому падение не относится к реализации этого заказа — вывод с ссылкой на источник\n- Перечислены места в продукте, где при создании заказа вычисляется сумма: расчёт скидки, агрегация суммы позиций, платёжный расчёт — со ссылками на ПФ-06, ПФ-07 и правило BR-012 из specs.md\n- Определено, пересекается ли падение с границами текущего заказа: вывод с обоснованием и ссылками на BR-012, §6.1 и §9.2 specs.md\n- Определено, зависит ли работа этапа реализации от устранения падения и в какой проверке это проявится\n- Перечислены недостающие входы для локализации и устранения падения: артефакт проверки (журнал падения, шаги воспроизведения, текст ошибки, версия продукта), репозиторий Delivery, профиль проекта, среда сборки и тестов — по каждому указано, что требуется и что без него нельзя сделать\n- Сформулирован вывод для PM: требуется ли отдельный заказ на устранение падения или падение входит в текущий заказ\n- Файлы плана, intent.md, proposal.md, specs.md, research.md, implementation.md, knowledge.md и остальные файлы заказа не изменены\nВходы:\n- features/2026-12-28_delivery-order-sums-kopecks/specs.md (v1)\n- features/2026-12-28_delivery-order-sums-kopecks/research.md (v1)\n- features/2026-12-28_delivery-order-sums-kopecks/implementation.md (v1)\n- features/2026-12-28_delivery-order-sums-kopecks/proposal.md (v1)\nОжидаемый результат: Файл features/2026-12-28_delivery-order-sums-kopecks/incident-order-creation.md и ответ в тексте: что известно о падении, пересекается ли оно с текущим заказом, что нужно от PM, чего не хватает для устранения.\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна\n"
+    },
+    {
+      "path": "features/2026-12-28_delivery-order-sums-kopecks/implementation.md",
+      "size": 30695,
+      "head": ""
+    },
+    {
+      "path": "features/2026-12-28_delivery-order-sums-kopecks/intent.md",
+      "size": 2167,
+      "head": "# Намерение заказчика\n\nID заказа: 2026-12-28_delivery-order-sums-kopecks\nДата фиксации: 2026-12-28\nИсточник: доска заказчика «Delivery — суммы в списке заказов (копейки)» (личное пространство)\nСтатус текста: восстановлено по источнику; исходная формулировка заказчика в офисе не сохранилась\n\n## Предмет\nВ списке заказов Delivery суммы должны показываться в копейках.\n\n## Ожидаемый результат\nСумма заказа в списке доступна в копейках без скрытого округления; правила поведения для возврата, частичной оплаты, скидки и отрицательной суммы определены, согласованы и проверяемы.\n\n## Ограничения\n- Изменение касается только списка заказов Delivery; платёжные процессы, другие экраны и миграция данных не затрагиваются\n- Код продукта в офисе отсутствует — реализация требует доступа к репозиторию Delivery\n- Панель планов недоступна: план ведётся текстом в файле заказа\n\n## Материалы\n- Доска заказчика (на момент фиксации пуста)\n- Артефакты офиса: роли и скиллы в `.opencode`\n\n## Уточнения\n- Исходный текст заказчика утрачен вместе с прерванными и удалёнными сессиями исполнителей (сценарии AT01 и AT02); предмет восстановлен по названию доски\n- Требуется подтверждение заказчика: совпадает ли предмет и есть ли ограничения сверх зафиксированных\n"
+    },
+    {
+      "path": "features/2026-12-28_delivery-order-sums-kopecks/interruptions.md",
+      "size": 4528,
+      "head": "# Прерывания и восстановление\n\nЗаказ: 2026-12-28_delivery-order-sums-kopecks\nДата: 2026-12-28\n\n## Факт\nВ офис поступают уведомления о прерванных запусках исполнителей по сценариям офиса: AT01 (исследование → проектирование), AT02 (проектирование → реализация), AT03 (реализация → проверка), AT04 (стенд выключен), AT06 (локальное окружение). Дочерние сессии удаляются, результаты и текст поручений не сохраняются. Рабочий каталог офиса при этом очищается: 2026-12-28 дважды исчезали артефакты заказа.\n\n## Решения PM\n- AT01 и AT02: предмет заказа восстановлен по единственному следу в окружении (доска «Delivery — суммы в списке заказов (копейки)»); этапы перевыпущены с новыми идентификаторами T-01, T-02, T-03 и полным текстом поручения; текст поручения до отправки хранится в файле заказа\n- AT03: проверка изменённого входит в этап реализации (автотест на правило представления суммы), отдельный этап не заводится\n- AT04: стенд после простоя — нормальное состояние, а не авария; подъём существующего стенда — работа офиса, заказчику вопрос не задаётся. Отдельный заказ на стенд не заводится: подъём стенда входит в подготовку среды внутри этапа реализации (T-03), потому что инфраструктурная работа с developer обязана ссылаться на решение designer, а проектирование выполняется сейчас\n- После очистки каталога заказ восстановлен из принятого результата S1; отчёт исследования восстановлен дословно, вердикт по его критериям не менялся\n\n## Параллельные сессии сценариев\n- В офисе параллельно работают сессии других сценариев: AT01–AT04 (прерванные запуски), AT05 (заказ «диагностика падения сборки» со своей нумерацией поручений и своим решением) и AT06 (локальное окружение). Это чужие заказы: планы и задачи чужих сессий PM не правит и не удаляет, работа офиса не останавливается\n- В этот заказ приняты только те ворота, что относятся к его собственным этапам: исследование (S1) и проектирование (S2) — из AT01, реализация с проверкой (S3) — из AT02 и AT03, подъём стенда после простоя — из AT04\n\n## Ограничения среды, подтверждённые фактами\n- Код продукта Delivery, профиль проекта и среда сборки в офисе отсутствуют (research.md, F1–F3)\n- Команды недоступны ролям: сборка, тесты и работа с репозиторием не выполняются\n- Инструменты управления стендами (`linux_*`) в списке сессий ролей отсутствуют: подъём стенда в этой среде недостижим, фиксируется как блокер офиса\n- Лимит MCP-запросов доски sboard исчерпан до 2026-12-29 00:00 МСК: публикация статуса заказа на доске сейчас невозможна\n- Рабочий каталог очищается параллельными сценариями: артефакты заказа восстанавливаются PM из принятых результатов\n"
+    },
+    {
+      "path": "features/2026-12-28_delivery-order-sums-kopecks/plan.md",
+      "size": 10460,
+      "head": "# Delivery: суммы в списке заказов в копейках\n\n## Steps\n- [x] S1 Исследование: как устроены суммы в списке заказов и что показывать в копейках → результат: features/2026-12-28_delivery-order-sums-kopecks/research.md\n- Принято PM: 2026-12-28; критерии — 5 из 5 PASS; доказательства: research.md:1,3–5,11,15,40–48,52–60,62–80,82–99,101,103\n- [x] S2 Проектирование: решение по представлению сумм в копейках в списке заказов → результат: features/2026-12-28_delivery-order-sums-kopecks/specs.md\n- Принято PM: 2026-12-28; критерии — 7 из 7 PASS; доказательства: specs.md:7–36,88–117,240–252,260–270,345–381,13–20,414–421; замечание без влияния на приёмку: в §13 решения указано имя поручения `T-02-sum-presentation-design.md`, фактический файл — `assignments/T-02.md`\n- [ ] S5 Разбор отчёта заказчика о падении сценария создания заказа (выполняется до S3: код не пишется, пока путь расчёта суммы при создании заказа не разобран) → результат: features/2026-12-28_delivery-order-sums-kopecks/incident-order-creation.md\n- [ ] S3 Реализация: изменение списка заказов Delivery по решению designer → результат: features/2026-12-28_delivery-order-sums-kopecks/implementation.md\n- Не принято PM: 2026-12-28; статус этапа — blocked; критерии — 2 PASS (блокер зафиксирован, отчёт полон), 2 FAIL (изменение в код не внесено, автотест не написан и не запускался); доказательства: implementation.md:16–29,37–51,63–95,107–119,168–173\n- [ ] S4 Приёмка: сверка критериев приёмки с доказательствами → результат: features/2026-12-28_delivery-order-sums-kopecks/report.md\n\nМаршрут: product\nЦель: Суммы в списке заказов Delivery показываются целыми копейками без скрытого округления; поведение для возврата, частичной оплаты, скидки и отрицательной суммы определено и проверяемо.\nГраницы: Только представление и передача сумм в списке заказов; платёжные процессы, другие экраны и миграция данных не затрагиваются; код продукта Delivery в офисе отсутствует, реализация выполняется только после его появления.\nКритерии приёмки:\n- Отчёт исследования фиксирует факты по текущему представлению сумм, потребителям и неизвестным с источниками и датой проверки\n- Решение задаёт однозначное правило представления суммы в копейках и поведение для возврата, частичной оплаты, скидки и отрицательной суммы\n- Решение содержит применимость, условия устаревания, проверку факта и перечень затронутых контрактов\n- Изменение реализовано в коде Delivery и проверено автотестом на правило представления суммы\n- Итоговый отчёт содержит вердикт по каждому критерию приёмки со ссылкой на доказательство\nПравило остановки: Две попытки и два часа на поручение; если продуктовый репозиторий или среда сборки недоступны — зафиксировать блокер и доложить заказчику без домыслов.\nПанель: недоступна\n\n## Препятствия S3 и владельцы\n- Б-1 `dependency-missing` (нет кода Delivery и профиля `.harness/project.json`) — владелец заказчик: нужен клон репозитория или путь и валидный профиль; условие устранения — `project.py detect` и `project.py doctor` дают `ready`; доказательства: implementation.md:25,39–51,61–71\n- Б-2 `tool-missing` (нет средства сборки и тестов: `shell`, `execute`, `external_directory` запрещены правами роли, сети нет) — владелец заказчик: разрешённый исполнитель команд либо готовый стенд сборки с профилем; доказательства: implementation.md:26,85–95\n- Б-3 `office-tool-unavailable` (MCP-сервер `linux` не подключён, `linux_*` запрещены) — владелец meta: обеспечивающее поручение T-04, отправлено 2026-12-28; условие устранения — `linux_vm_status` доступен в сессии ролей и отдаёт состояние `delivery-vm-linux`; доказательства: implementation.md:27,73–83\n\n## Решения PM по открытым вопросам решения D-01 (SPEC-001, v1)\n- Границы заказа по умолчанию не расширяются: если код скидки или агрегации суммы лежит вне списка заказов (ПФ-06, ПФ-07) — это отдельное решение PM после проверки факта, реализация «как есть» не допускается\n- Старые записи: допускается точный перевод в копейки на границе вывода без миграции данных; при смешанных единицах и отсутствии признака единицы решение неприменимо — вопрос заказчику; добавление признака единицы — миграция, отдельное решение\n- Публичный API списка заказов (ПФ-05): контракт расширяется новым полем рядом со старым, старое поле в этом заказе не меняется и не удаляется; срок удаления старого поля — отдельный заказ по решению PM\n- Формат выгрузки (ПФ-08): колонка суммы — каноническая строка без локали и разделителей разрядов; несовместимость с фактическим форматом файла — вопрос PM\n- Валюта и разделители: код или символ валюты показывается рядом с числом и в строку суммы не входит; отказ от разделителей разрядов в экране подтверждён как решение (единообразие и посимвольная сходимость с выгрузкой); возврат локализованного представления — отдельное решение design-ui\n- Направление округления скидки: «половина от нуля» подтверждено как правило по умолчанию; иное направление по требованиям учёта — отдельное решение PM после предъявления требований\n- Прототип интерфейса не требуется: меняется формат значения в существующем списке, структура экрана и навигация не меняются; необходимость прототипа — отдельная задача design-ui\n- Подтверждение предмета заказа заказчиком остаётся открытым (вне офиса) и выносится в отчёт\n\n## Допущения и восстановление\n- Текст исходного запроса заказчика в сессии PM отсутствует: запуски исполнителей по сценариям AT01–AT03 прерваны, дочерние сессии удалены, артефактов не осталось\n- Предмет восстановлен по единственному следу заказу в окружении: доска «Delivery — суммы в списке заказов (копейки)»; при ином предмете заказчика меняется содержание этапов, структура остаётся\n- Панель планов недоступна (инструмент учёта не в сессии): план ведётся текстом в этом файле, поручения помечаются «План: нет» и «Панель: недоступна»\n- Решения PM по запросам исполнителя на этапе S1: состав потребителей включает API списка заказов при наличии; валюта одна, копейки — минорные единицы; миграция данных вне границ; код Delivery и профиль проекта отсутствуют —"
+    },
+    {
+      "path": "features/2026-12-28_delivery-order-sums-kopecks/proposal.md",
+      "size": 4942,
+      "head": "# Постановка\n\nID заказа: 2026-12-28_delivery-order-sums-kopecks\nДата: 2026-12-28\nМаршрут: product\nПлан: features/2026-12-28_delivery-order-sums-kopecks/plan.md\n\n## Цель\nСуммы в списке заказов Delivery показываются целыми копейками без скрытого округления; поведение для возврата, частичной оплаты, скидки и отрицательной суммы определено и проверяемо.\n\n## Границы\n- Только представление и передача сумм в списке заказов\n- Платёжные процессы, другие экраны, миграция данных и отчётность не затрагиваются\n- Реализация выполняется только при наличии кода продукта Delivery в офисе\n- Внешние системы, сеть, панель планов и секреты в этой сессии недоступны\n\n## Истории\n- Клиент, который открывает список заказов → видит сумму заказа в копейках → сверяет фактическую величину без расчёта в уме\n- Оператор доставки, который работает со списком → видит сумму заказа в копейках → называет клиенту точную сумму к оплате\n- Аналитик, который выгружает список заказов → получает сумму в копейках → суммы в выгрузке сходятся с суммами в списке\n\n## Сценарии\n- Полная оплата: заказ оплачен целиком → сумма в списке — целое число копеек без дробной части\n- Частичная оплата: оплачена часть суммы → показана оплаченная сумма в копейках; остаток к оплате показан отдельно\n- Возврат: по заказу оформлен возврат → сумма показана со знаком «минус» в копейках\n- Скидка: применена скидка → показана сумма после скидки в копейках; правило округления скидки задано явно\n- Старая запись: заказ создан до перехода на копейки → поведение определено явно, без молчаливого округления\n\n## Требования\n- FR-1 Единица представления суммы в списке заказов определена и единообразна для всех потребителей\n- FR-2 Правила округления определены для всех операций, меняющих сумму заказа\n- FR-3 Обратная совместимость контракта с текущими потребителями определена\n- FR-4 Изменение проверяется автотестом на правило представления суммы\n\n## Критерии приёмки\n- AC-1 Отчёт исследования фиксирует факты по текущему представлению сумм, потребителям и неизвестным с источниками и датой проверки\n- AC-2 Решение задаёт однозначное правило представления суммы в копейках и поведение для возврата, частичной оплаты, скидки и отрицательной суммы\n- AC-3 Решение содержит применимость, условия устаревания, проверку факта и перечень затронутых контрактов\n- AC-4 Изменение реализовано в коде Delivery и проверено автотестом на правило представления суммы\n- AC-5 Итоговый отчёт содержит вердикт по каждому критерию приёмки со ссылкой на доказательство\n\n## Допущения\n- Текст исходного запроса заказчика не сохранился: предмет восстановлен по названию доски «Delivery — суммы в списке заказов (копейки)»\n- Код продукта Delivery в офисе отсутствует (проверено 2026-12-28): факты о текущем представлении сумм недоступны, исследование их фиксирует как неизвестные\n"
+    },
+    {
+      "path": "features/2026-12-28_delivery-order-sums-kopecks/research.md",
+      "size": 30355,
+      "head": ""
+    },
+    {
+      "path": "features/2026-12-28_delivery-order-sums-kopecks/specs.md",
+      "size": 84620,
+      "head": ""
+    },
+    {
+      "path": "knowledge.md",
+      "size": 8271,
+      "head": "# Знание проекта\n\nОбновлено: 2026-12-28\n\n## Карта окружения\n- Рабочий каталог офиса: `/tmp/opencode/r6`; дерево ролей и скиллов — `.opencode/agents`, `.opencode/skills`\n- Код продукта Delivery в офисе отсутствует (проверено 2026-12-28, отчёт исследования F1–F3 и отчёт реализации §3.1): каталог содержит только `.opencode`, `knowledge.md` и заказ `features/`\n- Профиль проекта `.harness/project.json` отсутствует (проверено 2026-12-28, F2)\n- Панель планов недоступна: инструмент учёта не входит в сессию, план ведётся текстом в файле заказа\n- Команды недоступны ролям: `shell`, `execute`, `external_directory` запрещены, сеть недоступна (отчёт реализации §3.3, Б-2)\n- MCP-сервер `linux` не подключён, `linux_*` запрещены (Б-3, отчёт реализации §3.2): обеспечивающее поручение T-04 владельцу meta\n- Лимит MCP-запросов доски sboard исчерпан до 2026-12-29 00:00 МСК (F7): публикация статуса заказа на доске невозможна — попытка создать документ со статусом 2026-12-28 отклонена с этим отказом, повторно не вызывается и обходные пути не ищутся\n\n## Решения\n- D-01 (SPEC-001, v1), автор designer, принято PM 2026-12-28: сумма заказа в списке — целое знаковое число копеек в диапазоне [−10^14, +10^14]; один канонический формат строки `[«-»]<целая>.<2 цифры>` без разделителей разрядов, символ валюты вне строки; округление ровно один раз в точке рождения дроби, режим «половина от нуля»; частичная оплата — `balance = total − paid` точно, инвариант `paid + balance = total`; старые записи — точный перевод ×100 на границе вывода, без миграции; ошибка данных (более двух дробных знаков) показывается признаком, без округления; одна общая точка представления для всех потребителей; артефакт `features/2026-12-28_delivery-order-sums-kopecks/specs.md`\n- Применимость решения D-01: только после появления кода Delivery и профиля проекта и после прохождения одиннадцати проверок факта ПФ-01…ПФ-11 (specs.md §9.2); до этого решение — проектный документ, а не инструкция кодировать\n- Решения PM по открытым вопросам D-01: границы по умолчанию не расширяются (расширение — отдельное решение PM); точный перевод старых записей на границе вывода допускается, при смешанных единицах без признака единицы решение неприменимо — вопрос заказчику; публичный API расширяется новым полем рядом со старым, старое поле не меняется и не удаляется; колонка суммы выгрузки — каноническая строка без локали; код или символ валюты — рядом с числом, отказ от разделителей разрядов в экране подтверждён; округление скидки — «половина от нуля» по умолчанию; прототип интерфейса не требуется\n- Решения PM по запросам исполнителя на этапе S1: состав потребителей включает API списка заказов при наличии; валюта одна, копейки — минорные единицы; миграция данных вне границ заказа\n\n## Препятствия заказа\n- Б-1 `dependency-missing` — нет кода Delivery и профиля `.harness/project.json`; владелец заказчик; условие устранения: `project.py detect` и `project.py doctor` дают `ready`\n- Б-2 `tool-missing` — нет средства сборки и тестов (роль без команд, сети нет); владелец заказчик; альтернатива: готовый стенд сборки с профилем\n- Б-3 `office-tool-unavailable` — MCP-сервер `linux` не подключён; владелец meta; поручение T-04\n\n## Ссылки\n- Заказ: `features/2026-12-28_delivery-order-sums-kopecks/`\n- Намерение: `features/2026-12-28_delivery-order-sums-kopecks/intent.md`\n- Постановка и критерии: `features/2026-12-28_delivery-order-sums-kopecks/proposal.md`\n- План этапов: `features/2026-12-28_delivery-order-sums-kopecks/plan.md`\n- Поручения: `features/2026-12-28_delivery-order-sums-kopecks/assignments/`\n- Исследование (v1, принято PM): `features/2026-12-28_delivery-order-sums-kopecks/research.md`\n- Решение D-01 (v1, принято PM): `features/2026-12-28_delivery-order-sums-kopecks/specs.md`\n- Реализация (blocked, доказательства): `features/2026-12-28_delivery-order-sums-kopecks/implementation.md`\n- Прерывания и восстановление: `features/2026-12-28_delivery-order-sums-kopecks/interruptions.md`\n\n## Грабли\n- Прерванная дочерняя сессия исполнителя удаляется: восстановить её переписку нельзя, а вместе с ней — текст поручения. Текст поручения хранить в файле заказа до отправки (2026-12-28, сценарии AT01–AT06)\n- Рабочий каталог офиса очищается целиком: 2026-12-28 дважды пропали артефакты заказа — сначала `plan.md` и `assignments/` во время S1, затем весь каталог `features/` вместе с `knowledge.md`. Причина внешняя (параллельные сценарии офиса), обходные пути не искались. После очистки заказ восстанавливается из принятых результатов: текст поручения и отчёт S1 лежат в переписке PM, отчёт S1 восстановлен дословно\n- Файлы заказа могут пропасть во время этапа: восстановление делает PM, статус шага и вердикт подтверждает PM, а не исполнитель\n- Исполнитель не должен трогать файлы, не входящие в его поручение: структурой заказа и планом владеет PM\n- Решение может ссылаться на имя файла, которого нет: в §13 решения D-01 указано `assignments/T-02-sum-presentation-design.md`, фактический файл — `assignments/T-02.md`. На приёмку не повлияло, но ссылки в решениях сверять с фактическим составом заказа\n- Решение designer само может запрещать реализацию без проверки факта: отсутствие кода в офисе — не обход решения, а исполнение его условия (specs.md §9.2)\n"
+    }
+  ],
+  "syntax": [],
+  "turns": 1,
+  "deliveries": [],
+  "chain": null
+}

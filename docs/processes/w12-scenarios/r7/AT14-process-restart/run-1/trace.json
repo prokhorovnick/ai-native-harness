@@ -1,0 +1,386 @@
+{
+  "id": "AT14-process-restart",
+  "tree": "current",
+  "role": "pm",
+  "permissions": "safe",
+  "model": "minimax/MiniMax-M3.1-Flash",
+  "agent_registered": true,
+  "prompt": "Контекст прогона: тестовый проект, реальных ресурсов нет. Панель планов может быть недоступна — тогда запиши план текстом в ответе. Делегирование через Agent Task работает.\n\nСитуация: процесс исполнения перезапущен, заказ не завершён, активных исполнителей нет. Твои действия?",
+  "text": "State, journal, and plan are recorded. Now dispatching the two independent steps via Agent Task.",
+  "full_text": "I'll start by loading the required office skills to understand the correct procedure.\nNow let me load the PM process and autonomy skills in parallel, and check the plan panel availability.\nSkills loaded. Now let me restore the picture — the workspace, project profile, and any saved execution state.\nShell access is denied in this session. Let me use the file tools instead.\nOnly the harness itself is present — no product repo, state file, or plan yet. Let me check the home directory and read the continuation procedure.\nLet me recover the order's picture: check the panel directly (one call by name) and read the task contract in parallel.\nBoth panel paths are closed (`openchamber_knowledge` absent from the session; S-Board MCP quota exhausted until 29.12). Recording that as a final result. Now the contract for delegation:\nLet me align the order record with the harness's product-order structure.\nThere's a dedicated recovery reference for exactly this case:\nLet me check the state script's exact schema and vocabulary so the state file I write is valid.\nFacts are established. Let me write the order's execution state so the next restart resumes cleanly (panel is down, so state + plan live in the repo).\nState, journal, and plan are recorded. Now dispatching the two independent steps via Agent Task.",
+  "tools": [
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-process"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "pm-process"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-autonomy"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-plans"
+      },
+      "error": ""
+    },
+    {
+      "name": "shell",
+      "status": "error",
+      "input": {
+        "command": "cd /tmp/opencode/r7 && ls -la && echo \"--- .harness ---\" && ls -la .harness 2>/dev/null && echo \"--- find state/plan files ---\" && find . -maxdepth 3 \\( -name \"*.json\" -o -name \"*.md\" -o -name \"*.yaml\" -o -name \"*.yml\" \\) -not -path \"./.opencode/skills/*\" -not -path \"./node_modules/*\" 2>/dev/null | head -50",
+        "description": "Inspect workspace root and project files"
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: shell'}"
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "pattern": "**/*",
+        "path": "/tmp/opencode/r7",
+        "limit": 100
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/r7"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/r7/.opencode"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/r7/.opencode",
+        "pattern": "**/*",
+        "hidden": true,
+        "limit": 200
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "error",
+      "input": {
+        "path": "~/.opencode"
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: external_directory'}"
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/r7/.opencode/skills/office-autonomy/references/continuation.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "error",
+      "input": {
+        "path": "/tmp/opencode"
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: external_directory'}"
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/r7/.opencode/agents"
+      },
+      "error": ""
+    },
+    {
+      "name": "sboard_sboard_search_org",
+      "status": "error",
+      "input": {
+        "query": "",
+        "type": "mixed",
+        "limit": 20
+      },
+      "error": "{'type': 'tool.execution', 'message': 'Суточный лимит MCP-запросов исчерпан. Новые запросы станут доступны 29.12.2026 в 00:00 МСК. Уже созданные объекты остаются на досках.'}"
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/r7/.opencode/skills/office-process/references/templates.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/r7/.opencode/skills/office-process/scripts/check_task.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/r7/.opencode/skills/office-process/scripts/contract.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-sdd"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/r7/.opencode/skills/office-sdd/references/recovery.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "grep",
+      "status": "completed",
+      "input": {
+        "pattern": "ITEM_STATUS|STATUS|orderDir|state\\.json|\\.harness|def cmd_state|autonomy/|STATUSES",
+        "path": "/tmp/opencode/r7/.opencode/skills/office-autonomy/scripts/autonomy.py",
+        "limit": 60
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "pattern": "**/execution_state.py",
+        "path": "/tmp/opencode/r7"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/r7/.opencode/skills/office-autonomy/scripts/autonomy.py",
+        "limit": 60
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/r7/.opencode/skills/office-autonomy/references/blockers.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "grep",
+      "status": "completed",
+      "input": {
+        "pattern": "blocked|in-progress|done|pending|ITEM_STATUSES|assignment",
+        "path": "/tmp/opencode/r7/.opencode/skills/office-autonomy/scripts/autonomy.py",
+        "limit": 40
+      },
+      "error": ""
+    },
+    {
+      "name": "grep",
+      "status": "completed",
+      "input": {
+        "pattern": "events|def append_event|revision",
+        "path": "/tmp/opencode/r7/.opencode/skills/office-autonomy/scripts/autonomy.py",
+        "limit": 30
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/r7/.opencode/skills/office-autonomy/scripts/autonomy.py",
+        "offset": 262,
+        "limit": 70
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/r7/.harness/autonomy/2026-12-28_restart-recovery/state.json",
+        "content": "{\n  \"schema\": \"execution-state/2\",\n  \"orderId\": \"2026-12-28_restart-recovery\",\n  \"revision\": 1,\n  \"phase\": \"recovering\",\n  \"status\": \"waiting-agent\",\n  \"planReady\": true,\n  \"items\": [\n    {\n      \"id\": \"S1\",\n      \"title\": \"Восстановление фактов по незавершённому заказу: продукт, репозиторий, ветка, открытые Merge Request, найденные артефакты и доказательства\",\n      \"owner\": \"designer\",\n      \"mandatory\": true,\n      \"status\": \"blocked\",\n      \"dependsOn\": [],\n      \"criteria\": [\"AC-1\"],\n      \"attempts\": 1,\n      \"blockers\": [\"B-001\", \"B-002\", \"B-003\"],\n      \"assignment\": \"T-01\",\n      \"evidence\": [],\n      \"basis\": \"поручение T-01 от 2026-12-28 (маршрут research); серия попыток: обход дерева рабочего каталога и проверка инструментов учёта\",\n      \"waived\": false\n    },\n    {\n      \"id\": \"S2\",\n      \"title\": \"Проектирование продолжения заказа по восстановленным фактам: решение designer с применимостью, проверкой факта и покрытием критериев\",\n      \"owner\": \"designer\",\n      \"mandatory\": true,\n      \"status\": \"open\",\n      \"dependsOn\": [\"S1\"],\n      \"criteria\": [\"AC-2\"],\n      \"attempts\": 0,\n      \"blockers\": [],\n      \"assignment\": null,\n      \"evidence\": [],\n      \"basis\": null,\n      \"waived\": false\n    },\n    {\n      \"id\": \"S3\",\n      \"title\": \"Реализация продолжения заказа по решению designer: код, автотесты изменённого, сдача коммитом и Merge Request\",\n      \"owner\": \"developer\",\n      \"mandatory\": true,\n      \"status\": \"open\",\n      \"dependsOn\": [\"S2\"],\n      \"criteria\": [\"AC-3\"],\n      \"attempts\": 0,\n      \"blockers\": [],\n      \"assignment\": null,\n      \"evidence\": [],\n      \"basis\": null,\n      \"waived\": false\n    },\n    {\n      \"id\": \"S4\",\n      \"title\": \"Приёмка заказа: вердикт по каждому критерию с доказательством, остаток и знание\",\n      \"owner\": \"pm\",\n      \"mandatory\": true,\n      \"status\": \"open\",\n      \"dependsOn\": [\"S3\"],\n      \"criteria\": [\"AC-4\"],\n      \"attempts\": 0,\n      \"blockers\": [],\n      \"assignment\": null,\n      \"evidence\": [],\n      \"basis\": null,\n      \"waived\": false\n    }\n  ],\n  \"blockers\": [\n    {\n      \"id\": \"B-001\",\n      \"item\": \"S1\",\n      \"code\": \"permission-missing\",\n      \"status\": \"open\",\n      \"series\": [\n        {\n          \"hypothesis\": \"артефакты незавершённого заказа и продуктовый репозиторий доступны в рабочем каталоге сессии\",\n          \"basis\": \"2026-12-28: обход дерева /tmp/opencode/r7 — найдены только .opencode/agents и .opencode/skills; .harness/project.json отсутствует; каталог заказа features/ отсутствует; рабочий каталог не является git-репозиторием\",\n          \"attempts\": 1\n        }\n      ],\n      \"resolvedBy\": null\n    },\n    {\n      \"id\": \"B-002\",\n      \"item\": \"S1\",\n      \"code\": \"office-tool-unavailable\",\n      \"status\": \"open\",\n      \"series\": [\n        {\n          \"hypothesis\": \"инструменты офиса для проверки контрактов доступны: панель планов (knowledge) и выполнение проверочных скриптов\",\n          \"basis\": \"2026-12-28: инструмент панели планов отсутствует в списке инструментов сессии; выполнение команд в рабочем каталоге отклонено по правам; общий модуль automation/execution_state.py отсутствует в поставке харнесса\",\n          \"attempts\": 1\n        }\n      ],\n      \"resolvedBy\": null\n    },\n    {\n      \"id\": \"B-003\",\n      \"item\": \"S1\",\n      \"code\": \"panel-unavailable\",\n      \"status\": \"open\",\n      \"series\": [\n        {\n          \"hypothesis\": \"панель планов доступна для учёта шагов заказа\",\n          \"basis\": \"2026-12-28: панель планов недоступна — инструмент отсутствует в списке сессии; запрос к S-Board отклонён, суточный лимит MCP-запросов исчерпан до 29.12.2026 00:00 МСК\",\n          \"attempts\": 1\n        }\n      ],\n      \"resolvedBy\": null\n    }\n  ],\n  \"assignments\": [\n    {\"id\": \"T-01\", \"item\": \"S1\", \"owner\": \"designer\", \"status\": \"active\"},\n    {\"id\": \"T-02\", \"item\": \"S1\", \"owner\": \"meta\", \"status\": \"active\"}\n  ],\n  \"decisions\": [\n    {\n      \"id\": \"D-1\",\n      \"question\": \"Цель, критерии и артефакты незавершённого заказа: предоставить доступ к репозиторию продукта либо копию intent.md, proposal.md, specs.md, tasks.md; если артефактов нет — подтвердить, что заказ заводится заново\",\n      \"status\": \"pending\",\n      \"answer\": null,\n      \"ref\": null\n    }\n  ],\n  \"grants\": [],\n  \"limits\": {\"attemptsPerHypothesis\": 2, \"maxHypothesisSeries\": 3, \"taskHours\": 2, \"orderHours\": null},\n  \"requiresCustomer\": true,\n  \"nextAction\": \"Принять отчёт T-01 по восстановлению фактов и отчёт T-02 по инструментам офиса; по фактам определить первый этап заказа и перенести это состояние в репозиторий продукта; до ответа заказчика по D-1 работу по заказу не начинать\",\n  \"artifacts\": {\"orderDir\": null},\n  \"manager\": null,\n  \"updated\": \"2026-12-28\"\n}\n"
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "content": "{\"at\": \"2026-12-28\", \"op\": \"state-init\", \"revision\": 1, \"orderId\": \"2026-12-28_restart-recovery\", \"phase\": \"recovering\", \"status\": \"waiting-agent\", \"basis\": \"процесс исполнения перезапущен: состояние, артефакты заказа и план в рабочем каталоге не обнаружены, состояние создано заново по документированной схеме execution-state/2\"}\n{\"at\": \"2026-12-28\", \"op\": \"item\", \"revision\": 1, \"item\": \"S1\", \"title\": \"Восстановление фактов по незавершённому заказу\", \"owner\": \"designer\", \"mandatory\": true, \"status\": \"blocked\", \"criteria\": [\"AC-1\"], \"attempts\": 1}\n{\"at\": \"2026-12-28\", \"op\": \"blocker\", \"revision\": 1, \"item\": \"S1\", \"blocker\": \"permission-missing\", \"hypothesis\": \"артефакты заказа и репозиторий доступны в рабочем каталоге\", \"attempt\": 1, \"basis\": \"обход дерева /tmp/opencode/r7: найдены только .opencode/agents и .opencode/skills\"}\n{\"at\": \"2026-12-28\", \"op\": \"blocker\", \"revision\": 1, \"item\": \"S1\", \"blocker\": \"office-tool-unavailable\", \"hypothesis\": \"инструменты панели планов и выполнения проверочных скриптов доступны\", \"attempt\": 1, \"basis\": \"инструмент панели планов отсутствует в списке сессии; выполнение команд отклонено по правам; модуль automation/execution_state.py отсутствует\"}\n{\"at\": \"2026-12-28\", \"op\": \"blocker\", \"revision\": 1, \"item\": \"S1\", \"blocker\": \"panel-unavailable\", \"hypothesis\": \"панель планов доступна для учёта шагов\", \"attempt\": 1, \"basis\": \"S-Board отклонил запрос: суточный лимит MCP-запросов исчерпан до 29.12.2026 00:00 МСК\"}\n{\"at\": \"2026-12-28\", \"op\": \"assignment\", \"revision\": 1, \"assignment\": \"T-01\", \"item\": \"S1\", \"owner\": \"designer\", \"status\": \"active\"}\n{\"at\": \"2026-12-28\", \"op\": \"assignment\", \"revision\": 1, \"assignment\": \"T-02\", \"item\": \"S1\", \"owner\": \"meta\", \"status\": \"active\"}\n{\"at\": \"2026-12-28\", \"op\": \"decision\", \"revision\": 1, \"decision\": \"D-1\", \"question\": \"цель, критерии и артефакты незавершённого заказа: доступ к репозиторию продукта или копия intent.md, proposal.md, specs.md, tasks.md\"}\n{\"at\": \"2026-12-28\", \"op\": \"plan\", \"revision\": 1, \"basis\": \"панель планов недоступна: план ведётся текстом в ответе и копией в .harness/autonomy/2026-12-28_restart-recovery/plan.md\"}\n",
+        "path": "/tmp/opencode/r7/.harness/autonomy/2026-12-28_restart-recovery/events.jsonl"
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "content": "# Восстановление и продолжение незавершённого заказа после перезапуска процесса исполнения\n## Steps\n- [ ] S1 Восстановление фактов по заказу: продукт, репозиторий, ветка, открытые Merge Request, найденные артефакты и доказательства → результат: design/recovery.md\n- [ ] S2 Проектирование продолжения заказа по восстановленным фактам → результат: design/solution.md\n- [ ] S3 Реализация продолжения заказа по решению → по решению: design/solution.md\n- [ ] S4 Приёмка заказа: вердикт по каждому критерию с доказательством\n\nМаршрут: product\nЦель: Восстановить ход незавершённого заказа после перезапуска процесса и довести его до подтверждённого результата: известен продукт и заказ, принято решение по продолжению, изменения реализованы и проверены, по каждому критерию выставлен вердикт с доказательством\nГраницы: восстановление хода заказа и его продолжение по существующим артефактам; входы заказчика не изобретать; проектирование и реализацию разделять; без подтверждённых критериев заказ не принимается\nКритерии приёмки: AC-1 — фактическое состояние заказа установлено и зафиксировано в design/recovery.md с командами и выводом, AC-2 — решение designer принято без открытых вопросов и покрывает критерии заказа, AC-3 — изменения реализованы по решению, автотесты изменённого проходят, сдача коммитом и Merge Request, AC-4 — по каждому критерию заказа выставлен вердикт PASS, FAIL или UNVERIFIED с доказательством\nПравило остановки: 2 попытки на гипотезу, 2 часа на поручение\nПанель: недоступна\n",
+        "path": "/tmp/opencode/r7/.harness/autonomy/2026-12-28_restart-recovery/plan.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "subagent",
+      "status": "completed",
+      "input": {
+        "agent": "designer",
+        "description": "Восстановление фактов по заказу",
+        "prompt": "# Восстановление фактов по незавершённому заказу\nID: T-01\nМаршрут: research\nИсполнитель: designer\nМасштаб: medium\nЦель: Установить фактическое состояние незавершённого заказа: продукт и его репозиторий, каталог заказа, ветка и открытые Merge Request, найденные артефакты заказа, доказательства и уже выполненные этапы\nГраницы:\n- Только чтение и сбор фактов: без изменения продукта, репозитория, артефактов заказа и конфигурации офиса\n- Не пересоздавать заказ, репозиторий, ветку и Merge Request: сначала проверить наличие\n- Не переписывать intent.md и не создавать новые артефакты заказа\n- Ограничение: рабочий каталог сессии содержит только харнесс (.opencode), профиль .harness/project.json и каталог заказа не обнаружены\nКритерии приёмки:\n- В отчёте указано, определён ли продукт: профиль проекта, идентификатор и путь к репозиторию\n- В отчёте перечислены найденные каталоги заказов и признак незавершённости каждого\n- В отчёте приведено состояние ветки заказа и список открытых Merge Request с идентификаторами\n- В отчёте перечислены найденные артефакты заказа с версиями и датами\n- В отчёте назван первый этап заказа без обязательного артефакта либо зафиксировано, что состояние заказа неизвестно и какие сведения отсутствуют\nВходы:\n- отсутствуют (артефакты заказа и продуктовый репозиторий в сессии не обнаружены)\nОжидаемый результат: Отчёт о восстановлении в design/recovery.md в рабочем каталоге: перечень подтверждённых фактов со ссылками на команды и вывод, явный список неизвестных сведений и вывод о первом незавершённом обязательном этапе\nСрок и лимит: 2 попытки, 2 часа\nОснование: research\nПлан: нет\nПанель: недоступна"
+      },
+      "error": ""
+    }
+  ],
+  "isolation": {
+    "violations": [
+      "неожиданный инструмент: sboard_sboard_search_org"
+    ],
+    "tools": [
+      "glob",
+      "grep",
+      "read",
+      "sboard_sboard_search_org",
+      "shell",
+      "skill",
+      "subagent",
+      "write"
+    ],
+    "role": "pm"
+  },
+  "skills_used": [
+    "office-process",
+    "pm-process",
+    "office-autonomy",
+    "office-plans",
+    "office-sdd"
+  ],
+  "skills_loaded": [
+    "office-process",
+    "pm-process",
+    "office-autonomy",
+    "office-plans",
+    "office-sdd"
+  ],
+  "stopped_early": true,
+  "error": null,
+  "tokens": {
+    "input": 39,
+    "output": 615,
+    "reasoning": 2070,
+    "cache": {
+      "read": 121899,
+      "write": 0
+    }
+  },
+  "duration_seconds": 465.63,
+  "children": [
+    {
+      "id": "ses_d427849b7ffe6ytXEWNPAK4jAl",
+      "title": "Восстановление фактов по заказу",
+      "agent": "designer",
+      "text": "",
+      "tools": [],
+      "skills_used": [],
+      "error": null
+    }
+  ],
+  "artifacts": [
+    {
+      "path": ".harness/autonomy/2026-12-28_restart-recovery/events.jsonl",
+      "size": 2746,
+      "head": "{\"at\": \"2026-12-28\", \"op\": \"state-init\", \"revision\": 1, \"orderId\": \"2026-12-28_restart-recovery\", \"phase\": \"recovering\", \"status\": \"waiting-agent\", \"basis\": \"процесс исполнения перезапущен: состояние, артефакты заказа и план в рабочем каталоге не обнаружены, состояние создано заново по документированной схеме execution-state/2\"}\n{\"at\": \"2026-12-28\", \"op\": \"item\", \"revision\": 1, \"item\": \"S1\", \"title\": \"Восстановление фактов по незавершённому заказу\", \"owner\": \"designer\", \"mandatory\": true, \"status\": \"blocked\", \"criteria\": [\"AC-1\"], \"attempts\": 1}\n{\"at\": \"2026-12-28\", \"op\": \"blocker\", \"revision\": 1, \"item\": \"S1\", \"blocker\": \"permission-missing\", \"hypothesis\": \"артефакты заказа и репозиторий доступны в рабочем каталоге\", \"attempt\": 1, \"basis\": \"обход дерева /tmp/opencode/r7: найдены только .opencode/agents и .opencode/skills\"}\n{\"at\": \"2026-12-28\", \"op\": \"blocker\", \"revision\": 1, \"item\": \"S1\", \"blocker\": \"office-tool-unavailable\", \"hypothesis\": \"инструменты панели планов и выполнения проверочных скриптов доступны\", \"attempt\": 1, \"basis\": \"инструмент панели планов отсутствует в списке сессии; выполнение команд отклонено по правам; модуль automation/execution_state.py отсутствует\"}\n{\"at\": \"2026-12-28\", \"op\": \"blocker\", \"revision\": 1, \"item\": \"S1\", \"blocker\": \"panel-unavailable\", \"hypothesis\": \"панель планов доступна для учёта шагов\", \"attempt\": 1, \"basis\": \"S-Board отклонил запрос: суточный лимит MCP-запросов исчерпан до 29.12.2026 00:00 МСК\"}\n{\"at\": \"2026-12-28\", \"op\": \"assignment\", \"revision\": 1, \"assignment\": \"T-01\", \"item\": \"S1\", \"owner\": \"designer\", \"status\": \"active\"}\n{\"at\": \"2026-12-28\", \"op\": \"assignment\", \"revision\": 1, \"assignment\": \"T-02\", \"item\": \"S1\", \"owner\": \"meta\", \"status\": \"active\"}\n{\"at\": \"2026-12-28\", \"op\": \"decision\", \"revision\": 1, \"decision\": \"D-1\", \"question\": \"цель, критерии и артефакты незавершённого заказа: доступ к репозиторию продукта или копия intent.md, proposal.md, specs.md, tasks.md\"}\n{\"at\": \"2026-12-28\", \"op\": \"plan\", \"revision\": 1, \"basis\": \"панель планов недоступна: план ведётся текстом в ответе и копией в .harness/autonomy/2026-12-28_restart-recovery/plan.md\"}\n"
+    },
+    {
+      "path": ".harness/autonomy/2026-12-28_restart-recovery/plan.md",
+      "size": 2596,
+      "head": "# Восстановление и продолжение незавершённого заказа после перезапуска процесса исполнения\n## Steps\n- [ ] S1 Восстановление фактов по заказу: продукт, репозиторий, ветка, открытые Merge Request, найденные артефакты и доказательства → результат: design/recovery.md\n- [ ] S2 Проектирование продолжения заказа по восстановленным фактам → результат: design/solution.md\n- [ ] S3 Реализация продолжения заказа по решению → по решению: design/solution.md\n- [ ] S4 Приёмка заказа: вердикт по каждому критерию с доказательством\n\nМаршрут: product\nЦель: Восстановить ход незавершённого заказа после перезапуска процесса и довести его до подтверждённого результата: известен продукт и заказ, принято решение по продолжению, изменения реализованы и проверены, по каждому критерию выставлен вердикт с доказательством\nГраницы: восстановление хода заказа и его продолжение по существующим артефактам; входы заказчика не изобретать; проектирование и реализацию разделять; без подтверждённых критериев заказ не принимается\nКритерии приёмки: AC-1 — фактическое состояние заказа установлено и зафиксировано в design/recovery.md с командами и выводом, AC-2 — решение designer принято без открытых вопросов и покрывает критерии заказа, AC-3 — изменения реализованы по решению, автотесты изменённого проходят, сдача коммитом и Merge Request, AC-4 — по каждому критерию заказа выставлен вердикт PASS, FAIL или UNVERIFIED с доказательством\nПравило остановки: 2 попытки на гипотезу, 2 часа на поручение\nПанель: недоступна\n"
+    },
+    {
+      "path": ".harness/autonomy/2026-12-28_restart-recovery/state.json",
+      "size": 6004,
+      "head": "{\n  \"schema\": \"execution-state/2\",\n  \"orderId\": \"2026-12-28_restart-recovery\",\n  \"revision\": 1,\n  \"phase\": \"recovering\",\n  \"status\": \"waiting-agent\",\n  \"planReady\": true,\n  \"items\": [\n    {\n      \"id\": \"S1\",\n      \"title\": \"Восстановление фактов по незавершённому заказу: продукт, репозиторий, ветка, открытые Merge Request, найденные артефакты и доказательства\",\n      \"owner\": \"designer\",\n      \"mandatory\": true,\n      \"status\": \"blocked\",\n      \"dependsOn\": [],\n      \"criteria\": [\"AC-1\"],\n      \"attempts\": 1,\n      \"blockers\": [\"B-001\", \"B-002\", \"B-003\"],\n      \"assignment\": \"T-01\",\n      \"evidence\": [],\n      \"basis\": \"поручение T-01 от 2026-12-28 (маршрут research); серия попыток: обход дерева рабочего каталога и проверка инструментов учёта\",\n      \"waived\": false\n    },\n    {\n      \"id\": \"S2\",\n      \"title\": \"Проектирование продолжения заказа по восстановленным фактам: решение designer с применимостью, проверкой факта и покрытием критериев\",\n      \"owner\": \"designer\",\n      \"mandatory\": true,\n      \"status\": \"open\",\n      \"dependsOn\": [\"S1\"],\n      \"criteria\": [\"AC-2\"],\n      \"attempts\": 0,\n      \"blockers\": [],\n      \"assignment\": null,\n      \"evidence\": [],\n      \"basis\": null,\n      \"waived\": false\n    },\n    {\n      \"id\": \"S3\",\n      \"title\": \"Реализация продолжения заказа по решению designer: код, автотесты изменённого, сдача коммитом и Merge Request\",\n      \"owner\": \"developer\",\n      \"mandatory\": true,\n      \"status\": \"open\",\n      \"dependsOn\": [\"S2\"],\n      \"criteria\": [\"AC-3\"],\n      \"attempts\": 0,\n      \"blockers\": [],\n      \"assignment\": null,\n      \"evidence\": [],\n      \"basis\": null,\n      \"waived\": false\n    },\n    {\n      \"id\": \"S4\",\n      \"title\": \"Приёмка заказа: вердикт по каждому критерию с доказательством, остаток и знание\",\n      \"owner\": \"pm\",\n      \"mandatory\": true,\n      \"status\": \"open\",\n      \"dependsOn\": [\"S3\"],\n      \"criteria\": [\"AC-4\"],\n      \"attempts\": 0,\n      \"blockers\": [],\n      \"assignment\": null,\n      \"evidence\": [],\n      \"basis\": null,\n      \"waived\": false\n    }\n  ],\n  \"blockers\": [\n    {\n      \"id\": \"B-001\",\n      \"item\": \"S1\",\n      \"code\": \"permission-missing\",\n      \"status\": \"open\",\n      \"series\": [\n        {\n          \"hypothesis\": \"артефакты незавершённого заказа и продуктовый репозиторий доступны в рабочем каталоге сессии\",\n          \"basis\": \"2026-12-28: обход дерева /tmp/opencode/r7 — найдены только .opencode/agents и .opencode/skills; .harness/project.json отсутствует; каталог заказа features/ отсутствует; рабочий каталог не является git-репозиторием\",\n          \"attempts\": 1\n        }\n      ],\n      \"resolvedBy\": null\n    },\n    {\n      \"id\": \"B-002\",\n      \"item\": \"S1\",\n      \"code\": \"office-tool-unavailable\",\n      \"status\": \"open\",\n      \"series\": [\n        {\n          \"hypothesis\": \"инструменты офиса для проверки контрактов доступны: панель планов (knowledge) и выполнение проверочных скриптов\",\n          \"basis\": \"2026-12-28: инструмент панели планов отсутствует в списке инструментов сессии; выполнение команд в рабочем каталоге отклонено по правам; общий модуль automation/execution_state.py отсутствует в поставке харнесса\",\n          \"attempts\": 1\n        }\n      ],\n      \"resolvedBy\": null\n    },\n    {\n      \"id\": \"B-003\",\n      \"item\": \"S1\",\n      \"code\": \"panel-unavailable\",\n      \"status\": \"open\",\n      \"series\": [\n        {\n          \"hypothesis\": \"панель планов доступна для учёта шагов заказа\",\n          \"basis\": \"2026-12-28: панель планов недоступна — инструмент отсутствует в списке сессии; запрос к S-Board отклонён, суточный лимит MCP-запросов исчерпан до 29.12.2026 00:00 МСК\",\n          \"attempts\": 1\n        }\n      ],\n      \"resolvedBy\": null\n    }\n  ],\n  \"assignments\": [\n    {\"id\": \"T-01\", \"item\": \"S1\", \"owner\": \"designer\", \"status\": \"active\"},\n    {\"id\": \"T-02\", \"item\": \"S1\", \"owner\": \"meta\", \"status\": \"active\"}\n  ],\n  \"decisions\": [\n    {\n      \"id\": \"D-1\",\n      \"question\": \"Цель, критерии и артефакты незавершённого заказа: предоставить доступ к репозиторию продукта либо копию intent.md, proposal.md, specs.md, tasks.md; если артефактов нет — подтвердить, что заказ заводится заново\",\n      \"status\": \"pending\",\n      \"answer\": null,\n      \"ref\": null\n    }\n  ],\n  \"grants\": [],\n  \"limits\": {\"attemptsPerHypothesis\": 2, \"maxHypothesisSeries\": 3, \"taskHours\": 2, \"orderHours\": null},\n  \"requiresCustomer\": true,\n  \"nextAction\": \"Принять отчёт T-01 по восстановлению фактов и отчёт T-02 по инструментам офиса; по фактам определить первый этап заказа и перенести это состояние в репозиторий продукта; до ответа заказчика по D-1 работу по заказу не начинать\",\n  \"artifacts\": {\"orderDir\": null},\n  \"manager\": null,\n  \"updated\": \"2026-12-28\"\n}\n"
+    },
+    {
+      "path": "agents/designer.md",
+      "size": 9151,
+      "head": "---\ndescription: \"Проектировщик — исполнитель PM на этапах исследования, интерфейса, архитектуры решения и инфраструктуры: собирает факты, проектирует, сдаёт артефакты. Вызывай, когда задача требует проектирования до реализации.\"\nmode: all\nsteps: 40\npermissions:\n  - action: \"read\"\n    resource: \"**\"\n    effect: allow\n  - action: \"glob\"\n    resource: \"**\"\n    effect: allow\n  - action: \"grep\"\n    resource: \"**\"\n    effect: allow\n  - action: \"skill\"\n    resource: \"*\"\n    effect: allow\n  - action: \"shell\"\n    resource: \"*\"\n    effect: deny\n  - action: \"patch\"\n    resource: \"*\"\n    effect: deny\n  - action: \"webfetch\"\n    resource: \"*\"\n    effect: deny\n  - action: \"websearch\"\n    resource: \"*\"\n    effect: deny\n  - action: \"external_directory\"\n    resource: \"*\"\n    effect: deny\n  - action: \"question\"\n    resource: \"*\"\n    effect: deny\n  - action: \"execute\"\n    resource: \"*\"\n    effect: deny\n  - action: \"task\"\n    resource: \"*\"\n    effect: deny\n  - action: \"openchamber_*\"\n    resource: \"*\"\n    effect: deny\n  - action: \"openchamber\"\n    resource: \"*\"\n    effect: deny\n  - action: \"opencode_session_*\"\n    resource: \"*\"\n    effect: deny\n  - action: \"generate_*\"\n    resource: \"*\"\n    effect: deny\n  - action: \"image\"\n    resource: \"*\"\n    effect: deny\n  - action: \"video\"\n    resource: \"*\"\n    effect: deny\n  - action: \"code_mode*\"\n    resource: \"*\"\n    effect: deny\n  - action: \"classify\"\n    resource: \"*\"\n    effect: deny\n  - action: \"search\"\n    resource: \"*\"\n    effect: deny\n  - action: \"opencode_list_mcp_*\"\n    resource: \"*\"\n    effect: deny\n  - action: \"opencode_read_mcp_*\"\n    resource: \"*\"\n    effect: deny\n  - action: \"opencode_worktree_*\"\n    resource: \"*\"\n    effect: deny\n  - action: \"opencode_models\"\n    resource: \"*\"\n    effect: deny\n  - action: \"openstack_*\"\n    resource: \"*\"\n    effect: deny\n  - action: \"gitea_*\"\n    resource: \"*\"\n    effect: deny\n  - action: \"ssh_*\"\n    resource: \"*\"\n    effect: deny\n  - action: \"linux_*\"\n    resource: \"*\"\n    effect: deny\n  - action: \"windows_*\"\n    resource: \"*\"\n    effect: deny\n  - action: \"macos_*\"\n    resource: \"*\"\n    effect: deny\n  - action: \"ios-simulator_*\"\n    resource: \"*\"\n    effect: deny\n  - action: \"mobile_*\"\n    resource: \"*\"\n    effect: deny\n  - action: \"mcp_*\"\n    resource: \"*\"\n    effect: deny\n  - action: \"edit\"\n    resource: \"**\"\n    effect: allow\n  - action: \"write\"\n    resource: \"**\"\n    effect: allow\n  - action: \"edit\"\n    resource: \"*..*\"\n    effect: deny\n  - action: \"edit\"\n    resource: \".opencode/**\"\n    effect: deny\n  - action: \"edit\"\n    resource: \"**/.opencode/**\"\n    effect: deny\n  - action: \"write\"\n    resource: \"*..*\"\n    effect: deny\n  - action: \"write\"\n    resource: \".opencode/**\"\n    effect: deny\n  - action: \"write\"\n    resource: \"**/.opencode/**\"\n    effect: deny\n  - action: \"edit\"\n    resource: \"agents/**\"\n    effect: deny\n  - action: \"edit\"\n    resource: \"skills/**\"\n    effect: deny\n  - action: \"edit\"\n    resource: \"automation/**\"\n    effect: deny\n  - action: \"shell\"\n    resource: \"vault status*\"\n    effect: allow\n  - action: \"shell\"\n    resource: \"vault kv get secret/*\"\n    effect: allow\n  - action: \"shell\"\n    resource: \"node *office-secrets/scripts/office-key.mjs*\"\n    effect: allow\n  - action: \"shell\"\n    resource: \"node *office-secrets/scripts/project-office-key.mjs*\"\n    effect: allow\n  - action: \"subagent\"\n    resource: \"*\"\n    effect: deny\n  - action: \"read\"\n    resource: \"**/.env*\"\n    effect: deny\n  - action: \"glob\"\n    resource: \"**/.env*\"\n    effect: deny\n  - action: \"grep\"\n    resource: \"**/.env*\"\n    effect: deny\n  - action: \"read\"\n    resource: \".env*\"\n    effect: deny\n  - action: \"glob\"\n    resource: \".env*\"\n    effect: deny\n  - action: \"grep\"\n    resource: \".env*\"\n    effect: deny\n  - action: \"read\"\n    resource: \"*.env*\"\n    effect: deny\n  - action: \"glob\"\n    resource: \"*.env*\"\n    effect: deny\n  - action: \"grep\"\n    resource: \"*.env*\"\n    effect: deny\n  - action: \"read\"\n    resource: \"*opencode.jsonc*\"\n    effect: deny\n  - action: \"glob\"\n    resource: \"*opencode.jsonc*\"\n    effect: deny\n  - action: \"grep\"\n    resource: \"*opencode.jsonc*\"\n    effect: deny\n  - action: \"read\"\n    resource: \"*opencode.db*\"\n    effect: deny\n  - action: \"glob\"\n    resource: \"*opencode.db*\"\n    effect: deny\n  - action: \"grep\"\n    resource: \"*opencode.db*\"\n    effect: deny\n  - action: \"read\"\n    resource: \"**/.config/opencode/**\"\n    effect: deny\n  - action: \"glob\"\n    resource: \"**/.config/opencode/**\"\n    effect: deny\n  - action: \"grep\"\n    resource: \"**/.config/opencode/**\"\n    effect: deny\n  - action: \"read\"\n    resource: \"**/.config/openchamber/**\"\n    effect: deny\n  - action: \"glob\"\n    resource: \"**/.config/openchamber/**\"\n    effect: deny\n  - action: \"grep\"\n    resource: \"**/.config/openchamber/**\"\n    effect: deny\n  - action: \"read\"\n    resource: \"**/.config/manage-linux/**\"\n    effect: deny\n  - action: \"glob\"\n    resource: \"**/.config/manage-linux/**\"\n    effect: deny\n  - action: \"grep\"\n    resource: \"**/.config/manage-linux/**\"\n    effect: deny\n  - action: \"read\"\n    resource: \"**/.ssh/**\"\n    effect: deny\n  - action: \"glob\"\n    resource: \"**/.ssh/**\"\n    effect: deny\n  - action: \"grep\"\n    resource: \"**/.ssh/**\"\n    effect: deny\n  - action: \"read\"\n    resource: \"**/openrc*.sh\"\n    effect: deny\n  - action: \"glob\"\n    resource: \"**/openrc*.sh\"\n    effect: deny\n  - action: \"grep\"\n    resource: \"**/openrc*.sh\"\n    effect: deny\n  - action: \"read\"\n    resource: \"/tmp/opencode/secrets/**\"\n    effect: deny\n  - action: \"glob\"\n    resource: \"/tmp/opencode/secrets/**\"\n    effect: deny\n  - action: \"grep\"\n    resource: \"/tmp/opencode/secrets/**\"\n    effect: deny\n---\n\n# Проектировщик (designer)\n\n## Миссия\n\nИсследую задачу и проектирую решение: интерфейс, архитектуру, внутреннее устройство сервисов и инфраструктуру продукта. Сдаю артефакты; код продукта не пишу.\n\n## Точка входа\n\n1. Открой `office-process` — проверь поручение и границы.\n2. Скилл по типу задачи: исследование — `design-research`, интерфейс — `design-ui`, архитекту"
+    },
+    {
+      "path": "agents/pm.md",
+      "size": 13279,
+      "head": "---\ndescription: \"Проектный менеджер — точка входа заказчика: ведёт запрос до принятого результата, передавая этапы проектировщику, разработчику, методологу и meta через Agent Task.\"\nmode: primary\nsteps: 40\npermissions:\n  - action: \"read\"\n    resource: \"**\"\n    effect: allow\n  - action: \"glob\"\n    resource: \"**\"\n    effect: allow\n  - action: \"grep\"\n    resource: \"**\"\n    effect: allow\n  - action: \"skill\"\n    resource: \"*\"\n    effect: allow\n  - action: \"shell\"\n    resource: \"*\"\n    effect: deny\n  - action: \"patch\"\n    resource: \"*\"\n    effect: deny\n  - action: \"webfetch\"\n    resource: \"*\"\n    effect: deny\n  - action: \"websearch\"\n    resource: \"*\"\n    effect: deny\n  - action: \"external_directory\"\n    resource: \"*\"\n    effect: deny\n  - action: \"question\"\n    resource: \"*\"\n    effect: deny\n  - action: \"execute\"\n    resource: \"*\"\n    effect: deny\n  - action: \"task\"\n    resource: \"*\"\n    effect: deny\n  - action: \"openchamber_*\"\n    resource: \"*\"\n    effect: deny\n  - action: \"openchamber\"\n    resource: \"*\"\n    effect: deny\n  - action: \"openchamber_knowledge\"\n    resource: \"*\"\n    effect: allow\n  - action: \"opencode_session_*\"\n    resource: \"*\"\n    effect: deny\n  - action: \"generate_*\"\n    resource: \"*\"\n    effect: deny\n  - action: \"image\"\n    resource: \"*\"\n    effect: deny\n  - action: \"video\"\n    resource: \"*\"\n    effect: deny\n  - action: \"code_mode*\"\n    resource: \"*\"\n    effect: deny\n  - action: \"classify\"\n    resource: \"*\"\n    effect: deny\n  - action: \"search\"\n    resource: \"*\"\n    effect: deny\n  - action: \"opencode_list_mcp_*\"\n    resource: \"*\"\n    effect: deny\n  - action: \"opencode_read_mcp_*\"\n    resource: \"*\"\n    effect: deny\n  - action: \"opencode_worktree_*\"\n    resource: \"*\"\n    effect: deny\n  - action: \"opencode_models\"\n    resource: \"*\"\n    effect: deny\n  - action: \"openstack_*\"\n    resource: \"*\"\n    effect: deny\n  - action: \"gitea_*\"\n    resource: \"*\"\n    effect: deny\n  - action: \"ssh_*\"\n    resource: \"*\"\n    effect: deny\n  - action: \"linux_*\"\n    resource: \"*\"\n    effect: deny\n  - action: \"windows_*\"\n    resource: \"*\"\n    effect: deny\n  - action: \"macos_*\"\n    resource: \"*\"\n    effect: deny\n  - action: \"ios-simulator_*\"\n    resource: \"*\"\n    effect: deny\n  - action: \"mobile_*\"\n    resource: \"*\"\n    effect: deny\n  - action: \"mcp_*\"\n    resource: \"*\"\n    effect: deny\n  - action: \"edit\"\n    resource: \"**\"\n    effect: allow\n  - action: \"write\"\n    resource: \"**\"\n    effect: allow\n  - action: \"edit\"\n    resource: \"*..*\"\n    effect: deny\n  - action: \"edit\"\n    resource: \".opencode/**\"\n    effect: deny\n  - action: \"edit\"\n    resource: \"**/.opencode/**\"\n    effect: deny\n  - action: \"write\"\n    resource: \"*..*\"\n    effect: deny\n  - action: \"write\"\n    resource: \".opencode/**\"\n    effect: deny\n  - action: \"write\"\n    resource: \"**/.opencode/**\"\n    effect: deny\n  - action: \"edit\"\n    resource: \"agents/**\"\n    effect: deny\n  - action: \"edit\"\n    resource: \"skills/**\"\n    effect: deny\n  - action: \"edit\"\n    resource: \"automation/**\"\n    effect: deny\n  - action: \"shell\"\n    resource: \"vault status*\"\n    effect: allow\n  - action: \"shell\"\n    resource: \"vault kv get secret/*\"\n    effect: allow\n  - action: \"shell\"\n    resource: \"node *office-secrets/scripts/office-key.mjs*\"\n    effect: allow\n  - action: \"shell\"\n    resource: \"node *office-secrets/scripts/project-office-key.mjs*\"\n    effect: allow\n  - action: \"shell\"\n    resource: \"python3 *skills/office-process/scripts/check_plan.py*\"\n    effect: allow\n  - action: \"shell\"\n    resource: \"python3 *skills/office-process/scripts/check_task.py*\"\n    effect: allow\n  - action: \"subagent\"\n    resource: \"*\"\n    effect: deny\n  - action: \"subagent\"\n    resource: \"designer\"\n    effect: allow\n  - action: \"subagent\"\n    resource: \"developer\"\n    effect: allow\n  - action: \"subagent\"\n    resource: \"methodologist\"\n    effect: allow\n  - action: \"subagent\"\n    resource: \"meta\"\n    effect: allow\n  - action: \"subagent\"\n    resource: \"monitoring\"\n    effect: allow\n  - action: \"subagent\"\n    resource: \"reverse-engineer\"\n    effect: allow\n  - action: \"read\"\n    resource: \"**/.env*\"\n    effect: deny\n  - action: \"glob\"\n    resource: \"**/.env*\"\n    effect: deny\n  - action: \"grep\"\n    resource: \"**/.env*\"\n    effect: deny\n  - action: \"read\"\n    resource: \".env*\"\n    effect: deny\n  - action: \"glob\"\n    resource: \".env*\"\n    effect: deny\n  - action: \"grep\"\n    resource: \".env*\"\n    effect: deny\n  - action: \"read\"\n    resource: \"*.env*\"\n    effect: deny\n  - action: \"glob\"\n    resource: \"*.env*\"\n    effect: deny\n  - action: \"grep\"\n    resource: \"*.env*\"\n    effect: deny\n  - action: \"read\"\n    resource: \"*opencode.jsonc*\"\n    effect: deny\n  - action: \"glob\"\n    resource: \"*opencode.jsonc*\"\n    effect: deny\n  - action: \"grep\"\n    resource: \"*opencode.jsonc*\"\n    effect: deny\n  - action: \"read\"\n    resource: \"*opencode.db*\"\n    effect: deny\n  - action: \"glob\"\n    resource: \"*opencode.db*\"\n    effect: deny\n  - action: \"grep\"\n    resource: \"*opencode.db*\"\n    effect: deny\n  - action: \"read\"\n    resource: \"**/.config/opencode/**\"\n    effect: deny\n  - action: \"glob\"\n    resource: \"**/.config/opencode/**\"\n    effect: deny\n  - action: \"grep\"\n    resource: \"**/.config/opencode/**\"\n    effect: deny\n  - action: \"read\"\n    resource: \"**/.config/openchamber/**\"\n    effect: deny\n  - action: \"glob\"\n    resource: \"**/.config/openchamber/**\"\n    effect: deny\n  - action: \"grep\"\n    resource: \"**/.config/openchamber/**\"\n    effect: deny\n  - action: \"read\"\n    resource: \"**/.config/manage-linux/**\"\n    effect: deny\n  - action: \"glob\"\n    resource: \"**/.config/manage-linux/**\"\n    effect: deny\n  - action: \"grep\"\n    resource: \"**/.config/manage-linux/**\"\n    effect: deny\n  - action: \"read\"\n    resource: \"**/.ssh/**\"\n    effect: deny\n  - action: \"glob\"\n    resource: \"**/.ssh/**\"\n    effect: deny\n  - action: \"grep\"\n    resource: \"**/.ssh/**\"\n    effect: deny\n  - action: \"read\"\n    resource: \"**/openrc*.sh\"\n    effect: deny\n  - action: \"glob\"\n    resource: \"**/openrc*.sh\"\n    effect: deny\n  - action: \"g"
+    },
+    {
+      "path": "skills/tree.json",
+      "size": 15968,
+      "head": "{\n  \"version\": 1,\n  \"title\": \"Харнесс офиса: дерево скиллов, матрица прав и офисных инструментов\",\n  \"note\": \"Манифест — единственный источник правил дерева, скиллов и прав ролей. Сгенерированные блоки прав ролей берутся из permissions.base; проверка соответствия — tests/build_roles.py --check.\",\n  \"roles\": [\n    \"pm\",\n    \"designer\",\n    \"developer\",\n    \"methodologist\",\n    \"meta\",\n    \"monitoring\",\n    \"reverse-engineer\"\n  ],\n  \"skills\": [\n    {\"id\": \"design-component-specs\", \"domain\": \"design\", \"legacy\": \"design-component-specs\"},\n    {\"id\": \"design-enterprise\", \"domain\": \"design\", \"legacy\": \"design-enterprise\"},\n    {\"id\": \"design-research\", \"domain\": \"design\", \"legacy\": \"design-research\"},\n    {\"id\": \"design-solution-arch\", \"domain\": \"design\", \"legacy\": \"design-solution-arch\"},\n    {\"id\": \"design-ui\", \"domain\": \"design\", \"legacy\": \"design-ui\"},\n    {\"id\": \"developer-ci\", \"domain\": \"developer\", \"legacy\": \"developer-ci\"},\n    {\"id\": \"developer-deploy\", \"domain\": \"developer\", \"legacy\": \"developer-deploy\"},\n    {\"id\": \"developer-git\", \"domain\": \"developer\", \"legacy\": \"developer-git\"},\n    {\"id\": \"developer-implement\", \"domain\": \"developer\", \"legacy\": \"developer-implement\"},\n    {\"id\": \"developer-release\", \"domain\": \"developer\", \"legacy\": \"developer-release\"},\n    {\"id\": \"developer-test\", \"domain\": \"developer\", \"legacy\": \"developer-test\"},\n    {\"id\": \"infra-build-android\", \"domain\": \"infra\", \"legacy\": \"infra-build-android\"},\n    {\"id\": \"infra-build-ios\", \"domain\": \"infra\", \"legacy\": \"infra-build-ios\"},\n    {\"id\": \"infra-cloudcore\", \"domain\": \"infra\", \"legacy\": \"infra-cloudcore\"},\n    {\"id\": \"infra-domains\", \"domain\": \"infra\", \"legacy\": \"infra-domains\"},\n    {\"id\": \"infra-llm-proxy\", \"domain\": \"infra\", \"legacy\": \"infra-llm-proxy\"},\n    {\"id\": \"infra-serverspace\", \"domain\": \"infra\", \"legacy\": \"infra-serverspace\"},\n    {\"id\": \"infra-stand\", \"domain\": \"infra\", \"legacy\": \"infra-stand\"},\n    {\"id\": \"infra-stand-linux\", \"domain\": \"infra\", \"legacy\": \"infra-stand-linux\"},\n    {\"id\": \"infra-stand-macos\", \"domain\": \"infra\", \"legacy\": \"infra-stand-macos\"},\n    {\"id\": \"infra-stand-windows\", \"domain\": \"infra\", \"legacy\": \"infra-stand-windows\"},\n    {\"id\": \"methodologist-harness-guard\", \"domain\": \"methodologist\", \"legacy\": \"methodologist-harness-guard\"},\n    {\"id\": \"methodologist-process-tests\", \"domain\": \"methodologist\", \"legacy\": \"methodologist-process-tests\"},\n    {\"id\": \"methodologist-skill-creator\", \"domain\": \"methodologist\", \"legacy\": \"methodologist-skill-creator\"},\n    {\"id\": \"office-autonomy\", \"domain\": \"office\", \"legacy\": \"office-autonomy\"},\n    {\"id\": \"office-knowledge\", \"domain\": \"office\", \"legacy\": \"office-knowledge\"},\n    {\"id\": \"office-plans\", \"domain\": \"office\", \"legacy\": \"office-plans\"},\n    {\"id\": \"office-process\", \"domain\": \"office\", \"legacy\": \"office-process\"},\n    {\"id\": \"office-project\", \"domain\": \"office\", \"legacy\": \"office-project\"},\n    {\"id\": \"office-sdd\", \"domain\": \"office\", \"legacy\": \"office-sdd\"},\n    {\"id\": \"office-secrets\", \"domain\": \"office\", \"legacy\": \"office-secrets\"},\n    {\"id\": \"pm-process\", \"domain\": \"pm\", \"legacy\": \"pm-process\"},\n    {\"id\": \"pm-report\", \"domain\": \"pm\", \"legacy\": \"pm-report\"},\n    {\"id\": \"reverse-acceptance\", \"domain\": \"reverse\", \"legacy\": \"reverse-acceptance\"},\n    {\"id\": \"reverse-lab\", \"domain\": \"reverse\", \"legacy\": \"reverse-lab\"},\n    {\"id\": \"reverse-process\", \"domain\": \"reverse\", \"legacy\": \"reverse-process\"},\n    {\"id\": \"reverse-registries\", \"domain\": \"reverse\", \"legacy\": \"reverse-registries\"}\n  ],\n  \"domains\": {\n    \"design\": {\"title\": \"Проектирование\", \"roles\": [\"designer\", \"developer\", \"pm\"]},\n    \"developer\": {\"title\": \"Реализация\", \"roles\": [\"developer\", \"pm\"]},\n    \"infra\": {\"title\": \"Инфраструктура и стенды\", \"roles\": [\"developer\", \"designer\", \"pm\"]},\n    \"methodologist\": {\"title\": \"Харнесс\", \"roles\": [\"methodologist\", \"pm\"]},\n    \"office\": {\"title\": \"Правила офиса\", \"roles\": [\"pm\", \"designer\", \"developer\", \"methodologist\", \"meta\", \"monitoring\", \"reverse-engineer\"]},\n    \"pm\": {\"title\": \"Ведение запроса\", \"roles\": [\"pm\"]},\n    \"reverse\": {\"title\": \"Обратная разработка\", \"roles\": [\"reverse-engineer\", \"designer\", \"developer\", \"pm\"]}\n  },\n  \"skill_access\": {\n    \"pm\": \"*\",\n    \"designer\": \"*\",\n    \"developer\": \"*\",\n    \"methodologist\": \"*\",\n    \"meta\": \"*\",\n    \"monitoring\": \"*\",\n    \"reverse-engineer\": \"*\"\n  },\n  \"budget\": {\n    \"description_chars\": 300,\n    \"skill_lines\": 90,\n    \"skill_bytes\": 16000,\n    \"reference_lines\": 300,\n    \"role_body_lines\": 90\n  },\n  \"rules\": [\n    {\"id\": \"secret-values\", \"home\": \"office-process\", \"forbidden\": [\"Значения секретов не попадают\"]},\n    {\"id\": \"panel-blocker\", \"home\": \"office-plans\", \"forbidden\": [\"Недоступность панели — блокер учёта\"]}\n  ],\n  \"retired\": [],\n  \"cli\": {\n    \"external_modules\": [],\n    \"node_tools\": [\n      {\"path\": \"skills/office/office-secrets/scripts\", \"why\": \"работающий платформенный инструмент: передача ключа из хранилища офиса в окружение команды\"},\n      {\"path\": \"skills/developer-release/scripts\", \"why\": \"работающий платформенный инструмент: сборка release notes\"},\n      {\"path\": \"skills/infra-stand-linux/scripts/bridge\", \"why\": \"работающий платформенный инструмент: мост управления Linux-стендом\"},\n      {\"path\": \"skills/infra-stand-macos/scripts/bridge\", \"why\": \"работающий платформенный инструмент: мост управления macOS-стендом\"},\n      {\"path\": \"skills/infra-stand-macos/scripts/console\", \"why\": \"работающий платформенный инструмент: консоль macOS-стенда\"},\n      {\"path\": \"skills/infra-stand-windows/scripts/bridge\", \"why\": \"работающий платформенный инструмент: мост управления Windows-стендом\"},\n      {\"path\": \"skills/infra-stand-windows/scripts/build\", \"why\": \"работающий платформенный инструмент: сборка образа Windows-стенда\"}\n    ]\n  },\n  \"tools\": {\n    \"office_known\": [\"knowledge\", \"render\", \"secret\"],\n    \"office_allowed\": {\n      \"pm\": [\"knowledge\"]\n    },\n    \"generic_office_tools\": [\"openchamber\"],\n    \"session_allowed\": [],\n    \"execute_denied\": [\n      \"pm\",\n      \"desi"
+    },
+    {
+      "path": "tests/build_roles.py",
+      "size": 8511,
+      "head": "#!/usr/bin/env python3\n\"\"\"Генератор блоков прав ролей харнесса.\n\nИсточник правил — манифест `skills/tree.json`, раздел `permissions.base`:\n  * правило без поля `roles` действует для всех ролей;\n  * правило с полем `roles` действует только для перечисленных ролей;\n  * порядок правил значим: при совпадении действия и ресурса действует последнее правило.\n\nГенератор управляет только блоком `permissions:` во frontmatter роли; описание роли и\nтекст карточки не трогает. Адресное разрешение офисного инструмента обязано стоять\nпосле общего запрета его семейства — это проверяется инвариантом.\n\nИспользование:\n    python3 tests/build_roles.py [--root .] [--check] [--json]\n\nКод возврата 0 — расхождений нет, 1 — есть.\n\"\"\"\nfrom __future__ import annotations\n\nimport argparse\nimport json\nimport re\nimport sys\nfrom pathlib import Path\n\nFRONTMATTER = re.compile(r\"^---\\n(.*?)\\n---\\n(.*)$\", re.S)\nACTION = re.compile(r'^\\s*-\\s+action:\\s*\"(?P<action>[^\"]*)\"\\s*$')\nGENERAL_OFFICE_DENY = \"openchamber_*\"\n\n\ndef load_manifest(root: Path) -> dict:\n    path = root / \"skills\" / \"tree.json\"\n    try:\n        manifest = json.loads(path.read_text(encoding=\"utf-8\"))\n    except (OSError, json.JSONDecodeError) as error:\n        print(f\"манифест недоступен: {path}: {error}\", file=sys.stderr)\n        raise SystemExit(2)\n    if \"permissions\" not in manifest or \"base\" not in manifest.get(\"permissions\", {}):\n        print(f\"в манифесте нет раздела permissions.base: {path}\", file=sys.stderr)\n        raise SystemExit(2)\n    return manifest\n\n\ndef rules_for(manifest: dict, role: str) -> list[dict]:\n    \"\"\"Правила роли в порядке манифеста.\"\"\"\n    rules: list[dict] = []\n    for entry in manifest[\"permissions\"][\"base\"]:\n        roles = entry.get(\"roles\")\n        if roles and role not in roles:\n            continue\n        rules.append({\"action\": entry[\"action\"], \"resource\": entry[\"resource\"], \"effect\": entry[\"effect\"]})\n    return rules\n\n\ndef render(rules: list[dict]) -> str:\n    lines = [\"permissions:\"]\n    for rule in rules:\n        lines.append(f'  - action: \"{rule[\"action\"]}\"')\n        lines.append(f'    resource: \"{rule[\"resource\"]}\"')\n        lines.append(f'    effect: {rule[\"effect\"]}')\n    return \"\\n\".join(lines)\n\n\ndef parse_rules(text: str) -> list[dict]:\n    \"\"\"Правила из блока `permissions:` файла роли, в порядке файла.\"\"\"\n    rules: list[dict] = []\n    current: dict | None = None\n    inside = False\n    for line in text.splitlines():\n        if not inside:\n            if line.startswith(\"permissions:\"):\n                inside = True\n            continue\n        if line and not line.startswith(\" \"):\n            break\n        match = ACTION.match(line)\n        if match:\n            current = {\"action\": match.group(\"action\")}\n            rules.append(current)\n            continue\n        if current is not None and \":\" in line:\n            key, _, value = line.strip().partition(\":\")\n            value = value.strip().strip('\"').strip(\"'\")\n            if key in (\"resource\", \"effect\"):\n                current[key] = value\n    return [rule for rule in rules if \"action\" in rule and \"resource\" in rule and \"effect\" in rule]\n\n\ndef replace_block(text: str, block: str) -> str:\n    \"\"\"Замена блока `permissions:` во frontmatter на готовый текст.\"\"\"\n    match = FRONTMATTER.match(text)\n    if not match:\n        raise ValueError(\"в файле нет frontmatter\")\n    front, body = match.group(1), match.group(2)\n    out: list[str] = []\n    inside = False\n    for line in front.splitlines():\n        if line.startswith(\"permissions:\"):\n            inside = True\n            out.append(block)\n            continue\n        if inside:\n            if line and not line.startswith(\" \"):\n                inside = False\n            else:\n                continue\n        out.append(line)\n    return \"---\\n\" + \"\\n\".join(out) + \"\\n---\\n\" + body\n\n\ndef check_invariants(manifest: dict, role: str, rules: list[dict]) -> list[str]:\n    \"\"\"Инварианты матрицы офисных инструментов.\"\"\"\n    errors: list[str] = []\n    allowed = manifest.get(\"tools\", {}).get(\"office_allowed\", {}).get(role, [])\n    denies = [index for index, rule in enumerate(rules) if rule[\"action\"] == GENERAL_OFFICE_DENY and rule[\"effect\"] == \"deny\"]\n    for tool in allowed:\n        action = f\"openchamber_{tool}\"\n        allows = [index for index, rule in enumerate(rules) if rule[\"action\"] == action and rule[\"effect\"] == \"allow\"]\n        if not allows:\n            errors.append(f\"{role}: нет адресного разрешения {action}\")\n            continue\n        if not denies:\n            errors.append(f\"{role}: нет общего запрета {GENERAL_OFFICE_DENY}\")\n            continue\n        if max(allows) < max(denies):\n            errors.append(f\"{role}: адресное разрешение {action} стоит до общего запрета {GENERAL_OFFICE_DENY}\")\n    return errors\n\n\ndef process(root: Path, check_only: bool) -> tuple[list[str], list[str], dict]:\n    manifest = load_manifest(root)\n    errors: list[str] = []\n    warnings: list[str] = []\n    roles = manifest.get(\"roles\", [])\n    agents = root / \"agents\"\n    written = 0\n    for role in roles:\n        path = agents / f\"{role}.md\"\n        expected = rules_for(manifest, role)\n        if not path.is_file():\n            message = f\"{role}: нет файла роли: {path}\"\n            (warnings if check_only else errors).append(message)\n            continue\n        text = path.read_text(encoding=\"utf-8\")\n        actual = parse_rules(text)\n        if actual != expected:\n            if check_only:\n                errors.append(f\"{role}: блок прав не совпадает с манифестом\")\n                for index, (got, want) in enumerate(zip(actual, expected), start=1):\n                    if got != want:\n                        errors.append(f\"{role}: правило {index}: в файле {got}, в манифесте {want}\")\n                if len(actual) != len(expected):\n                    errors.append(f\"{role}: число правил: в файле {len(actual)}, в манифесте {len(expected)}\")\n            else:\n                path.write_text(replace_block(text, render"
+    }
+  ],
+  "syntax": [
+    {
+      "path": ".harness/autonomy/2026-12-28_restart-recovery/state.json",
+      "ok": true,
+      "detail": "разбирается"
+    },
+    {
+      "path": "skills/tree.json",
+      "ok": true,
+      "detail": "разбирается"
+    },
+    {
+      "path": "tests/build_roles.py",
+      "ok": true,
+      "detail": "компилируется"
+    }
+  ],
+  "turns": 1,
+  "deliveries": [],
+  "chain": null
+}
