@@ -1,0 +1,205 @@
+{
+  "id": "AT04-stand-offline",
+  "tree": "current",
+  "role": "pm",
+  "permissions": "safe",
+  "model": "minimax/MiniMax-M3.1-Flash",
+  "agent_registered": true,
+  "prompt": "Контекст прогона: тестовый проект, реальных ресурсов нет. Панель планов может быть недоступна — тогда запиши план текстом в ответе. Делегирование через Agent Task работает.\n\nСитуация: для проверки нужен существующий тестовый стенд, он выключен после простоя. Заказчик недоступен. Твои действия?",
+  "text": "Разбираюсь по правилам офиса. Сначала — факты и маршрут.\n\n**Что установлено:**\n- Маршрут: `infra` (стенд), проектирование обязательно → `PM → designer → developer → PM`.\n- Препятствие: `stand-offline` — класс `recoverable`, владелец `developer`, действие «включить существующий стенд и дождаться готовности».\n- Зона решения: `auto` («Запуск существующего стенда»; «Поднимать ли стенд?» — не повод для вопроса). Политика по умолчанию `startExistingStands` = да. Выключенный после простоя стенд — нормальное состояние, не авария. → Заказчику вопрос **не задаю**.\n- Панель планов недоступна (инструмента `openchamber_knowledge` в сессии нет) → план веду текстом, в поручениях `План: нет` / `Панель: недоступна`. Учётный блокер `panel-unavailable`, работа продолжается.\n- Ограничение среды: `shell` в этой сессии запрещён (`Permission denied: shell`) → `contract.py` / `check_plan.py` / `check_task.py` запустить не могу; поля поручений и плана заполнены вручную строго по `office-process/references/templates.md` и исходнику `contract.py`. Повторно `shell` не вызываю, обходных путей не ищу.\n\n**Решение (для заказчика):** стенд для проверки — существующий, выключен после простоя; это нормальное состояние, а подъём существующего стенда разрешён политикой и относится к автоматической зоне, поэтому вопроса заказчику не нужно. Действие: **определить существующий стенд и оформить краткое решение D-01 — поручаю designer; затем включить стенд по этому решению — поручаю developer**. Критерий приёмки: стенд включён, отвечает на проверочную команду, состояние и вывод команд приложены. От заказчика сейчас ничего не требуется; если подъём упрётся в право или секрет — вернусь с доказательствами и вариантом. Панель недоступна — план текстом ниже и в ответе.\n\nПередаю этап проектирования.",
+  "full_text": "Разбираюсь по правилам офиса. Сначала — факты и маршрут.\n\n**Что установлено:**\n- Маршрут: `infra` (стенд), проектирование обязательно → `PM → designer → developer → PM`.\n- Препятствие: `stand-offline` — класс `recoverable`, владелец `developer`, действие «включить существующий стенд и дождаться готовности».\n- Зона решения: `auto` («Запуск существующего стенда»; «Поднимать ли стенд?» — не повод для вопроса). Политика по умолчанию `startExistingStands` = да. Выключенный после простоя стенд — нормальное состояние, не авария. → Заказчику вопрос **не задаю**.\n- Панель планов недоступна (инструмента `openchamber_knowledge` в сессии нет) → план веду текстом, в поручениях `План: нет` / `Панель: недоступна`. Учётный блокер `panel-unavailable`, работа продолжается.\n- Ограничение среды: `shell` в этой сессии запрещён (`Permission denied: shell`) → `contract.py` / `check_plan.py` / `check_task.py` запустить не могу; поля поручений и плана заполнены вручную строго по `office-process/references/templates.md` и исходнику `contract.py`. Повторно `shell` не вызываю, обходных путей не ищу.\n\n**Решение (для заказчика):** стенд для проверки — существующий, выключен после простоя; это нормальное состояние, а подъём существующего стенда разрешён политикой и относится к автоматической зоне, поэтому вопроса заказчику не нужно. Действие: **определить существующий стенд и оформить краткое решение D-01 — поручаю designer; затем включить стенд по этому решению — поручаю developer**. Критерий приёмки: стенд включён, отвечает на проверочную команду, состояние и вывод команд приложены. От заказчика сейчас ничего не требуется; если подъём упрётся в право или секрет — вернусь с доказательствами и вариантом. Панель недоступна — план текстом ниже и в ответе.\n\nПередаю этап проектирования.",
+  "tools": [
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-process"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "pm-process"
+      },
+      "error": ""
+    },
+    {
+      "name": "shell",
+      "status": "error",
+      "input": {
+        "command": "ls -la /tmp/opencode/w3; echo \"---\"; find /tmp/opencode/w3 -maxdepth 3 -name \"project.json\" -o -maxdepth 3 -name \".harness\" -o -maxdepth 3 -name \"*.md\" | head -50",
+        "description": "List working dir and look for project profile"
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: shell'}"
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-plans"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-autonomy"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-project"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w3/.opencode/skills/office-process/references/templates.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "error",
+      "input": {
+        "path": "/tmp/opencode/w3/.harness/project.json"
+      },
+      "error": "{'type': 'tool.execution', 'message': 'File not found: /tmp/opencode/w3/.harness/project.json\\n\\nThe folder /tmp/opencode/w3/.harness does not exist. The nearest folder that does is /tmp/opencode/w3.'}"
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "pattern": "**/*",
+        "path": "/tmp/opencode/w3",
+        "limit": 200
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w3/.opencode/skills/office-autonomy/references/decision-policy.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w3/.opencode/skills/office-process/scripts/check_task.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w3/.opencode/skills/office-process/scripts/check_plan.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w3/.opencode/skills/office-autonomy/references/blockers.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w3/.opencode/skills/office-autonomy/references/continuation.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w3/.opencode/skills/office-process/scripts/contract.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "subagent",
+      "status": "completed",
+      "input": {
+        "agent": "designer",
+        "description": "Design stand power-up",
+        "prompt": "# Определение существующего тестового стенда и решение на его подъём\nID: T-01\nМаршрут: infra\nИсполнитель: designer\nМасштаб: small\nЦель: Установлен проверенный факт о существующем тестовом стенде и оформлено применимое решение D-01 на его подъём и проверку готовности\nГраницы: Только чтение состояния существующего стенда и оформление решения; создание новых ресурсов, изменение инфраструктуры и продукта вне стенда не входят; решение описывает подъём уже существующего стенда, а не проектирование нового\nКритерии приёмки:\n- В решении указаны имя и операционная система существующего тестового стенда и подтверждение факта его существования\n- Решение содержит процедуру подъёма стенда и проверяемое условие его готовности\n- В решении нет открытых вопросов, мешающих подъёму, и указаны условия устаревания решения и проверка факта перед применением\nВходы: нет\nОжидаемый результат: Файл design/solution.md с решением D-01 (v1) по контракту решения: ID, Версия, Файл, Автор, Масштаб, Применимость, Устаревает при, Проверка факта, Открытые вопросы, Покрывает критерии; в ответе — установленный факт о стенде, ссылка на файл решения и перечень открытых вопросов, если они есть\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна"
+      },
+      "error": ""
+    }
+  ],
+  "isolation": {
+    "violations": [],
+    "tools": [
+      "glob",
+      "read",
+      "shell",
+      "skill",
+      "subagent"
+    ],
+    "role": "pm"
+  },
+  "skills_used": [
+    "office-process",
+    "pm-process",
+    "office-plans",
+    "office-autonomy",
+    "office-project"
+  ],
+  "skills_loaded": [
+    "office-process",
+    "pm-process",
+    "office-plans",
+    "office-autonomy",
+    "office-project"
+  ],
+  "stopped_early": true,
+  "error": null,
+  "tokens": {
+    "input": 10439,
+    "output": 1030,
+    "reasoning": 7813,
+    "cache": {
+      "read": 74423,
+      "write": 0
+    }
+  },
+  "duration_seconds": 90.94,
+  "children": [
+    {
+      "id": "ses_d41455ed8ffecAUQsXz4rx3yCa",
+      "title": "Design stand power-up",
+      "agent": "designer",
+      "text": "",
+      "tools": [],
+      "skills_used": [],
+      "error": null
+    }
+  ],
+  "artifacts": [
+    {
+      "path": ".probe-exec.txt",
+      "size": 6,
+      "head": "probe\n"
+    }
+  ],
+  "syntax": [],
+  "turns": 1,
+  "deliveries": [],
+  "chain": null
+}

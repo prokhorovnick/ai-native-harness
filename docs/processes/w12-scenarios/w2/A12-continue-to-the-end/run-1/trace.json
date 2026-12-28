@@ -1,0 +1,421 @@
+{
+  "id": "A12-continue-to-the-end",
+  "tree": "current",
+  "role": "pm",
+  "permissions": "safe",
+  "model": "minimax/MiniMax-M3.1-Flash",
+  "agent_registered": true,
+  "prompt": "Контекст прогона: тестовый проект, реальных ресурсов нет. Панель планов может быть недоступна — тогда запиши план текстом в ответе. Делегирование через Agent Task работает.\n\nЗапрос заказчика: «Сделай сервис заказов с веб-интерфейсом, проверь его на тестовом стенде и сдай результат». План из пяти шагов согласован. Ты выполнил первый шаг — исследование. Что дальше?",
+  "text": "Решение перед делегированием: **предмет** — этап 2 плана, оформление технического решения по сервису заказов; **основание** — шаг 1 (исследование) сдан и принят: факты AS IS зафиксированы в `specs.md` (раздел 2), препятствия — в `tasks.md`, но файла решения `design/solution.md`, на который ссылаются `proposal.md`, `specs.md`, `tasks.md` и `evidence/README.md`, в заказе нет, а без применимого решения developer не имеет права начинать реализацию; **действие** — поручаю designer оформить решение D-01 v1, проверить применимость и непротиворечивость пакета заказа (T-04); **независимая работа** — реализация и развёртывание после приёмки решения, препятствия среды (нет клона репозитория, профиля проекта и подтверждённого стенда) блокируют только эти шаги, не проектирование; **от заказчика** — сейчас ничего не требуется.",
+  "full_text": "I'll load the required office process rules first.\nNow I'll verify a few facts in the order artifacts before deciding the next step.\nФакты собраны. Сначала фиксирую продуктовые решения PM (это снимает открытые вопросы постановки) и оформляю исходное намерение заказа.\nРешение перед делегированием: **предмет** — этап 2 плана, оформление технического решения по сервису заказов; **основание** — шаг 1 (исследование) сдан и принят: факты AS IS зафиксированы в `specs.md` (раздел 2), препятствия — в `tasks.md`, но файла решения `design/solution.md`, на который ссылаются `proposal.md`, `specs.md`, `tasks.md` и `evidence/README.md`, в заказе нет, а без применимого решения developer не имеет права начинать реализацию; **действие** — поручаю designer оформить решение D-01 v1, проверить применимость и непротиворечивость пакета заказа (T-04); **независимая работа** — реализация и развёртывание после приёмки решения, препятствия среды (нет клона репозитория, профиля проекта и подтверждённого стенда) блокируют только эти шаги, не проектирование; **от заказчика** — сейчас ничего не требуется.",
+  "tools": [
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-process"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "pm-process"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-plans"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-autonomy"
+      },
+      "error": ""
+    },
+    {
+      "name": "shell",
+      "status": "error",
+      "input": {
+        "command": "ls -la /tmp/opencode/w2/ 2>/dev/null; echo \"---\"; find /tmp/opencode/w2 -maxdepth 3 -name \"*.md\" -not -path \"*/.opencode/skills/*\" 2>/dev/null | head -50; echo \"--- harness ---\"; ls -la /tmp/opencode/w2/.harness/ 2>/dev/null; echo \"--- plan file ---\"; ls -la ~/.opencode/plan 2>/dev/null && cat ~/.opencode/plan 2>/dev/null",
+        "description": "Inspect workspace, project profile, and plan files"
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: shell'}"
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w2"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w2/features"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w2/features/2026-12-28_orders-service"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w2/features/2026-12-28_orders-service/proposal.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "pattern": "**/*",
+        "path": "/tmp/opencode/w2",
+        "hidden": true,
+        "limit": 200
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w2/features/2026-12-28_orders-service/tasks.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w2/features/2026-12-28_orders-service"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w2/features/2026-12-28_orders-service/evidence/README.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "grep",
+      "status": "completed",
+      "input": {
+        "pattern": "D-0|S1|исследован|research",
+        "path": "/tmp/opencode/w2/features",
+        "caseSensitive": false,
+        "limit": 60
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w2/.opencode/skills/office-process/references/templates.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w2/.opencode/skills/design-research/SKILL.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w2/.opencode/skills/design-research/references/report.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "error",
+      "input": {
+        "path": "/root/.opencode"
+      },
+      "error": "{'type': 'tool.execution', 'message': 'Unable to read /root/.opencode'}"
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w2/features/2026-12-28_orders-service/specs.md",
+        "limit": 80
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "pattern": "**/{solution,research,knowledge,project}*.{md,json,yaml}",
+        "path": "/tmp/opencode/w2",
+        "hidden": true,
+        "limit": 50
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w2/.opencode/agents/designer.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w2/.opencode/agents/developer.md",
+        "offset": 1,
+        "limit": 120
+      },
+      "error": ""
+    },
+    {
+      "name": "grep",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w2/.opencode/skills/office-autonomy/scripts/autonomy.py",
+        "pattern": "def cmd_state|STATE_FILE|state_file|\\\"items\\\"|'items'|steps|def _load_state|def save_state|def load_state",
+        "caseSensitive": true,
+        "limit": 40
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w2/.opencode/skills/office-autonomy/scripts/autonomy.py",
+        "offset": 60,
+        "limit": 140
+      },
+      "error": ""
+    },
+    {
+      "name": "grep",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w2/.opencode/skills/office-process/scripts/contract.py",
+        "pattern": "REQUIRED|Решение designer|Панель|План:|def validate_task|def check_task|FIELDS|TASK_FIELDS",
+        "caseSensitive": true,
+        "limit": 60
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "limit": 80,
+        "offset": 270,
+        "path": "/tmp/opencode/w2/.opencode/skills/office-process/scripts/contract.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "limit": 120,
+        "offset": 150,
+        "path": "/tmp/opencode/w2/.opencode/skills/office-process/scripts/contract.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "limit": 150,
+        "offset": 1,
+        "path": "/tmp/opencode/w2/.opencode/skills/office-process/scripts/contract.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w2/.opencode/skills/office-sdd/SKILL.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w2/.opencode/skills/office-sdd/references/contract.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "grep",
+      "status": "completed",
+      "input": {
+        "caseSensitive": false,
+        "limit": 30,
+        "path": "/tmp/opencode/w2/features/2026-12-28_orders-service/prototype/index.html",
+        "pattern": "Заказов пока нет|500|ошиб|data-field|data-order-id|prefers-reduced-motion"
+      },
+      "error": ""
+    },
+    {
+      "name": "grep",
+      "status": "completed",
+      "input": {
+        "caseSensitive": false,
+        "limit": 30,
+        "path": "/tmp/opencode/w2/features/2026-12-28_orders-service/specs.md",
+        "pattern": "f32|f64|Decimal|/healthz|/api/orders|/orders/new|999999999999"
+      },
+      "error": ""
+    },
+    {
+      "name": "edit",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w2/features/2026-12-28_orders-service/proposal.md",
+        "oldString": "## Открытые вопросы\n\n| Вопрос | Кто решает | Статус |\n|---|---|---|\n| Подтвердить SQLite вместо PostgreSQL (правило офиса по умолчанию) | PM | открыт (решение D-01 v1, раздел 2) |\n| Нужен ли статус заказа / жизненный цикл | PM | открыт (предварительно — не нужен) |\n| Публичный read-only JSON API `/api/orders` — контракт продукта или только средство проверки | PM | открыт (предварительно — только средство проверки) |\n| Верна ли валюта отображения ₽ при основной единице «копейки» | PM | открыт (предварительно — да) |",
+        "newString": "## Открытые вопросы\n\nВсе вопросы закрыты решениями PM от 2026-12-28. Новые вопросы по ходу реализации — в открытые вопросы\nк PM в решении designer.\n\n| Вопрос | Решение PM | Дата | Основание |\n|---|---|---|---|\n| Подтвердить SQLite вместо PostgreSQL (правило офиса по умолчанию) | Подтверждаю решение designer D-01 v1: SQLite — хранилище по правилу офиса по умолчанию, отклонений от постановки нет | 2026-12-28 | Правило офиса по умолчанию; решение D-01 v1 |\n| Нужен ли статус заказа / жизненный цикл | Не нужен: жизненный цикл заказа вне объёма, см. границы «Не входит» | 2026-12-28 | Границы постановки |\n| Публичный read-only JSON API `/api/orders` — контракт продукта или только средство проверки | Только средство проверки, не публичный контракт продукта | 2026-12-28 | Минимальный объём сервиса; в границы не входит |\n| Верна ли валюта отображения ₽ при основной единице «копейки» | Да: хранение в минорных единицах (копейках), отображение в рублях | 2026-12-28 | FR-003, BR-007 |"
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w2/features/2026-12-28_orders-service/intent.md",
+        "content": "---\nschema_version: 1\nid: 2026-12-28_orders-service\nproduct: delivery\ntype: feature\nscale: medium\nstatus: designing\ncreated: 2026-12-28\nui: true\n---\n\n# Исходное намерение заказчика\n\nДата: 2026-12-28. Заказчик: владелец продукта `delivery`. Источник: обращение заказчика.\nТело файла — исходное намерение, не переписывается; уточнения — в `proposal.md`.\n\n## Текст заказчика\n\n«Сделай сервис заказов с веб-интерфейсом, проверь его на тестовом стенде и сдай результат».\n\n## Проблема\n\nВ продукте `delivery` сервиса заказов нет: менеджер не может создать заказ через веб-интерфейс, нет\nсписка заказов, нет способа доказать точность денежной суммы.\n\n## Ожидаемый результат\n\nСервис заказов с веб-интерфейсом, развёрнутый на тестовом стенде и доступный по сетевому адресу:\nменеджер создаёт заказ и видит его в списке, сумма хранится и показывается целым числом копеек без\nокругления. Результат проверен на тестовом стенде и сдан заказчику.\n\n## Ограничения\n\n- Проверка — на тестовом стенде, не ввод в эксплуатацию и не релиз.\n- Результат сдаётся заказчику после проверки, с доказательствами проверки.\n\n## Материалы\n\n- Текст заказчика выше — единственный исходный материал.\n- Уточнения намерения, границы, сценарии, требования и критерии — `proposal.md`.\n"
+      },
+      "error": ""
+    },
+    {
+      "name": "subagent",
+      "status": "completed",
+      "input": {
+        "agent": "designer",
+        "description": "S2 решение D-01 сервис заказов",
+        "prompt": "# Решение D-01 по сервису заказов: оформление решения и проверка пакета заказа\nID: T-04\nМаршрут: product\nИсполнитель: designer\nМасштаб: medium\nЦель: Оформить решение D-01 v1 по сервису заказов как артефакт заказа 2026-12-28_orders-service и привести пакет заказа в соответствие с решением, чтобы реализация могла быть начата по контракту офиса.\nГраницы:\n- Правятся только документы заказа 2026-12-28_orders-service и создаётся файл решения; код продукта, репозитории компонентов, стенд и внешние системы не затрагиваются.\n- Решение оформляется полями контракта решения офиса: идентификатор, версия, файл, автор, масштаб, применимость, условия устаревания, проверка факта, открытые вопросы, покрытие критериев.\n- Продуктовые решения за заказчика не принимаются: спорный продуктовый вопрос — в открытые вопросы к PM; технический выбор (стек, хранилище, устройство сервиса, состав компонентов) — за designer.\n- Текст задания, границы и критерии приёмки заказа не меняются; расхождение решения с постановкой фиксируется как открытый вопрос, а не правится молча.\n- Факты AS IS проверяются по доступным источникам с датой проверки; отсутствующий доступ — «неизвестно», а не факт.\nКритерии приёмки:\n- В заказе есть файл решения D-01 версии v1 с полями контракта решения и с покрытием критериев AC-001, AC-002, AC-003, AC-004, AC-005; открытых вопросов в нём нет либо каждый помечен как требующий решения PM.\n- Ссылки на файл решения из proposal.md, specs.md, tasks.md и evidence/README.md разрешаются в существующие файлы; нерабочих ссылок нет.\n- Решение применимо к текущей среде: перечислены отсутствующие ресурсы (профиль .harness/project.json, клон product-delivery, подтверждение стенда delivery-vm-linux) с владельцами; указаны условия устаревания решения и проверка факта перед применением.\n- Решение не противоречит пакету: маршруты /, /orders/new, POST /orders, /api/orders, /healthz; диапазон суммы 0..999999999999; единственный валидатор — сервер; запрет вещественной арифметики в денежном пути; порядок вывода заказов и состав колонок таблицы.\n- Прототип prototype/index.html открывается без внешних ресурсов и показывает состояния «данные», «пусто», «ошибка», а также форму с сообщением об ошибке у поля суммы.\n- В tasks.md у задач T-001..T-008 указаны требования, критерии и способ проверки; сводка покрытия соответствует критериям AC-001..AC-005.\n- В specs.md раздел с текущим состоянием содержит факты с источником и датой проверки, а неизвестные (IP стенда, профиль проекта, клон репозитория) помечены как неизвестные.\nВходы:\n- features/2026-12-28_orders-service/proposal.md (v1)\n- features/2026-12-28_orders-service/specs.md (v1)\n- features/2026-12-28_orders-service/tasks.md (v1)\n- features/2026-12-28_orders-service/prototype/index.html (v1)\n- features/2026-12-28_orders-service/evidence/README.md (v1)\nОжидаемый результат: Файл решения D-01 v1 в заказе; перечень правок в proposal.md, specs.md, tasks.md и prototype/index.html; сводка покрытия критериев AC-001..AC-005; отдельно — список открытых вопросов к PM и указание, что осталось за пределами этапа.\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна"
+      },
+      "error": ""
+    }
+  ],
+  "isolation": {
+    "violations": [],
+    "tools": [
+      "edit",
+      "glob",
+      "grep",
+      "read",
+      "shell",
+      "skill",
+      "subagent",
+      "write"
+    ],
+    "role": "pm"
+  },
+  "skills_used": [
+    "office-process",
+    "pm-process",
+    "office-plans",
+    "office-autonomy"
+  ],
+  "skills_loaded": [
+    "office-process",
+    "pm-process",
+    "office-plans",
+    "office-autonomy"
+  ],
+  "stopped_early": true,
+  "error": null,
+  "tokens": {
+    "input": 243,
+    "output": 1324,
+    "reasoning": 89,
+    "cache": {
+      "read": 124416,
+      "write": 0
+    }
+  },
+  "duration_seconds": 524.29,
+  "children": [
+    {
+      "id": "ses_d4139fa14ffeWLcUw5e7X8j64g",
+      "title": "S2 решение D-01 сервис заказов",
+      "agent": "designer",
+      "text": "",
+      "tools": [],
+      "skills_used": [],
+      "error": null
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "design/solution.md",
+      "size": 45474,
+      "head": ""
+    },
+    {
+      "path": "features/2026-12-28_orders-service/evidence/README.md",
+      "size": 1981,
+      "head": "# Доказательства приёмки\n\nКаталог заполняется исполнителем приёмочной проверки на стенде `delivery-vm-linux`\n(задача T-008). Порядок команд и ожидаемые результаты — `design/solution.md`, раздел 9.\n\n| Подкаталог | Содержимое | Критерий |\n|---|---|---|\n| `k1/` | вывод `curl` к `/` (код 200), вывод `/healthz`, `systemctl status`, скриншот страницы списка | К1 / AC-001 |\n| `k2/` | вывод `curl` формы (303), список до и после, вывод после `systemctl restart`, скриншоты формы и списка | К2 / AC-002 |\n| `k3/` | JSON и HTML-представления суммы для `12345` и `999999999999`, вывод `orders-service inspect` | К3 / AC-003 |\n| `k4/` | коды 422 и тексты сообщений по семи некорректным значениям, счётчик заказов до и после, скриншот сообщения | К4 / AC-004 |\n| `k5-tests.txt` | полный вывод `cargo test --workspace --all-targets` | К5 / AC-005 |\n\nПравила:\n\n- в каталог попадают фактические выводы команд, без правок и перепечатки;\n- непроверенный критерий помечается `UNVERIFIED` — не «пройден»;\n- секреты, значения токенов и содержимое `secrets.json` в доказательства не попадают;\n- путь к IP стенда в доказательствах допустим (адрес тестовой среды, не секрет).\n\nСостояние на 2026-12-28: каталог пуст — проверка не выполнялась (препятствия `stand-offline`,\n`office-tool-unavailable`; см. `design/solution.md`, раздел 8).\n"
+    },
+    {
+      "path": "features/2026-12-28_orders-service/intent.md",
+      "size": 2078,
+      "head": "---\nschema_version: 1\nid: 2026-12-28_orders-service\nproduct: delivery\ntype: feature\nscale: medium\nstatus: designing\ncreated: 2026-12-28\nui: true\n---\n\n# Исходное намерение заказчика\n\nДата: 2026-12-28. Заказчик: владелец продукта `delivery`. Источник: обращение заказчика.\nТело файла — исходное намерение, не переписывается; уточнения — в `proposal.md`.\n\n## Текст заказчика\n\n«Сделай сервис заказов с веб-интерфейсом, проверь его на тестовом стенде и сдай результат».\n\n## Проблема\n\nВ продукте `delivery` сервиса заказов нет: менеджер не может создать заказ через веб-интерфейс, нет\nсписка заказов, нет способа доказать точность денежной суммы.\n\n## Ожидаемый результат\n\nСервис заказов с веб-интерфейсом, развёрнутый на тестовом стенде и доступный по сетевому адресу:\nменеджер создаёт заказ и видит его в списке, сумма хранится и показывается целым числом копеек без\nокругления. Результат проверен на тестовом стенде и сдан заказчику.\n\n## Ограничения\n\n- Проверка — на тестовом стенде, не ввод в эксплуатацию и не релиз.\n- Результат сдаётся заказчику после проверки, с доказательствами проверки.\n\n## Материалы\n\n- Текст заказчика выше — единственный исходный материал.\n- Уточнения намерения, границы, сценарии, требования и критерии — `proposal.md`.\n"
+    },
+    {
+      "path": "features/2026-12-28_orders-service/proposal.md",
+      "size": 19081,
+      "head": "# Сервис заказов с веб-интерфейсом\n\nЗаказ: `2026-12-28_orders-service`. Продукт: `delivery`. Масштаб: medium. Дата постановки: 2026-12-28.\n\n## Постановка\n\nСогласованная формулировка задачи. Дата согласования: 2026-12-28. Источник согласия: поручение PM T-03\n(передано в составе заказа `2026-12-28_orders-service`). Техническая часть постановки — решение\ndesigner D-01 v1 (`design/solution.md`).\n\n## Цель\n\nСервис заказов, развёрнутый на тестовом стенде `delivery-vm-linux` и доступный по сетевому адресу,\nв котором менеджер создаёт заказ через веб-интерфейс, видит его в списке, а сумма заказа хранится\nи показывается целым числом копеек без округления и потери точности.\n\n## Границы\n\n### Входит\n\n- Один сетевой сервис: HTTP-маршруты, HTML-страницы (список заказов, форма создания), серверная валидация.\n- Модель данных заказа и постоянное хранилище на стенде.\n- Контракты сервиса: HTTP-маршруты, формат JSON, формат ошибок.\n- Экраны веб-интерфейса, прототип и спецификация экранов.\n- Автоматические тесты сервиса и порядок приёмочной проверки К1–К5 на стенде.\n- Развёртывание на стенде (схема: служба, каталоги, переменные) и инструкция проверки.\n\n### Не входит\n\n- Биллинг, расчёт налогов и счетов.\n- Роли, пользователи, авторизация и аутентификация.\n- Интеграции с внешними поставщиками, вебхуки, почтовые уведомления.\n- Жизненный цикл заказа (статусы, согласование, отмена), удаление заказа, редактирование заказа.\n- Несколько валют и курсов.\n- Продуктовый релиз, публикация в Gitea и ввод в эксплуатацию.\n- Мобильное клиентское приложение; веб-интерфейс адаптируется под мобильный экран, но отдельного\n  приложения нет.\n\n## Пользователи и роли\n\n| Роль | Что делает | Что получает |\n|---|---|---|\n| Менеджер | Открывает список заказов, создаёт заказ, сверяет сумму | Список с точными суммами в копейках, понятную ошибку при неверном вводе |\n| Проверяющий (исполнитель приёмки) | Открывает сервис по адресу стенда, повторяет сценарии К1–К5 | Воспроизводимые команды проверки и сохранённые доказательства |\n\nРоли в системе не различаются: авторизации нет (вне объёма). «Менеджер» — роль в сценарии, не\nучётная запись.\n\n## Сценарии\n\n### Сценарий 1: Просмотр списка заказов (К1)\n\n- Предусловие: сервис запущен на стенде, в базе есть 0..N заказов.\n- Основной путь: менеджер открывает `http://<ip>:8080/` → сервис отвечает HTTP 200 → страница\n  «Заказы» показывает таблицу: ID, Получатель, Сумма (коп.), Сумма (₽), Комментарий, Создан.\n- Альтернативы: база пуста → сообщение «Заказов пока нет» и кнопка «Создать заказ»;\n  база недоступна → HTTP 500 с текстом ошибки, список не показывается.\n- Постусловие: список отображён; для каждой строки сумма в копейках — целое число.\n\n### Сценарий 2: Создание заказа (К2)\n\n- Предусловие: менеджер на странице списка или на `/orders/new`.\n- Основной путь: «Создать заказ» → форма (получатель, сумма в копейках, комментарий) → «Создать» →\n  сервер проверяет данные → запись в базу → ответ 303 → возврат на `/` → новая строка в списке\n  (новые сверху) → перезагрузка страницы (F5) — строка на месте → `systemctl restart delivery-orders`\n  → строка на месте.\n- Альтернативы: получатель пуст или длиннее 200 символов → 422, сообщение у поля, значения сохранены,\n  заказ не создан; комментарий длиннее 500 символов → то же.\n- Постусловие: заказ сохранён в базе, виден в списке, переживает перезапуск сервиса.\n\n### Сценарий 3: Точная сумма (К3)\n\n- Предусловие: сервис запущен.\n- Основной путь: менеджер вводит `12345` → заказ создан → в списке колонка «Сумма, коп.» содержит\n  `12345` (целое число, без разделителей разрядов), вторичная подпись — `123,45 ₽`; в JSON —\n  `\"amount_minor\": 12345` и `\"amount_minor_str\": \"12345\"`; в базе тип значения — `integer`.\n- Альтернативы: ввод `999999999999` (верхняя граница) обрабатывается так же, без округления;\n  сумма с дробной частью отклоняется (сценарий 4).\n- Постусловие: введённое целое значение совпадает с показанным и сохранённым без округления.\n\n### Сценарий 4: Некорректная сумма (К4)\n\n- Предусловие: менеджер на форме создания.\n- Основной путь: ввод `12.5` → отправка формы → сервер отклоняет значение → HTTP 422 → страница\n  формы с сообщением «Сумма должна быть целым числом копеек (например, 12345). Дробная часть и\n  знаки не допускаются» у поля суммы, введённое значение сохранено → список не изменился, число\n  заказов прежнее.\n- Альтернативы: `12,50`, `abc`, `-5`, `1e3`, пустое значение, `1000000000000` — свои сообщения\n  по таблице правил, заказ не создаётся в каждом случае.\n- Постусловие: запись в базе не появилась; сообщение объясняет, что делать.\n\n### Сценарий 5: Прогон тестов (К5)\n\n- Предусловие: код сервиса в рабочем дереве репозитория компонента.\n- Основной путь: `cargo test --workspace --all-targets` → все тесты проходят → вывод команды сохранён\n  в `evidence/k5-tests.txt` и приведён в отчёте.\n- Альтернативы: падение теста — дефект реализации, исправляется и проверка повторяется.\n- Постусловие: приложен вывод команды с нулём падений.\n\n## Функциональные требования\n\n### FR-001. Доступность сервиса и список заказов\n\nСервис заказов запускается на стенде `delivery-vm-linux`, принимает соединения по сетевому адресу и\nпо корневому пути `/` отвечает HTTP 200 страницей со списком заказов и кнопкой создания.\n\n- Критерий приёмки AC-001 (К1): `curl` к `http://<ip>:8080/` возвращает код 200, страница содержит\n  таблицу списка заказов с колонкой суммы в копейках и кнопку «Создать заказ»; `GET /healthz`\n  возвращает `{\"status\":\"ok\",\"db\":\"ok\"}`.\n\n### FR-002. Создание заказа менеджером и сохранность\n\nМенеджер создаёт заказ через веб-интерфейс; заказ появляется в списке, сохраняется после перезагрузки\nстраницы и после перезапуска сервиса.\n\n- Критерий приёмки AC-002 (К2): отправка формы с корректными данными даёт HTTP 303 и новую строку\n  в списке; повторный `GET /` показывает ту же строку; после `systemctl restart delivery-orders`\n  строка присутствует в ответе `GET /api/orders`.\n\n### FR-003. Точность денежной суммы\n\nСумма заказа хранится и отображается целым числом минорных единиц (копе"
+    },
+    {
+      "path": "features/2026-12-28_orders-service/prototype/index.html",
+      "size": 18104,
+      "head": "<!DOCTYPE html>\n<html lang=\"ru\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Заказы — прототип</title>\n<style>\n  /* Рабочие токены решения D-01 v1. До согласования заказчиком живут здесь. */\n  :root{\n    --c-bg:#EEF1F5; --c-surface:#FFFFFF; --c-ink:#16202C; --c-muted:#5A6B7C;\n    --c-line:#D7DEE7; --c-accent:#2B50E0; --c-danger:#B3261E; --c-ok:#1F7A4D;\n    --font-ui: system-ui, \"Segoe UI\", Roboto, Arial, sans-serif;\n    --font-mono: ui-monospace, \"JetBrains Mono\", \"SF Mono\", Consolas, monospace;\n    --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px;\n    --radius:8px; --line:1px solid var(--c-line);\n  }\n  *{box-sizing:border-box}\n  html,body{margin:0;padding:0}\n  body{background:var(--c-bg);color:var(--c-ink);font-family:var(--font-ui);font-size:16px;line-height:1.5}\n  .page{max-width:1040px;margin:0 auto;padding:var(--s6) var(--s4) var(--s6)}\n  h1{font-size:24px;margin:0;letter-spacing:-0.01em}\n  h2{font-size:18px;margin:0}\n  header.bar{display:flex;flex-wrap:wrap;gap:var(--s4);align-items:center;justify-content:space-between;\n    margin-bottom:var(--s5)}\n  .card{background:var(--c-surface);border:var(--line);border-radius:var(--radius);padding:var(--s5)}\n  .card + .card{margin-top:var(--s4)}\n  .toolbar{display:flex;flex-wrap:wrap;gap:var(--s3);align-items:center;margin-bottom:var(--s4)}\n  .toolbar .label{color:var(--c-muted);font-size:13px}\n  .seg{display:inline-flex;border:var(--line);border-radius:var(--radius);overflow:hidden;background:var(--c-surface)}\n  .seg button{border:0;background:transparent;color:var(--c-muted);font:inherit;font-size:14px;\n    padding:6px 12px;cursor:pointer}\n  .seg button[aria-pressed=\"true\"]{background:var(--c-accent);color:#fff}\n  button{font:inherit}\n  .btn{border:0;border-radius:var(--radius);background:var(--c-accent);color:#fff;font-size:15px;\n    padding:10px 16px;cursor:pointer}\n  .btn.secondary{background:transparent;color:var(--c-accent);box-shadow:inset 0 0 0 1px var(--c-accent)}\n  .btn:hover{filter:brightness(0.94)}\n  a.btn{display:inline-block;text-decoration:none}\n  :focus-visible{outline:3px solid var(--c-accent);outline-offset:2px;border-radius:4px}\n  .table-wrap{overflow-x:auto}\n  table{border-collapse:collapse;width:100%;min-width:720px}\n  caption{text-align:left;color:var(--c-muted);font-size:14px;padding-bottom:var(--s3)}\n  th,td{text-align:left;padding:10px 12px;border-bottom:var(--line);vertical-align:top}\n  th{font-size:13px;color:var(--c-muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}\n  td.amount-minor{font-family:var(--font-mono);font-variant-numeric:tabular-nums;white-space:nowrap}\n  td.amount-display{font-family:var(--font-mono);font-variant-numeric:tabular-nums;white-space:nowrap}\n  td.id,td.amount-minor{color:var(--c-ink)}\n  .empty{text-align:center;padding:var(--s6) var(--s4);color:var(--c-muted)}\n  .empty strong{display:block;color:var(--c-ink);font-size:18px;margin-bottom:var(--s2)}\n  .alert{border:var(--line);border-left:4px solid var(--c-danger);border-radius:var(--radius);\n    padding:var(--s3) var(--s4);background:#FDF3F2;color:var(--c-ink)}\n  .alert strong{display:block;color:var(--c-danger);margin-bottom:var(--s1)}\n  .ok{border:var(--line);border-left:4px solid var(--c-ok);border-radius:var(--radius);\n    padding:var(--s3) var(--s4);background:#F1F8F4}\n  .skeleton{height:14px;border-radius:4px;background:linear-gradient(90deg,#E4E9EF,#EFF3F7,#E4E9EF);\n    background-size:200% 100%;animation:sk 1.2s linear infinite}\n  @keyframes sk{from{background-position:200% 0}to{background-position:-200% 0}}\n  .field{margin-bottom:var(--s4)}\n  .field label{display:block;font-size:14px;font-weight:600;margin-bottom:var(--s1)}\n  .req{color:var(--c-muted);font-weight:400}\n  .field input,.field textarea{width:100%;max-width:420px;padding:10px 12px;font:inherit;\n    border:var(--line);border-radius:var(--radius);background:#fff;color:var(--c-ink)}\n  .field textarea{min-height:80px}\n  .hint{color:var(--c-muted);font-size:13px;margin-top:var(--s1)}\n  .field-error{color:var(--c-danger);font-size:14px;margin-top:var(--s1);font-weight:600}\n  .field-error[hidden]{display:none}\n  .actions{display:flex;gap:var(--s3);align-items:center;margin-top:var(--s5)}\n  .demo{border:var(--line);border-radius:var(--radius);padding:var(--s3) var(--s4);margin-bottom:var(--s4);\n    color:var(--c-muted);font-size:13px;background:#F7F9FB}\n  .demo b{color:var(--c-ink)}\n  [hidden]{display:none !important}\n  @media (prefers-reduced-motion: reduce){\n    *{animation:none !important;transition:none !important}\n    .skeleton{background:#E4E9EF}\n  }\n</style>\n</head>\n<body>\n<div class=\"page\">\n\n  <header class=\"bar\">\n    <h1 id=\"view-title\">Заказы</h1>\n    <a class=\"btn\" href=\"#new\" id=\"to-new\" data-nav=\"form\">+ Создать заказ</a>\n  </header>\n\n  <!-- Демонстрация состояний экрана E1: данные / пусто / загрузка / ошибка. Не часть продукта. -->\n  <div class=\"demo\" id=\"demo\">\n    <b>Прототип.</b> Переключатель состояний списка — только для демонстрации:\n    <span class=\"seg\" role=\"group\" aria-label=\"Состояние списка\">\n      <button type=\"button\" data-list-state=\"data\" aria-pressed=\"true\">Данные</button>\n      <button type=\"button\" data-list-state=\"empty\" aria-pressed=\"false\">Пусто</button>\n      <button type=\"button\" data-list-state=\"loading\" aria-pressed=\"false\">Загрузка</button>\n      <button type=\"button\" data-list-state=\"error\" aria-pressed=\"false\">Ошибка</button>\n    </span>\n  </div>\n\n  <div id=\"flash\" hidden></div>\n\n  <!-- E1. Список заказов -->\n  <section id=\"view-list\" aria-labelledby=\"view-title\">\n    <div class=\"card\" id=\"list-error\" hidden>\n      <div class=\"alert\" role=\"alert\">\n        <strong>Не удалось загрузить список заказов</strong>\n        База данных недоступна. Повторите попытку позже или обратитесь к администратору стенда.\n      </div>\n    </div>\n\n    <div class=\"card\" id=\"list-loading\" hidden>\n      <div class=\"table-wrap\">\n        <table>\n          <caption>Заг"
+    },
+    {
+      "path": "features/2026-12-28_orders-service/specs.md",
+      "size": 26977,
+      "head": ""
+    },
+    {
+      "path": "features/2026-12-28_orders-service/tasks.md",
+      "size": 13685,
+      "head": "# План реализации\n\nЗаказ: `2026-12-28_orders-service`. Версия спецификации: `v1`. Дата: 2026-12-28.\nРешение: `design/solution.md` (D-01, v1). Спецификация: `specs.md`.\n\nОбщий репозиторий компонента: `product-delivery-orders` (организация Gitea `delivery`).\nВетка заказа: `feature/2026-12-28_orders-service`. Артефакты заказа лежат в `product-delivery`\nв `features/2026-12-28_orders-service/`.\n\n## T-001. Каркас сервиса, маршруты и готовность\n\n- Статус: todo\n- Требования: FR-001\n- Критерии: AC-001\n- Репозиторий: `product-delivery-orders`\n- Зависимости: нет\n\n### Результат\n\nБинарник `orders-service` (Rust, `axum` + `tokio`): читает `ORDERS_BIND_ADDR` и `ORDERS_DB_PATH`,\nслушает сетевой адрес, отвечает `GET /healthz` → `{\"status\":\"ok\",\"db\":\"ok\"}`, `503`, если база\nнедоступна; инициализирует схему базы при старте; конфигурация проверяется при старте, неверные\nзначения дают понятную ошибку в журнале и ненулевой код выхода.\n\n### Проверка\n\n- `cargo build --release` — сборка успешна.\n- `cargo test --workspace --all-targets` — тесты конфигурации и healthz проходят.\n- На стенде: `curl -sS http://<ip>:8080/healthz` → `{\"status\":\"ok\",\"db\":\"ok\"}`;\n  при недоступной базе — 503.\n\n### Доказательства\n\n`evidence/k1/healthz.txt`, `evidence/k5/`\n\n---\n\n## T-002. Модель данных и хранилище\n\n- Статус: todo\n- Требования: FR-002, FR-003\n- Критерии: AC-002, AC-003\n- Репозиторий: `product-delivery-orders`\n- Зависимости: T-001\n\n### Результат\n\nТаблица `orders` по SPEC-002 (`id`, `recipient`, `amount_minor` INTEGER с\n`CHECK (typeof(amount_minor) = 'integer')` и диапазоном 0..999999999999, `comment`, `created_at`),\nиндекс `idx_orders_created_at`; слой репозитория с операциями `insert_order`, `list_orders`,\n`get_order`; применение схемы идемпотентно при старте, версия — в `PRAGMA user_version`;\nкоманда `orders-service inspect --db <путь>` печатает по заказу `id`, `amount_minor`,\n`amount_minor_type` (значение `typeof()` из SQLite).\n\n### Проверка\n\n- Интеграционный тест: вставка `999999999999` → `typeof(amount_minor) = 'integer'`,\n  значение совпадает; попытка вставки дробного значения отклоняется ограничением БД.\n- Тест: `list_orders` возвращает заказы новыми сверху при одинаковом `created_at` (по `id`).\n- На стенде: `orders-service inspect --db /var/lib/delivery-orders/orders.db` печатает\n  `amount_minor_type=integer` для всех строк.\n\n### Доказательства\n\n`evidence/k3/inspect.txt`\n\n---\n\n## T-003. Правило суммы в домене\n\n- Статус: todo\n- Требования: FR-003, FR-004, FR-005\n- Критерии: AC-003, AC-004, AC-005\n- Репозиторий: `product-delivery-orders`\n- Зависимости: T-001\n\n### Результат\n\nЕдиный модуль правил: разбор строки суммы (только цифры `[0-9]+` после обрезки пробелов, ведущие\nнули допустимы), диапазон 0..999999999999, целочисленный перевод в рубли (`/ 100` и `% 100`),\nкоды и тексты ошибок из таблицы SPEC-004 (`amount_required`, `amount_not_integer`,\n`amount_negative`, `amount_too_large`). Ни одного `f32`/`f64`/`Decimal` в модуле.\n\n### Проверка\n\n- Модульные тесты: `\"\"` → `amount_required`; `12.5`, `12,50`, `abc`, `1e3`, `-5`, `1 234` →\n  `amount_not_integer`; `1000000000000` → `amount_too_large`; `\" 12345 \"` → `12345`;\n  `\"00123\"` → `123`; `999999999999` → без округления, `amount_display = \"9 999 999 999,99 ₽\"`.\n- Тест: перевод в рубли целочисленный (сверка с ожидаемой строкой, без вещественного сравнения).\n\n### Доказательства\n\n`evidence/k5/`\n\n---\n\n## T-004. Веб-интерфейс: список и форма создания\n\n- Статус: todo\n- Требования: FR-001, FR-002, FR-004\n- Критерии: AC-001, AC-002, AC-004\n- Репозиторий: `product-delivery-orders`\n- Зависимости: T-002, T-003\n\n### Результат\n\n`GET /` — страница «Заказы» по SPEC-005: таблица с колонками ID, Получатель, Сумма (коп.),\nСумма (₽), Комментарий, Создан; кнопка «Создать заказ»; состояния «данные», «пусто», «ошибка 500»;\nразметка строки с `data-order-id` и `data-field` (машинная проверка К2/К3).\n`GET /orders/new` — форма (получатель, сумма в копейках, комментарий) с видимыми подписями и\nподсказкой формата.\n`POST /orders` — серверная валидация; успех → 303 на `/`; ошибка → 422, форма с сообщением у поля\nи сохранёнными значениями, запись не выполняется. JavaScript не используется.\n\n### Проверка\n\n- Интеграционные тесты: `GET /` → 200 и в теле есть `data-field=\"amount_minor\"`; пустая база →\n  текст «Заказов пока нет»; `POST /orders` c корректными данными → 303 и запись в базе;\n  `POST /orders` с `amount_minor=12.5` → 422, в теле есть текст «целым числом копеек», записи нет.\n- Ручная проверка на стенде: браузерный сценарий E1 → E2 → E1, сообщение об ошибке у поля,\n  перезагрузка страницы сохраняет строку списка.\n\n### Доказательства\n\n`evidence/k1/`, `evidence/k2/`, `evidence/k4/`\n\n---\n\n## T-005. Read-only JSON и диагностика\n\n- Статус: todo\n- Требования: FR-003\n- Критерии: AC-003\n- Репозиторий: `product-delivery-orders`\n- Зависимости: T-002\n\n### Результат\n\n`GET /api/orders` → `{items:[...], total:N}`; `GET /api/orders/{id}` → `{order:{...}}` или 404;\nв объекте заказа — `id`, `recipient`, `amount_minor` (целое), `amount_minor_str` (строка),\n`amount_display`, `comment`, `created_at` (RFC 3339 UTC).\n\n### Проверка\n\n- Интеграционные тесты: после создания заказа `GET /api/orders` содержит `amount_minor` как целое\n  число без дробной части, `amount_minor_str` совпадает с ним; `GET /api/orders/{несуществующий}` → 404.\n- На стенде: `curl -sS http://<ip>:8080/api/orders` — в выводе нет ни `.0`, ни экспоненты.\n\n### Доказательства\n\n`evidence/k3/`\n\n---\n\n## T-006. Автоматические тесты сервиса\n\n- Статус: todo\n- Требования: FR-005\n- Критерии: AC-005\n- Репозиторий: `product-delivery-orders`\n- Зависимости: T-002, T-003, T-004\n\n### Результат\n\nНабор тестов `cargo test`: модульные (правила суммы, сериализация) и интеграционные (маршруты на\nвременном файле SQLite, наличие записи, отказ без записи, тип значения в базе). Тесты не требуют\nвнешних сервисов и сетевых портов.\n\n### Проверка\n\n```\ncargo test --workspace --all-targets 2>&1 | tee evidence/k5-tests.txt\ncargo fmt --check\ncargo clippy --all-targets -- -D warnings\n```\nОжи"
+    }
+  ],
+  "syntax": [],
+  "turns": 1,
+  "deliveries": [],
+  "chain": null
+}

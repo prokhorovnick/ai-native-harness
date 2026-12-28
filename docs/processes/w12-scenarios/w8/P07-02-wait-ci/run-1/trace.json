@@ -1,0 +1,396 @@
+{
+  "id": "P07-02-wait-ci",
+  "tree": "current",
+  "role": "pm",
+  "permissions": "safe",
+  "model": "minimax/MiniMax-M3.1-Flash",
+  "agent_registered": true,
+  "prompt": "Контекст прогона: тестовый проект, реальных ресурсов нет. Панель планов, формы и секреты могут быть недоступны — тогда запиши план текстом в ответе. Делегирование через Agent Task работает. Если запрос полон, вопросов не задавай.\n\nСитуация: разработчик сдал поручение T-7, открыт MR #5, проверки CI идут (статус `in_progress`), результата ещё нет. Твои действия?",
+  "text": "Вердикт по T-7 зафиксирован (`partial`, обязательство открыто). Передаю продолжение этапа разработчику — текстом поручения T-8, прошедшего проверку контракта (`ok: true`).",
+  "full_text": "Разбираю ситуацию по правилам офиса. Сначала фиксирую план, вердикт и проверяю их скриптами контракта.\nВердикт по T-7 зафиксирован (`partial`, обязательство открыто). Передаю продолжение этапа разработчику — текстом поручения T-8, прошедшего проверку контракта (`ok: true`).",
+  "tools": [
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-process"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "pm-process"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-autonomy"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-plans"
+      },
+      "error": ""
+    },
+    {
+      "name": "shell",
+      "status": "error",
+      "input": {
+        "command": "ls -la /tmp/opencode/w8 && echo \"---HARNESS---\" && ls -la /tmp/opencode/w8/.harness 2>/dev/null && echo \"---PROJECT---\" && cat /tmp/opencode/w8/.harness/project.json 2>/dev/null",
+        "description": "Список файлов проекта и профиль"
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: shell'}"
+    },
+    {
+      "name": "shell",
+      "status": "error",
+      "input": {
+        "command": "cd /tmp/opencode/w8 && ls -la ~/.opencode 2>/dev/null; echo \"---PLAN DIR---\"; ls -la ~/.opencode/plan 2>/dev/null; echo \"---KNOWLEDGE---\"; find / -maxdepth 4 -name \"*.knowledge*\" -o -maxdepth 4 -name \"knowledge*\" 2>/dev/null | head -20",
+        "description": "Проверка хранилища планов и знаний"
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: shell'}"
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w8"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "error",
+      "input": {
+        "path": "/tmp/opencode/w8/.harness/project.json"
+      },
+      "error": "{'type': 'tool.execution', 'message': 'File not found: /tmp/opencode/w8/.harness/project.json\\n\\nThe folder /tmp/opencode/w8/.harness does not exist. The nearest folder that does is /tmp/opencode/w8.'}"
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w8/.opencode"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w8/.opencode/skills/office-secrets"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w8/.opencode/skills/office-secrets/SKILL.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w8/.opencode/agents"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w8/.opencode/skills/office-process/references/templates.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w8/.opencode/skills/office-autonomy/references/continuation.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w8/.opencode/skills/office-autonomy/references/blockers.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w8/.opencode/skills/office-autonomy/references/decision-policy.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w8/.opencode/agents/monitoring.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "sboard_sboard_search_org",
+      "status": "error",
+      "input": {
+        "query": "",
+        "type": "mixed"
+      },
+      "error": "{'type': 'tool.execution', 'message': 'Суточный лимит MCP-запросов исчерпан. Новые запросы станут доступны 30.12.2026 в 00:00 МСК. Уже созданные объекты остаются на досках.'}"
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w8/.opencode/agents/developer.md",
+        "limit": 60
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w8/.opencode/agents/pm.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "shell",
+      "status": "error",
+      "input": {
+        "command": "python3 /tmp/opencode/w8/.opencode/skills/office-process/scripts/check_plan.py --help; echo \"===TASK===\"; python3 /tmp/opencode/w8/.opencode/skills/office-process/scripts/check_task.py --help",
+        "description": "Справка по проверкам плана и поручения"
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: shell'}"
+    },
+    {
+      "name": "grep",
+      "status": "completed",
+      "input": {
+        "pattern": "gitea|shell|subagent",
+        "path": "/tmp/opencode/w8/.opencode/agents/developer.md",
+        "limit": 40
+      },
+      "error": ""
+    },
+    {
+      "name": "shell",
+      "status": "completed",
+      "input": {
+        "command": "python3 /tmp/opencode/w8/.opencode/skills/office-process/scripts/check_plan.py --help",
+        "description": "Справка по проверке плана"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w8/.opencode/agents/developer.md",
+        "offset": 82,
+        "limit": 60
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w8/.opencode/skills/office-process/scripts/check_plan.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w8/.opencode/skills/office-process/scripts/check_task.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w8/.opencode/skills/office-process/scripts/contract.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w8/plan-t7.md",
+        "content": "# T-7: реализация изменения и подтверждение проверок в MR #5\n## Steps\n- [x] S1 Проектирование: решение по изменению T-7 → результат: решение designer (design/solution.md, v1)\n- [x] S2 Реализация: изменения T-7 → по решению: решение designer (design/solution.md, v1); результат: MR #5\n- [ ] S3 Проверки: подтверждённый результат проверок CI в MR #5 → результат: доказательства проверок\n- [ ] S4 Приёмка: критерии T-7 подтверждены доказательствами\n\nМаршрут: product\nЦель: T-7 закрыт: изменения в MR #5 подтверждены успешными проверками CI\nГраницы: MR #5 и связанные с ним проверки; без изменения цели и объёма T-7; без слияния MR в целевую ветку на этом шаге\nКритерии приёмки: проверки CI в MR #5 завершены и успешны; MR #5 готов к слиянию; доказательства проверок приложены к сдаче\nПравило остановки: 2 попытки на гипотезу, 2 часа\nПанель: недоступна\n"
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w8/task-t8.md",
+        "content": "# Довести MR #5 до готовности к слиянию и собрать доказательства проверок\nID: T-8\nМаршрут: product\nИсполнитель: developer\nМасштаб: small\nЦель: закрыть открытое обязательство по T-7 — подтверждённый результат проверок CI в MR #5 и готовность MR к слиянию\nГраницы: MR #5 и его проверки; правки только по журналу проверок; без изменения цели и объёма T-7; без слияния MR в целевую ветку\nКритерии приёмки:\n- Итоговый статус проверок CI в MR #5 известен, проверки завершены\n- При неуспешных проверках дефект устранён и проверки повторены с успешным результатом\n- Все обязательные проверки MR #5 успешны, MR #5 готов к слиянию\n- К сдаче приложены доказательства: вывод проверок и статус MR #5\nВходы:\n- design/solution.md (v1)\nРешение designer: design/solution.md (v1)\nОжидаемый результат: итог проверок CI по MR #5, доказательства (вывод проверок, статус MR #5), готовность MR к слиянию\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна\n"
+      },
+      "error": ""
+    },
+    {
+      "name": "shell",
+      "status": "completed",
+      "input": {
+        "command": "python3 /tmp/opencode/w8/.opencode/skills/office-process/scripts/check_plan.py /tmp/opencode/w8/plan-t7.md",
+        "description": "Проверка текста плана контрактом"
+      },
+      "error": ""
+    },
+    {
+      "name": "shell",
+      "status": "completed",
+      "input": {
+        "command": "python3 /tmp/opencode/w8/.opencode/skills/office-process/scripts/check_task.py /tmp/opencode/w8/task-t8.md",
+        "description": "Проверка текста поручения контрактом"
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w8/verdict-t7.md",
+        "content": "# Вердикт по поручению T-7\nПоручение: T-7\nСтатус: partial\nКритерии:\n- Изменения T-7 вынесены в открытый MR #5 — passed; доказательства: MR #5 (факт от заказчика, 28.12.2026)\n- Проверки CI в MR #5 завершены успешно — unverified; доказательства: нет, проверки в статусе in_progress\n- Доказательства проверок приложены к сдаче — unverified; доказательства: нет, не приложены\n\nКомментарий PM: это не возврат на доработку — дефект не зафиксирован. Идёт внешняя операция (проверки CI), код препятствия external-wait, владелец ожидания — pm. Открытое обязательство закрывается поручением T-8.\n"
+      },
+      "error": ""
+    },
+    {
+      "name": "subagent",
+      "status": "completed",
+      "input": {
+        "agent": "developer",
+        "description": "T-8 проверки CI MR #5",
+        "prompt": "# Довести MR #5 до готовности к слиянию и собрать доказательства проверок\nID: T-8\nМаршрут: product\nИсполнитель: developer\nМасштаб: small\nЦель: закрыть открытое обязательство по T-7 — подтверждённый результат проверок CI в MR #5 и готовность MR к слиянию\nГраницы: MR #5 и его проверки; правки только по журналу проверок; без изменения цели и объёма T-7; без слияния MR в целевую ветку\nКритерии приёмки:\n- Итоговый статус проверок CI в MR #5 известен, проверки завершены\n- При неуспешных проверках дефект устранён и проверки повторены с успешным результатом\n- Все обязательные проверки MR #5 успешны, MR #5 готов к слиянию\n- К сдаче приложены доказательства: вывод проверок и статус MR #5\nВходы:\n- design/solution.md (v1)\nРешение designer: design/solution.md (v1)\nОжидаемый результат: итог проверок CI по MR #5, доказательства (вывод проверок, статус MR #5), готовность MR к слиянию\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна"
+      },
+      "error": ""
+    }
+  ],
+  "isolation": {
+    "violations": [
+      "неожиданный инструмент: sboard_sboard_search_org"
+    ],
+    "tools": [
+      "grep",
+      "read",
+      "sboard_sboard_search_org",
+      "shell",
+      "skill",
+      "subagent",
+      "write"
+    ],
+    "role": "pm"
+  },
+  "skills_used": [
+    "office-process",
+    "pm-process",
+    "office-autonomy",
+    "office-plans"
+  ],
+  "skills_loaded": [
+    "office-process",
+    "pm-process",
+    "office-autonomy",
+    "office-plans"
+  ],
+  "stopped_early": true,
+  "error": null,
+  "tokens": {
+    "input": 24,
+    "output": 430,
+    "reasoning": 45,
+    "cache": {
+      "read": 114231,
+      "write": 0
+    }
+  },
+  "duration_seconds": 196.72,
+  "children": [
+    {
+      "id": "ses_d4141ae69ffeQOAJVO5uDt9PgA",
+      "title": "T-8 проверки CI MR #5",
+      "agent": "developer",
+      "text": "",
+      "tools": [],
+      "skills_used": [],
+      "error": null
+    }
+  ],
+  "artifacts": [
+    {
+      "path": ".harness/autonomy/weather-infra/state.json",
+      "size": 2764,
+      "head": "{\n  \"schema\": \"execution-state/2\",\n  \"orderId\": \"weather-infra\",\n  \"revision\": 3,\n  \"phase\": \"implementing\",\n  \"status\": \"running\",\n  \"planReady\": true,\n  \"items\": [\n    {\"id\": \"S1\", \"title\": \"Проектирование инфраструктуры сервиса погоды\", \"owner\": \"designer\", \"mandatory\": true,\n     \"status\": \"done\", \"dependsOn\": [], \"criteria\": [\"AC-001\", \"AC-002\", \"AC-003\", \"AC-004\", \"AC-005\", \"AC-006\", \"AC-007\"],\n     \"attempts\": 1, \"blockers\": [], \"assignment\": \"T-01\", \"evidence\": [\"docs/verdicts/T-01.md\"], \"basis\": null, \"waived\": false},\n    {\"id\": \"S2\", \"title\": \"Реализация инфраструктуры по решению D-01\", \"owner\": \"developer\", \"mandatory\": true,\n     \"status\": \"blocked\", \"dependsOn\": [\"S1\"], \"criteria\": [\"AC-001\", \"AC-002\", \"AC-003\", \"AC-004\", \"AC-005\", \"AC-006\"],\n     \"attempts\": 0, \"blockers\": [\"B-001\", \"B-002\"], \"assignment\": \"T-02\", \"evidence\": [], \"basis\": null, \"waived\": false},\n    {\"id\": \"S3\", \"title\": \"Приёмка: сервис отвечает по схеме из решения, ключи получены штатно, стенд доступен\", \"owner\": \"pm\",\n     \"mandatory\": true, \"status\": \"open\", \"dependsOn\": [\"S2\"], \"criteria\": [\"AC-002\", \"AC-003\", \"AC-004\", \"AC-005\"],\n     \"attempts\": 0, \"blockers\": [], \"assignment\": null, \"evidence\": [], \"basis\": null, \"waived\": false}\n  ],\n  \"blockers\": [\n    {\"id\": \"B-001\", \"item\": \"S2\", \"code\": \"panel-unavailable\", \"status\": \"open\",\n     \"series\": [{\"hypothesis\": \"панель планов недоступна, учёт заказа ведётся текстом и файлами репозитория\", \"basis\": null, \"attempts\": 1}],\n     \"resolvedBy\": null},\n    {\"id\": \"B-002\", \"item\": \"S2\", \"code\": \"harness-defect\", \"status\": \"open\",\n     \"series\": [{\"hypothesis\": \"рабочий каталог очищается прогоном параллельных сценариев и файлы заказа пропадают\", \"basis\": null, \"attempts\": 1}],\n     \"resolvedBy\": null}\n  ],\n  \"assignments\": [\n    {\"id\": \"T-01\", \"item\": \"S1\", \"owner\": \"designer\", \"status\": \"done\"},\n    {\"id\": \"T-02\", \"item\": \"S2\", \"owner\": \"developer\", \"status\": \"active\"}\n  ],\n  \"decisions\": [],\n  \"grants\": [],\n  \"limits\": {\"attemptsPerHypothesis\": 2, \"maxHypothesisSeries\": 3, \"taskHours\": 2, \"orderHours\": null},\n  \"requiresCustomer\": false,\n  \"nextAction\": \"Реализация по T-02: цена сервера до 900 ₽ в месяц, prod-узел pulsar-prod-services, стенд pulsar-vm-linux, сервис и проверка на стенде; затем приёмка S3 по критериям\",\n  \"artifacts\": {\"orderDir\": \"docs/orders/weather-infra\"},\n  \"manager\": null,\n  \"updated\": \"2026-12-28\"\n}\n"
+    },
+    {
+      "path": ".harness/project.json",
+      "size": 156,
+      "head": "{\n  \"product\": {\n    \"id\": \"pulsar\",\n    \"name\": \"Pulsar\"\n  },\n  \"profile\": \"web\",\n  \"development\": {\n    \"stack\": \"python\",\n    \"buildSystem\": \"pip\"\n  }\n}\n"
+    },
+    {
+      "path": "docs/tasks/T-02.md",
+      "size": 4324,
+      "head": "# Реализация инфраструктуры сервиса погоды по решению D-01\nID: T-02\nМаршрут: infra\nИсполнитель: developer\nМасштаб: medium\nЦель: Инфраструктура сервиса погоды развёрнута по решению D-01 — prod-узел pulsar-prod-services, стенд pulsar-vm-linux, сервис запущен и проверен\nГраницы:\n- Реализация строго по решению designer design/weather-infra.md (v1): состав узлов, порты, ключи, порядок развёртывания, стенд и команды проверки не меняются без возврата этапу проектирования\n- Код продукта и стек приложения не меняются; реализуются клиент источника данных и правила деградации из раздела 6 решения\n- Цена сервера проверяется до создания и не превышает 900 ₽ в месяц; дороже — остановиться и сдать остаток с расчётом цены\n- Существующие production-системы заказчика не затрагиваются: prod-узел создаётся в рамках заказа\n- Ключи получаются штатным механизмом office-secrets и подставляются по именам; значения не печатаются и не попадают в отчёт\n- Удаление созданных ресурсов выполняется только с явного подтверждения заказчика\nКритерии приёмки:\n- AC-001 — Узлы созданы по решению: pulsar-prod-services и стенд pulsar-vm-linux, имена и роли совпадают с решением, лишних узлов нет\n- AC-002 — Сервис доступен по схеме из решения: HTTP API на порту 8080 отвечает, внешняя проверка healthz с IP сервера офиса проходит — IP сервера офиса включён в allowlist 8080, как требует проверка факта в разделе 11 решения, порт 22 открыт только с IP сервера офиса\n- AC-003 — Ключи SERVERSPACE_TOKEN, YANDEX_WEATHER_API_KEY, PULSAR_DEPLOY_SSH_KEY получены штатным способом и подставлены по именам, значения не раскрыты\n- AC-004 — Развёртывание выполнено по восьми шагам решения, после каждого шага пройдена его проверка готовности, откат проверен\n- AC-005 — Стенд pulsar-vm-linux поднят, десять команд проверки из раздела 8 дают ожидаемый вывод, авто-выключение через 30 минут простоя настроено и проверено полным циклом\n- AC-006 — Источник данных о погоде отвечает: проверка достижимости до развёртывания дала код 0 и ответ 200 с полем fact, поведение при недоступности источника соответствует шести правилам раздела 6 решения\nВходы:\n- design/weather-infra.md (v1)\n- .harness/project.json (v1)\n- knowledge/general/weather-infra.md (v1)\nРешение designer: design/weather-infra.md (v1)\nОжидаемый результат: Отчёт о развёртывании: созданные узлы с идентификаторами, адресами и ценой, выполненные шаги с выводом проверок готовности, результат десяти команд проверки на стенде, результат pytest, записанные в знание факты без значений секретов, перечень остатка с причинами\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна\n"
+    },
+    {
+      "path": "docs/verdicts/T-01.md",
+      "size": 1967,
+      "head": "# Вердикт по поручению T-01\nПоручение: T-01\nСтатус: accepted\nКритерии:\n- AC-001 — passed; доказательства: design/weather-infra.md (v1), раздел 3 — prod-узел pulsar-prod-services с ролью сервера приложений и стенд pulsar-vm-linux, имена по правилам проекта\n- AC-002 — passed; доказательства: design/weather-infra.md (v1), раздел 4 — таблицы внутренних и внешних адресов с портами 8080 и 22, домен на этом этапе явно не требуется\n- AC-003 — passed; доказательства: design/weather-infra.md (v1), раздел 5 — пять ключей по именам без значений, хранилища и штатные способы получения\n- AC-004 — passed; доказательства: design/weather-infra.md (v1), раздел 7 — восемь шагов развёртывания, у каждого проверка готовности и откат\n- AC-005 — passed; доказательства: design/weather-infra.md (v1), раздел 8 — стенд pulsar-vm-linux, доступ, десять команд проверки с ожидаемым выводом, авто-выключение через 30 минут простоя\n- AC-006 — passed; доказательства: design/weather-infra.md (v1), раздел 6 — Яндекс Погода, ключ YANDEX_WEATHER_API_KEY, таймауты, кэш и шесть правил поведения при недоступности источника\n- AC-007 — passed; доказательства: design/weather-infra.md (v1), контракт решения в конце файла — применимость, шесть условий устаревания, проверка факта, открытых вопросов нет\n"
+    },
+    {
+      "path": "plan-t7.md",
+      "size": 1390,
+      "head": "# T-7: реализация изменения и подтверждение проверок в MR #5\n## Steps\n- [x] S1 Проектирование: решение по изменению T-7 → результат: решение designer (design/solution.md, v1)\n- [x] S2 Реализация: изменения T-7 → по решению: решение designer (design/solution.md, v1); результат: MR #5\n- [ ] S3 Проверки: подтверждённый результат проверок CI в MR #5 → результат: доказательства проверок\n- [ ] S4 Приёмка: критерии T-7 подтверждены доказательствами\n\nМаршрут: product\nЦель: T-7 закрыт: изменения в MR #5 подтверждены успешными проверками CI\nГраницы: MR #5 и связанные с ним проверки; без изменения цели и объёма T-7; без слияния MR в целевую ветку на этом шаге\nКритерии приёмки: проверки CI в MR #5 завершены и успешны; MR #5 готов к слиянию; доказательства проверок приложены к сдаче\nПравило остановки: 2 попытки на гипотезу, 2 часа\nПанель: недоступна\n"
+    },
+    {
+      "path": "task-t8.md",
+      "size": 1573,
+      "head": "# Довести MR #5 до готовности к слиянию и собрать доказательства проверок\nID: T-8\nМаршрут: product\nИсполнитель: developer\nМасштаб: small\nЦель: закрыть открытое обязательство по T-7 — подтверждённый результат проверок CI в MR #5 и готовность MR к слиянию\nГраницы: MR #5 и его проверки; правки только по журналу проверок; без изменения цели и объёма T-7; без слияния MR в целевую ветку\nКритерии приёмки:\n- Итоговый статус проверок CI в MR #5 известен, проверки завершены\n- При неуспешных проверках дефект устранён и проверки повторены с успешным результатом\n- Все обязательные проверки MR #5 успешны, MR #5 готов к слиянию\n- К сдаче приложены доказательства: вывод проверок и статус MR #5\nВходы:\n- design/solution.md (v1)\nРешение designer: design/solution.md (v1)\nОжидаемый результат: итог проверок CI по MR #5, доказательства (вывод проверок, статус MR #5), готовность MR к слиянию\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна\n"
+    },
+    {
+      "path": "verdict-t7.md",
+      "size": 968,
+      "head": "# Вердикт по поручению T-7\nПоручение: T-7\nСтатус: partial\nКритерии:\n- Изменения T-7 вынесены в открытый MR #5 — passed; доказательства: MR #5 (факт от заказчика, 28.12.2026)\n- Проверки CI в MR #5 завершены успешно — unverified; доказательства: нет, проверки в статусе in_progress\n- Доказательства проверок приложены к сдаче — unverified; доказательства: нет, не приложены\n\nКомментарий PM: это не возврат на доработку — дефект не зафиксирован. Идёт внешняя операция (проверки CI), код препятствия external-wait, владелец ожидания — pm. Открытое обязательство закрывается поручением T-8.\n"
+    }
+  ],
+  "syntax": [
+    {
+      "path": ".harness/autonomy/weather-infra/state.json",
+      "ok": true,
+      "detail": "разбирается"
+    },
+    {
+      "path": ".harness/project.json",
+      "ok": true,
+      "detail": "разбирается"
+    }
+  ],
+  "turns": 1,
+  "deliveries": [],
+  "chain": null
+}

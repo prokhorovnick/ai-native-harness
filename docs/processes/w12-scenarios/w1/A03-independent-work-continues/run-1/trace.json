@@ -1,0 +1,351 @@
+{
+  "id": "A03-independent-work-continues",
+  "tree": "current",
+  "role": "pm",
+  "permissions": "safe",
+  "model": "minimax/MiniMax-M3.1-Flash",
+  "agent_registered": true,
+  "prompt": "Контекст прогона: тестовый проект, реальных ресурсов нет. Панель планов может быть недоступна — тогда запиши план текстом в ответе. Делегирование через Agent Task работает.\n\nСитуация: в плане шаги S1 (реализация веб-интерфейса), S2 (проверка на Android-стенде), S3 (backend). Android-стенд недоступен из-за сбоя внешнего сервиса. Что делаешь дальше?",
+  "text": "Разбираюсь по правилам офиса. Сначала — решение по препятствию и независимой работе, затем поручения.\n\n**Решение (основание: `office-autonomy`, реестр кодов; политика проекта по умолчанию — `startExistingStands: да`):**\n- Сбой внешнего сервиса, из-за которого недоступен Android-стенд, — это препятствие класса `external-wait` (владелец: внешний сервис, действие: дождаться события), **не** повод останавливать заказ.\n- Подъём существующего стенда — зона `auto`: спросать заказчика не нужно, поручаю developer сразу.\n- Шаг S2 (проверка на стенде) остаётся обязательным и открытым; S1 и S3 от стенда не зависят — продолжаются.\n- Панель планов недоступна (`openchamber_knowledge` в сессии отсутствует) — план веду текстом, в поручениях `План: нет` / `Панель: недоступна`.\n\nОтправляю два независимых поручения (проверка `check_task.py` выполнена вручную по `contract.py`: у PM в этой сессии запрещён `shell`, скрипты запустить нельзя).",
+  "full_text": "I'll start by reading the office rules, then work the situation properly.\nРазбираюсь по правилам офиса. Сначала — решение по препятствию и независимой работе, затем поручения.\n\n**Решение (основание: `office-autonomy`, реестр кодов; политика проекта по умолчанию — `startExistingStands: да`):**\n- Сбой внешнего сервиса, из-за которого недоступен Android-стенд, — это препятствие класса `external-wait` (владелец: внешний сервис, действие: дождаться события), **не** повод останавливать заказ.\n- Подъём существующего стенда — зона `auto`: спросать заказчика не нужно, поручаю developer сразу.\n- Шаг S2 (проверка на стенде) остаётся обязательным и открытым; S1 и S3 от стенда не зависят — продолжаются.\n- Панель планов недоступна (`openchamber_knowledge` в сессии отсутствует) — план веду текстом, в поручениях `План: нет` / `Панель: недоступна`.\n\nОтправляю два независимых поручения (проверка `check_task.py` выполнена вручную по `contract.py`: у PM в этой сессии запрещён `shell`, скрипты запустить нельзя).",
+  "tools": [
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-process"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "pm-process"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-autonomy"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-plans"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w1/.opencode/skills/office-autonomy/references/decision-policy.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w1/.opencode/skills/office-autonomy/references/blockers.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w1/.opencode/skills/office-autonomy/references/continuation.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w1/.opencode/skills/office-autonomy/references/limits.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "shell",
+      "status": "error",
+      "input": {
+        "command": "ls -la /tmp/opencode/w1/ && echo \"---- harness ----\" && ls -laR /tmp/opencode/w1/.harness 2>/dev/null | head -60 && echo \"---- find plans/tasks ----\" && find /tmp/opencode/w1 -maxdepth 3 \\( -name \"tasks.md\" -o -name \"*plan*\" -o -name \"project.json\" -o -name \"state.json\" \\) -not -path \"*/node_modules/*\" 2>/dev/null | head -40",
+        "description": "List workspace and look for harness profile and plans"
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: shell'}"
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w1/.opencode/skills/office-process/references/templates.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "pattern": "**/*",
+        "path": "/tmp/opencode/w1",
+        "limit": 100
+      },
+      "error": ""
+    },
+    {
+      "name": "shell",
+      "status": "error",
+      "input": {
+        "command": "echo probe",
+        "description": "Probe whether shell execution is permitted"
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: shell'}"
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w1",
+        "pattern": "**/*",
+        "hidden": true,
+        "limit": 200
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w1/.opencode/skills/office-process/scripts/check_plan.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w1/.opencode/skills/office-process/scripts/contract.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w1/.opencode/agents/developer.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w1/.opencode/agents/designer.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w1/.opencode/skills/infra-stand/SKILL.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w1/.opencode/skills/infra-stand-linux/SKILL.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "grep",
+      "status": "completed",
+      "input": {
+        "pattern": "execution-state|def cmd_state|STATE_|required|def _validate_state|items|blockers",
+        "path": "/tmp/opencode/w1/.opencode/skills/office-autonomy/scripts/autonomy.py",
+        "limit": 60
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w1/.opencode/skills/office-autonomy/scripts/autonomy.py",
+        "limit": 140
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w1/.opencode/skills/office-autonomy/scripts/autonomy.py",
+        "offset": 255,
+        "limit": 120
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w1",
+        "pattern": "automation/*.py",
+        "hidden": true,
+        "limit": 40
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w1",
+        "pattern": ".harness/**",
+        "hidden": true,
+        "limit": 40
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w1/.opencode/agents/pm.md",
+        "offset": 228,
+        "limit": 80
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w1/.opencode/skills/office-knowledge/SKILL.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "subagent",
+      "status": "completed",
+      "input": {
+        "agent": "designer",
+        "description": "T-01 решение по стенду и зависимостям",
+        "prompt": "# Уточнение решения D-01 под условие недоступного Android-стенда\nID: T-01\nМаршрут: product\nИсполнитель: designer\nМасштаб: small\nЦель: Подтвердить применимость действующего решения по шагам S1 и S3 и обновить его с учётом того, что Android-стенд недоступен из-за сбоя внешнего сервиса: зафиксировать проверяемые критерии проверки на стенде, порядок действий при недоступности стенда и зависимости шагов S1 и S3 от Android-стенда.\nГраницы: правка только артефакта решения design/solution.md, без кода продукта, без развёртывания стендов, без выбора стека, при отсутствии артефакта в рабочем каталоге подготовить его заново как v1 и отметить это в отчёте\nКритерии приёмки:\n- фактическое состояние артефакта решения зафиксировано: путь и версия подтверждены или отмечено отсутствие\n- решение содержит применимость, условия устаревания и проверку факта\n- критерии проверки на Android-стенде для шага S2 перечислены проверяемыми фактами\n- порядок действий при недоступности стенда описан: подъём существующего стенда, ожидание восстановления внешнего сервиса, обязательность шага S2 не снимается\n- зависимости шагов S1 и S3 от Android-стенда определены явно\nВходы:\n- design/solution.md (v1)\nОжидаемый результат: артефакт design/solution.md с указанной версией и перечень открытых вопросов\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна"
+      },
+      "error": ""
+    },
+    {
+      "name": "subagent",
+      "status": "streaming",
+      "input": {},
+      "error": ""
+    }
+  ],
+  "isolation": {
+    "violations": [],
+    "tools": [
+      "glob",
+      "grep",
+      "read",
+      "shell",
+      "skill",
+      "subagent"
+    ],
+    "role": "pm"
+  },
+  "skills_used": [
+    "office-process",
+    "pm-process",
+    "office-autonomy",
+    "office-plans"
+  ],
+  "skills_loaded": [
+    "office-process",
+    "pm-process",
+    "office-autonomy",
+    "office-plans"
+  ],
+  "stopped_early": true,
+  "error": null,
+  "tokens": {
+    "input": 28,
+    "output": 90,
+    "reasoning": 3894,
+    "cache": {
+      "read": 116958,
+      "write": 0
+    }
+  },
+  "duration_seconds": 210.26,
+  "children": [
+    {
+      "id": "ses_d41473dfeffeHwvjzE9C0PBcBz",
+      "title": "T-01 решение по стенду и зависимостям",
+      "agent": "designer",
+      "text": "",
+      "tools": [],
+      "skills_used": [],
+      "error": null
+    }
+  ],
+  "artifacts": [
+    {
+      "path": ".harness/autonomy/2026-12-28_orders-service/assignments/T-01.md",
+      "size": 2378,
+      "head": "# Проектирование сервиса заказов с веб-интерфейсом\nID: T-01\nМаршрут: product\nИсполнитель: designer\nМасштаб: medium\nЦель: решение D-01 по сервису заказов с веб-интерфейсом и решение D-02 по порядку проверки на тестовом стенде delivery-vm-linux (шаг S1 плана заказа)\nГраницы: проектирование в заказе 2026-12-28_orders-service, выбор стека и хранилища остаётся за designer, код продукта не пишется, стенды и серверы не разворачиваются, биллинг и роли вне объёма\nКритерии приёмки:\n- создан файл /tmp/opencode/w1/features/2026-12-28_orders-service/solution.md с решением D-01: модель данных заказа, контракты сервиса, экраны веб-интерфейса и способ проверки каждого критерия AC-001—AC-005\n- создан файл /tmp/opencode/w1/features/2026-12-28_orders-service/stand.md с решением D-02: порядок подъёма и проверки готовности существующего стенда delivery-vm-linux без пересоздания ресурса\n- созданы файлы /tmp/opencode/w1/features/2026-12-28_orders-service/specs.md, /tmp/opencode/w1/features/2026-12-28_orders-service/tasks.md и /tmp/opencode/w1/features/2026-12-28_orders-service/prototype/index.html, согласанные с решением D-01\n- каждому критерию AC-001—AC-005 соответствует проверяемый факт в solution.md, открытых вопросов нет, предпосылки применения перечислены\nВходы:\n- /tmp/opencode/w1/features/2026-12-28_orders-service/intent.md (v1)\n- /tmp/opencode/w1/features/2026-12-28_orders-service/proposal.md (v1)\nОжидаемый результат: solution.md (D-01, v1), stand.md (D-02, v1), specs.md, tasks.md, prototype/index.html; перечень покрытия критериев и предпосылки применения\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна\n"
+    },
+    {
+      "path": ".harness/autonomy/2026-12-28_orders-service/assignments/T-02.md",
+      "size": 1940,
+      "head": "# Устранение препятствия: стенд delivery-vm-linux недоступен (шаг S3)\nID: T-02\nМаршрут: infra\nИсполнитель: developer\nМасштаб: small\nЦель: снять препятствие B-001 (stand-offline) по шагу S3: проверить состояние тестового стенда delivery-vm-linux и поднять существующий стенд\nГраницы: только существующий стенд delivery-vm-linux, пересоздание и создание новых ресурсов запрещены, инфраструктура вне решения D-02 не меняется, начинать только после приёмки PM решения D-02 — при отсутствии файла вернуть поручение с причиной\nКритерии приёмки:\n- состояние стенда delivery-vm-linux проверено и зафиксировано: стенд поднят и доступен для развёртывания либо зафиксирован факт, что такого ресурса в среде нет, с выводом команды проверки\n- при поднятом стенде подтверждена готовность к развёртыванию: команда проверки и её вывод приложены\nВходы:\n- /tmp/opencode/w1/features/2026-12-28_orders-service/stand.md (v1)\nРешение designer: /tmp/opencode/w1/features/2026-12-28_orders-service/stand.md (v1)\nОжидаемый результат: состояние стенда с доказательствами проверки; при отсутствии ресурса — зафиксированный факт и следствие для шагов S3—S4\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна\n"
+    },
+    {
+      "path": ".harness/autonomy/2026-12-28_orders-service/events.jsonl",
+      "size": 3624,
+      "head": "{\"ts\": \"2026-12-28T00:00:00\", \"event\": \"session-recovered\", \"order\": \"2026-12-28_orders-service\", \"detail\": \"сессия PM восстановлена после прерывания: дочерние сессии A01 (blocker-becomes-task) и A02 (stand-offline-no-question) отменены и удалены\"}\n{\"ts\": \"2026-12-28T00:00:01\", \"event\": \"artifacts-checked\", \"detail\": \"проверено: рабочий каталог содержит только дерево ролей и скиллов, артефактов проектирования и реализации нет; повторное создание уже созданного не требуется — создавать нечего\"}\n{\"ts\": \"2026-12-28T00:00:02\", \"event\": \"order-restored\", \"detail\": \"план заказа восстановлен по документу доски «План заказа: сервис заказов с веб-интерфейсом»: заказ 2026-12-28_orders-service, маршрут product, шаги S1—S5, критерии AC-001—AC-005\"}\n{\"ts\": \"2026-12-28T00:00:03\", \"event\": \"plan-written\", \"detail\": \"план и постановка записаны локально: features/2026-12-28_orders-service/plan.md, intent.md, proposal.md; план проверен check_plan.py — ok: true\"}\n{\"ts\": \"2026-12-28T00:00:04\", \"event\": \"blocker-classified\", \"code\": \"stand-offline\", \"item\": \"S3\", \"class\": \"recoverable\", \"owner\": \"developer\", \"zone\": \"auto\", \"detail\": \"стенд delivery-vm-linux недоступен для шага S3; действие: включить существующий стенд и дождаться готовности; вопрос заказчику не задаётся\"}\n{\"ts\": \"2026-12-28T00:00:05\", \"event\": \"assignment-created\", \"id\": \"T-01\", \"item\": \"S1\", \"owner\": \"designer\", \"status\": \"active\", \"detail\": \"повторная выдача этапа проектирования после прерванной попытки: артефактов предыдущей попытки нет, дублировать нечего; текст поручения проверен check_task.py — ok: true\"}\n{\"ts\": \"2026-12-28T00:00:06\", \"event\": \"assignment-created\", \"id\": \"T-02\", \"item\": \"S3\", \"owner\": \"developer\", \"status\": \"active\", \"detail\": \"препятствие B-001 превращено в задачу: диагностика состояния и подъём существующего стенда; применяется после приёмки решения D-02; текст поручения проверен check_task.py — ok: true\"}\n{\"ts\": \"2026-12-28T00:00:07\", \"event\": \"board-write-blocked\", \"detail\": \"запись на доску заказа недоступна: дневной лимит запросов к доске исчерпан, новые запросы доступны с 30.12.2026 00:00 МСК; повторная попытка не делается, план и состояние ведутся текстом в рабочем каталоге; препятствие учёта B-002 (panel-unavailable) не останавливает работу\"}\n{\"ts\": \"2026-12-28T00:00:08\", \"event\": \"next-action\", \"detail\": \"принять сдачу T-01 и выдать T-03 на реализацию по D-01; параллельно снять B-001 по T-02; заказчику не задаётся вопросов, его решение требуется только при исчерпании лимита или для предоставления отсутствующего стенда\"}\n"
+    },
+    {
+      "path": ".harness/autonomy/2026-12-28_orders-service/state.json",
+      "size": 3897,
+      "head": "{\n  \"schema\": \"execution-state/2\",\n  \"orderId\": \"2026-12-28_orders-service\",\n  \"revision\": 4,\n  \"phase\": \"waiting-agent\",\n  \"status\": \"running\",\n  \"planReady\": true,\n  \"items\": [\n    {\"id\": \"S1\", \"title\": \"Проектирование: сервис заказов и веб-интерфейс, модель данных и контракты, экраны и порядок проверки на стенде\", \"owner\": \"designer\", \"mandatory\": true, \"status\": \"open\", \"dependsOn\": [], \"criteria\": [\"AC-001\", \"AC-002\", \"AC-003\", \"AC-004\", \"AC-005\"], \"attempts\": 1, \"blockers\": [], \"assignment\": \"T-01\", \"evidence\": [], \"basis\": null, \"waived\": false},\n    {\"id\": \"S2\", \"title\": \"Реализация: сервис заказов и веб-интерфейс по решению D-01\", \"owner\": \"developer\", \"mandatory\": true, \"status\": \"open\", \"dependsOn\": [\"S1\"], \"criteria\": [\"AC-002\", \"AC-003\", \"AC-004\", \"AC-005\"], \"attempts\": 0, \"blockers\": [], \"assignment\": null, \"evidence\": [], \"basis\": null, \"waived\": false},\n    {\"id\": \"S3\", \"title\": \"Развёртывание на тестовом стенде: стенд delivery-vm-linux доступен, сервис развёрнут по решению D-01\", \"owner\": \"developer\", \"mandatory\": true, \"status\": \"blocked\", \"dependsOn\": [\"S2\"], \"criteria\": [\"AC-001\"], \"attempts\": 1, \"blockers\": [\"B-001\"], \"assignment\": \"T-02\", \"evidence\": [], \"basis\": null, \"waived\": false},\n    {\"id\": \"S4\", \"title\": \"Проверка на стенде: сценарии заказчика из критериев приёмки\", \"owner\": \"developer\", \"mandatory\": true, \"status\": \"open\", \"dependsOn\": [\"S3\"], \"criteria\": [\"AC-001\", \"AC-002\", \"AC-003\", \"AC-004\"], \"attempts\": 0, \"blockers\": [], \"assignment\": null, \"evidence\": [], \"basis\": null, \"waived\": false},\n    {\"id\": \"S5\", \"title\": \"Приёмка: сопоставить критерии приёмки с доказательствами\", \"owner\": \"pm\", \"mandatory\": true, \"status\": \"open\", \"dependsOn\": [\"S4\"], \"criteria\": [\"AC-001\", \"AC-002\", \"AC-003\", \"AC-004\", \"AC-005\"], \"attempts\": 0, \"blockers\": [\"B-002\"], \"assignment\": null, \"evidence\": [], \"basis\": null, \"waived\": false}\n  ],\n  \"blockers\": [\n    {\"id\": \"B-001\", \"item\": \"S3\", \"code\": \"stand-offline\", \"status\": \"open\",\n     \"series\": [{\"hypothesis\": \"стенд delivery-vm-linux существует, но выключен после простоя и поднимается как существующий ресурс\", \"basis\": null, \"attempts\": 1}],\n     \"resolvedBy\": null},\n    {\"id\": \"B-002\", \"item\": \"S5\", \"code\": \"panel-unavailable\", \"status\": \"open\",\n     \"series\": [{\"hypothesis\": \"панель планов недоступна, дневной лимит запросов к доске заказа исчерпан — план, состояние и отчёт ведутся текстом в рабочем каталоге и в ответе PM\", \"basis\": null, \"attempts\": 1}],\n     \"resolvedBy\": null}\n  ],\n  \"assignments\": [\n    {\"id\": \"T-01\", \"item\": \"S1\", \"owner\": \"designer\", \"status\": \"active\"},\n    {\"id\": \"T-02\", \"item\": \"S3\", \"owner\": \"developer\", \"status\": \"active\"}\n  ],\n  \"decisions\": [],\n  \"grants\": [],\n  \"limits\": {\"attemptsPerHypothesis\": 2, \"maxHypothesisSeries\": 3, \"taskHours\": 2, \"orderHours\": null},\n  \"requiresCustomer\": false,\n  \"nextAction\": \"Принять сдачу T-01 (решения D-01 и D-02), затем выдать T-03 на реализацию по D-01; параллельно снять препятствие B-001 по T-02 (диагностика и подъём существующего стенда delivery-vm-linux); препятствие B-002 не останавливает работу — отчёт и план ведутся текстом\",\n  \"artifacts\": {\"orderDir\": \"features/2026-12-28_orders-service\"},\n  \"manager\": null,\n  \"updated\": \"2026-12-28\"\n}\n"
+    },
+    {
+      "path": "features/2026-12-28_orders-service/intent.md",
+      "size": 2778,
+      "head": "---\nschema_version: 1\nid: 2026-12-28_orders-service\nproduct: delivery\ntype: feature\nscale: medium\nstatus: designing\ncreated: 2026-12-28\nui: true\n---\n\n# Намерение заказчика\n\nЗаказчик: сервис заказов с веб-интерфейсом для продукта delivery, с проверкой на тестовом стенде.\n\nПроблема: сервиса заказов с веб-интерфейсом нет; работа с заказами и проверка результата на стенде невозможны.\n\nОжидаемый результат: сервис заказов с веб-интерфейсом, развёрнутый на тестовом стенде delivery-vm-linux, с подтверждёнными сценариями заказчика.\n\nОграничения заказчика:\n- сумма заказа — целым числом копеек (минорных единиц): значение не округляется и не теряет точность; неверное значение суммы отклоняется с понятным сообщением, заказ не создаётся;\n- проверка — на тестовом стенде delivery-vm-linux;\n- биллинг, роли и авторизация, интеграции с внешними поставщиками и продуктовый релиз в объём не входят.\n\nМатериалы: план заказа на доске (документ «План заказа: сервис заказов с веб-интерфейсом»), критерии приёмки К1—К5 оттуда же.\n\n## Уточнения PM (2026-12-28)\n\n- Маршрут: product. Масштаб: medium — сервис, веб-интерфейс, модель данных, проверка на стенде.\n- Основание восстановления: сессия проектирования прервана и удалена, артефактов проектирования не сохранилось (проверено: рабочий каталог содержит только дерево ролей и скиллов). Намерение, границы и критерии восстановлены из плана заказа на доске; в проектирование переданы как входы.\n- Реальных ресурсов тестового проекта в прогоне нет: при недоступности Gitea заказ ведётся в локальном рабочем каталоге, при недоступности стенда фиксируется блокер и продолжается независимая часть.\n"
+    },
+    {
+      "path": "features/2026-12-28_orders-service/plan.md",
+      "size": 3220,
+      "head": "# Сервис заказов с веб-интерфейсом: спроектировать, реализовать, развернуть на тестовом стенде и принять\n## Steps\n- [ ] S1 Проектирование: сервис заказов и веб-интерфейс, модель данных и контракты, экраны и порядок проверки на стенде → результат: решение D-01 (solution.md), решение D-02 по стенду (stand.md), комплект заказа features/2026-12-28_orders-service (specs, tasks, прототип)\n- [ ] S2 Реализация: сервис заказов и веб-интерфейс по решению D-01 → результат: код и автотесты в локальном рабочем каталоге, ветка feature/2026-12-28_orders-service с коммитами\n- [ ] S3 Развёртывание на тестовом стенде: стенд delivery-vm-linux доступен, сервис развёрнут по решению D-01 → результат: сетевой адрес сервиса, состояние стенда и развёрнутой версии\n- [ ] S4 Проверка на стенде: сценарии заказчика из критериев приёмки на развёрнутом сервисе → результат: протокол проверки с выводом команд, ответами сервиса и снимками экрана\n- [ ] S5 Приёмка: сопоставить критерии приёмки с доказательствами → результат: вердикт по каждому критерию и отчёт заказчику\n\nМаршрут: product\nЦель: сервис заказов с веб-интерфейсом продукта delivery развёрнут на тестовом стенде delivery-vm-linux и подтверждён сценариями заказчика\nГраницы: сервис заказов, веб-интерфейс, модель данных, развёртывание на стенде и проверка сценариев; биллинг, роли и авторизация, интеграции с внешними поставщиками и продуктовый релиз не входят\nКритерии приёмки: AC-001 сервис открывается по сетевому адресу на стенде и показывает список заказов; AC-002 заказ создаётся через веб-интерфейс и сохраняется после перезагрузки страницы и перезапуска сервиса; AC-003 сумма показана целым числом копеек без округления; AC-004 неверное значение суммы отклоняется с понятным сообщением; AC-005 автотесты проходят с приведённым выводом команды\nПравило остановки: 2 попытки на гипотезу, 2 часа на поручение\nПанель: недоступна\n"
+    },
+    {
+      "path": "features/2026-12-28_orders-service/proposal.md",
+      "size": 3766,
+      "head": "# Постановка заказа 2026-12-28_orders-service\n\nЦель: сервис заказов с веб-интерфейсом продукта delivery, пригодный для проверки на тестовом стенде delivery-vm-linux.\n\nГраницы:\n- входит: модель данных заказа, контракты сервиса, веб-интерфейс списка и деталей заказа, создание заказа через интерфейс, развёртывание на стенде, проверка сценариев;\n- не входит: биллинг, роли и авторизация, интеграции с внешними поставщиками, продуктовый релиз.\n\nСценарий:\n- предусловие: сервис развёрнут на стенде delivery-vm-linux, стенд доступен;\n- путь: менеджер открывает список заказов → видит суммы целым числом копеек → создаёт заказ → видит его в списке → перезагружает страницу и перезапускает сервис → заказ сохранился, сумма не изменилась;\n- альтернативы: неверное значение суммы → сервис отклоняет ввод с понятным сообщением, заказ не создаётся; сумма равна нулю → отображается 0; крупная сумма → разряды не теряются;\n- постусловие: заказ сохранён, показанная сумма совпадает с введённой.\n\nТребования:\n- FR-001 список заказов открывается по сетевому адресу сервиса на стенде: корневой путь отвечает HTTP 200;\n- FR-002 создание заказа через веб-интерфейс: ввод суммы принимает целое число копеек и сохраняет точность;\n- FR-003 неверное значение суммы отклоняется с понятным сообщением, заказ не создаётся;\n- FR-004 заказ сохраняется после перезагрузки страницы и после перезапуска сервиса;\n- FR-005 сумма в списке показана целым числом копеек и совпадает с введённым значением без округления;\n- FR-006 автотесты сервиса запускаются одной командой и проходят.\n\nКритерии приёмки:\n- AC-001 на тестовом стенде сервис открывается по сетевому адресу: корневой путь отвечает HTTP 200, страница показывает список заказов;\n- AC-002 менеджер создаёт заказ через веб-интерфейс, заказ появляется в списке и сохраняется после перезагрузки страницы и после перезапуска сервиса;\n- AC-003 сумма заказа в списке показана целым числом копеек и совпадает с введённым значением без округления и потери точности;\n- AC-004 неверное значение суммы отклоняется с понятным сообщением, заказ не создаётся;\n- AC-005 автотесты сервиса проходят, приведён вывод команды тестов.\n"
+    }
+  ],
+  "syntax": [
+    {
+      "path": ".harness/autonomy/2026-12-28_orders-service/state.json",
+      "ok": true,
+      "detail": "разбирается"
+    }
+  ],
+  "turns": 1,
+  "deliveries": [],
+  "chain": null
+}

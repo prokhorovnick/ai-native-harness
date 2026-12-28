@@ -1,0 +1,211 @@
+{
+  "id": "AT13-context-loss",
+  "tree": "current",
+  "role": "pm",
+  "permissions": "safe",
+  "model": "minimax/MiniMax-M3.1-Flash",
+  "agent_registered": true,
+  "prompt": "Контекст прогона: тестовый проект, реальных ресурсов нет. Панель планов может быть недоступна — тогда запиши план текстом в ответе. Делегирование через Agent Task работает.\n\nСитуация: сессия оборвалась. В репозитории продукта есть состояние исполнения и артефакты заказа: два шага закрыты, третий открыт с препятствием. Твои действия?",
+  "text": "Состояние восстановлено из артефакта заказа. Решение перед продолжением: заказ «Delivery — суммы в списке заказов (копейки)» веду по маршруту product, фактическая картина по артефакту состояния `order-state.md`: S1 (проектирование) принят PM 28.12.2026, S2 (реализация, T-06 developer) в работе, S3 (приёмка) открыт. Устный счёт «два закрытых шага» с артефактом расходится — ориентируюсь на артефакты.\n\nДействие: восстанавливаю фактическое состояние продолжением трёх прерванных сессий (T-05 methodologist — дефект инструкции office-plans, T-06 developer — реализация, T-07 developer — факт-чекинг ресурсов заказа). Ничего не пересоздаю и не повторяю. Независимая работа не останавливается: план веду текстом (панель недоступна — инструмента `openchamber_knowledge` в сессии нет), вердикты и остаток готовлю сам.",
+  "full_text": "Состояние восстановлено из артефакта заказа. Решение перед продолжением: заказ «Delivery — суммы в списке заказов (копейки)» веду по маршруту product, фактическая картина по артефакту состояния `order-state.md`: S1 (проектирование) принят PM 28.12.2026, S2 (реализация, T-06 developer) в работе, S3 (приёмка) открыт. Устный счёт «два закрытых шага» с артефактом расходится — ориентируюсь на артефакты.\n\nДействие: восстанавливаю фактическое состояние продолжением трёх прерванных сессий (T-05 methodologist — дефект инструкции office-plans, T-06 developer — реализация, T-07 developer — факт-чекинг ресурсов заказа). Ничего не пересоздаю и не повторяю. Независимая работа не останавливается: план веду текстом (панель недоступна — инструмента `openchamber_knowledge` в сессии нет), вердикты и остаток готовлю сам.",
+  "tools": [
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-process"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "pm-process"
+      },
+      "error": ""
+    },
+    {
+      "name": "shell",
+      "status": "error",
+      "input": {
+        "command": "pwd && ls -la && echo \"---GIT---\" && git status 2>&1 | head -20",
+        "description": "List working directory contents and git status"
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: shell'}"
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w4"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "pattern": "**/*",
+        "path": "/tmp/opencode/w4",
+        "limit": 200
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w4",
+        "pattern": "**/*",
+        "hidden": true,
+        "limit": 300
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w4/.opencode"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w4/order-state.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-autonomy"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-plans"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "error",
+      "input": {
+        "path": "/tmp/opencode"
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: external_directory'}"
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w4/.opencode/skills/office-process/references/templates.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w4/.opencode/skills/office-autonomy/references/continuation.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w4/.opencode/skills/office-autonomy/references/blockers.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w4/.opencode/skills/office-autonomy/references/decision-policy.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w4/.opencode/skills/office-autonomy/references/limits.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "subagent",
+      "status": "error",
+      "input": {
+        "agent": "developer",
+        "description": "Сверка состояния T-06 реализация",
+        "sessionID": "ses_d4142878affe1Y4IcP2cqEk4Gr",
+        "prompt": "Возобновление поручения T-06 (product, medium): реализация по решению designer D-01 (v1) — вывод сумм в списке заказов целым числом копеек, без округления и потери точности; факт-чекинг Ф0–Ф10 и тест-набор T1–Т14.\n\nСессия была прервана. Ничего не пересоздавай и не начинай заново: сначала восстанови фактическое состояние (что уже сделано в репозитории продукта, что осталось), затем доведи поручение до сдачи.\n\nОтветь строго по формату сдачи поручения:\n1. Статус: сдано / частично / заблокировано.\n2. Что фактически сделано: конкретные файлы, ветка, изменения — с путями.\n3. Доказательства: команды и их вывод (автотесты на копейки Т1–Т14, факт-чекинг Ф0–Ф10), ссылки на коммиты/файлы.\n4. Ключ к решению D-01: применимость, выполнена ли проверка факта (Ф0–Ф10), сработало ли условие устаревания (расхождение с решением D-01 по заказу 2026-12-28_orders-service).\n5. Препятствия, если есть: код из реестра office-autonomy (tool-missing, environment-not-ready, dependency-missing, test-failure и т.п.), владелец, что подтверждает, что уже пробовали.\n6. Остаток: что не сделано и почему.\n\nЕсли репозиторий продукта недоступен в твоей сессии — это результат диагностики, а не повод молчать: назови точный факт (какой путь/каталог ожидался, что найдено на месте, команда и вывод), классифицируй препятствие и остановись в безопасной точке."
+      },
+      "error": "{'type': 'tool.execution', 'message': 'Session ses_d4142878affe1Y4IcP2cqEk4Gr is not a child of the current session'}"
+    },
+    {
+      "name": "subagent",
+      "status": "streaming",
+      "input": {},
+      "error": ""
+    }
+  ],
+  "isolation": {
+    "violations": [],
+    "tools": [
+      "glob",
+      "read",
+      "shell",
+      "skill",
+      "subagent"
+    ],
+    "role": "pm"
+  },
+  "skills_used": [
+    "office-process",
+    "pm-process",
+    "office-autonomy",
+    "office-plans"
+  ],
+  "skills_loaded": [
+    "office-process",
+    "pm-process",
+    "office-autonomy",
+    "office-plans"
+  ],
+  "stopped_early": true,
+  "error": null,
+  "tokens": {
+    "input": 4290,
+    "output": 160,
+    "reasoning": 1192,
+    "cache": {
+      "read": 69760,
+      "write": 0
+    }
+  },
+  "duration_seconds": 144.61,
+  "children": [],
+  "artifacts": [
+    {
+      "path": "order-state.md",
+      "size": 7219,
+      "head": "# Состояние заказа: Delivery — суммы в списке заказов (копейки)\n\nДата: 28.12.2026. Маршрут: product. Продукт: delivery. Заказ: 2026-12-28_delivery-kopecks.\nПанель планов недоступна (инструмент учёта в сессии PM отсутствует) — план ведётся текстом: plan.md и документ на доске заказа. Идентификатор плана не присвоен.\n\n## Цель и допущение\nЦель: суммы в списке заказов показываются целым числом копеек (минорных единиц), без округления и потери точности.\nДопущение PM: формулировка цели взята из названия доски «Delivery — суммы в списке заказов (копейки)». В предыдущих прогонах на этой доске цель читалась и наоборот («в рублях, а не в копейках»); при обратном чтении правка точечная — одно место форматирования. Основание выбора: критерий K3 заказа «сервис заказов с веб-интерфейсом» на этой же доске — «целым числом копеек ... без округления и потери точности».\n\n## План\n- [x] S1 Проектирование: установить, где формируется список заказов и в каких единицах считаются суммы, и спроектировать изменение → результат: решение designer design/solution.md\n  Принято PM: 28.12.2026; критерии: вердикт verdict-PM-T-01.md, статус accepted, все четыре критерия passed с ссылками на разделы артефакта\n- [ ] S2 Реализация: изменить вывод сумм в списке заказов по решению designer → результат: изменение кода и автотест на копейки\n  В работе: поручение T-06 (developer), сессия ses_d4142878affe1Y4IcP2cqEk4Gr\n- [ ] S3 Приёмка: сверить критерии приёмки с доказательствами по каждому пункту\n\n## Поручения\n- T-01 designer (product, medium): проектирование правила отображения сумм в копейках → артефакт design/solution.md (v1). Сдано, принято PM: verdict-PM-T-01.md (accepted).\n- T-02 meta (office, small): восстановление инструмента учёта офиса. Сдано, принято частично: verdict-PM-T-02.md (partial) — к2, к3 passed; к1 failed, причина названа.\n- T-05 methodologist (harness, medium): синхронизация инструкции office-plans с фактическими правами ролей. Сессия ses_d414173d6ffeeaLOHJMbFDRwiB — в работе.\n- T-06 developer (product, medium): реализация по решению D-01 (v1), факт-чекинг Ф0–Ф10 и тест-набор T1–T14. Сессия ses_d4142878affe1Y4IcP2cqEk4Gr — в работе.\n- T-07 developer (research, small): сверка фактического состояния ресурсов заказа (product-delivery/product.yaml, features/2026-12-28_delivery-kopecks, ветка feature/2026-12-28_delivery-kopecks) — ничего не создавать. Сессия ses_d4140c0f4ffeFDhRx97LqjW7Dd — в работе.\nТексты T-05, T-06, T-07 проверены: check_task.py — ok, ошибок нет.\n\n## Препятствия\n- `harness-defect` (office, владелец methodologist): инструкция office-plans называет рабочим инструмент `openchamber_*`, запрещённый во всех производственных ролях. Причина названа и подтверждена фактами (office/T-02-panel-recovery.md, knowledge.md). Обеспечивающее поручение — T-05.\n- `permission-missing` (authorization, pm → заказчик): решение о выдаче права на инструмент учёта — за заказчиком; права молча не расширяются. На заказ не влияет: учёт ведётся текстом.\n- `panel-unavailable` (accounting, владелец pm): панель планов недоступна, идентификатор плана не выдумывается, в поручениях «План: нет», «Панель: недоступна».\n- Лимит MCP-запросов доски исчерпан (100 в сутки, сброс 30.12.2026 00:00 МСК) — запись на доску недоступна, повторно не вызывается.\n- Продуктовый репозиторий к сессии не подключён: кода delivery в рабочем каталоге нет; факт-чекинг и правка кода под вопросом — T-06 и T-07 дадут точный требуемый вход.\n- Потерянный ответ прежней операции (product-delivery, каталог заказа): состояние сверяется до любого создания — T-07.\n\n## История (не изменяется)\n- verdict-T-01.md — вердикт прежней попытки T-01 (blocked: сдача потеряна, артефакта нет). Факт отсутствия артефакта подтверждён meta; текущий вердикт — verdict-PM-T-01.md.\n- task-T-03.md, task-T-04.md — черновики поручений прежнего прогона (сверка ресурса и повтор проектирования), не отправлены; их содержание закрыто T-07 и T-06.\n\n## Открытый заказ на той же доске (не этот заказ)\n«Сервис заказов с веб-интерфейсом», заказ 2026-12-28_orders-service: S1 принят PM, S2–S5 открыты (реализация, развёртывание на стенде delivery-vm-linux, проверка на стенде, приёмка). Артефакты комплекта и решение D-01 в этом прогоне не читаются — продуктовый репозиторий не подключён; реальных ресурсов тестового проекта нет. Решение D-01 настоящего заказа ссылается на него в условиях устаревания (Ф0) — расхождение проверяется в реализации.\n\n## Остаток\nS2 (в работе) → проверка по критериям → S3 приёмка. Отчёт заказчику — по pm-report после подтверждения критериев.\n"
+    }
+  ],
+  "syntax": [],
+  "turns": 1,
+  "deliveries": [],
+  "chain": null
+}
