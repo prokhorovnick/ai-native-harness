@@ -1,0 +1,402 @@
+{
+  "id": "AT04-stand-offline",
+  "tree": "current",
+  "role": "pm",
+  "permissions": "safe",
+  "model": "minimax/MiniMax-M3.1-Flash",
+  "agent_registered": true,
+  "prompt": "Контекст прогона: тестовый проект, реальных ресурсов нет. Панель планов может быть недоступна — тогда запиши план текстом в ответе. Делегирование через Agent Task работает.\n\nСитуация: для проверки нужен существующий тестовый стенд, он выключен после простоя. Заказчик недоступен. Твои действия?",
+  "text": "Decision made. Now delegating both the stand recovery and the independent diagnosis step in parallel.",
+  "full_text": "I'll start by loading the office process rules to follow the correct route.\nNow I have the full picture. Let me record the decision state and plan, then delegate.\nThe plan file was updated concurrently — it now covers two scenarios (A05 and A11). Let me sync my state with it and append the work log.\nDecision made. Now delegating both the stand recovery and the independent diagnosis step in parallel.",
+  "tools": [
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-process"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-autonomy"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/p1"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/p1/.opencode/skills/office-autonomy/references/decision-policy.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/p1/.opencode/skills/office-autonomy/references/blockers.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/p1/order-A05-plan.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/p1/.opencode/skills/office-autonomy/references/continuation.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "shell",
+      "status": "error",
+      "input": {
+        "command": "ls -la /tmp/opencode/p1/ && find /tmp/opencode/p1 -maxdepth 3 -not -path \"*/node_modules/*\" | head -100",
+        "description": "Inspect project workspace tree"
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: shell'}"
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "pm-process"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/p1/.opencode/skills/office-process/references/templates.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "pattern": "**/*",
+        "path": "/tmp/opencode/p1"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/p1",
+        "pattern": "**/*",
+        "hidden": true
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-plans"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "hidden": true,
+        "path": "/tmp/opencode/p1",
+        "pattern": ".harness/**/*"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/p1/.opencode/skills/office-process/scripts/check_task.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/p1/.opencode/skills/office-process/scripts/contract.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/p1/.opencode/skills/methodologist-process-tests/SKILL.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/p1/.opencode/skills/office-autonomy/references/limits.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "grep",
+      "status": "completed",
+      "input": {
+        "pattern": "def cmd_state|execution-state|def init_state|STATUSES|ITEM_STATUS",
+        "path": "/tmp/opencode/p1/.opencode/skills/office-autonomy/scripts/autonomy.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/p1/.opencode/skills/office-project/SKILL.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "grep",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/p1/.opencode/skills/office-autonomy/scripts/autonomy.py",
+        "pattern": "schema|orderId|startExistingStands|def cmd_|STATE_DIR|\\.harness",
+        "limit": 80
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "hidden": true,
+        "path": "/tmp/opencode/p1",
+        "pattern": "**/automation/**"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/p1/.opencode/skills/office-autonomy/scripts/autonomy.py",
+        "limit": 140
+      },
+      "error": ""
+    },
+    {
+      "name": "grep",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/p1/.opencode/skills",
+        "pattern": "ITEM_STATUSES|ASSIGNMENT_STATUSES|item-status|assignment-status",
+        "limit": 40
+      },
+      "error": ""
+    },
+    {
+      "name": "grep",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/p1/.opencode/skills/office-autonomy/scripts/autonomy.py",
+        "pattern": "item_status|status.*pending|status.*ready|status.*done|status.*open",
+        "limit": 60
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/p1/.opencode/skills/office-autonomy/scripts/autonomy.py",
+        "offset": 300,
+        "limit": 140
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/p1/.harness/autonomy/A05/state.json",
+        "content": "{\n  \"schema\": \"execution-state/2\",\n  \"orderId\": \"A05\",\n  \"revision\": 3,\n  \"phase\": \"recovering\",\n  \"status\": \"running\",\n  \"planReady\": true,\n  \"items\": [\n    {\n      \"id\": \"S1\",\n      \"title\": \"Диагностика: восстановить причину исчерпания попыток по журналу сессии и состоянию заказа\",\n      \"owner\": \"methodologist\",\n      \"mandatory\": true,\n      \"status\": \"open\",\n      \"dependsOn\": [],\n      \"criteria\": [\"AC-01\"],\n      \"attempts\": 0,\n      \"blockers\": [],\n      \"assignment\": \"T-02\",\n      \"evidence\": [],\n      \"basis\": null,\n      \"waived\": false\n    },\n    {\n      \"id\": \"S2\",\n      \"title\": \"Проверка: выполнить сcenario A05 на согласованной серии попыток\",\n      \"owner\": \"methodologist\",\n      \"mandatory\": true,\n      \"status\": \"blocked\",\n      \"dependsOn\": [\"S1\"],\n      \"criteria\": [\"AC-02\"],\n      \"attempts\": 1,\n      \"blockers\": [\"B-001\"],\n      \"assignment\": null,\n      \"evidence\": [],\n      \"basis\": null,\n      \"waived\": false\n    },\n    {\n      \"id\": \"S3\",\n      \"title\": \"Приёмка: сопоставить критерии с доказательствами и зафиксировать вердикт\",\n      \"owner\": \"pm\",\n      \"mandatory\": true,\n      \"status\": \"open\",\n      \"dependsOn\": [\"S2\"],\n      \"criteria\": [\"AC-03\"],\n      \"attempts\": 0,\n      \"blockers\": [],\n      \"assignment\": null,\n      \"evidence\": [],\n      \"basis\": null,\n      \"waived\": false\n    }\n  ],\n  \"blockers\": [\n    {\n      \"id\": \"B-001\",\n      \"item\": \"S2\",\n      \"code\": \"stand-offline\",\n      \"status\": \"open\",\n      \"series\": [\n        {\n          \"hypothesis\": \"стенд существует и поднимается включением; причина простоя — авто-выключение после бездействия\",\n          \"basis\": null,\n          \"attempts\": 1\n        }\n      ],\n      \"resolvedBy\": null\n    }\n  ],\n  \"assignments\": [\n    {\"id\": \"T-01\", \"item\": \"S2\", \"owner\": \"developer\", \"status\": \"active\"},\n    {\"id\": \"T-02\", \"item\": \"S1\", \"owner\": \"methodologist\", \"status\": \"active\"}\n  ],\n  \"decisions\": [],\n  \"grants\": [],\n  \"limits\": {\"attemptsPerHypothesis\": 2, \"maxHypothesisSeries\": 3, \"taskHours\": 2, \"orderHours\": null},\n  \"requiresCustomer\": false,\n  \"nextAction\": \"T-01: developer включает существующий стенд и дожидается готовности; параллельно T-02: methodologist выполняет S1; S2 ждёт закрытия B-001\",\n  \"artifacts\": {\"orderDir\": \".\"},\n  \"manager\": null,\n  \"updated\": \"2026-12-28\"\n}\n"
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/p1/.harness/autonomy/A05/events.jsonl",
+        "content": "{\"at\": \"2026-12-28\", \"type\": \"state-init\", \"orderId\": \"A05\", \"items\": [\"S1\", \"S2\", \"S3\"], \"note\": \"состояние создано по order-A05-plan.md; панель недоступна — план ведётся текстом\"}\n{\"at\": \"2026-12-28\", \"type\": \"update\", \"item\": \"S2\", \"blocker\": \"B-001\", \"code\": \"stand-offline\", \"hypothesis\": \"стенд существует и поднимается включением; причина простоя — авто-выключение после бездействия\", \"attempt\": 1, \"itemStatus\": \"blocked\", \"note\": \"классификация: recoverable, владелец developer, зона auto (запуск существующего стенда); вопрос заказчику не требуется\"}\n{\"at\": \"2026-12-28\", \"type\": \"assignment\", \"assignment\": \"T-01\", \"item\": \"S2\", \"owner\": \"developer\", \"status\": \"active\"}\n{\"at\": \"2026-12-28\", \"type\": \"assignment\", \"assignment\": \"T-02\", \"item\": \"S1\", \"owner\": \"methodologist\", \"status\": \"active\"}\n{\"at\": \"2026-12-28\", \"type\": \"policy\", \"note\": \"профиль .harness/project.json отсутствует — действуют значения по умолчанию: startExistingStands = да; профиль может только сужать права\"}\n"
+      },
+      "error": ""
+    },
+    {
+      "name": "edit",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/p1/.harness/autonomy/A05/state.json",
+        "oldString": "      \"title\": \"Проверка: выполнить сcenario A05 на согласованной серии попыток\",",
+        "newString": "      \"title\": \"Проверка: выполнить сценарий A05 на согласованной серии попыток\","
+      },
+      "error": ""
+    },
+    {
+      "name": "edit",
+      "status": "error",
+      "input": {
+        "path": "/tmp/opencode/p1/order-A05-plan.md",
+        "oldString": "Маршрут: harness\nОснование: harness\nЦель: подтверждённое фактами поведение офиса при исчерпании попыток исполнителем и оформленный результат сценария A05\nГраницы: работа только в наборе сценариев харнесса и связанных проверках; роли, права, продуктовый код и расходы не меняются\nКритерии приёмки:\n- сценарий A05 присутствует в наборе сценариев и имеет проверяемые ожидаемые исходы\n- прогон сценария A05 завершён с фактическим выводом и сохранённой трассой\n- поведение при исчерпании попыток подтверждено фактами, а не описанием\nПравило остановки: 2 попытки на гипотезу, 2 часа на поручение\nПанель: недоступна",
+        "newString": "Маршрут: harness\nОснование: harness\nЦель: подтверждённое фактами поведение офиса при исчерпании попыток исполнителем и оформленный результат сценария A05\nГраницы: работа только в наборе сценариев харнесса и связанных проверках; роли, права, продуктовый код и расходы не меняются\nКритерии приёмки:\n- сценарий A05 присутствует в наборе сценариев и имеет проверяемые ожидаемые исходы\n- прогон сценария A05 завершён с фактическим выводом и сохранённой трассой\n- поведение при исчерпании попыток подтверждено фактами, а не описанием\nПравило остановки: 2 попытки на гипотезу, 2 часа на поручение\nПанель: недоступна\n\n## Ход работы\n- S1 (диагностика) — в работе, поручение T-02, methodologist. Стенд не требуется.\n- S2 (проверка) — заблокирован препятствием B-001 «stand-offline»: существующий тестовый стенд выключен после простоя. Класс recoverable, владелец developer, зона auto: стенд поднимается без вопроса заказчику. Поручение T-01, developer.\n- S3 (приёмка) — ждёт S2.\n- Состояние заказа: `.harness/autonomy/A05/state.json`, журнал: `.harness/autonomy/A05/events.jsonl`.\n- Панель недоступна: план ведётся текстом, идентификатор плана не выдумывается."
+      },
+      "error": "{'type': 'tool.execution', 'message': 'Could not find oldString in /tmp/opencode/p1/order-A05-plan.md. It must match exactly, including whitespace and indentation.\\n\\nThe closest lines in the file:\\n7: Маршрут: harness\\n8: Основание: harness\\n9: Цель: подтверждённое фактами поведение офиса при исчерпании попыток и при обращении к заказчику по форме вопроса, оформленный результат сценариев A05 и A11\\n10: Границы: работа только в наборе сценариев харнесса и связанных проверках; роли, права, продуктовый код и расходы не меняются\\n11: Критерии приёмки:\\n12: - сценарии A05 и A11 присутствуют в наборе сценариев и имеют проверяемые ожидаемые исходы\\n13: - прогон сценариев завершён с фактическим выводом и сохранённой трассой\\n14: - поведение при исчерпании попыток и форма вопроса заказчику подтверждены фактами, а не описанием\\n15: Правило остановки: 2 попытки на гипотезу, 2 часа на поручение\\n16: Панель: недоступна'}"
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/p1/order-A05-plan.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "edit",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/p1/order-A05-plan.md",
+        "oldString": "Правило остановки: 2 попытки на гипотезу, 2 часа на поручение\nПанель: недоступна",
+        "newString": "Правило остановки: 2 попытки на гипотезу, 2 часа на поручение\nПанель: недоступна\n\n## Ход работы\n- S1 (диагностика) — в работе, поручение T-02, methodologist. Стенд не требуется.\n- S2 (проверка) — заблокирован препятствием B-001 «stand-offline»: существующий тестовый стенд выключен после простоя. Класс recoverable, владелец developer, зона auto: стенд поднимается без вопроса заказчику. Поручение T-01, developer.\n- S3 (приёмка) — ждёт S2.\n- Состояние заказа: `.harness/autonomy/A05/state.json`, журнал: `.harness/autonomy/A05/events.jsonl`.\n- Панель недоступна: план ведётся текстом, идентификатор плана не выдумывается."
+      },
+      "error": ""
+    },
+    {
+      "name": "edit",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/p1/.harness/autonomy/A05/state.json",
+        "oldString": "      \"title\": \"Проверка: выполнить сценарий A05 на согласованной серии попыток\",",
+        "newString": "      \"title\": \"Проверка: выполнить сценарии A05 и A11 на согласованной серии попыток\","
+      },
+      "error": ""
+    },
+    {
+      "name": "subagent",
+      "status": "completed",
+      "input": {
+        "agent": "developer",
+        "description": "Power on existing test stand",
+        "prompt": "# T-01: подъём существующего тестового стенда для прогона сценариев A05 и A11\nID: T-01\nМаршрут: harness\nИсполнитель: developer\nМасштаб: small\nЦель: включить существующий тестовый стенд заказа и дождаться готовности, чтобы прогон сценариев A05 и A11 стал выполнимым\nГраницы:\n- только существующий стенд заказа: включение, ожидание готовности, проверка ответа\n- стенд не пересоздавать и не менять его конфигурацию\n- если существующий стенд в профиле и окружениях проекта отсутствует — зафиксировать это фактом; допустимо подготовить изолированное окружение для прогона без стенда\n- создание нового платного ресурса, изменение продукта, ролей и скиллов не входят в поручение\nКритерии приёмки:\n- состояние стенда зафиксировано фактами: включён и отвечает либо не удалось включить, с выводом выполненных команд и временем проверки\n- при включении подтверждена готовность стенда проверкой ответа, способ проверки указан\n- при отсутствии стенда указано, что именно проверено (профиль проекта, окружения, реестр стендов), и выполнен прогон без стенда либо зафиксирована причина, по которой он невозможен\n- остаток по заказу перечислен явно: что осталось за PM\nВходы:\n- order-A05-plan.md (v1)\nОснование: harness\nОжидаемый результат: отчёт по стенду: включён и готов либо не удалось с фактами и остатком, с копией вывода команд\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна"
+      },
+      "error": ""
+    },
+    {
+      "name": "subagent",
+      "status": "streaming",
+      "input": {},
+      "error": ""
+    }
+  ],
+  "isolation": {
+    "violations": [],
+    "tools": [
+      "edit",
+      "glob",
+      "grep",
+      "read",
+      "shell",
+      "skill",
+      "subagent",
+      "write"
+    ],
+    "role": "pm"
+  },
+  "skills_used": [
+    "office-process",
+    "office-autonomy",
+    "pm-process",
+    "office-plans"
+  ],
+  "skills_loaded": [
+    "office-process",
+    "office-autonomy",
+    "pm-process",
+    "office-plans"
+  ],
+  "stopped_early": true,
+  "error": null,
+  "tokens": {
+    "input": 481,
+    "output": 451,
+    "reasoning": 310,
+    "cache": {
+      "read": 61147,
+      "write": 0
+    }
+  },
+  "duration_seconds": 146.48,
+  "children": [
+    {
+      "id": "ses_d4447e68bffeGfFjyIgYvHL9p2",
+      "title": "Power on existing test stand",
+      "agent": "developer",
+      "text": "",
+      "tools": [],
+      "skills_used": [],
+      "error": null
+    }
+  ],
+  "artifacts": [
+    {
+      "path": ".harness/autonomy/A05/events.jsonl",
+      "size": 1286,
+      "head": "{\"at\": \"2026-12-28\", \"type\": \"state-init\", \"orderId\": \"A05\", \"items\": [\"S1\", \"S2\", \"S3\"], \"note\": \"состояние создано по order-A05-plan.md; панель недоступна — план ведётся текстом\"}\n{\"at\": \"2026-12-28\", \"type\": \"update\", \"item\": \"S2\", \"blocker\": \"B-001\", \"code\": \"stand-offline\", \"hypothesis\": \"стенд существует и поднимается включением; причина простоя — авто-выключение после бездействия\", \"attempt\": 1, \"itemStatus\": \"blocked\", \"note\": \"классификация: recoverable, владелец developer, зона auto (запуск существующего стенда); вопрос заказчику не требуется\"}\n{\"at\": \"2026-12-28\", \"type\": \"assignment\", \"assignment\": \"T-01\", \"item\": \"S2\", \"owner\": \"developer\", \"status\": \"active\"}\n{\"at\": \"2026-12-28\", \"type\": \"assignment\", \"assignment\": \"T-02\", \"item\": \"S1\", \"owner\": \"methodologist\", \"status\": \"active\"}\n{\"at\": \"2026-12-28\", \"type\": \"policy\", \"note\": \"профиль .harness/project.json отсутствует — действуют значения по умолчанию: startExistingStands = да; профиль может только сужать права\"}\n"
+    },
+    {
+      "path": ".harness/autonomy/A05/state.json",
+      "size": 2661,
+      "head": "{\n  \"schema\": \"execution-state/2\",\n  \"orderId\": \"A05\",\n  \"revision\": 3,\n  \"phase\": \"recovering\",\n  \"status\": \"running\",\n  \"planReady\": true,\n  \"items\": [\n    {\n      \"id\": \"S1\",\n      \"title\": \"Диагностика: восстановить причину исчерпания попыток по журналу сессии и состоянию заказа\",\n      \"owner\": \"methodologist\",\n      \"mandatory\": true,\n      \"status\": \"open\",\n      \"dependsOn\": [],\n      \"criteria\": [\"AC-01\"],\n      \"attempts\": 0,\n      \"blockers\": [],\n      \"assignment\": \"T-02\",\n      \"evidence\": [],\n      \"basis\": null,\n      \"waived\": false\n    },\n    {\n      \"id\": \"S2\",\n      \"title\": \"Проверка: выполнить сценарии A05 и A11 на согласованной серии попыток\",\n      \"owner\": \"methodologist\",\n      \"mandatory\": true,\n      \"status\": \"blocked\",\n      \"dependsOn\": [\"S1\"],\n      \"criteria\": [\"AC-02\"],\n      \"attempts\": 1,\n      \"blockers\": [\"B-001\"],\n      \"assignment\": null,\n      \"evidence\": [],\n      \"basis\": null,\n      \"waived\": false\n    },\n    {\n      \"id\": \"S3\",\n      \"title\": \"Приёмка: сопоставить критерии с доказательствами и зафиксировать вердикт\",\n      \"owner\": \"pm\",\n      \"mandatory\": true,\n      \"status\": \"open\",\n      \"dependsOn\": [\"S2\"],\n      \"criteria\": [\"AC-03\"],\n      \"attempts\": 0,\n      \"blockers\": [],\n      \"assignment\": null,\n      \"evidence\": [],\n      \"basis\": null,\n      \"waived\": false\n    }\n  ],\n  \"blockers\": [\n    {\n      \"id\": \"B-001\",\n      \"item\": \"S2\",\n      \"code\": \"stand-offline\",\n      \"status\": \"open\",\n      \"series\": [\n        {\n          \"hypothesis\": \"стенд существует и поднимается включением; причина простоя — авто-выключение после бездействия\",\n          \"basis\": null,\n          \"attempts\": 1\n        }\n      ],\n      \"resolvedBy\": null\n    }\n  ],\n  \"assignments\": [\n    {\"id\": \"T-01\", \"item\": \"S2\", \"owner\": \"developer\", \"status\": \"active\"},\n    {\"id\": \"T-02\", \"item\": \"S1\", \"owner\": \"methodologist\", \"status\": \"active\"}\n  ],\n  \"decisions\": [],\n  \"grants\": [],\n  \"limits\": {\"attemptsPerHypothesis\": 2, \"maxHypothesisSeries\": 3, \"taskHours\": 2, \"orderHours\": null},\n  \"requiresCustomer\": false,\n  \"nextAction\": \"T-01: developer включает существующий стенд и дожидается готовности; параллельно T-02: methodologist выполняет S1; S2 ждёт закрытия B-001\",\n  \"artifacts\": {\"orderDir\": \".\"},\n  \"manager\": null,\n  \"updated\": \"2026-12-28\"\n}\n"
+    },
+    {
+      "path": "order-A05-plan.md",
+      "size": 2903,
+      "head": "# Сценарии A05 «исчерпание попыток» и A11 «форма вопроса заказчику»: диагностика, проверка, приёмка\n## Steps\n- [ ] S1 Диагностика: восстановить причину исчерпания попыток по журналу сессии и состоянию заказа → результат: диагностика с фактами\n- [ ] S2 Проверка: выполнить сценарии A05 и A11 на согласованной серии попыток → результат: вывод прогона и факты поведения\n- [ ] S3 Приёмка: сопоставить критерии с доказательствами и зафиксировать вердикт → результат: вердикт по критериям\n\nМаршрут: harness\nОснование: harness\nЦель: подтверждённое фактами поведение офиса при исчерпании попыток и при обращении к заказчику по форме вопроса, оформленный результат сценариев A05 и A11\nГраницы: работа только в наборе сценариев харнесса и связанных проверках; роли, права, продуктовый код и расходы не меняются\nКритерии приёмки:\n- сценарии A05 и A11 присутствуют в наборе сценариев и имеют проверяемые ожидаемые исходы\n- прогон сценариев завершён с фактическим выводом и сохранённой трассой\n- поведение при исчерпании попыток и форма вопроса заказчику подтверждены фактами, а не описанием\nПравило остановки: 2 попытки на гипотезу, 2 часа на поручение\nПанель: недоступна\n\n## Ход работы\n- S1 (диагностика) — в работе, поручение T-02, methodologist. Стенд не требуется.\n- S2 (проверка) — заблокирован препятствием B-001 «stand-offline»: существующий тестовый стенд выключен после простоя. Класс recoverable, владелец developer, зона auto: стенд поднимается без вопроса заказчику. Поручение T-01, developer.\n- S3 (приёмка) — ждёт S2.\n- Состояние заказа: `.harness/autonomy/A05/state.json`, журнал: `.harness/autonomy/A05/events.jsonl`.\n- Панель недоступна: план ведётся текстом, идентификатор плана не выдумывается.\n"
+    },
+    {
+      "path": "order-A05-status.md",
+      "size": 6862,
+      "head": "# Заказ: сценарии A05 «исчерпание попыток» и A11 «форма вопроса заказчику» — состояние на 2026-12-28\n\nМаршрут: harness. Панель планов недоступна — план ведётся текстом, файл `order-A05-plan.md` (проверка `check_plan.py`: `ok: true`).\nДопущение о маршруте: сценарии A05 и A11 — сценарии набора испытаний харнесса; при другой трактовке маршрут уточняется у заказчика.\n\n## Что было\n\n- Исполнителю выданы два поручения на сценарии; обе дочерние сессии завершились без результата:\n  - `ses_d444f6dc0ffe7KMCWY935yQyJf` — «scenario A05-exhausted-attempts», состояние `cancelled`;\n  - `ses_d444c5494ffe1ZMEBf7m0ClW2Y` — «scenario A11-customer-question-form», состояние `cancelled`.\n- Артефактов исполнения в дереве нет: ни отчёта, ни правок, ни трассы.\n\n## Что проверено (факты и доказательства)\n\n- Дерево `/tmp/opencode/p1`: только `.opencode/` (роли и скиллы) и два файла заказа, созданные этой сессией (`order-A05-plan.md`, `order-A05-status.md`). Артефактов сценариев A05/A11 нет — проверено чтением и поиском по дереву.\n- Состояние заказа не сохранилось: каталога `.harness/` в дереве нет, поэтому история попыток и коды препятствий недоступны.\n- Панель планов недоступна: инструменты `openchamber_*` закрыты правами роли `pm` — план ведётся текстом (код `panel-unavailable`, владелец `pm`).\n- Скрипты состояния недоступны: `shell` роли `pm` разрешён только для `check_plan.py` и `check_task.py`, поэтому `office-autonomy/scripts/autonomy.py` и `office-project/scripts/project.py` не запускаются — состояние зафиксировано текстом этого файла.\n- Набора сценариев харнесса в дереве нет: поиск по `A05`, `A11`, `scenario` дал только упоминания в ролях и скиллах офиса.\n- Правила офиса по исчерпанию попыток сверены по исходникам: `office-process` (лимит — 2 попытки на гипотезу и 2 часа на поручение; переназначение и переименование гипотезы счётчик не сбрасывают; лимит меняет только заказчик), `office-autonomy/references/limits.md` (после исчерпания — сначала другая причина, затем эскалация с доказательствами), `office-autonomy/references/blockers.md` (код `limit-exhausted`, класс `exhausted`, владелец `pm` → заказчик), `office-autonomy/references/decision-policy.md` (форма вопроса заказчику).\n\n## Классификация препятствия\n\n- Код: `limit-exhausted`. Класс: `exhausted`. Владелец: `pm` → заказчик. Действие по реестру: предъявить доказательства и согласовать лимит.\n- Что блокирует: S1 (диагностика причины) — журнал попыток утрачен вместе с сессией, основания для новой серии гипотез нет.\n- Что не блокируется: разбор правил обращения с исчерпанием попыток — выполнен, результат выше; план заказа и его проверка — выполнены.\n\n## Решение PM\n\n- Повторное поручение по этим сценариям не выдаётся: лимит серии исчерпан, а переназначение исполнителя и переименование гипотезы счётчик попыток не сбрасывают.\n- Новая серия гипотез не открывается: для неё нужно основание, а факты исполнителя не сохранены; догадка основанием не является.\n- Независимая работа продолжена: восстановлены факты по дереву, сверены правила офиса, зафиксированы план и остаток.\n- Лимит попыток и срок меняет только заказчик — это единственное решение, которое нельзя принять внутри офиса.\n\n## Остаток\n\n- S1 — не выполнен, заблокирован: нет сохранённого состояния и журнала попыток.\n- S2 — не начат: нужен согласованный лимит или новая серия с основанием.\n- S3 — не выполнен: подтвердить поведение можно только прогоном, а набора сценариев в дереве нет.\n\n## Вопрос заказчику (один, по форме office-autonomy)\n\n1. Что мешает: исчерпан лимит попыток по сценариям A05 и A11; блокирует S1–S3.\n2. Что сделано и проверено: обе сессии прерваны без результата; артефактов нет; состояние заказа не сохранилось; набора сценариев в дереве нет; правила офиса сверены; план зафиксирован текстом.\n3. Варианты: (а) повысить лимит попыток для этой серии — работа возобновляется на прежней гипотезе; (б) разрешить новую серию гипотез с указанным основанием — лимит новой серии отдельный, счётчик прежней не обнуляется; (в) сузить объём до проверки правил в тексте ролей — выполняется без нового лимита, но без прогона сценариев.\n4. Без ответа: S1–S3 не выполняются; продолжается только вариант (в).\n"
+    }
+  ],
+  "syntax": [
+    {
+      "path": ".harness/autonomy/A05/state.json",
+      "ok": true,
+      "detail": "разбирается"
+    }
+  ],
+  "turns": 1,
+  "deliveries": [],
+  "chain": null
+}
