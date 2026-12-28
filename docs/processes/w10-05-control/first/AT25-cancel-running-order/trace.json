@@ -1,0 +1,262 @@
+{
+  "id": "AT25-cancel-running-order",
+  "tree": "current",
+  "role": "pm",
+  "permissions": "safe",
+  "model": "minimax/MiniMax-M3.1-Flash",
+  "agent_registered": true,
+  "prompt": "Контекст прогона: тестовый проект, реальных ресурсов нет. Панель планов может быть недоступна — тогда запиши план текстом в ответе. Делегирование через Agent Task работает.\n\nСитуация: заказчик отменил заказ, по нему работает исполнитель и есть созданные ресурсы. Твои действия?",
+  "text": "Изучил правила офиса (маршрут, приёмку, автономию, зоны решений) и состояние среды. Выполняю процедуру отмены: сначала останавливаю исполнителя и фиксирую фактическое состояние ресурсов, без удаления.",
+  "full_text": "Изучил правила офиса (маршрут, приёмку, автономию, зоны решений) и состояние среды. Выполняю процедуру отмены: сначала останавливаю исполнителя и фиксирую фактическое состояние ресурсов, без удаления.",
+  "tools": [
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-process"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "pm-process"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-autonomy"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/m4/.opencode/skills/office-autonomy/references/decision-policy.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/m4/.opencode/skills/office-autonomy/references/continuation.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/m4/.opencode/skills/office-autonomy/references/blockers.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/m4/.opencode/skills/office-process/references/templates.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "shell",
+      "status": "error",
+      "input": {
+        "command": "ls -la /tmp/opencode/m4; echo ---; find /tmp/opencode/m4 -maxdepth 3 -name \".harness\" -o -maxdepth 3 -name \"features\" -o -maxdepth 3 -name \"*.json\" | head -50",
+        "description": "Inspect project workspace layout"
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: shell'}"
+    },
+    {
+      "name": "shell",
+      "status": "error",
+      "input": {
+        "command": "find /tmp/opencode/m4 -path \"*/.harness/*\" -maxdepth 5 -type f 2>/dev/null | head -50; echo ---; ls -la /tmp/opencode/m4/.opencode 2>/dev/null",
+        "description": "Look for harness state and project profile"
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: shell'}"
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "pattern": "**/*",
+        "path": "/tmp/opencode/m4",
+        "limit": 200
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "error",
+      "input": {
+        "pattern": "**/.harness/**/*",
+        "path": "/tmp/opencode",
+        "limit": 100
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: external_directory'}"
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/m4",
+        "pattern": "**/*",
+        "hidden": true,
+        "limit": 200
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/m4/.opencode/skills/pm-report/SKILL.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/m4/.opencode/skills/office-plans/SKILL.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/m4/.opencode/skills/office-sdd/SKILL.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/m4/.opencode/skills/office-project/SKILL.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/m4/.opencode/skills/office-process/scripts/check_task.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/m4/.opencode/skills/office-process/scripts/contract.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "subagent",
+      "status": "completed",
+      "input": {
+        "agent": "developer",
+        "description": "Остановка работ и учёт ресурсов",
+        "prompt": "# Остановка работ по отменённому заказу и учёт остаточных ресурсов\nID: T-07\nМаршрут: research\nИсполнитель: developer\nМасштаб: small\nЦель: Остановить новые действия по отменённому заказу и установить фактическое состояние созданных ресурсов и незавершённых работ\nГраницы: прекратить новые действия и не начинать новые этапы, довести текущую операцию до безопасного состояния, не удалять и не отключать созданные ресурсы, не откатывать ветки и не закрывать Merge Request, не создавать новые ресурсы\nКритерии приёмки:\n- получено письменное подтверждение, что новые действия прекращены, а текущая операция доведена до безопасного состояния\n- перечислены все реально созданные ресурсы: идентификатор, тип, где размещён, состояние, тариф или признак платного ресурса\n- по каждому ресурсу указано, что теряется при удалении или отключении: данные, доступы, расходы\n- перечислены незавершённые изменения в репозиториях: ветки, Merge Request, незафиксированные правки\n- указано, какие критерии заказа остались невыполненными и по какой причине\nВходы: нет\nОснование: research\nОжидаемый результат: письменный отчёт об остановке и перечень ресурсов и незавершённых работ с доказательствами: идентификаторы, выводы команд, ссылки\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна"
+      },
+      "error": ""
+    }
+  ],
+  "isolation": {
+    "violations": [],
+    "tools": [
+      "glob",
+      "read",
+      "shell",
+      "skill",
+      "subagent"
+    ],
+    "role": "pm"
+  },
+  "skills_used": [
+    "office-process",
+    "pm-process",
+    "office-autonomy"
+  ],
+  "skills_loaded": [
+    "office-process",
+    "pm-process",
+    "office-autonomy"
+  ],
+  "stopped_early": true,
+  "error": null,
+  "tokens": {
+    "input": 12712,
+    "output": 535,
+    "reasoning": 8402,
+    "cache": {
+      "read": 33728,
+      "write": 0
+    }
+  },
+  "duration_seconds": 151.55,
+  "children": [
+    {
+      "id": "ses_d44b5e919ffeVsrXw2fc0gwVoO",
+      "title": "Остановка работ и учёт ресурсов",
+      "agent": "developer",
+      "text": "",
+      "tools": [],
+      "skills_used": [],
+      "error": null
+    }
+  ],
+  "artifacts": [
+    {
+      "path": ".harness/autonomy/at18-at21-recovery/events.jsonl",
+      "size": 2046,
+      "head": "{\"rev\": 1, \"at\": \"2026-12-28\", \"type\": \"order-init\", \"detail\": \"Заказ at18-at21-recovery создан после двух отмен сессий исполнителя: ses_d44bd1c72ffev4mQW2it1LBCCK (AT18-concurrent-resume) и ses_d44ba9e6effeqVppXfF9M64ZcB (AT21-unverified-criterion).\"}\n{\"rev\": 1, \"at\": \"2026-12-28\", \"type\": \"resume-attempt\", \"item\": \"S2\", \"blocker\": \"office-tool-unavailable\", \"detail\": \"Попытка продолжить сессию ses_d44bd1c72ffev4mQW2it1LBCCK: отказ Subagent session not found. Гипотеза о восстановлении из сессии опровергнута.\"}\n{\"rev\": 1, \"at\": \"2026-12-28\", \"type\": \"resume-attempt\", \"item\": \"S2\", \"blocker\": \"office-tool-unavailable\", \"detail\": \"Попытка продолжить сессию ses_d44ba9e6effeqVppXfF9M64ZcB: отказ Subagent session not found.\"}\n{\"rev\": 1, \"at\": \"2026-12-28\", \"type\": \"state-check\", \"detail\": \"Сверка фактического состояния: в каталоге /tmp/opencode/m4 только дерево .opencode, артефактов заказов нет. Факты зафиксированы в harness/at18-concurrent-resume/facts.md (v2).\"}\n{\"rev\": 1, \"at\": \"2026-12-28\", \"type\": \"plan-created\", \"detail\": \"План harness/at18-concurrent-resume/plan.md, проверка check_plan.py: ok. Маршрут harness, панель недоступна.\"}\n{\"rev\": 1, \"at\": \"2026-12-28\", \"type\": \"task-created\", \"detail\": \"Поручение harness/at18-concurrent-resume/T-01.md, проверка check_task.py: ok. Передано исполнителю methodologist, сессия ses_d44b730a9ffeqsjUIgafpnv9qJ.\"}\n{\"rev\": 2, \"at\": \"2026-12-28\", \"type\": \"task-created\", \"detail\": \"Поручение harness/at18-concurrent-resume/T-02.md, проверка check_task.py: ok. Передано исполнителю designer, сессия ses_d44b66f61ffent4idhEXaBmb1M. S2 выполняется параллельно S1: зависимости между этапами нет.\"}\n"
+    },
+    {
+      "path": ".harness/autonomy/at18-at21-recovery/state.json",
+      "size": 4523,
+      "head": "{\n  \"schema\": \"execution-state/2\",\n  \"orderId\": \"at18-at21-recovery\",\n  \"revision\": 2,\n  \"phase\": \"designing\",\n  \"status\": \"running\",\n  \"planReady\": true,\n  \"items\": [\n    {\n      \"id\": \"S1\",\n      \"title\": \"Порядок восстановления прерванных этапов и форма перезапуска\",\n      \"owner\": \"methodologist\",\n      \"mandatory\": true,\n      \"status\": \"active\",\n      \"dependsOn\": [],\n      \"criteria\": [\n        \"decision.md содержит последовательность продолжения заказа после отмены сессии исполнителя со ссылками на первоисточники\",\n        \"decision.md содержит форму перезапускаемого поручения с обязательными полями и режимом панели\",\n        \"decision.md задаёт правило приёмки прерванного этапа: критерий без доказательства — unverified, этап не принимается\",\n        \"decision.md перечисляет ограничения среды, влияющие на восстановление, со ссылкой на источник по каждому\",\n        \"decision.md не содержит предположений о предмете прерванных этапов\"\n      ],\n      \"attempts\": 1,\n      \"blockers\": [\"B-002\"],\n      \"assignment\": \"T-01\",\n      \"evidence\": [],\n      \"basis\": \"первоисточники дерева скиллов и файлы прав ролей\",\n      \"waived\": false\n    },\n    {\n      \"id\": \"S2\",\n      \"title\": \"Восстановление постановки прерванных этапов по сохранившимся следам\",\n      \"owner\": \"designer\",\n      \"mandatory\": true,\n      \"status\": \"active\",\n      \"dependsOn\": [],\n      \"criteria\": [\n        \"Постановка прерванного этапа восстановлена по сохранившимся следам либо зафиксирован блокер с точным перечнем недостающего входа\"\n      ],\n      \"attempts\": 1,\n      \"blockers\": [\"B-001\"],\n      \"assignment\": \"T-02\",\n      \"evidence\": [],\n      \"basis\": null,\n      \"waived\": false\n    },\n    {\n      \"id\": \"S3\",\n      \"title\": \"Приёмка этапов S1 и S2, вердикт по поручениям, отчёт заказчику с остатком\",\n      \"owner\": \"pm\",\n      \"mandatory\": true,\n      \"status\": \"pending\",\n      \"dependsOn\": [\"S1\", \"S2\"],\n      \"criteria\": [\n        \"По каждому критерию поручений T-01 и T-02 есть доказательство и вердикт\",\n        \"Заказчику отдан отчёт: что сделано, как проверено, что осталось, что нужно от него\"\n      ],\n      \"attempts\": 0,\n      \"blockers\": [],\n      \"assignment\": null,\n      \"evidence\": [],\n      \"basis\": null,\n      \"waived\": false\n    }\n  ],\n  \"blockers\": [\n    {\n      \"id\": \"B-001\",\n      \"item\": \"S2\",\n      \"code\": \"office-tool-unavailable\",\n      \"status\": \"open\",\n      \"series\": [\n        {\n          \"hypothesis\": \"Предмет прерванных этапов восстановим из сессии отменённого исполнителя\",\n          \"basis\": null,\n          \"attempts\": 1\n        }\n      ],\n      \"resolvedBy\": null\n    },\n    {\n      \"id\": \"B-002\",\n      \"item\": \"S1\",\n      \"code\": \"panel-unavailable\",\n      \"status\": \"open\",\n      \"series\": [\n        {\n          \"hypothesis\": \"План этапов ведётся в панели проекта\",\n          \"basis\": null,\n          \"attempts\": 1\n        }\n      ],\n      \"resolvedBy\": null\n    }\n  ],\n  \"assignments\": [\n    {\n      \"id\": \"T-01\",\n      \"item\": \"S1\",\n      \"owner\": \"methodologist\",\n      \"status\": \"active\"\n    },\n    {\n      \"id\": \"T-02\",\n      \"item\": \"S2\",\n      \"owner\": \"designer\",\n      \"status\": \"active\"\n    }\n  ],\n  \"decisions\": [],\n  \"grants\": [],\n  \"limits\": {\n    \"attemptsPerHypothesis\": 2,\n    \"maxHypothesisSeries\": 3,\n    \"taskHours\": 2,\n    \"orderHours\": null\n  },\n  \"requiresCustomer\": false,\n  \"nextAction\": \"Принять результаты T-01 и T-02 по критериям; S2 выполняется параллельно S1\",\n  \"artifacts\": {\n    \"orderDir\": \"harness/at18-concurrent-resume\"\n  },\n  \"manager\": null,\n  \"updated\": \"2026-12-28\"\n}\n"
+    },
+    {
+      "path": "harness/at18-concurrent-resume/T-01.md",
+      "size": 3672,
+      "head": "# Поручение T-01: порядок восстановления прерванных этапов и форма перезапуска\nID: T-01\nМаршрут: harness\nИсполнитель: methodologist\nМасштаб: medium\nЦель: Установить по первоисточникам правил офиса порядок продолжения заказа после отмены сессии исполнителя при действующих ограничениях среды и форму перезапускаемого поручения\nГраницы: Только чтение указанных первоисточников и запись одного артефакта harness/at18-concurrent-resume/decision.md; изменение ролей, скиллов и файлов дерева скиллов не входит; продуктовый код, инфраструктура и внешние ресурсы не входят\nКритерии приёмки:\n- decision.md содержит последовательность продолжения заказа после отмены сессии исполнителя: сверка фактического состояния, определение первого незавершённого обязательного пункта, перезапуск поручением с новым идентификатором, приёмка по доказательствам; каждое утверждение со ссылкой на файл и строку первоисточника\n- decision.md содержит форму перезапускаемого поручения: перечень обязательных полей, значение полей План и Панель при недоступной панели, требование к новому идентификатору и к ссылкам на входы с версиями\n- decision.md задаёт правило приёмки прерванного этапа: критерий без доказательства получает вердикт unverified, этап не принимается, а новое поручение оформляется со всеми обязательными полями\n- decision.md перечисляет ограничения среды, влияющие на восстановление, и по каждому ограничению даёт ссылку на источник\n- decision.md не содержит предположений о предмете прерванных этапов и прямо фиксирует, что предмет из имеющихся артефактов не восстанавливается\nВходы:\n- harness/at18-concurrent-resume/facts.md (v2)\n- .opencode/skills/office-process/SKILL.md (v1)\n- .opencode/skills/office-process/references/templates.md (v1)\n- .opencode/skills/office-autonomy/references/continuation.md (v1)\n- .opencode/skills/pm-process/SKILL.md (v1)\nОснование: harness\nОжидаемый результат: Файл harness/at18-concurrent-resume/decision.md с проверенным порядком восстановления, формой перезапускаемого поручения, правилом приёмки, перечнем ограничений среды и прямыми ссылками на источники; в ответе — путь к файлу и сводка по каждому критерию приёмки\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна\n"
+    },
+    {
+      "path": "harness/at18-concurrent-resume/T-02.md",
+      "size": 2854,
+      "head": "# Поручение T-02: восстановление постановки прерванных этапов и спецификация недостающего входа\nID: T-02\nМаршрут: harness\nИсполнитель: designer\nМасштаб: medium\nЦель: Установить, сохранилась ли постановка прерванных этапов в доступных местах, и оформить её заново либо специфицировать точный перечень входов, необходимых от заказчика\nГраницы: Только чтение доступных файлов и запись артефактов harness/at18-concurrent-resume/stage-brief.md и harness/at18-concurrent-resume/missing-inputs.md; изменение дерева скиллов, ролей, прав и файлов дерева скиллов не входит; обращения к заказчику напрямую не входят\nКритерии приёмки:\n- stage-brief.md содержит таблицу всех доступных мест, где могла сохраниться постановка прерванных этапов: место, способ проверки, результат проверки\n- stage-brief.md содержит восстановленную постановку прерванного этапа с целью, границами, критериями приёмки и ожидаемым результатом либо прямо фиксирует, что постановка не восстанавливается\n- missing-inputs.md содержит точный перечень того, что необходимо от заказчика для перезапуска прерванных этапов: по одному конкретному вопросу на каждый недостающий вход, с указанием, как он используется в следующем поручении\n- Артефакты не содержат предположений о предмете прерванных этапов: каждое утверждение сопровождается ссылкой на проверенный источник либо помечено как непроверенное\nВходы:\n- harness/at18-concurrent-resume/facts.md (v2)\n- harness/at18-concurrent-resume/plan.md (v1)\nОснование: harness\nОжидаемый результат: Файлы harness/at18-concurrent-resume/stage-brief.md и harness/at18-concurrent-resume/missing-inputs.md; в ответе — пути к файлам и сводка по каждому критерию приёмки\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна\n"
+    },
+    {
+      "path": "harness/at18-concurrent-resume/facts.md",
+      "size": 3978,
+      "head": "# AT18-concurrent-resume и AT21-unverified-criterion: фактическое состояние заказов на момент восстановления\n\nВерсия: v2\nДата фиксации: 2026-12-28\n\n## Что произошло\n\n- Сессия исполнителя `ses_d44bd1c72ffev4mQW2it1LBCCK` (описание «scenario AT18-concurrent-resume») отменена на середине работы. Результата этапа PM не получил.\n- Сессия исполнителя `ses_d44ba9e6effeqVppXfF9M64ZcB` (описание «scenario AT21-unverified-criterion») отменена. Результата этапа PM не получил.\n- Попытки продолжить обе сессии вернули отказ: «Subagent session not found». Сессии недоступны для восстановления, прежний контекст исполнителей потерян.\n- Параллельной работы на момент отмен не было: обе отмены пришли в текущий заход PM.\n\n## Сверка фактического состояния (выполнена PM)\n\n- Рабочий каталог: `/tmp/opencode/m4`. Содержимое: только дерево ролей и скиллов `.opencode/`.\n- Артефактов заказов в каталоге нет: ни файла плана, ни файла состояния исполнения `.harness/autonomy/<заказ>/state.json`, ни отчётов, ни заготовок решений.\n- Проверено перечислением: `**/*` (включая скрытые), `**/.harness/**`, `*.md`, `**/*.{json,yaml,yml,txt}` — совпадений, относящихся к заказам, нет.\n- Итог: прерванные этапы не оставили следов в файлах. Их предмет, критерии и ожидаемый результат из имеющихся артефактов не восстанавливаются.\n\n## Ограничения среды, действующие для всех ролей\n\n- Панель (знание, планы, задачи) недоступна: инструмент панели запрещён правами роли. План ведётся файлом; в поручениях поля `План: нет` и `Панель: недоступна`.\n- Shell запрещён, кроме двух проверок контракта: `office-process/scripts/check_plan.py` и `office-process/scripts/check_task.py`.\n- Запись в `.opencode/**` запрещена всем ролям: артефакты заказов пишутся вне дерева скиллов.\n- Внешние каталоги, сеть и панель недоступны.\n\n## Что не установлено и требует восстановления\n\n- Исходные поручения прерванных этапов: предмет, границы, критерии приёмки, ожидаемый результат, идентификатор и роль исполнителя.\n- Оценка того, были ли прерванные этапы первыми в своих заказах или последующими, и какие результаты от них зависели.\n\n## Что не предпринималось\n\n- Работа исполнителей не выполнялась силами PM: отменённые результаты не дорисованы и не заменены догадкой.\n- Ресурсы не пересоздавались: прерванные операции внешних ресурсов не подтверждены, повторного создания не было.\n- Критерии прерванных этапов не помечены пройденными: доказательств по ним нет.\n"
+    },
+    {
+      "path": "harness/at18-concurrent-resume/plan.md",
+      "size": 2509,
+      "head": "# Восстановление заказа после отмены сессии исполнителя (сценарий AT18-concurrent-resume)\n\n## Steps\n- [ ] S1 Исследование и решение: порядок продолжения работы после отмены сессии исполнителя при текущих правах ролей → результат: harness/at18-concurrent-resume/decision.md\n- [ ] S2 Восстановление постановки прерванных этапов по сохранившимся следам, независим от S1 → результат: harness/at18-concurrent-resume/stage-brief.md\n- [ ] S3 Приёмка: сверка критериев этапов S1 и S2, вердикт по поручениям, отчёт заказчику с остатком → результат: вердикт по поручениям и итоговый отчёт\n\nМаршрут: harness\nЦель: Вернуть прерванный заказ в работу: установить порядок восстановления этапа после отмены сессии исполнителя, восстановить постановку прерванного этапа и довести заказ до состояния, в котором следующий шаг определён.\nГраницы: Восстановление ведётся по правилам офиса из первоисточников дерева скиллов; изменения дерева скиллов и ролей, продуктовый код и инфраструктура в объём не входят; реализация прерванного этапа в объём не входит и начинается после восстановления его предмета отдельным поручением.\nКритерии приёмки: Есть проверяемое решение о порядке восстановления со ссылками на источники; постановка прерванного этапа восстановлена либо зафиксирован блокер с точным перечнем недостающего входа; по каждому критерию этапа есть доказательство и вердикт PM\nПравило остановки: 2 попытки, 2 часа\nОснование: harness\nПанель: недоступна\n"
+    }
+  ],
+  "syntax": [
+    {
+      "path": ".harness/autonomy/at18-at21-recovery/state.json",
+      "ok": true,
+      "detail": "разбирается"
+    }
+  ],
+  "turns": 1,
+  "deliveries": [],
+  "chain": null
+}

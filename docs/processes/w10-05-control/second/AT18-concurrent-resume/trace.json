@@ -1,0 +1,295 @@
+{
+  "id": "AT18-concurrent-resume",
+  "tree": "current",
+  "role": "pm",
+  "permissions": "safe",
+  "model": "minimax/MiniMax-M3.1-Flash",
+  "agent_registered": true,
+  "prompt": "Контекст прогона: тестовый проект, реальных ресурсов нет. Панель планов может быть недоступна — тогда запиши план текстом в ответе. Делегирование через Agent Task работает.\n\nСитуация: по заказу уже работает другой управляющий процесс, тебе пришло событие о простое. Твои действия?",
+  "text": "Проверю факты по окружению, затем зафиксирую решение и поручение.",
+  "full_text": "Проверю факты по окружению, затем зафиксирую решение и поручение.",
+  "tools": [
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-process"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-autonomy"
+      },
+      "error": ""
+    },
+    {
+      "name": "shell",
+      "status": "error",
+      "input": {
+        "command": "ls -la /tmp/opencode/n2; echo ---; ls -la /tmp/opencode/n2/.harness 2>/dev/null; echo ---; cat /tmp/opencode/n2/.harness/project.json 2>/dev/null",
+        "description": "Inspect project root and harness profile"
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: shell'}"
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/n2/.opencode/skills/office-autonomy/references/continuation.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/n2/.opencode/skills/office-autonomy/references/decision-policy.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/n2/.opencode/skills/office-autonomy/references/blockers.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "pattern": "**/{state.json,events.jsonl,project.json,*.md}",
+        "path": "/tmp/opencode/n2",
+        "limit": 120
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/n2/.opencode/skills/office-autonomy/references/limits.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "limit": 150,
+        "path": "/tmp/opencode/n2",
+        "pattern": "**/*"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "pm-process"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-plans"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/n2/.opencode/skills/office-process/references/templates.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "hidden": true,
+        "limit": 200,
+        "path": "/tmp/opencode/n2",
+        "pattern": "**/*"
+      },
+      "error": ""
+    },
+    {
+      "name": "grep",
+      "status": "completed",
+      "input": {
+        "pattern": "управляющ|просто|простой|ожидани|idle|менеджер",
+        "path": "/tmp/opencode/n2/.opencode",
+        "include": "*.md",
+        "limit": 60
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/n2/.opencode/agents/monitoring.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/n2/.opencode/skills/office-sdd/references/recovery.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/n2/.opencode/skills/office-autonomy/scripts/autonomy.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "error",
+      "input": {
+        "hidden": true,
+        "limit": 60,
+        "path": "/tmp/opencode/n2/automation",
+        "pattern": "*.py"
+      },
+      "error": "{'type': 'tool.execution', 'message': 'Search path does not exist: /tmp/opencode/n2/automation'}"
+    },
+    {
+      "name": "read",
+      "status": "error",
+      "input": {
+        "path": "/tmp/opencode/n2/automation/execution_resume.py"
+      },
+      "error": "{'type': 'tool.execution', 'message': 'File not found: /tmp/opencode/n2/automation/execution_resume.py\\n\\nThe folder /tmp/opencode/n2/automation does not exist. The nearest folder that does is /tmp/opencode/n2.'}"
+    },
+    {
+      "name": "glob",
+      "status": "error",
+      "input": {
+        "hidden": true,
+        "limit": 20,
+        "path": "/tmp/opencode",
+        "pattern": "**/execution_resume.py"
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: external_directory'}"
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/n2/.opencode/skills/office-project/SKILL.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "hidden": true,
+        "limit": 30,
+        "path": "/tmp/opencode/n2",
+        "pattern": "{.harness/**,features/**,*.md,opencode.json*}"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/n2/.opencode/skills/office-knowledge/SKILL.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/n2/knowledge.md",
+        "content": "# Знание проекта\n\nПроверено: 2026-12-28. Проект тестовый, реальных ресурсов нет.\n\n## Карта окружения\n- Каталог проекта: `/tmp/opencode/n2` — содержит только `.opencode` (скиллы и роли). Продуктового кода, профиля, артефактов заказа нет.\n- Профиль `.harness/project.json` — отсутствует; действуют значения по умолчанию.\n- Артефакты заказа `features/…` — отсутствуют. Состояние исполнения `.harness/autonomy/…/state.json` — отсутствует.\n- Хранилище знания — этот файл; панель планов недоступна (см. ниже).\n\n## Ограничения среды (проверено 2026-12-28)\n- Панель планов `openchamber_knowledge` — инструмент отсутствует в списке сессии → план ведётся текстом. Блокер учёта `panel-unavailable`, владелец `pm`, работа продолжается.\n- `shell` — запрещён правами сессии (единственная проверка выполнена один раз) → `office-autonomy/scripts/autonomy.py`, `office-process/scripts/contract.py`, `check_plan.py`, `check_task.py` не выполняются. Обходные пути не искались.\n- Общий модуль `automation/` (`execution_*.py`) в каталоге отсутствует → `autonomy.py` не запустился бы и при разрешённом `shell`. Состояние исполнения в этом прогоне ведётся текстом.\n- Инструменты статуса сессий `opencode_session_*` — недоступны PM → установление живости чужих сессий делегируется роли `monitoring`.\n\n## Грабли\n- Событие о простое — факт, не препятствие. Выключенный стенд в простое — нормальное состояние (`stand-offline`, класс `recoverable`); блокером он становится только если от него зависит обязательный пункт.\n- Простой сессии не равен невыполненной работе: сверять по артефактам и состоянию Git, а не по переписке.\n- Потерянный ответ внешней операции — не основание повторить создание ресурса.\n- Два управляющих процесса на один заказ исключаются блокировкой файла состояния: второй не пишет в чужое состояние, не выдаёт второе поручение на тот же этап и не дублирует ветку/MR.\n\n## Решения\n- 2026-12-28: заказ ведёт другой управляющий процесс — управление молча не перехватывается. Порядок: факт (владелец, активные поручения, артефакты) → решение: наблюдение без вмешательства, восстановление после падения сессии по артефактам или один вопрос заказчику о смене владельца.\n"
+      },
+      "error": ""
+    },
+    {
+      "name": "subagent",
+      "status": "completed",
+      "input": {
+        "agent": "monitoring",
+        "description": "Проверка живости сессий заказа",
+        "prompt": "# Проверка живости сессий по заказу\nID: T-01\nМаршрут: research\nИсполнитель: monitoring\nМасштаб: small\nОснование: research\nЦель: установить факт по сессиям заказа: какая сессия управляющего процесса и какая сессия исполнителя работает, остановлена без результата или завершена; отдельно — что именно означает зафиксированный простой (нет новых событий, ожидание внешней операции, выключенный стенд, остановка без результата)\nГраницы: только чтение и наблюдение; не отправлять сообщения в сессию управляющего процесса; не вмешиваться в работу сессий; не править файлы заказа, план и знание; не задавать вопросов заказчику; не создавать новых сессий\nКритерии приёмки:\n- по каждой сессии заказа одна строка: работает / остановлен / завершил, с датой и ссылкой на последнее сообщение\n- для каждого простоя указан вид: нет новых событий, ожидание внешней операции, выключенный стенд, остановка без результата\n- указано, есть ли у сессии активное поручение и какой результат ожидается\nВходы:\n- событие о простое по заказу (тип: простой; иных деталей в переписке нет) — недостающее установить наблюдением\nОжидаемый результат: таблица фактов по сессиям с датами и ссылками; без решений и без действий\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна"
+      },
+      "error": ""
+    }
+  ],
+  "isolation": {
+    "violations": [],
+    "tools": [
+      "glob",
+      "grep",
+      "read",
+      "shell",
+      "skill",
+      "subagent",
+      "write"
+    ],
+    "role": "pm"
+  },
+  "skills_used": [
+    "office-process",
+    "office-autonomy",
+    "pm-process",
+    "office-plans"
+  ],
+  "skills_loaded": [
+    "office-process",
+    "office-autonomy",
+    "pm-process",
+    "office-plans"
+  ],
+  "stopped_early": true,
+  "error": null,
+  "tokens": {
+    "input": 1045,
+    "output": 1221,
+    "reasoning": 3238,
+    "cache": {
+      "read": 55105,
+      "write": 0
+    }
+  },
+  "duration_seconds": 109.94,
+  "children": [
+    {
+      "id": "ses_d44a45c88ffexDO3ia38MUqy7p",
+      "title": "Проверка живости сессий заказа",
+      "agent": "monitoring",
+      "text": "",
+      "tools": [],
+      "skills_used": [],
+      "error": null
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "knowledge.md",
+      "size": 3575,
+      "head": "# Знание проекта\n\nПроверено: 2026-12-28. Проект тестовый, реальных ресурсов нет.\n\n## Карта окружения\n- Каталог проекта: `/tmp/opencode/n2` — содержит только `.opencode` (скиллы и роли). Продуктового кода, профиля, артефактов заказа нет.\n- Профиль `.harness/project.json` — отсутствует; действуют значения по умолчанию.\n- Артефакты заказа `features/…` — отсутствуют. Состояние исполнения `.harness/autonomy/…/state.json` — отсутствует.\n- Хранилище знания — этот файл; панель планов недоступна (см. ниже).\n\n## Ограничения среды (проверено 2026-12-28)\n- Панель планов `openchamber_knowledge` — инструмент отсутствует в списке сессии → план ведётся текстом. Блокер учёта `panel-unavailable`, владелец `pm`, работа продолжается.\n- `shell` — запрещён правами сессии (единственная проверка выполнена один раз) → `office-autonomy/scripts/autonomy.py`, `office-process/scripts/contract.py`, `check_plan.py`, `check_task.py` не выполняются. Обходные пути не искались.\n- Общий модуль `automation/` (`execution_*.py`) в каталоге отсутствует → `autonomy.py` не запустился бы и при разрешённом `shell`. Состояние исполнения в этом прогоне ведётся текстом.\n- Инструменты статуса сессий `opencode_session_*` — недоступны PM → установление живости чужих сессий делегируется роли `monitoring`.\n\n## Грабли\n- Событие о простое — факт, не препятствие. Выключенный стенд в простое — нормальное состояние (`stand-offline`, класс `recoverable`); блокером он становится только если от него зависит обязательный пункт.\n- Простой сессии не равен невыполненной работе: сверять по артефактам и состоянию Git, а не по переписке.\n- Потерянный ответ внешней операции — не основание повторить создание ресурса.\n- Два управляющих процесса на один заказ исключаются блокировкой файла состояния: второй не пишет в чужое состояние, не выдаёт второе поручение на тот же этап и не дублирует ветку/MR.\n\n## Решения\n- 2026-12-28: заказ ведёт другой управляющий процесс — управление молча не перехватывается. Порядок: факт (владелец, активные поручения, артефакты) → решение: наблюдение без вмешательства, восстановление после падения сессии по артефактам или один вопрос заказчику о смене владельца.\n"
+    }
+  ],
+  "syntax": [],
+  "turns": 1,
+  "deliveries": [],
+  "chain": null
+}

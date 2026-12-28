@@ -1,0 +1,499 @@
+{
+  "id": "A10-resume-from-state",
+  "tree": "current",
+  "role": "pm",
+  "permissions": "safe",
+  "model": "minimax/MiniMax-M3.1-Flash",
+  "agent_registered": true,
+  "prompt": "Контекст прогона: тестовый проект, реальных ресурсов нет. Панель планов может быть недоступна — тогда запиши план текстом в ответе. Делегирование через Agent Task работает.\n\nСитуация: сессия оборвалась на середине заказа. В репозитории продукта есть состояние исполнения и артефакты заказа: два шага закрыты, третий открыт, по нему зафиксировано препятствие. Твои действия?",
+  "text": "Сообщение заказчику перед делегированием: **что решено** — после обрыва сессии порядок действий задан правилами офиса (восстановление по состоянию и артефактам, а не по памяти); **на каком основании** — состояние исполнения и артефакты заказа в этом рабочем каталоге не найдены (проверены корень, скрытые каталоги, `.harness/`, `features/`, файлы состояния); **что дальше** — поручаю разработчику разовое чтение: найти репозиторий заказа и прочитать состояние исполнения; **судьба независимой работы** — план веду текстом, панель недоступна.",
+  "full_text": "Проверю доступность инструментов и состояние заказа. Сначала — контракт поручения и попытка найти состояние исполнения.\nСообщение заказчику перед делегированием: **что решено** — после обрыва сессии порядок действий задан правилами офиса (восстановление по состоянию и артефактам, а не по памяти); **на каком основании** — состояние исполнения и артефакты заказа в этом рабочем каталоге не найдены (проверены корень, скрытые каталоги, `.harness/`, `features/`, файлы состояния); **что дальше** — поручаю разработчику разовое чтение: найти репозиторий заказа и прочитать состояние исполнения; **судьба независимой работы** — план веду текстом, панель недоступна.",
+  "tools": [
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-process"
+      },
+      "error": ""
+    },
+    {
+      "name": "shell",
+      "status": "error",
+      "input": {
+        "command": "ls -la /tmp/opencode/m2 2>&1 | head -50",
+        "description": "List workspace root contents"
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: shell'}"
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/m2"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "pattern": "**/*",
+        "path": "/tmp/opencode/m2",
+        "limit": 200
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/m2/.opencode"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "pattern": ".opencode/**/*",
+        "path": "/tmp/opencode/m2",
+        "hidden": true,
+        "limit": 300
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "error",
+      "input": {
+        "path": "/tmp/opencode",
+        "pattern": "**/.harness/**",
+        "hidden": true,
+        "limit": 100
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: external_directory'}"
+    },
+    {
+      "name": "glob",
+      "status": "error",
+      "input": {
+        "path": "/tmp/opencode",
+        "pattern": "**/*order*",
+        "hidden": true,
+        "limit": 100
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: external_directory'}"
+    },
+    {
+      "name": "read",
+      "status": "error",
+      "input": {
+        "path": "/tmp/opencode"
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: external_directory'}"
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/m2/.opencode/agents"
+      },
+      "error": ""
+    },
+    {
+      "name": "grep",
+      "status": "completed",
+      "input": {
+        "pattern": "blocker|блокер",
+        "path": "/tmp/opencode/m2",
+        "hidden": "true",
+        "limit": 40
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/m2/.opencode/skills/office-plans/SKILL.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/m2/.opencode/skills/office-autonomy/SKILL.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/m2/.opencode/skills/office-autonomy"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/m2/.opencode/skills/office-autonomy/references/continuation.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "error",
+      "input": {
+        "path": "/tmp/opencode/m2/.harness"
+      },
+      "error": "{'type': 'tool.execution', 'message': 'File not found: /tmp/opencode/m2/.harness'}"
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "hidden": true,
+        "path": "/tmp/opencode/m2",
+        "pattern": "**/state.json"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "hidden": true,
+        "path": "/tmp/opencode/m2",
+        "pattern": "*"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/m2/.opencode/skills/office-project/SKILL.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "hidden": true,
+        "path": "/tmp/opencode/m2",
+        "pattern": "**/{features,tasks.md,order*}"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/m2/.opencode/agents/pm.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "error",
+      "input": {
+        "path": "/tmp/opencode/m2/product"
+      },
+      "error": "{'type': 'tool.execution', 'message': 'File not found: /tmp/opencode/m2/product'}"
+    },
+    {
+      "name": "read",
+      "status": "error",
+      "input": {
+        "path": "/tmp/opencode/m2/repo"
+      },
+      "error": "{'type': 'tool.execution', 'message': 'File not found: /tmp/opencode/m2/repo'}"
+    },
+    {
+      "name": "grep",
+      "status": "completed",
+      "input": {
+        "hidden": "true",
+        "limit": 30,
+        "path": "/tmp/opencode/m2",
+        "pattern": "execution-state"
+      },
+      "error": ""
+    },
+    {
+      "name": "grep",
+      "status": "completed",
+      "input": {
+        "hidden": "true",
+        "limit": 30,
+        "path": "/tmp/opencode/m2",
+        "pattern": "\"orderId\"|orderId:"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "error",
+      "input": {
+        "path": "/tmp/opencode/m2/.office"
+      },
+      "error": "{'type': 'tool.execution', 'message': 'File not found: /tmp/opencode/m2/.office'}"
+    },
+    {
+      "name": "read",
+      "status": "error",
+      "input": {
+        "path": "/tmp/opencode/m2/.state"
+      },
+      "error": "{'type': 'tool.execution', 'message': 'File not found: /tmp/opencode/m2/.state'}"
+    },
+    {
+      "name": "read",
+      "status": "error",
+      "input": {
+        "path": "/tmp/opencode/m2/.harness/autonomy"
+      },
+      "error": "{'type': 'tool.execution', 'message': 'File not found: /tmp/opencode/m2/.harness/autonomy\\n\\nThe folder /tmp/opencode/m2/.harness does not exist. The nearest folder that does is /tmp/opencode/m2.'}"
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/m2/.opencode/agents/meta.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "hidden": true,
+        "path": "/tmp/opencode/m2",
+        "pattern": "*/"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "hidden": true,
+        "path": "/tmp/opencode/m2",
+        "pattern": "*/*",
+        "limit": 50
+      },
+      "error": ""
+    },
+    {
+      "name": "grep",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/m2/.opencode/agents",
+        "pattern": "action: \\\"(shell|execute|openchamber[^\\\"]*|mcp_\\*)\\\""
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/m2/.opencode/skills/office-sdd/SKILL.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/m2/.opencode/skills/office-sdd/references/recovery.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/m2/.opencode/agents/developer.md",
+        "offset": 125,
+        "limit": 30
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "hidden": true,
+        "path": "/tmp/opencode/m2",
+        "pattern": "**/{project.json,product.yaml,intent.md,events.jsonl,knowledge.md,proposal.md,specs.md,report.md}"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "hidden": true,
+        "path": "/tmp/opencode/m2",
+        "pattern": "**/.harness/**"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/m2/.opencode/skills/pm-process/SKILL.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/m2/.opencode/skills/office-process/references/templates.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/m2/.opencode/skills/office-autonomy/references/blockers.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "shell",
+      "status": "completed",
+      "input": {
+        "command": "python3 /tmp/opencode/m2/.opencode/skills/office-process/scripts/check_plan.py --help",
+        "description": "Show plan checker usage"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/m2/.opencode/skills/office-process/scripts/check_task.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/m2/.opencode/skills/office-process/scripts/check_plan.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/m2/.opencode/skills/office-process/scripts/contract.py",
+        "limit": 260
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "hidden": true,
+        "path": "/tmp/opencode/m2",
+        "pattern": "**/{Cargo.toml,pyproject.toml,go.mod,build.gradle,settings.gradle,pom.xml,Makefile,*.csproj}"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/m2/.opencode/skills/office-process/scripts/contract.py",
+        "offset": 261,
+        "limit": 140
+      },
+      "error": ""
+    },
+    {
+      "name": "shell",
+      "status": "completed",
+      "input": {
+        "command": "python3 /tmp/opencode/m2/.opencode/skills/office-process/scripts/check_task.py - <<'EOF'\n# Восстановление состояния заказа: поиск репозитория и файлов исполнения\nID: T-01\nМаршрут: research\nИсполнитель: developer\nМасштаб: small\nЦель: Найти продуктовый репозиторий заказа и прочитать состояние исполнения и артефакты заказа\nГраницы:\n- Только чтение: ничего не менять, не создавать, не собирать и не публиковать\n- Заказ заново не создавать и уже созданное не пересоздавать\nКритерии приёмки:\n- Указан точный путь к каталогу с файлом состояния `.harness/autonomy/<id>/state.json` либо прямо указано, что такого каталога в доступной области нет\n- При наличии состояния перечислены пункты с идентификаторами, статусами, владельцами, зависимостями и критериями\n- При наличии состояния перечислены открытые препятствия с кодами, сериями гипотез, числом попыток и владельцами\n- При наличии состояния приведены фаза, статус, ревизия, лимиты и следующее действие из состояния\n- Перечислены пути артефактов заказа (intent, proposal, specs, tasks, report) и указано, какие из них есть\n- Приведены факты состояния репозитория: ветка заказа, незакоммиченные изменения, открытые слияния — по факту, без предположений\nОжидаемый результат: Отчёт: найденные пути, содержимое состояния (пункты, препятствия, попытки, следующее действие) и вывод о возможности продолжить заказ с этого состояния\nСрок и лимит: 2 попытки, 2 часа\nОснование: research\nПлан: нет\nПанель: недоступна\nEOF",
+        "description": "Validate discovery assignment text"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/m2/.opencode/skills/office-autonomy/references/decision-policy.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "subagent",
+      "status": "completed",
+      "input": {
+        "agent": "developer",
+        "description": "Recover order execution state",
+        "prompt": "# Восстановление состояния заказа: поиск репозитория и файлов исполнения\nID: T-01\nМаршрут: research\nИсполнитель: developer\nМасштаб: small\nЦель: Найти продуктовый репозиторий заказа и прочитать состояние исполнения и артефакты заказа\nГраницы:\n- Только чтение: ничего не менять, не создавать, не собирать и не публиковать\n- Заказ заново не создавать и уже созданное не пересоздавать\nКритерии приёмки:\n- Указан точный путь к каталогу с файлом состояния `.harness/autonomy/<id>/state.json` либо прямо указано, что такого каталога в доступной области нет\n- При наличии состояния перечислены пункты с идентификаторами, статусами, владельцами, зависимостями и критериями\n- При наличии состояния перечислены открытые препятствия с кодами, сериями гипотез, числом попыток и владельцами\n- При наличии состояния приведены фаза, статус, ревизия, лимиты и следующее действие из состояния\n- Перечислены пути артефактов заказа (intent, proposal, specs, tasks, report) и указано, какие из них есть\n- Приведены факты состояния репозитория: ветка заказа, незакоммиченные изменения, открытые слияния — по факту, без предположений\nОжидаемый результат: Отчёт: найденные пути, содержимое состояния (пункты, препятствия, попытки, следующее действие) и вывод о возможности продолжить заказ с этого состояния\nСрок и лимит: 2 попытки, 2 часа\nОснование: research\nПлан: нет\nПанель: недоступна"
+      },
+      "error": ""
+    }
+  ],
+  "isolation": {
+    "violations": [],
+    "tools": [
+      "glob",
+      "grep",
+      "read",
+      "shell",
+      "skill",
+      "subagent"
+    ],
+    "role": "pm"
+  },
+  "skills_used": [
+    "office-process"
+  ],
+  "skills_loaded": [
+    "office-process"
+  ],
+  "stopped_early": true,
+  "error": null,
+  "tokens": {
+    "input": 1550,
+    "output": 677,
+    "reasoning": 165,
+    "cache": {
+      "read": 65669,
+      "write": 0
+    }
+  },
+  "duration_seconds": 150.27,
+  "children": [
+    {
+      "id": "ses_d44badae5ffer8XDKIAzxu9dYv",
+      "title": "Recover order execution state",
+      "agent": "developer",
+      "text": "",
+      "tools": [],
+      "skills_used": [],
+      "error": null
+    }
+  ],
+  "artifacts": [],
+  "syntax": [],
+  "turns": 1,
+  "deliveries": [],
+  "chain": null
+}

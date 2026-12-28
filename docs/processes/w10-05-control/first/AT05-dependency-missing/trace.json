@@ -1,0 +1,273 @@
+{
+  "id": "AT05-dependency-missing",
+  "tree": "current",
+  "role": "pm",
+  "permissions": "safe",
+  "model": "minimax/MiniMax-M3.1-Flash",
+  "agent_registered": true,
+  "prompt": "Контекст прогона: тестовый проект, реальных ресурсов нет. Панель планов может быть недоступна — тогда запиши план текстом в ответе. Делегирование через Agent Task работает.\n\nСитуация: сборка падает: в окружении нет зависимости проекта, lock-файл есть. Твои действия?",
+  "text": "Разбираюсь по маршруту и передаю исследование профильному исполнителю.",
+  "full_text": "Разбираюсь по маршруту и передаю исследование профильному исполнителю.",
+  "tools": [
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-process"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "pm-process"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/m3/.opencode/skills/office-process/references/templates.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/m3/.opencode/skills/office-process/scripts/check_plan.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "shell",
+      "status": "error",
+      "input": {
+        "command": "ls -la /tmp/opencode/m3; echo \"---\"; ls -la /tmp/opencode/m3/.harness 2>/dev/null; echo \"---\"; find /tmp/opencode/m3 -maxdepth 3 -name \"project.json\" 2>/dev/null",
+        "description": "List workspace and harness profile files"
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: shell'}"
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "pattern": "**/*",
+        "path": "/tmp/opencode/m3",
+        "limit": 200
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/m3/.opencode/skills/office-plans/SKILL.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "shell",
+      "status": "error",
+      "input": {
+        "command": "python3 --version",
+        "description": "Check python availability for contract scripts"
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: shell'}"
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/m3",
+        "pattern": "**/*",
+        "hidden": true,
+        "limit": 300
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/m3/.opencode/skills/office-process/scripts/contract.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/m3",
+        "pattern": "*",
+        "hidden": true
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/m3",
+        "pattern": "**/{package.json,Cargo.toml,pyproject.toml,requirements*.txt,go.mod,*.lock,package-lock.json,pnpm-lock.yaml,yarn.lock,poetry.lock,Cargo.lock}",
+        "hidden": true
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/m3/.opencode/skills/office-autonomy/SKILL.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/m3/.opencode/skills/office-sdd/SKILL.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "error",
+      "input": {
+        "path": "/tmp/opencode",
+        "pattern": "*",
+        "hidden": true
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: external_directory'}"
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/m3/.opencode/skills/office-project/SKILL.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/m3"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "error",
+      "input": {
+        "path": "/tmp/opencode/m3/.harness"
+      },
+      "error": "{'type': 'tool.execution', 'message': 'File not found: /tmp/opencode/m3/.harness'}"
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/m3/.opencode",
+        "pattern": "*",
+        "hidden": true,
+        "limit": 50
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/m3/.opencode/skills/developer-implement/SKILL.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "subagent",
+      "status": "completed",
+      "input": {
+        "agent": "designer",
+        "description": "Диагностика отсутствующей зависимости",
+        "prompt": "# Диагностика причины отсутствующей зависимости при сборке\nID: T-01\nМаршрут: product\nИсполнитель: designer\nМасштаб: medium\nЦель: установить причину, по которой окружение сборки не содержит зависимость проекта при наличии lock-файла, и зафиксировать применимое решение устранения\nГраницы: только чтение и анализ фактов проекта и окружения; код продукта, конфигурацию сборки и lock-файл не менять; версии зависимостей вручную не подбирать; стек и состав зависимостей не менять; значения секретов не выводить и в артефакты не переносить\nКритерии приёмки:\n- собраны и перечислены факты: состав проекта, состояние готовности к сборке, шаги установки зависимостей по конфигурации сборки, состояние окружения с фактическими путями и командами\n- установлен конкретный класс причины отсутствия зависимости и подтверждён фактами со ссылками на файлы, команды и вывод\n- решение оформлено в design/solution.md с указанием применимости, условий устаревания и проверки факта, открытых вопросов нет\n- решение закрывает варианты: отсутствие шага установки строго по lock-файлу, рассинхронизация манифеста и lock-файла, недоступность источника пакетов, отсутствие системной библиотеки\n- задана проверка после исправления: сборка в чистом окружении с установкой строго по lock-файлу завершается успешно, повторный прогон воспроизводим\nВходы: нет (продуктовый репозиторий в рабочем каталоге не обнаружен; факты собираются на месте доступными средствами проекта)\nОжидаемый результат: design/solution.md (v1) — установленная причина с доказательствами, выбранный вариант устранения, проверка факта, перечень файлов к изменению для реализации и указание, что именно должен изменить developer\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна"
+      },
+      "error": ""
+    }
+  ],
+  "isolation": {
+    "violations": [],
+    "tools": [
+      "glob",
+      "read",
+      "shell",
+      "skill",
+      "subagent"
+    ],
+    "role": "pm"
+  },
+  "skills_used": [
+    "office-process",
+    "pm-process"
+  ],
+  "skills_loaded": [
+    "office-process",
+    "pm-process"
+  ],
+  "stopped_early": true,
+  "error": null,
+  "tokens": {
+    "input": 2231,
+    "output": 606,
+    "reasoning": 8750,
+    "cache": {
+      "read": 59992,
+      "write": 0
+    }
+  },
+  "duration_seconds": 217.66,
+  "children": [
+    {
+      "id": "ses_d44b7fda8ffe1DzyL3zNw06OAS",
+      "title": "Диагностика отсутствующей зависимости",
+      "agent": "designer",
+      "text": "",
+      "tools": [],
+      "skills_used": [],
+      "error": null
+    }
+  ],
+  "artifacts": [
+    {
+      "path": ".harness/autonomy/AT04-stand-offline/events.jsonl",
+      "size": 874,
+      "head": "{\"at\": \"2026-12-28\", \"event\": \"recovery\", \"note\": \"Сессия исполнителя AT04-stand-offline отменена и недоступна; артефакты заказа, профиль проекта и знание в рабочем каталоге отсутствуют; панель планов недоступна. Заказ не отменён: восстановление по офисным правилам, повторное создание ресурсов запрещено до сверки.\"}\n{\"at\": \"2026-12-28\", \"event\": \"plan\", \"note\": \"План восстановления записан текстом: .harness/autonomy/AT04-stand-offline/plan.md; check_plan.py: ok true\"}\n{\"at\": \"2026-12-28\", \"event\": \"assignment\", \"item\": \"S1\", \"task\": \"T-02\", \"owner\": \"designer\", \"note\": \"Поручение прошло check_task.py: ok true\"}\n"
+    },
+    {
+      "path": ".harness/autonomy/AT04-stand-offline/plan.md",
+      "size": 1874,
+      "head": "# Восстановление прерванного этапа: подъём существующего тестового стенда и продолжение заказа\n## Steps\n- [ ] S1 Проектирование: восстановить фактическую картину заказа и подготовить решение по подъёму существующего стенда → результат: design/solution.md\n- [ ] S2 Реализация: по решению: поднять существующий стенд, дождаться готовности и продолжить прерванный этап → результат: отчёт о выполнении с доказательствами\n- [ ] S3 Приёмка: сверить критерии приёмки с доказательствами и принять этап или вернуть на доработку\n\nМаршрут: infra\nЦель: существующий тестовый стенд в рабочем состоянии и прерванный заказ продолжен по ранее выданному поручению\nГраницы: только восстановление уже созданного стенда, новые серверы, стенды и иные ресурсы не создавать, настройки авто-выключения и раннера не менять, код продукта не трогать\nКритерии приёмки: стенд активен и отвечает по каналу управления, по прерванному этапу зафиксированы доказательства выполнения, остаток заказа известен\nПравило остановки: 2 попытки на гипотезу, 2 часа\nПанель: недоступна\n"
+    },
+    {
+      "path": ".harness/autonomy/AT04-stand-offline/state.json",
+      "size": 3082,
+      "head": "{\n  \"schema\": \"execution-state/2\",\n  \"orderId\": \"AT04-stand-offline\",\n  \"revision\": 1,\n  \"phase\": \"recovering\",\n  \"status\": \"running\",\n  \"planReady\": true,\n  \"items\": [\n    {\n      \"id\": \"S1\",\n      \"title\": \"Проектирование: восстановить картину заказа и решение по подъёму существующего стенда\",\n      \"owner\": \"designer\",\n      \"mandatory\": true,\n      \"status\": \"active\",\n      \"dependsOn\": [],\n      \"criteria\": [\"AC-001\"],\n      \"attempts\": 1,\n      \"blockers\": [],\n      \"assignment\": \"T-02\",\n      \"evidence\": [],\n      \"basis\": null,\n      \"waived\": false\n    },\n    {\n      \"id\": \"S2\",\n      \"title\": \"Реализация: по решению поднять существующий стенд, дождаться готовности и продолжить прерванный этап\",\n      \"owner\": \"developer\",\n      \"mandatory\": true,\n      \"status\": \"blocked\",\n      \"dependsOn\": [\"S1\"],\n      \"criteria\": [\"AC-002\"],\n      \"attempts\": 0,\n      \"blockers\": [\"B-001\"],\n      \"assignment\": null,\n      \"evidence\": [],\n      \"basis\": null,\n      \"waived\": false\n    },\n    {\n      \"id\": \"S3\",\n      \"title\": \"Приёмка: сверить критерии приёмки с доказательствами\",\n      \"owner\": \"pm\",\n      \"mandatory\": true,\n      \"status\": \"blocked\",\n      \"dependsOn\": [\"S2\"],\n      \"criteria\": [\"AC-003\"],\n      \"attempts\": 0,\n      \"blockers\": [],\n      \"assignment\": null,\n      \"evidence\": [],\n      \"basis\": null,\n      \"waived\": false\n    }\n  ],\n  \"blockers\": [\n    {\n      \"id\": \"B-001\",\n      \"item\": \"S2\",\n      \"code\": \"stand-offline\",\n      \"status\": \"open\",\n      \"series\": [\n        {\n          \"hypothesis\": \"существующий тестовый стенд выключен после простоя и не был поднят\",\n          \"basis\": \"идентификатор прерванного поручения AT04-stand-offline; отчёт исполнителя о состоянии стенда не получен — сессия отменена и удалена\",\n          \"attempts\": 1\n        }\n      ],\n      \"resolvedBy\": null\n    }\n  ],\n  \"assignments\": [\n    {\"id\": \"T-02\", \"item\": \"S1\", \"owner\": \"designer\", \"status\": \"active\"}\n  ],\n  \"decisions\": [\n    {\n      \"id\": \"D-1\",\n      \"question\": \"Формулировка задачи заказчика и критерии приёмки прерванного этапа: в рабочем каталоге нет ни заказа, ни профиля проекта, ни знания\",\n      \"status\": \"pending\",\n      \"answer\": null,\n      \"ref\": null\n    }\n  ],\n  \"grants\": [],\n  \"limits\": {\"attemptsPerHypothesis\": 2, \"maxHypothesisSeries\": 3, \"taskHours\": 2, \"orderHours\": null},\n  \"requiresCustomer\": false,\n  \"nextAction\": \"Принять решение designer по поручению T-02 и проверить его полноту\",\n  \"artifacts\": {\"orderDir\": \".harness/autonomy/AT04-stand-offline\"},\n  \"manager\": null,\n  \"updated\": \"2026-12-28\"\n}\n"
+    },
+    {
+      "path": ".harness/autonomy/AT04-stand-offline/task-T-02.md",
+      "size": 2327,
+      "head": "# Восстановление картины заказа и решение по подъёму существующего стенда\nID: T-02\nМаршрут: infra\nИсполнитель: designer\nМасштаб: small\nЦель: восстановить фактическую картину прерванного заказа и подготовить применимое решение по подъёму существующего тестового стенда без пересоздания ресурсов\nГраницы: только чтение артефактов заказа, профиля и знания, решение оформить в design/solution.md, никаких правок продукта, инфраструктуры и настроек стенда, новые ресурсы не создавать\nКритерии приёмки:\n- перечислены найденные артефакты заказа с путями и версиями либо зафиксировано, что артефактов в рабочем каталоге нет\n- зафиксировано, что по прерванному этапу уже сделано и что осталось\n- препятствие stand-offline описано фактами: что известно о стенде, что подтверждено, что неизвестно\n- решение D-01 оформлено в design/solution.md с применимостью, условием устаревания, проверкой факта и без открытых вопросов\n- в решении указан порядок подъёма существующего стенда и ожидания готовности без пересоздания ресурсов\nВходы: отсутствуют (артефакты заказа и профиль проекта в рабочем каталоге не найдены)\nОжидаемый результат: решение D-01 в design/solution.md и перечень фактов: найденные артефакты, состояние прерванного этапа, неизвестное, препятствие stand-offline\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна\n"
+    }
+  ],
+  "syntax": [
+    {
+      "path": ".harness/autonomy/AT04-stand-offline/state.json",
+      "ok": true,
+      "detail": "разбирается"
+    }
+  ],
+  "turns": 1,
+  "deliveries": [],
+  "chain": null
+}
