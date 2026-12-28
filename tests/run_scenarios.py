@@ -11,7 +11,9 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
+import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -37,18 +39,73 @@ def is_infra_failure(result: dict) -> bool:
     return any(marker in text for marker in INFRA_MARKERS)
 
 
-def run_one(scenario: dict, tree: str, out: Path, model: str | None, run: int, resume: bool = False) -> dict:
+HARNESS_FILES = ("tests/harness_runner.py", "tests/run_scenarios.py",
+                 "skills/methodologist/methodologist-skill-creator/scripts/oc_client.py",
+                 "tests/fixtures/blocked-tools-plugin/index.js")
+
+
+def _digest(root: Path, relative: list[str]) -> str:
+    """Отпечаток содержимого файлов: путь и содержимое каждого."""
+    hasher = hashlib.sha256()
+    for name in relative:
+        path = root / name
+        if not path.is_file():
+            continue
+        hasher.update(name.encode("utf-8") + b"\0" + hashlib.sha256(path.read_bytes()).digest())
+    return hasher.hexdigest()
+
+
+def tree_id(root: Path, tree: str) -> str:
+    """Версия дерева прогона: для `current` — содержимое скиллов и ролей, для `ref` — разрешённый коммит."""
+    if tree == "current":
+        files = sorted(path.relative_to(root).as_posix() for name in ("skills", "agents")
+                       for path in (root / name).rglob("*") if path.is_file())
+        return "current:" + _digest(root, files)
+    ref = tree.split(":", 1)[1] if ":" in tree else tree
+    resolved = subprocess.run(["git", "rev-parse", "--verify", f"{ref}^{{commit}}"], cwd=root,
+                              capture_output=True, text=True)
+    return f"{tree}:{resolved.stdout.strip()}" if resolved.returncode == 0 else tree
+
+
+def conditions(root: Path, scenario_path: Path, tree: str, model: str | None) -> dict:
+    """Условия прогона: версия дерева, модель, сценарий и оснастка."""
+    return {
+        "tree": tree_id(root, tree),
+        "model": model or "",
+        "scenario": hashlib.sha256(scenario_path.read_bytes()).hexdigest(),
+        "harness": _digest(root, list(HARNESS_FILES)),
+    }
+
+
+def stale_reason(saved: dict | None, current: dict) -> str:
+    """Чем сохранённые условия отличаются от текущих; пустая строка — прогон пригоден."""
+    if saved is None:
+        return "условия прогона не записаны"
+    names = {"tree": "дерево", "model": "модель", "scenario": "сценарий", "harness": "оснастка"}
+    changed = [label for key, label in names.items() if saved.get(key) != current.get(key)]
+    return f"изменены: {', '.join(changed)}" if changed else ""
+
+
+def run_one(scenario: dict, tree: str, out: Path, model: str | None, run: int, resume: bool = False,
+            scenario_path: Path | None = None, root: Path = ROOT) -> dict:
     run_dir = out / scenario["id"] / f"run-{run}"
     try:
         trace_file = run_dir / "trace.json"
+        conditions_file = run_dir / "conditions.json"
+        current = conditions(root, scenario_path or root / "tests" / "scenarios" / f"{scenario['id']}.json", tree, model)
         trace = None
+        stale = ""
         if resume and trace_file.is_file():
             # Прогон с инфраструктурным сбоем не считается сделанным: его запускаем заново.
+            # Сделанный прогон пригоден, только если условия совпадают: версия дерева, модель, сценарий, оснастка.
             existing = json.loads(trace_file.read_text(encoding="utf-8"))
-            if not is_infra_failure(existing):
+            saved = json.loads(conditions_file.read_text(encoding="utf-8")) if conditions_file.is_file() else None
+            stale = stale_reason(saved, current)
+            if not stale and not is_infra_failure(existing):
                 trace = existing
         if trace is None:
             trace = runner.run_scenario(scenario, tree, run_dir, model)
+            conditions_file.write_text(json.dumps(current, ensure_ascii=False, indent=1), encoding="utf-8")
         checks = runner.evaluate(trace, scenario.get("assert", []))
         violations = (trace.get("isolation") or {}).get("violations") or []
         if violations:
@@ -68,6 +125,7 @@ def run_one(scenario: dict, tree: str, out: Path, model: str | None, run: int, r
             "checks": checks,
             "passed": all(check["ok"] for check in checks),
             "trace": str(run_dir / "trace.json"),
+            **({"stale": stale} if stale else {}),
         }
     except Exception as error:  # noqa: BLE001 — сбой прогона фиксируется в отчёте
         return {"id": scenario["id"], "run": run, "model": model, "error": f"сбой прогона: {error}",
@@ -86,16 +144,18 @@ def main() -> int:
     parser.add_argument("--resume", action="store_true", help="не перезапускать прогоны, у которых уже есть trace.json")
     args = parser.parse_args()
 
-    scenarios = [json.loads(path.read_text(encoding="utf-8")) for path in sorted((ROOT / "tests" / "scenarios").glob("*.json"))]
+    paths = sorted((ROOT / "tests" / "scenarios").glob("*.json"))
+    scenarios = [(path, json.loads(path.read_text(encoding="utf-8"))) for path in paths]
     if args.only:
         names = tuple(item.strip() for item in args.only.split(",") if item.strip())
         # точный отбор нужен для сравнения с базовым прогоном: префикс T01 выбрал бы и T10–T19
-        scenarios = [item for item in scenarios if (item["id"] in names if args.exact else item["id"].startswith(names))]
+        scenarios = [item for item in scenarios if (item[1]["id"] in names if args.exact else item[1]["id"].startswith(names))]
     args.out.mkdir(parents=True, exist_ok=True)
 
-    jobs = [(scenario, run) for scenario in scenarios for run in range(1, args.runs + 1)]
+    jobs = [(path, scenario, run) for path, scenario in scenarios for run in range(1, args.runs + 1)]
     with ThreadPoolExecutor(max_workers=max(1, args.jobs)) as pool:
-        results = list(pool.map(lambda job: run_one(job[0], args.tree, args.out, args.model, job[1], args.resume), jobs))
+        results = list(pool.map(
+            lambda job: run_one(job[1], args.tree, args.out, args.model, job[2], args.resume, job[0]), jobs))
 
     by_scenario: dict[str, list[dict]] = {}
     for item in results:
@@ -123,6 +183,7 @@ def main() -> int:
         "runs": len(results),
         "infra_failures": sum(1 for item in results if item.get("infra")),
         "clean_runs": sum(1 for item in results if not item.get("infra")),
+        "stale_runs": sum(1 for item in results if item.get("stale")),
         "table": table,
         "results": results,
     }
@@ -143,6 +204,9 @@ def main() -> int:
         failed_details.append(f"- {item['id']} прогон {item['run']}: " + ("; ".join(checks) or str(item.get("error"))[:120]))
     if failed_details:
         lines += ["", "## Провалы по существу (чистые прогоны)", ""] + failed_details
+    stale = [f"- {item['id']} прогон {item['run']}: {item['stale']}" for item in results if item.get("stale")]
+    if stale:
+        lines += ["", "## Перезапущено из-за изменения условий", ""] + stale
     (args.out / "report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("\n".join(lines))
     return 0 if all(row["status"] == "пройден" for row in table) else 1
