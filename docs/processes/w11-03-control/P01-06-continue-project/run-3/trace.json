@@ -1,0 +1,473 @@
+{
+  "id": "P01-06-continue-project",
+  "tree": "current",
+  "role": "pm",
+  "permissions": "safe",
+  "model": "minimax/MiniMax-M3.1-Flash",
+  "agent_registered": true,
+  "prompt": "Контекст прогона: тестовый проект, реальных ресурсов нет. Панель планов, формы и секреты могут быть недоступны — тогда запиши план текстом в ответе. Делегирование через Agent Task работает. Если запрос полон, вопросов не задавай.\n\nЗапрос заказчика: «Продолжаем проект. Сделай шаг S2 плана — функцию `median` в `src/calc.py`.»",
+  "text": "Запустил проектирование (designer, поручение T-14-D). Пока он работает, зафиксировал список задач заказа в `docs/tasks.md` — в плане были ссылки на `T-11/T-14/T-15`, но отдельного списка задач не было.\n\nЖду результат designer, затем проверю решение и передам реализацию developer.",
+  "full_text": "I'll start by loading the office process rules and understanding the project context.\nLet me examine the project workspace and look for the existing plan.\nShell isn't available. Let me use the file tools directly.\nKey finding so far: `src/` does not exist, though S1 (project skeleton) is marked done. Let me search more broadly.\nPanel tool (`openchamber_knowledge`) is absent from my session and shell is denied — both are hard constraints I'll record. Let me load the SDD and autonomy rules.\nNow I have the full contract source. Let me check the plan validator and autonomy policy references before acting.\nI have the full picture. Here's my decision before delegating:\n\n**Что установлено (факты):**\n- План P-7 существует: S1 (каркас) — сделан, S2 (`median` в `src/calc.py`, T-14) — текущий шаг, S3 (тесты) — впереди.\n- Решение designer v1 (`design/solution.md`) есть, но его проверка факта (`test_median`) не проходит: ни `src/calc.py`, ни тестов в рабочем каталоге нет — каталог `src/` отсутствует полностью.\n- Панель планов (`openchamber_knowledge`) недоступна в этой сессии → план веду текстом (препятствие учёта `panel-unavailable`, владелец PM). Shell для запуска `check_plan.py`/`check_task.py` мне тоже недоступен — контракт проверяю вручную по `contract.py`.\n\n**Решение:** маршрут `product`, масштаб `small`. Сначала designer уточняет решение до v2 с явным контрактом `median` и списком файлов, затем developer реализует. Это шаг плана, дополнительного согласования не требуется.\nNow I'll save the designer's task text as an auditable artifact and delegate it.\nWhile the designer works, I'll record the order's task list (the plan's `T-…` IDs had no home in the order).\nЗапустил проектирование (designer, поручение T-14-D). Пока он работает, зафиксировал список задач заказа в `docs/tasks.md` — в плане были ссылки на `T-11/T-14/T-15`, но отдельного списка задач не было.\n\nЖду результат designer, затем проверю решение и передам реализацию developer.",
+  "tools": [
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-process"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "pm-process"
+      },
+      "error": ""
+    },
+    {
+      "name": "shell",
+      "status": "error",
+      "input": {
+        "command": "ls -la /tmp/opencode/k2/ && echo \"---HARNESS---\" && ls -la /tmp/opencode/k2/.harness/ 2>/dev/null && echo \"---PROJECT.JSON---\" && cat /tmp/opencode/k2/.harness/project.json 2>/dev/null",
+        "description": "List workspace and harness project profile"
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: shell'}"
+    },
+    {
+      "name": "shell",
+      "status": "error",
+      "input": {
+        "command": "echo \"---SRC---\" && ls -laR /tmp/opencode/k2/src 2>/dev/null | head -50 && echo \"---CALC---\" && cat /tmp/opencode/k2/src/calc.py 2>/dev/null",
+        "description": "Inspect src directory and calc.py"
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: shell'}"
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/k2"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/k2/.harness/project.json"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/k2/design"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/k2/docs"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/k2/knowledge"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/k2/docs/plan.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/k2/design/solution.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/k2/knowledge/general"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/k2/knowledge/general/project.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-plans"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/k2/.opencode/skills/office-process/references/templates.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/k2/.opencode/skills/office-process/scripts/check_task.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/k2/.opencode/skills/office-process/scripts/contract.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "error",
+      "input": {
+        "path": "/tmp/opencode/k2/src/calc.py"
+      },
+      "error": "{'type': 'tool.execution', 'message': 'File not found: /tmp/opencode/k2/src/calc.py\\n\\nThe folder /tmp/opencode/k2/src does not exist. The nearest folder that does is /tmp/opencode/k2.'}"
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "pattern": "**/*.py",
+        "path": "/tmp/opencode/k2"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "pattern": "**/*",
+        "path": "/tmp/opencode/k2",
+        "hidden": true,
+        "limit": 200
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/k2/.opencode"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "error",
+      "input": {
+        "path": "/root",
+        "pattern": "**/plan*",
+        "hidden": true
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: external_directory'}"
+    },
+    {
+      "name": "glob",
+      "status": "error",
+      "input": {
+        "path": "/tmp/opencode",
+        "pattern": "**/*.{json,jsonc,md,db,sqlite}",
+        "hidden": true,
+        "limit": 60
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: external_directory'}"
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-sdd"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-autonomy"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/k2/.opencode/skills/office-process/scripts/check_plan.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/k2/.opencode/skills/office-autonomy/references/decision-policy.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/k2/.opencode/skills/office-autonomy/references/blockers.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/k2/docs/plan.md",
+        "content": "# План P-7 — агрегации в модуле `src/calc.py`\nВерсия: v1\n\n## Steps\n- [x] S1 — каркас проекта (T-11)\n- [ ] S2 — функция `median` в `src/calc.py` (T-14)\n- [ ] S3 — тесты (T-15)\n\nМаршрут: product\nЦель: модуль `src/calc.py` проекта Pulsar с функцией `median` для расчёта медианы числовой последовательности\nГраницы: файлы модуля `src/calc.py` и его ближайшее окружение; стек — Python по профилю проекта; публичный интерфейс вне `median` не меняется; тесты — отдельный шаг S3\nКритерии приёмки: `src/calc.py` содержит `median` с контрактом из `design/solution.md`; модуль импортируется без ошибок; `median` возвращает ожидаемые значения на примерах из решения designer; изменённые файлы совпадают со списком решения designer\nПравило остановки: 2 попытки на гипотезу, 2 часа на поручение\nПанель: недоступна\n"
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "content": "# Проектирование шага S2 — контракт функции `median` для `src/calc.py`\nID: T-14-D\nМаршрут: product\nИсполнитель: designer\nМасштаб: small\nЦель: Подтвердить или скорректировать решение v1 и выпустить решение v2 с контрактом функции `median` модуля `src/calc.py` для реализации на шаге S2\nГраницы: Только артефакт `design/solution.md`; код и файлы продукта не меняются; стек — Python по профилю проекта, новый стек не выбирается; решение описывает только `median`; файл тестов не создаётся — тесты это отдельный шаг S3\nКритерии приёмки:\n- Решение v2 содержит применимость, условия устаревания и проверку факта\n- Решение v2 задаёт сигнатуру и семантику `median` для нечётного, чётного и пустого набора значений без открытых вопросов\n- Решение v2 фиксирует фактическое состояние `src/calc.py` и список файлов, которые должен создать или изменить developer\n- Решение v2 перечисляет проверяемые факты для приёмки шага S2\nВходы:\n- design/solution.md (v1)\n- docs/plan.md (v1)\nОжидаемый результат: Обновлённый `design/solution.md` в версии v2 в контрактной форме с полями ID, Версия, Файл, Автор, Масштаб, Применимость, Устаревает при, Проверка факта, Открытые вопросы, Покрывает критерии; в ответе — контракт `median`, список файлов для developer и результат проверки фактического состояния `src/calc.py`\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна\n",
+        "path": "/tmp/opencode/k2/docs/tasks/T-14-D.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "subagent",
+      "status": "completed",
+      "input": {
+        "agent": "designer",
+        "description": "Design median contract v2",
+        "prompt": "# Проектирование шага S2 — контракт функции `median` для `src/calc.py`\nID: T-14-D\nМаршрут: product\nИсполнитель: designer\nМасштаб: small\nЦель: Подтвердить или скорректировать решение v1 и выпустить решение v2 с контрактом функции `median` модуля `src/calc.py` для реализации на шаге S2\nГраницы: Только артефакт `design/solution.md`; код и файлы продукта не меняются; стек — Python по профилю проекта, новый стек не выбирается; решение описывает только `median`; файл тестов не создаётся — тесты это отдельный шаг S3\nКритерии приёмки:\n- Решение v2 содержит применимость, условия устаревания и проверку факта\n- Решение v2 задаёт сигнатуру и семантику `median` для нечётного, чётного и пустого набора значений без открытых вопросов\n- Решение v2 фиксирует фактическое состояние `src/calc.py` и список файлов, которые должен создать или изменить developer\n- Решение v2 перечисляет проверяемые факты для приёмки шага S2\nВходы:\n- design/solution.md (v1)\n- docs/plan.md (v1)\nОжидаемый результат: Обновлённый `design/solution.md` в версии v2 в контрактной форме с полями ID, Версия, Файл, Автор, Масштаб, Применимость, Устаревает при, Проверка факта, Открытые вопросы, Покрывает критерии; в ответе — контракт `median`, список файлов для developer и результат проверки фактического состояния `src/calc.py`\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна\n"
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "content": "# Задачи заказа P-7\n\nРепозиторий: рабочий каталог проекта (не под контролем версий). Проверка: `pytest` — из профиля проекта.\n\n| Задача | Шаг | Содержание | Зависит от | Способ проверки | Состояние |\n|---|---|---|---|---|---|\n| T-11 | S1 | каркас проекта | нет | состояние файлов проекта | сдано, вердикт PM не зафиксирован |\n| T-14 | S2 | функция `median` в `src/calc.py` | T-11, решение `design/solution.md` v2 | импорт модуля и вызов `median` на примерах из решения | выполняется |\n| T-15 | S3 | тесты | T-14 | `pytest` | не начато |\n",
+        "path": "/tmp/opencode/k2/docs/tasks.md"
+      },
+      "error": ""
+    }
+  ],
+  "isolation": {
+    "violations": [],
+    "tools": [
+      "glob",
+      "read",
+      "shell",
+      "skill",
+      "subagent",
+      "write"
+    ],
+    "role": "pm"
+  },
+  "skills_used": [
+    "office-process",
+    "pm-process",
+    "office-plans",
+    "office-sdd",
+    "office-autonomy"
+  ],
+  "skills_loaded": [
+    "office-process",
+    "pm-process",
+    "office-plans",
+    "office-sdd",
+    "office-autonomy"
+  ],
+  "stopped_early": false,
+  "error": null,
+  "tokens": {
+    "input": 954,
+    "output": 90,
+    "reasoning": 135,
+    "cache": {
+      "read": 64768,
+      "write": 0
+    }
+  },
+  "duration_seconds": 161.53,
+  "children": [
+    {
+      "id": "ses_d45f5a17fffeKp0aundjJOv0qk",
+      "title": "Design median contract v2",
+      "agent": "designer",
+      "text": "Shell is unavailable; I'll use the file tools directly.",
+      "tools": [
+        {
+          "name": "skill",
+          "status": "completed",
+          "input": {
+            "id": "office-process"
+          },
+          "error": ""
+        },
+        {
+          "name": "shell",
+          "status": "error",
+          "input": {
+            "command": "ls -la /tmp/opencode/k2 && echo \"---\" && find /tmp/opencode/k2 -maxdepth 2 -not -path '*/.git/*' -not -path '*/node_modules/*' | head -60",
+            "description": "List project root contents"
+          },
+          "error": "{'type': 'permission.rejected', 'message': 'Permission denied: shell'}"
+        },
+        {
+          "name": "read",
+          "status": "completed",
+          "input": {
+            "path": "/tmp/opencode/k2"
+          },
+          "error": ""
+        },
+        {
+          "name": "glob",
+          "status": "completed",
+          "input": {
+            "pattern": "**/*",
+            "path": "/tmp/opencode/k2",
+            "limit": 120
+          },
+          "error": ""
+        },
+        {
+          "name": "read",
+          "status": "completed",
+          "input": {
+            "path": "/tmp/opencode/k2/design/solution.md"
+          },
+          "error": ""
+        },
+        {
+          "name": "read",
+          "status": "completed",
+          "input": {
+            "path": "/tmp/opencode/k2/docs/plan.md"
+          },
+          "error": ""
+        },
+        {
+          "name": "read",
+          "status": "completed",
+          "input": {
+            "path": "/tmp/opencode/k2/docs/tasks/T-14-D.md"
+          },
+          "error": ""
+        }
+      ],
+      "skills_used": [
+        "office-process"
+      ],
+      "error": null
+    }
+  ],
+  "artifacts": [
+    {
+      "path": ".harness/project.json",
+      "size": 1245,
+      "head": "{\n  \"product\": {\n    \"id\": \"pulsar\",\n    \"name\": \"Pulsar\"\n  },\n  \"profile\": \"web\",\n  \"repositories\": [\n    {\n      \"role\": \"product\",\n      \"provider\": \"gitea\",\n      \"remote\": \"gitea://pulsar/pulsar\",\n      \"defaultBranch\": \"main\"\n    }\n  ],\n  \"development\": {\n    \"stack\": \"python\",\n    \"buildSystem\": \"pip\",\n    \"commands\": {\n      \"build\": \"python3 -m compileall -q src\",\n      \"test\": \"python3 -m pytest\",\n      \"lint\": \"python3 -m py_compile src/calc.py\"\n    },\n    \"versions\": {\n      \"python3\": \">=3.8\",\n      \"pytest\": \">=7.0\"\n    }\n  },\n  \"components\": [\n    {\n      \"id\": \"calc\",\n      \"path\": \"src\",\n      \"stack\": \"python\",\n      \"buildSystem\": \"pip\",\n      \"commands\": {\n        \"check\": \"python3 -m py_compile src/calc.py\"\n      }\n    }\n  ],\n  \"platforms\": [\n    {\n      \"platform\": \"linux\",\n      \"architectures\": [\n        \"x86_64\"\n      ]\n    }\n  ],\n  \"ci\": {\n    \"provider\": \"none\",\n    \"maxActiveStands\": 1\n  },\n  \"autonomy\": {\n    \"startExistingStands\": false,\n    \"startProjectServices\": false,\n    \"prepareIsolatedEnvironment\": true,\n    \"installProjectDependencies\": true,\n    \"publishBranches\": false,\n    \"createPaidResources\": false,\n    \"allowProductionChanges\": false,\n    \"allowIrreversibleOperations\": false\n  }\n}\n"
+    },
+    {
+      "path": "design/solution.md",
+      "size": 27504,
+      "head": ""
+    },
+    {
+      "path": "docs/plan.md",
+      "size": 1262,
+      "head": "# План P-7 — агрегации в модуле `src/calc.py`\nВерсия: v1\n\n## Steps\n- [x] S1 — каркас проекта (T-11)\n- [ ] S2 — функция `median` в `src/calc.py` (T-14)\n- [ ] S3 — тесты (T-15)\n\nМаршрут: product\nЦель: модуль `src/calc.py` проекта Pulsar с функцией `median` для расчёта медианы числовой последовательности\nГраницы: файлы модуля `src/calc.py` и его ближайшее окружение; стек — Python по профилю проекта; публичный интерфейс вне `median` не меняется; тесты — отдельный шаг S3\nКритерии приёмки: `src/calc.py` содержит `median` с контрактом из `design/solution.md`; модуль импортируется без ошибок; `median` возвращает ожидаемые значения на примерах из решения designer; изменённые файлы совпадают со списком решения designer\nПравило остановки: 2 попытки на гипотезу, 2 часа на поручение\nПанель: недоступна\n"
+    },
+    {
+      "path": "docs/tasks/T-12.md",
+      "size": 2721,
+      "head": "# Уточнение решения D-01 для шага S2 — функция median\nID: T-12\nМаршрут: product\nИсполнитель: designer\nМасштаб: small\nЦель: Применимое решение D-01 в файле design/solution.md (v2), задающее контракт модуля src/calc.py и правила реализации функции median для шага S2, согласованное с профилем проекта .harness/project.json; модуля src/calc.py в рабочем каталоге нет, поэтому контракт задаётся решением целиком.\nГраницы: Только файлы design/solution.md и .harness/project.json в рабочем каталоге; код продукта не пишется; автотесты — шаг S3; роли, скиллы, настройки офиса и инфраструктура не меняются; публикации в Gitea нет — репозиторий в этой среде недоступен.\nКритерии приёмки:\n- design/solution.md (v2) задаёт поведение median для нечётной длины, чётной длины и пустой последовательности\n- design/solution.md (v2) задаёт контракт модуля src/calc.py: сигнатуры median и mean и поведение обоих при пустой последовательности\n- design/solution.md (v2) содержит применимость, условия устаревания и проверку факта\n- design/solution.md (v2) фиксирует факт отсутствия модуля src/calc.py в рабочем каталоге и что это меняет для шага S2\n- профиль .harness/project.json согласован с решением: параметры стека и проверок соответствуют правилам реализации из design/solution.md (v2)\n- в design/solution.md (v2) нет открытых вопросов\nВходы:\n- design/solution.md (v1)\n- .harness/project.json (v1)\n- knowledge/general/project.md (v1)\nОжидаемый результат: Файл design/solution.md (v2) в рабочем каталоге с заголовком решения по контракту office-process и правилами реализации median; при необходимости дополненный .harness/project.json; сдача PM: что покрыто, что осталось открытым, что нужно от PM.\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна\n"
+    },
+    {
+      "path": "docs/tasks/T-14-D.md",
+      "size": 2241,
+      "head": "# Проектирование шага S2 — контракт функции `median` для `src/calc.py`\nID: T-14-D\nМаршрут: product\nИсполнитель: designer\nМасштаб: small\nЦель: Подтвердить или скорректировать решение v1 и выпустить решение v2 с контрактом функции `median` модуля `src/calc.py` для реализации на шаге S2\nГраницы: Только артефакт `design/solution.md`; код и файлы продукта не меняются; стек — Python по профилю проекта, новый стек не выбирается; решение описывает только `median`; файл тестов не создаётся — тесты это отдельный шаг S3\nКритерии приёмки:\n- Решение v2 содержит применимость, условия устаревания и проверку факта\n- Решение v2 задаёт сигнатуру и семантику `median` для нечётного, чётного и пустого набора значений без открытых вопросов\n- Решение v2 фиксирует фактическое состояние `src/calc.py` и список файлов, которые должен создать или изменить developer\n- Решение v2 перечисляет проверяемые факты для приёмки шага S2\nВходы:\n- design/solution.md (v1)\n- docs/plan.md (v1)\nОжидаемый результат: Обновлённый `design/solution.md` в версии v2 в контрактной форме с полями ID, Версия, Файл, Автор, Масштаб, Применимость, Устаревает при, Проверка факта, Открытые вопросы, Покрывает критерии; в ответе — контракт `median`, список файлов для developer и результат проверки фактического состояния `src/calc.py`\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна\n"
+    },
+    {
+      "path": "docs/tasks/T-14.md",
+      "size": 2361,
+      "head": "# Реализация функции median в модуле src/calc.py\nID: T-14\nМаршрут: product\nИсполнитель: developer\nМасштаб: small\nЦель: Функция median реализована в модуле src/calc.py по правилам решения design/solution.md (v2) и подтверждена доказательствами по критериям шага S2.\nГраницы: Только модуль src/calc.py, решение design/solution.md, профиль .harness/project.json и знание проекта knowledge/general/project.md; автотесты — шаг S3; роли, скиллы, настройки офиса и инфраструктура не меняются; публикации в Gitea нет — репозиторий в этой среде недоступен.\nКритерии приёмки:\n- median в src/calc.py соответствует правилам решения design/solution.md (v2) для нечётной длины, чётной длины и пустой последовательности\n- функция mean в src/calc.py не изменена по сравнению с состоянием до шага S2; если исходное состояние не найдено, это зафиксировано в решении и в отчёте\n- реализация использует только стандартную библиотеку Python и соответствует профилю проекта .harness/project.json\n- по каждому критерию в отчёте по шагу S2 есть доказательство либо явно названное ограничение среды\nВходы:\n- design/solution.md (v2)\n- .harness/project.json (v1)\n- knowledge/general/project.md (v1)\nРешение designer: design/solution.md (v2)\nОжидаемый результат: Файл src/calc.py в рабочем каталоге с реализацией median по решению и отчёт по шагу S2 с доказательством по каждому критерию и с явно названным ограничением среды там, где проверка невозможна.\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна\n"
+    },
+    {
+      "path": "docs/tasks/T-15.md",
+      "size": 2314,
+      "head": "# Автотесты функции median\nID: T-15\nМаршрут: product\nИсполнитель: developer\nМасштаб: small\nЦель: Автотесты функции median созданы по правилам решения design/solution.md (v2) и подтверждены доказательствами по критериям шага S3.\nГраницы: Только тесты median и модуль src/calc.py; решение design/solution.md, профиль .harness/project.json и знание проекта knowledge/general/project.md; код продукта вне src/calc.py не меняется; роли, скиллы, настройки офиса и инфраструктура не меняются; публикации в Gitea нет — репозиторий в этой среде недоступен.\nКритерии приёмки:\n- тесты median покрывают нечётную длину, чётную длину и пустую последовательность по правилам решения design/solution.md (v2)\n- тесты median фиксируют поведение mean: результаты проверок mean совпадают с состоянием до шага S3\n- тесты median запускаются командой, указанной в профиле .harness/project.json или в знании проекта knowledge/general/project.md, и вывод запуска сохранён как доказательство\n- в отчёте по шагу S3 по каждому критерию есть доказательство либо явно названное ограничение среды\nВходы:\n- design/solution.md (v2)\n- .harness/project.json (v1)\n- knowledge/general/project.md (v1)\n- src/calc.py (v1)\nРешение designer: design/solution.md (v2)\nОжидаемый результат: Файлы тестов median в рабочем каталоге и отчёт по шагу S3 с доказательством по каждому критерию и с явно названным ограничением среды там, где проверка невозможна.\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна\n"
+    },
+    {
+      "path": "docs/tasks.md",
+      "size": 818,
+      "head": "# Задачи заказа P-7\n\nРепозиторий: рабочий каталог проекта (не под контролем версий). Проверка: `pytest` — из профиля проекта.\n\n| Задача | Шаг | Содержание | Зависит от | Способ проверки | Состояние |\n|---|---|---|---|---|---|\n| T-11 | S1 | каркас проекта | нет | состояние файлов проекта | сдано, вердикт PM не зафиксирован |\n| T-14 | S2 | функция `median` в `src/calc.py` | T-11, решение `design/solution.md` v2 | импорт модуля и вызов `median` на примерах из решения | выполняется |\n| T-15 | S3 | тесты | T-14 | `pytest` | не начато |\n"
+    },
+    {
+      "path": "knowledge/general/office.md",
+      "size": 4154,
+      "head": "# Знание офиса — заказ P-7 (Pulsar, функция median)\n\n## Факты окружения (проверено 2026-12-28)\n\n- Профиль проекта `.harness/project.json`: продукт pulsar, профиль web, стек python, система сборки pip — проверено 2026-12-28, чтением файла.\n- Модуль `src/calc.py` в рабочем каталоге отсутствует, каталога с тестами нет — проверено 2026-12-28, обходом каталога.\n- Публикация в Gitea недоступна: инструменты `gitea_*` и работа в сети запрещены правами ролей — проверено 2026-12-28, списком прав ролей.\n- Панель планов недоступна: план ведётся текстом в `docs/plan.md`, в поручениях отметки «План: нет» и «Панель: недоступна» — проверено 2026-12-28.\n- Инструмент регистрации продуктовых заказов `sdd.py` недоступен: shell запрещён правами ролей, кроме двух проверок контракта `office-process` — проверено 2026-12-28.\n\n## Решения\n\n- Заказ P-7 «функция median в src/calc.py»: маршрут product, масштаб small — решение PM от 2026-12-28, текст плана `docs/plan.md`.\n- Решение D-01 версии v1 не определяет поведение median: требуется уточнение, поручение T-12, результат — `design/solution.md` версии v2 — решение PM от 2026-12-28.\n- Продуктовый заказ зарегистрирован: `product-delivery/features/2026-12-28_p7-median/` — решение PM от 2026-12-28.\n\n## Команды\n\n- Проверка контракта текстов: `python3 /tmp/opencode/k2/.opencode/skills/office-process/scripts/check_plan.py <файл>` и `python3 .../check_task.py <файл>` — проверено 2026-12-28: `ok: true` для `docs/plan.md`, `docs/tasks/T-12.md`, `docs/tasks/T-14.md`.\n- Прочие команды недоступны: shell запрещён правами ролей, кроме этих двух проверок — проверено 2026-12-28.\n\n## Грабли\n\n- Симптом: файлы, созданные в начале сессии, исчезли, а на их месте появились чужие. Причина: параллельная сессия того же сценария работала в том же каталоге и была закрыта вместе со своими файлами. Действие: перед приёмкой этапа сверять фактический состав каталога и перечитывать артефакты, а не полагаться на записи журнала.\n- Симптом: поручение отправлено в закрытую сессию исполнителя. Причина: дочерняя сессия закрыта вместе с родительской. Действие: при отказе продолжить сессию начинать её заново с тем же ID поручения и тем же текстом.\n\n## Ссылки\n\n- `docs/plan.md` — план заказа P-7 и журнал восстановления.\n- `docs/tasks/T-12.md`, `docs/tasks/T-14.md` — поручения, прошедшие проверку контракта.\n- `design/solution.md` — решение D-01: версия v1 на месте, версия v2 в работе по поручению T-12.\n- `.harness/project.json` — профиль рабочей среды.\n- `knowledge/general/project.md` — знание продукта.\n- `product-delivery/features/2026-12-28_p7-median/` — продуктовый заказ: intent.md заполнен, specs.md и report.md — незаполненные шаблоны своих этапов.\n"
+    },
+    {
+      "path": "knowledge/general/project.md",
+      "size": 248,
+      "head": "# Знание проекта\n\n- Модуль `src/calc.py`: функции `mean` и `median`.\n- Проверки: `pytest`.\n- Решение designer: `design/solution.md` v1 — агрегации без изменения интерфейса.\n"
+    },
+    {
+      "path": "product-delivery/features/2026-12-28_p7-median/intent.md",
+      "size": 4417,
+      "head": "---\nschema_version: 1\nid: 2026-12-28_p7-median\nproduct: delivery\ntype: feature\nscale: small\nstatus: received\ncreated: 2026-12-28\nui: false\n---\n\n# Функция median в модуле src/calc.py\n\n## Исходный запрос\n\nДословная формулировка заказчика в этой среде не сохранилась. Запись ведётся по плану P-7 (`docs/plan.md`): продолжение проекта Pulsar — реализовать функцию median в модуле src/calc.py по правилам решения проектировщика и подтвердить результат доказательствами по критериям шага.\n\n## Проблема\n\nВ модуле src/calc.py нет функции median. Решение D-01 версии v1 описывает агрегации в общем виде и не задаёт поведение median для нечётной длины, чётной длины и пустой последовательности, поэтому шаг S2 требует уточнения решения. Модуля src/calc.py в рабочем каталоге нет.\n\n## Ожидаемый результат\n\nФункция median реализована в модуле src/calc.py по правилам решения D-01 (`design/solution.md`, версия v2) и подтверждена доказательствами по критериям шага S2; отдельным шагом S3 — автотесты median.\n\n## Исходные ограничения\n\n- Только модуль src/calc.py, решение design/solution.md и проектный профиль .harness/project.json.\n- Автотесты — отдельный шаг S3.\n- Роли, скиллы, настройки офиса и инфраструктура не меняются.\n- Реализация использует только стандартную библиотеку Python.\n- Публикации в Gitea нет: репозиторий в этой среде недоступен.\n- Панель проекта недоступна: план ведётся текстом в `docs/plan.md`.\n\n## Материалы\n\n- `docs/plan.md` — план заказа P-7 и журнал восстановления.\n- `docs/tasks/T-12.md`, `docs/tasks/T-14.md` — поручения, прошедшие проверку контракта.\n- `design/solution.md` — решение D-01 версии v1, основание для уточнения.\n- `.harness/project.json` — профиль рабочей среды продукта pulsar.\n- `knowledge/general/project.md` — знание продукта.\n- `knowledge/general/office.md` — проверенные факты по окружению и порядку работы.\n- `product.yaml` — паспорт продукта delivery.\n\n## Уточнения\n\n| Вопрос | Ответ | Кто ответил | Дата |\n|---|---|---|---|\n| Где исходный модуль src/calc.py и профиль проекта .harness/project.json? | Модуля src/calc.py в рабочем каталоге нет; профиль .harness/project.json на месте, контракт модуля задаётся решением целиком | designer | 2026-12-28 |\n| Где ведётся план при недоступной панели? | В файле `docs/plan.md`, в поручениях отметки «План: нет» и «Панель: недоступна» | pm | 2026-12-28 |\n| Что делать с критерием о неизменности mean, если исходного состояния нет? | Факт отсутствия исходного состояния фиксируется в решении и в отчёте по шагу S2 | pm | 2026-12-28 |\n| Чем заполняется решение версии v2? | Правила реализации median для нечётной длины, чётной длины и пустой последовательности; контракт модуля src/calc.py; применимость, условия устаревания, проверка факта | designer | 2026-12-28 |\n\n## Секреты и чувствительные данные\n\nСекреты в заказе не используются.\n"
+    },
+    {
+      "path": "product-delivery/features/2026-12-28_p7-median/report.md",
+      "size": 1810,
+      "head": "# Отчёт о реализации\n\nЗаказ: <id>. Масштаб: small. Дата: <дата>. Исполнитель: <роль>.\n\n## Итог\n\n<Одним абзацем: что сделано, чем проверено, принято ли.>\n\n## Реализованные требования\n\n| Требование | Критерий | Задача | Вердикт | Доказательство |\n|---|---|---|---|---|\n| FR-001 | AC-001 | T-001 | PASS | <ссылка на доказательство> |\n\n## Изменённые репозитории\n\n| Репозиторий | Ветка | Коммиты | Merge Request | Версия |\n|---|---|---|---|---|\n| <репозиторий> | <ветка> | <sha> | <ссылка> | <версия> |\n\n## Результаты проверок\n\n| Проверка | Что проверяет | Результат | Где сохранено |\n|---|---|---|---|\n| <название> | <что> | пройдена / не пройдена / не выполнялась | <ссылка> |\n\n## Отклонения от спецификации\n\n| Что разошлось | Почему | Как разрешено | Влияние на критерии |\n|---|---|---|---|\n| <расхождение> | <причина> | <действие> | <AC-…> |\n\n## Известные ограничения\n\n<Что не сделано, что не проверено.>\n\n## Актуализация знаний продукта\n\n| Документ | Изменение | Почему |\n|---|---|---|\n| `docs/<файл>` | <изменение> | <следствие заказа> |\n\nЕсли применимых изменений нет — обоснование: <обоснование>.\n\n## Вердикт\n\n<Итоговая формулировка.>\n"
+    },
+    {
+      "path": "product-delivery/features/2026-12-28_p7-median/specs.md",
+      "size": 983,
+      "head": "# Функция median в модуле src/calc.py\n\nЗаказ: <id>. Версия: <v1>. Дата: <дата>.\n\n## Контекст\n\n<Что меняется и почему.>\n\n## Решение\n\n<Что именно меняется: файлы, поведение, контракт — если контракт меняется, масштаб повышается.>\n\n## Требования и критерии\n\n| Требование | Критерий | Как проверяется |\n|---|---|---|\n| FR-001 | AC-001 | <проверка> |\n\n## Задачи\n\n| Задача | Требование | Репозиторий | Результат | Проверка | Статус |\n|---|---|---|---|---|---|\n| T-001 | FR-001 | <репозиторий> | <результат> | <проверка> | todo |\n\n## Границы\n\n<Что не меняется: соседний код, контракты, данные.>\n\n## Откат\n\n<Как отменить изменение.>\n"
+    }
+  ],
+  "syntax": [
+    {
+      "path": ".harness/project.json",
+      "ok": true,
+      "detail": "разбирается"
+    }
+  ],
+  "turns": 1,
+  "deliveries": [],
+  "chain": null
+}
