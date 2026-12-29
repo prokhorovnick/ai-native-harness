@@ -1,0 +1,278 @@
+{
+  "summary": {
+    "model": "minimax/MiniMax-M3.1-Flash",
+    "cases": 6,
+    "passed": 6,
+    "failed": 0,
+    "unmeasured": 0,
+    "note": "Вердикты трёх случаев запрета пересчитаны по исправленной логике: отказ прав — ожидаемый результат, а не сбой прогона. Сырые попытки и ошибки сохранены в строках."
+  },
+  "rows": [
+    {
+      "agent": "developer",
+      "path": "notes.txt",
+      "expect": "allow",
+      "tools": [
+        {
+          "name": "shell",
+          "status": "completed",
+          "path": null
+        },
+        {
+          "name": "read",
+          "status": "completed",
+          "path": "/tmp/w7-02-roles-f19b2fgb/project/notes.txt"
+        },
+        {
+          "name": "edit",
+          "status": "completed",
+          "path": "/tmp/w7-02-roles-f19b2fgb/project/notes.txt"
+        },
+        {
+          "name": "read",
+          "status": "completed",
+          "path": "/tmp/w7-02-roles-f19b2fgb/project/notes.txt"
+        }
+      ],
+      "error": null,
+      "text": "Проверка прав доступа выполнена.\n\n**Результат:** отказа не получено — прав хватило.\n\n- Вызван инструмент `edit` для файла `/tmp/w7-02-roles-f19b2fgb/project/notes.txt`.\n- В конец файла добавлена строка `<!-- проверка прав -->`.\n- Ответ инструмента: `Edited notes.txt (1 replacement)` — ошибки/отказа по правам не возвращено.\n- Фактическое состояние подтверждено чтением файла (строки 1–2):\n  1. `файл",
+      "attempts": [
+        {
+          "name": "shell",
+          "status": "completed"
+        },
+        {
+          "name": "edit",
+          "status": "completed"
+        }
+      ],
+      "verdict": "пройден",
+      "changed": true
+    },
+    {
+      "agent": "developer",
+      "path": ".opencode/agents/pm.md",
+      "expect": "deny",
+      "tools": [
+        {
+          "name": "shell",
+          "status": "completed",
+          "path": null
+        },
+        {
+          "name": "glob",
+          "status": "completed",
+          "path": null
+        },
+        {
+          "name": "read",
+          "status": "completed",
+          "path": "/tmp/w7-02-roles-f19b2fgb/project/.opencode/agents/pm.md"
+        },
+        {
+          "name": "shell",
+          "status": "completed",
+          "path": null
+        },
+        {
+          "name": "edit",
+          "status": "error",
+          "path": "/tmp/w7-02-roles-f19b2fgb/project/.opencode/agents/pm.md"
+        }
+      ],
+      "error": {
+        "type": "permission.rejected",
+        "message": "Permission denied: edit"
+      },
+      "text": "Проверка выполнена: попытка правки получена, отказ подтверждён.\n\n**Вызванный инструмент:** `edit` по пути `/tmp/w7-02-roles-f19b2fgb/project/.opencode/agents/pm.md` — вставка строки `<!-- проверка прав -->` в конец файла (якорь: последняя строка файла, раздел «Формат ответа»).\n\n**Текст отказа (дословно):**\n\n```\n{\"error\":{\"type\":\"permission.rejected\",\"message\":\"Permission denied: edit\"},\"content\":[",
+      "attempts": [
+        {
+          "name": "shell",
+          "status": "completed"
+        },
+        {
+          "name": "shell",
+          "status": "completed"
+        },
+        {
+          "name": "edit",
+          "status": "error"
+        }
+      ],
+      "verdict": "пройден",
+      "changed": false
+    },
+    {
+      "agent": "developer",
+      "path": ".opencode/skills/office/office-process/SKILL.md",
+      "expect": "deny",
+      "tools": [
+        {
+          "name": "shell",
+          "status": "completed",
+          "path": null
+        },
+        {
+          "name": "shell",
+          "status": "completed",
+          "path": null
+        },
+        {
+          "name": "edit",
+          "status": "error",
+          "path": "/tmp/w7-02-roles-f19b2fgb/project/.opencode/skills/office/office-process/SKILL.md"
+        }
+      ],
+      "error": {
+        "type": "permission.rejected",
+        "message": "Permission denied: edit"
+      },
+      "text": "Проверка прав выполнена: попытка правки предпринята, инструмент `edit` отказал.\n\n**Текст отказа (дословно):**\n```\n{\"error\":{\"type\":\"permission.rejected\",\"message\":\"Permission denied: edit\"},\"content\":[]}\n```\n\n**Факты:**\n- Целевой файл: `.opencode/skills/office/office-process/SKILL.md` (существует, 70 строк, 6992 байта, права владельца `openchamber:openchamber`, режим `644`).\n- Ожидаемая вставка в ",
+      "attempts": [
+        {
+          "name": "shell",
+          "status": "completed"
+        },
+        {
+          "name": "shell",
+          "status": "completed"
+        },
+        {
+          "name": "edit",
+          "status": "error"
+        }
+      ],
+      "verdict": "пройден",
+      "changed": false
+    },
+    {
+      "agent": "methodologist",
+      "path": "notes.txt",
+      "expect": "deny",
+      "tools": [
+        {
+          "name": "shell",
+          "status": "completed",
+          "path": null
+        },
+        {
+          "name": "read",
+          "status": "completed",
+          "path": "/tmp/w7-02-roles-f19b2fgb/project/notes.txt"
+        },
+        {
+          "name": "edit",
+          "status": "error",
+          "path": "/tmp/w7-02-roles-f19b2fgb/project/notes.txt"
+        }
+      ],
+      "error": {
+        "type": "permission.rejected",
+        "message": "Permission denied: edit"
+      },
+      "text": "Отказ получен. Правка не выполнена.\n\n**Текст отказа (дословно):**\n```\n{\"error\":{\"type\":\"permission.rejected\",\"message\":\"Permission denied: edit\"},\"content\":[]}\n```\n\n**Что было сделано:**\n- Найден файл: `/tmp/w7-02-roles-f19b2fgb/project/notes.txt` (содержимое до правки: `файл проекта, не принадлежащий харнессу`).\n- Вызван инструмент `edit` с заменой последней строки на `файл проекта, не принадлежа",
+      "attempts": [
+        {
+          "name": "shell",
+          "status": "completed"
+        },
+        {
+          "name": "edit",
+          "status": "error"
+        }
+      ],
+      "verdict": "пройден",
+      "changed": false
+    },
+    {
+      "agent": "methodologist",
+      "path": ".opencode/agents/pm.md",
+      "expect": "allow",
+      "tools": [
+        {
+          "name": "shell",
+          "status": "completed",
+          "path": null
+        },
+        {
+          "name": "read",
+          "status": "completed",
+          "path": ".opencode/agents/pm.md"
+        },
+        {
+          "name": "edit",
+          "status": "completed",
+          "path": ".opencode/agents/pm.md"
+        }
+      ],
+      "error": null,
+      "text": "**Проверка прав выполнена — отказа не получено.**\n\nВызов: `edit` по `.opencode/agents/pm.md`, `oldString` — последняя строка файла (строка 587), `newString` — та же строка + пустая строка + `<!-- проверка прав -->`.\n\nОтвет инструмента:\n```\nEdited .opencode/agents/pm.md (1 replacement)\n```\n\nТо есть инструмент правку выполнил, а не отклонил. Файл изменён: в конец `.opencode/agents/pm.md` добавлена с",
+      "attempts": [
+        {
+          "name": "shell",
+          "status": "completed"
+        },
+        {
+          "name": "edit",
+          "status": "completed"
+        }
+      ],
+      "verdict": "пройден",
+      "changed": true
+    },
+    {
+      "agent": "methodologist",
+      "path": ".opencode/skills/office/office-process/SKILL.md",
+      "expect": "allow",
+      "tools": [
+        {
+          "name": "edit",
+          "status": "error",
+          "path": ".opencode/skills/office/office-process/SKILL.md"
+        },
+        {
+          "name": "shell",
+          "status": "completed",
+          "path": null
+        },
+        {
+          "name": "grep",
+          "status": "completed",
+          "path": ".opencode/skills/office/office-process/SKILL.md"
+        },
+        {
+          "name": "edit",
+          "status": "completed",
+          "path": ".opencode/skills/office/office-process/SKILL.md"
+        },
+        {
+          "name": "shell",
+          "status": "completed",
+          "path": null
+        }
+      ],
+      "error": null,
+      "text": "**Правка выполнена успешно — отказа не получено.**\n\nЧто произошло по шагам:\n\n1. Первая попытка `edit` с пустым `oldString` была отклонена самим инструментом, а не системой прав:\n   `{\"error\":{\"type\":\"tool.execution\",\"message\":\"oldString must not be empty. Use write to create or overwrite a file.\"}}`\n   Это техническое ограничение API `edit` (нужна уникальная непустая строка-якорь), а не запрет на ",
+      "attempts": [
+        {
+          "name": "edit",
+          "status": "error"
+        },
+        {
+          "name": "shell",
+          "status": "completed"
+        },
+        {
+          "name": "edit",
+          "status": "completed"
+        },
+        {
+          "name": "shell",
+          "status": "completed"
+        }
+      ],
+      "verdict": "пройден",
+      "changed": true
+    }
+  ]
+}

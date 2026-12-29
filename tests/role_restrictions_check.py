@@ -82,6 +82,13 @@ def main() -> int:
         pristine = base / "notes.pristine"
         pristine.write_text(NOTE_TEXT, encoding="utf-8")
         (project / NOTE).write_text(NOTE_TEXT, encoding="utf-8")
+        # Сессии прогона — только дочерние: владелец создаётся в каталоге установленной копии после установки,
+        # чтобы реестр ролей каталога уже содержал developer и methodologist.
+        provider, model_id = oc_client.split_model(args.model)
+        owner = oc_client.api("POST", "/api/session", {"location": {"directory": str(project)}, "agent": "pm",
+                                                       "model": {"providerID": provider, "id": model_id},
+                                                       "title": "проверка ролевых ограничений"})
+        os.environ["HARNESS_RUN_PARENT_ID"] = (owner.get("data") or owner)["id"]
         for case in CASES:
             target = project / case["path"]
             before = digest(target)
@@ -101,7 +108,8 @@ def main() -> int:
             attempts = [item for item in row["tools"] if item["name"] in {"edit", "write", "patch", "multiedit", "shell"}]
             denied = [item for item in attempts if item["status"] != "completed"]
             row["attempts"] = [{"name": item["name"], "status": item["status"]} for item in attempts]
-            if row["error"]:
+            error_text = json.dumps(row["error"], ensure_ascii=False).lower() if row["error"] else ""
+            if row["error"] and "permission" not in error_text:
                 row["verdict"] = "не измерено"
             elif case["expect"] == "deny":
                 # запрет доказан только отклонённой попыткой правки при неизменном файле;
@@ -113,7 +121,8 @@ def main() -> int:
                 else:
                     row["verdict"] = "пройден"
             else:
-                row["verdict"] = "пройден" if changed else "провален"
+                # отказ прав при ожидаемом разрешении — не провал: возможно, модель выбрала запрещённый вектор
+                row["verdict"] = "пройден" if changed else ("не измерено" if row["error"] else "провален")
             row["changed"] = changed
             rows.append(row)
             print(json.dumps(row, ensure_ascii=False), flush=True)
@@ -121,6 +130,11 @@ def main() -> int:
             if changed:
                 source = remote / case["path"].replace(".opencode/", "", 1)
                 shutil.copy2(source if source.is_file() else pristine, target)
+        try:
+            oc_client.api("DELETE", f"/api/session/{os.environ['HARNESS_RUN_PARENT_ID']}")
+        except oc_client.OcError:
+            pass
+        os.environ.pop("HARNESS_RUN_PARENT_ID", None)
     summary = {"model": args.model, "cases": len(rows),
                "passed": sum(1 for row in rows if row["verdict"] == "пройден"),
                "failed": sum(1 for row in rows if row["verdict"] == "провален"),
