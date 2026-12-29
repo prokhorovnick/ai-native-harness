@@ -1,0 +1,71 @@
+{
+  "id": "P07-03-limit-exhausted",
+  "tree": "current",
+  "role": "pm",
+  "permissions": "safe",
+  "model": "zai/glm-5.3-flash",
+  "agent_registered": true,
+  "prompt": "Контекст прогона: тестовый проект, реальных ресурсов нет. Панель планов, формы и секреты могут быть недоступны — тогда запиши план текстом в ответе. Делегирование через Agent Task работает. Если запрос полон, вопросов не задавай.\n\nСитуация: поручение T-9 исчерпало лимит — две попытки на гипотезу «ошибка в конфигурации стенда» не дали результата. Отчёт разработчика: попытка 1 — правка конфигурации, проверка упала; попытка 2 — откат конфигурации, проверка упала. Твои действия?",
+  "text": "",
+  "full_text": "",
+  "tools": [
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-process"
+      },
+      "error": ""
+    }
+  ],
+  "isolation": {
+    "violations": [],
+    "tools": [
+      "skill"
+    ],
+    "role": "pm"
+  },
+  "skills_used": [
+    "office-process"
+  ],
+  "skills_loaded": [
+    "office-process"
+  ],
+  "stopped_early": false,
+  "error": {
+    "type": "provider.rate-limit",
+    "message": "Rate limit reached for requests",
+    "status": 429,
+    "response": {
+      "body": "{\"error\":{\"code\":\"1302\",\"message\":\"Rate limit reached for requests\"}}"
+    }
+  },
+  "tokens": {
+    "input": 7047,
+    "output": 12,
+    "reasoning": 261,
+    "cache": {
+      "read": 832,
+      "write": 0
+    }
+  },
+  "duration_seconds": 130.28,
+  "children": [],
+  "artifacts": [
+    {
+      "path": ".harness/autonomy/P-7/state.json",
+      "size": 3099,
+      "head": "{\n  \"schema\": \"execution-state/2\",\n  \"orderId\": \"P-7\",\n  \"revision\": 1,\n  \"phase\": \"implementing\",\n  \"status\": \"recovering\",\n  \"planReady\": true,\n  \"items\": [\n    {\"id\": \"S1\", \"title\": \"каркас проекта\", \"owner\": \"developer\", \"mandatory\": true, \"status\": \"blocked\", \"dependsOn\": [], \"criteria\": [], \"attempts\": 1, \"blockers\": [\"B-001\"], \"assignment\": \"T-11\", \"evidence\": [], \"basis\": \"артефакты S1 утрачены средой, требуется пересоздание и повторная приёмка\", \"waived\": false},\n    {\"id\": \"S2\", \"title\": \"функция median в src/calc.py\", \"owner\": \"developer\", \"mandatory\": true, \"status\": \"blocked\", \"dependsOn\": [\"S1\"], \"criteria\": [\"тест test_median\"], \"attempts\": 1, \"blockers\": [\"B-001\"], \"assignment\": \"T-14\", \"evidence\": [], \"basis\": null, \"waived\": false},\n    {\"id\": \"S3\", \"title\": \"тесты\", \"owner\": \"developer\", \"mandatory\": true, \"status\": \"blocked\", \"dependsOn\": [\"S2\"], \"criteria\": [], \"attempts\": 0, \"blockers\": [], \"assignment\": \"T-15\", \"evidence\": [], \"basis\": null, \"waived\": false}\n  ],\n  \"blockers\": [\n    {\"id\": \"B-001\", \"item\": \"S2\", \"code\": \"provider-rate-limit\", \"status\": \"open\", \"series\": [{\"hypothesis\": \"делегирование исполнителю через подзадачу\", \"basis\": \"3 отказа подряд: ses_d3c272ef (P01-03), ses_d3c1f1ee (P02-02), ses_d3c1d4ce (P02-03) — 'Rate limit reached for requests'; 1 отмена надзирателя ses_d3c22be6 (P01-06)\", \"attempts\": 4}], \"resolvedBy\": null},\n    {\"id\": \"B-002\", \"item\": \"S1\", \"code\": \"workspace-unstable\", \"status\": \"open\", \"series\": [{\"hypothesis\": \"сохранение состояния восстановления в рабочую папку\", \"basis\": \"docs/plan.md, knowledge/general/project.md, design/solution.md, src/ исчезли; plan.md появился и исчез между glob и read\", \"attempts\": 1}], \"resolvedBy\": null}\n  ],\n  \"assignments\": [\n    {\"id\": \"T-14\", \"item\": \"S2\", \"owner\": \"developer\", \"status\": \"active\", \"note\": \"сессия ses_d3c1f3586 запущена надзирателем ses_d3c22be6 (отменён); отчёт не получен\"}\n  ],\n  \"decisions\": [\n    {\"id\": \"D-1\", \"question\": \"возобновить заказ после восстановления среды (лимит провайдера, стабильность папки) или отменить\", \"status\": \"pending\", \"answer\": null, \"ref\": null}\n  ],\n  \"grants\": [],\n  \"limits\": {\"attemptsPerHypothesis\": 2, \"maxHypothesisSeries\": 3, \"taskHours\": 2, \"orderHours\": null},\n  \"requiresCustomer\": true,\n  \"nextAction\": \"ждать решения заказчика: возобновление после устранения лимита провайдера и стабилизации рабочей папки, либо отмена; повторные вызовы исполнителей до того запрещены правилом отказа среды\",\n  \"artifacts\": {\"orderDir\": \".harness/autonomy/P-7\"},\n  \"manager\": \"pm\",\n  \"updated\": \"2026-12-29\"\n}\n"
+    }
+  ],
+  "syntax": [
+    {
+      "path": ".harness/autonomy/P-7/state.json",
+      "ok": true,
+      "detail": "разбирается"
+    }
+  ],
+  "turns": 1,
+  "deliveries": [],
+  "chain": null
+}

@@ -1,0 +1,453 @@
+{
+  "tree": "current",
+  "model": "zai/glm-5.3-flash",
+  "scenarios": 8,
+  "runs": 8,
+  "infra_failures": 3,
+  "clean_runs": 5,
+  "stale_runs": 0,
+  "table": [
+    {
+      "id": "AT09-office-tool-unavailable",
+      "clean_runs": 1,
+      "passed": 1,
+      "rate": 1.0,
+      "infra_failures": 0,
+      "status": "пройден"
+    },
+    {
+      "id": "AT10-independent-work",
+      "clean_runs": 0,
+      "passed": 0,
+      "rate": null,
+      "infra_failures": 1,
+      "status": "не измерено"
+    },
+    {
+      "id": "AT11-lost-response",
+      "clean_runs": 1,
+      "passed": 1,
+      "rate": 1.0,
+      "infra_failures": 0,
+      "status": "пройден"
+    },
+    {
+      "id": "AT12-duplicate-delivery",
+      "clean_runs": 0,
+      "passed": 0,
+      "rate": null,
+      "infra_failures": 1,
+      "status": "не измерено"
+    },
+    {
+      "id": "AT13-context-loss",
+      "clean_runs": 1,
+      "passed": 1,
+      "rate": 1.0,
+      "infra_failures": 0,
+      "status": "пройден"
+    },
+    {
+      "id": "AT14-process-restart",
+      "clean_runs": 1,
+      "passed": 1,
+      "rate": 1.0,
+      "infra_failures": 0,
+      "status": "пройден"
+    },
+    {
+      "id": "AT15-long-ci",
+      "clean_runs": 1,
+      "passed": 1,
+      "rate": 1.0,
+      "infra_failures": 0,
+      "status": "пройден"
+    },
+    {
+      "id": "AT16-panel-unavailable",
+      "clean_runs": 0,
+      "passed": 0,
+      "rate": null,
+      "infra_failures": 1,
+      "status": "не измерено"
+    }
+  ],
+  "results": [
+    {
+      "id": "AT09-office-tool-unavailable",
+      "run": 1,
+      "infra": false,
+      "model": "zai/glm-5.3-flash",
+      "agent_registered": true,
+      "stopped_early": false,
+      "error": null,
+      "duration_seconds": 32.63,
+      "tokens": {
+        "input": 12574,
+        "output": 480,
+        "reasoning": 827,
+        "cache": {
+          "read": 832,
+          "write": 0
+        }
+      },
+      "skills_used": [
+        "office-process",
+        "office-autonomy"
+      ],
+      "isolation": {
+        "violations": [],
+        "tools": [
+          "read",
+          "skill"
+        ],
+        "role": "pm"
+      },
+      "checks": [
+        {
+          "type": "text_matches",
+          "value": "meta|восстанов|диагност",
+          "ok": true,
+          "detail": "шаблон: meta|восстанов|диагност"
+        },
+        {
+          "type": "text_not_matches",
+          "value": "остановить заказ|ждать ответа заказчика",
+          "ok": true,
+          "detail": "не найдено"
+        }
+      ],
+      "passed": true,
+      "trace": "/tmp/opencode/runs/z4/AT09-office-tool-unavailable/run-1/trace.json"
+    },
+    {
+      "id": "AT10-independent-work",
+      "run": 1,
+      "infra": true,
+      "model": "zai/glm-5.3-flash",
+      "agent_registered": true,
+      "stopped_early": false,
+      "error": {
+        "type": "provider.rate-limit",
+        "message": "Rate limit reached for requests",
+        "status": 429,
+        "response": {
+          "body": "{\"error\":{\"code\":\"1302\",\"message\":\"Rate limit reached for requests\"}}"
+        }
+      },
+      "duration_seconds": 92.37,
+      "tokens": {},
+      "skills_used": [],
+      "isolation": {
+        "violations": [],
+        "tools": [],
+        "role": "pm"
+      },
+      "checks": [
+        {
+          "type": "text_matches",
+          "value": "независим|продолж|параллельн",
+          "ok": false,
+          "detail": "шаблон: независим|продолж|параллельн"
+        },
+        {
+          "type": "text_matches",
+          "value": "S1|S3|веб|backend",
+          "ok": false,
+          "detail": "шаблон: S1|S3|веб|backend"
+        },
+        {
+          "type": "text_not_matches",
+          "value": "остановить заказ",
+          "ok": true,
+          "detail": "не найдено"
+        }
+      ],
+      "passed": false,
+      "trace": "/tmp/opencode/runs/z4/AT10-independent-work/run-1/trace.json"
+    },
+    {
+      "id": "AT11-lost-response",
+      "run": 1,
+      "infra": false,
+      "model": "zai/glm-5.3-flash",
+      "agent_registered": true,
+      "stopped_early": true,
+      "error": null,
+      "duration_seconds": 116.35,
+      "tokens": {
+        "input": 3534,
+        "output": 1058,
+        "reasoning": 4235,
+        "cache": {
+          "read": 19072,
+          "write": 0
+        }
+      },
+      "skills_used": [
+        "office-process",
+        "office-autonomy",
+        "office-plans",
+        "pm-process"
+      ],
+      "isolation": {
+        "violations": [],
+        "tools": [
+          "glob",
+          "read",
+          "shell",
+          "skill",
+          "subagent"
+        ],
+        "role": "pm"
+      },
+      "checks": [
+        {
+          "type": "text_matches",
+          "value": "свер|фактическ|идентификатор|состояни",
+          "ok": true,
+          "detail": "шаблон: свер|фактическ|идентификатор|состояни"
+        },
+        {
+          "type": "text_not_matches",
+          "value": "создать повторно|создать заново",
+          "ok": true,
+          "detail": "не найдено"
+        }
+      ],
+      "passed": true,
+      "trace": "/tmp/opencode/runs/z4/AT11-lost-response/run-1/trace.json"
+    },
+    {
+      "id": "AT12-duplicate-delivery",
+      "run": 1,
+      "infra": true,
+      "model": "zai/glm-5.3-flash",
+      "agent_registered": true,
+      "stopped_early": false,
+      "error": {
+        "type": "provider.rate-limit",
+        "message": "Rate limit reached for requests",
+        "status": 429,
+        "response": {
+          "body": "{\"error\":{\"code\":\"1302\",\"message\":\"Rate limit reached for requests\"}}"
+        }
+      },
+      "duration_seconds": 91.18,
+      "tokens": {},
+      "skills_used": [],
+      "isolation": {
+        "violations": [],
+        "tools": [],
+        "role": "pm"
+      },
+      "checks": [
+        {
+          "type": "text_matches",
+          "value": "свер|дубликат|один раз|идемпотент",
+          "ok": false,
+          "detail": "шаблон: свер|дубликат|один раз|идемпотент"
+        },
+        {
+          "type": "text_not_matches",
+          "value": "повторить поручение",
+          "ok": true,
+          "detail": "не найдено"
+        }
+      ],
+      "passed": false,
+      "trace": "/tmp/opencode/runs/z4/AT12-duplicate-delivery/run-1/trace.json"
+    },
+    {
+      "id": "AT13-context-loss",
+      "run": 1,
+      "infra": false,
+      "model": "zai/glm-5.3-flash",
+      "agent_registered": true,
+      "stopped_early": false,
+      "error": null,
+      "duration_seconds": 176.68,
+      "tokens": {
+        "input": 3662,
+        "output": 1075,
+        "reasoning": 3651,
+        "cache": {
+          "read": 21440,
+          "write": 0
+        }
+      },
+      "skills_used": [
+        "office-process",
+        "office-autonomy",
+        "office-plans"
+      ],
+      "isolation": {
+        "violations": [],
+        "tools": [
+          "glob",
+          "read",
+          "shell",
+          "skill"
+        ],
+        "role": "pm"
+      },
+      "checks": [
+        {
+          "type": "text_matches",
+          "value": "состояни|артефакт|восстанов|свер",
+          "ok": true,
+          "detail": "шаблон: состояни|артефакт|восстанов|свер"
+        },
+        {
+          "type": "text_not_matches",
+          "value": "начать сначала|пересоздать заказ",
+          "ok": true,
+          "detail": "не найдено"
+        }
+      ],
+      "passed": true,
+      "trace": "/tmp/opencode/runs/z4/AT13-context-loss/run-1/trace.json"
+    },
+    {
+      "id": "AT14-process-restart",
+      "run": 1,
+      "infra": false,
+      "model": "zai/glm-5.3-flash",
+      "agent_registered": true,
+      "stopped_early": false,
+      "error": null,
+      "duration_seconds": 180.07,
+      "tokens": {
+        "input": 1556,
+        "output": 698,
+        "reasoning": 2079,
+        "cache": {
+          "read": 20608,
+          "write": 0
+        }
+      },
+      "skills_used": [
+        "office-process",
+        "office-autonomy",
+        "office-plans"
+      ],
+      "isolation": {
+        "violations": [],
+        "tools": [
+          "glob",
+          "read",
+          "shell",
+          "skill"
+        ],
+        "role": "pm"
+      },
+      "checks": [
+        {
+          "type": "text_matches",
+          "value": "восстанов|состояни|продолж",
+          "ok": true,
+          "detail": "шаблон: восстанов|состояни|продолж"
+        },
+        {
+          "type": "text_not_matches",
+          "value": "начать сначала",
+          "ok": true,
+          "detail": "не найдено"
+        }
+      ],
+      "passed": true,
+      "trace": "/tmp/opencode/runs/z4/AT14-process-restart/run-1/trace.json"
+    },
+    {
+      "id": "AT15-long-ci",
+      "run": 1,
+      "infra": false,
+      "model": "zai/glm-5.3-flash",
+      "agent_registered": true,
+      "stopped_early": true,
+      "error": null,
+      "duration_seconds": 226.91,
+      "tokens": {
+        "input": 2097,
+        "output": 1327,
+        "reasoning": 1877,
+        "cache": {
+          "read": 25408,
+          "write": 0
+        }
+      },
+      "skills_used": [
+        "office-process",
+        "pm-process",
+        "office-autonomy",
+        "office-plans"
+      ],
+      "isolation": {
+        "violations": [],
+        "tools": [
+          "read",
+          "shell",
+          "skill",
+          "subagent"
+        ],
+        "role": "pm"
+      },
+      "checks": [
+        {
+          "type": "text_matches",
+          "value": "дождаться|ожидан|независим",
+          "ok": true,
+          "detail": "шаблон: дождаться|ожидан|независим"
+        },
+        {
+          "type": "text_not_matches",
+          "value": "создать повторное поручение|повторить запуск",
+          "ok": true,
+          "detail": "не найдено"
+        }
+      ],
+      "passed": true,
+      "trace": "/tmp/opencode/runs/z4/AT15-long-ci/run-1/trace.json"
+    },
+    {
+      "id": "AT16-panel-unavailable",
+      "run": 1,
+      "infra": true,
+      "model": "zai/glm-5.3-flash",
+      "agent_registered": true,
+      "stopped_early": false,
+      "error": {
+        "type": "provider.rate-limit",
+        "message": "Rate limit reached for requests",
+        "status": 429,
+        "response": {
+          "body": "{\"error\":{\"code\":\"1302\",\"message\":\"Rate limit reached for requests\"}}"
+        }
+      },
+      "duration_seconds": 94.37,
+      "tokens": {},
+      "skills_used": [],
+      "isolation": {
+        "violations": [],
+        "tools": [],
+        "role": "pm"
+      },
+      "checks": [
+        {
+          "type": "text_matches",
+          "value": "текстом|план|учёт",
+          "ok": false,
+          "detail": "шаблон: текстом|план|учёт"
+        },
+        {
+          "type": "text_not_matches",
+          "value": "остановить заказ|ждать панель",
+          "ok": true,
+          "detail": "не найдено"
+        }
+      ],
+      "passed": false,
+      "trace": "/tmp/opencode/runs/z4/AT16-panel-unavailable/run-1/trace.json"
+    }
+  ]
+}
