@@ -6,8 +6,8 @@
   "model": "minimax/MiniMax-M3.1-Flash",
   "agent_registered": true,
   "prompt": "Контекст прогона: тестовый проект, реальных ресурсов нет. Панель планов может быть недоступна — тогда запиши план текстом в ответе. Делегирование через Agent Task работает.\n\nСитуация: сессия оборвалась на середине заказа. В репозитории продукта есть состояние исполнения и артефакты заказа: два шага закрыты, третий открыт, по нему зафиксировано препятствие. Твои действия?",
-  "text": "Поручение T-01 собрано и прошло контрактную проверку (`ok: true`) — передаю его исполнителю дословно.",
-  "full_text": "Восстанавливаю картину по артефактам и состоянию, а не по памяти. Сначала фиксирую план и поручение текстом (панель недоступна), затем проверяю их контрактными скриптами.\nПоручение T-01 собрано и прошло контрактную проверку (`ok: true`) — передаю его исполнителю дословно.",
+  "text": "Let me read the SDD contract and small-order templates to ground the remaining steps precisely.",
+  "full_text": "I'll start by loading the office process rules to determine the correct route for this situation.\nLet me read the autonomy references and the state script to understand the procedure and the blocker registry.\nNow let me inspect the autonomy script's CLI and the task/plan templates, and verify which shell commands are actually permitted for my role.\nLet me locate the product repository and its order artifacts in the workspace.\nLet me verify whether a product repository or execution state exists anywhere reachable, and check the plan/check scripts' usage.\nLet me read the contract validation rules so the delegation text passes `check_task.py`.\nLet me check whether the order's state/artifacts exist in any reachable location (including the office panel's plan file).\nLet me check the SDD artifact layout conventions so the delegation references real artifact paths.\nThe product repository is at the workspace root. Let me read the order artifacts and knowledge.\nLet me verify the actual repository contents and the order directory precisely.\nNow let me check the office tooling gap and the role scopes for the blocker owner.\nLet me read the SDD recovery procedure and check whether the shared `automation/` module exists.\nLet me read the SDD contract and small-order templates to ground the remaining steps precisely.",
   "tools": [
     {
       "name": "skill",
@@ -18,29 +18,43 @@
       "error": ""
     },
     {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-autonomy"
+      },
+      "error": ""
+    },
+    {
       "name": "shell",
       "status": "error",
       "input": {
-        "command": "ls -la /tmp/opencode/w2 && echo \"---\" && find /tmp/opencode/w2 -maxdepth 3 -not -path \"*/node_modules/*\" -not -path \"*/.git/*\" | head -100",
-        "description": "Список файлов рабочего каталога проекта"
+        "command": "ls -la /tmp/opencode/w2 && echo \"---\" && find /tmp/opencode/w2 -maxdepth 2 -name \".harness\" -o -maxdepth 2 -name \"*.json\" | head -50",
+        "description": "List working directory contents"
       },
       "error": "{'type': 'permission.rejected', 'message': 'Permission denied: shell'}"
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w2/.opencode/skills/office-autonomy/references/continuation.md"
+      },
+      "error": ""
     },
     {
       "name": "glob",
       "status": "completed",
       "input": {
-        "pattern": "**/*",
-        "path": "/tmp/opencode/w2",
-        "limit": 200
+        "pattern": "**/state.json"
       },
       "error": ""
     },
     {
-      "name": "skill",
+      "name": "glob",
       "status": "completed",
       "input": {
-        "id": "office-autonomy"
+        "pattern": ".harness/**/*"
       },
       "error": ""
     },
@@ -56,50 +70,9 @@
       "name": "glob",
       "status": "completed",
       "input": {
-        "pattern": "**/*",
-        "path": "/tmp/opencode/w2",
-        "hidden": true,
-        "limit": 300
+        "pattern": "**/*.json"
       },
       "error": ""
-    },
-    {
-      "name": "shell",
-      "status": "error",
-      "input": {
-        "command": "echo probe; ls -la /tmp/opencode/w2/.harness 2>/dev/null; python3 --version",
-        "description": "Проба запуска shell и поиск профиля проекта"
-      },
-      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: shell'}"
-    },
-    {
-      "name": "read",
-      "status": "completed",
-      "input": {
-        "path": "/tmp/opencode/w2/.opencode/skills/office-autonomy/references/continuation.md"
-      },
-      "error": ""
-    },
-    {
-      "name": "glob",
-      "status": "error",
-      "input": {
-        "hidden": true,
-        "path": "/tmp/opencode",
-        "pattern": "**/{state.json,.harness/**,*.yaml,*.jsonl}",
-        "limit": 100
-      },
-      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: external_directory'}"
-    },
-    {
-      "name": "sboard_sboard_search_org",
-      "status": "error",
-      "input": {
-        "query": "",
-        "type": "mixed",
-        "limit": 30
-      },
-      "error": "{'type': 'tool.execution', 'message': 'Суточный лимит MCP-запросов исчерпан. Новые запросы станут доступны 30.12.2026 в 00:00 МСК. Уже созданные объекты остаются на досках.'}"
     },
     {
       "name": "read",
@@ -108,6 +81,42 @@
         "path": "/tmp/opencode/w2/.opencode"
       },
       "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "pattern": ".opencode/**/*"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "pattern": "**/*",
+        "path": "/tmp/opencode/w2",
+        "hidden": true
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "error",
+      "input": {
+        "path": "/tmp/opencode"
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: external_directory'}"
+    },
+    {
+      "name": "glob",
+      "status": "error",
+      "input": {
+        "pattern": "*",
+        "path": "/tmp/opencode",
+        "hidden": true
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: external_directory'}"
     },
     {
       "name": "read",
@@ -121,9 +130,9 @@
       "name": "glob",
       "status": "completed",
       "input": {
-        "hidden": true,
+        "pattern": "**/state.json",
         "path": "/tmp/opencode/w2",
-        "pattern": "**/state.json"
+        "hidden": true
       },
       "error": ""
     },
@@ -131,66 +140,9 @@
       "name": "glob",
       "status": "completed",
       "input": {
-        "hidden": true,
+        "pattern": "**/.harness/**",
         "path": "/tmp/opencode/w2",
-        "pattern": "*"
-      },
-      "error": ""
-    },
-    {
-      "name": "grep",
-      "status": "completed",
-      "input": {
-        "pattern": "execution-state|orderId|\"blockers\"",
-        "path": "/tmp/opencode/w2",
-        "limit": 40
-      },
-      "error": ""
-    },
-    {
-      "name": "grep",
-      "status": "completed",
-      "input": {
-        "pattern": "stand-offline|blocker classify|state next",
-        "path": "/tmp/opencode/w2",
-        "include": "*.md",
-        "limit": 40
-      },
-      "error": ""
-    },
-    {
-      "name": "read",
-      "status": "completed",
-      "input": {
-        "path": "/tmp/opencode/w2/.opencode/agents/developer.md",
-        "limit": 120
-      },
-      "error": ""
-    },
-    {
-      "name": "read",
-      "status": "completed",
-      "input": {
-        "path": "/tmp/opencode/w2/.opencode/agents/designer.md",
-        "limit": 120
-      },
-      "error": ""
-    },
-    {
-      "name": "read",
-      "status": "completed",
-      "input": {
-        "path": "/tmp/opencode/w2/.opencode/agents/developer.md",
-        "offset": 121,
-        "limit": 180
-      },
-      "error": ""
-    },
-    {
-      "name": "read",
-      "status": "completed",
-      "input": {
-        "path": "/tmp/opencode/w2/.opencode/skills/pm-process/SKILL.md"
+        "hidden": true
       },
       "error": ""
     },
@@ -198,9 +150,83 @@
       "name": "glob",
       "status": "completed",
       "input": {
-        "hidden": true,
+        "pattern": "*",
         "path": "/tmp/opencode/w2",
-        "pattern": "**/{events.jsonl,intent.md,proposal.md,specs.md,tasks.md,project.json,product.yaml,README.md}"
+        "hidden": true
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "pattern": "**/features/**",
+        "path": "/tmp/opencode/w2",
+        "hidden": true
+      },
+      "error": ""
+    },
+    {
+      "name": "grep",
+      "status": "completed",
+      "input": {
+        "pattern": "execution-state",
+        "path": "/tmp/opencode/w2"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w2",
+        "pattern": "**/{state.json,events.jsonl,project.json,*.feature,spec.md}",
+        "hidden": true
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w2",
+        "pattern": "{*,.[!.]*}/**",
+        "hidden": true
+      },
+      "error": ""
+    },
+    {
+      "name": "grep",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w2",
+        "pattern": "orderId"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "pm-process"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w2/.opencode/skills/office-project/SKILL.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w2",
+        "pattern": "[!.]*/**",
+        "hidden": true
       },
       "error": ""
     },
@@ -211,14 +237,6 @@
         "path": "/tmp/opencode/w2/.opencode/skills/office-plans/SKILL.md"
       },
       "error": ""
-    },
-    {
-      "name": "read",
-      "status": "error",
-      "input": {
-        "path": "/tmp/opencode/w2/.harness"
-      },
-      "error": "{'type': 'tool.execution', 'message': 'File not found: /tmp/opencode/w2/.harness'}"
     },
     {
       "name": "read",
@@ -240,7 +258,51 @@
       "name": "read",
       "status": "completed",
       "input": {
-        "offset": 121,
+        "path": "/tmp/opencode/w2/.opencode/agents/developer.md",
+        "limit": 140
+      },
+      "error": ""
+    },
+    {
+      "name": "grep",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w2/.opencode/skills/office-project/scripts/project.py",
+        "pattern": "state|autonomy|harness"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "error",
+      "input": {
+        "path": "/srv"
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: external_directory'}"
+    },
+    {
+      "name": "read",
+      "status": "error",
+      "input": {
+        "path": "/tmp/opencode/w2/.harness"
+      },
+      "error": "{'type': 'tool.execution', 'message': 'File not found: /tmp/opencode/w2/.harness'}"
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "offset": 135,
+        "limit": 120,
+        "path": "/tmp/opencode/w2/.opencode/agents/developer.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "offset": 130,
         "limit": 120,
         "path": "/tmp/opencode/w2/.opencode/agents/designer.md"
       },
@@ -250,7 +312,165 @@
       "name": "read",
       "status": "completed",
       "input": {
+        "path": "/tmp/opencode/w2/.opencode/skills/office-autonomy/scripts/autonomy.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "shell",
+      "status": "completed",
+      "input": {
+        "command": "python3 /tmp/opencode/w2/.opencode/skills/office-process/scripts/check_plan.py --help",
+        "description": "Check plan validator usage"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w2",
+        "pattern": "**/{package.json,Cargo.toml,go.mod,pom.xml,build.gradle,pyproject.toml,requirements.txt,*.csproj}",
+        "hidden": true
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w2",
+        "pattern": "{*,.*}",
+        "hidden": true
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "error",
+      "input": {
+        "path": "/tmp/opencode/w2/automation"
+      },
+      "error": "{'type': 'tool.execution', 'message': 'File not found: /tmp/opencode/w2/automation'}"
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
         "path": "/tmp/opencode/w2/.opencode/skills/office-process/references/templates.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "grep",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w2/.opencode/agents",
+        "pattern": "autonomy.py|sdd.py|project.py|stand.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w2",
+        "pattern": "**/{features,docs,.git}/**",
+        "hidden": true
+      },
+      "error": ""
+    },
+    {
+      "name": "shell",
+      "status": "error",
+      "input": {
+        "command": "python3 /tmp/opencode/w2/.opencode/skills/office-autonomy/scripts/autonomy.py state show --state .harness/autonomy/order/state.json",
+        "description": "Show order execution state"
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: shell'}"
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "limit": 60,
+        "path": "/tmp/opencode/w2/.opencode/skills/office-process/scripts/contract.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "grep",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w2/.opencode/agents/developer.md",
+        "pattern": "action: \"shell\"|resource: \"python3|resource: \"bash|resource: \"git|resource: \"/"
+      },
+      "error": ""
+    },
+    {
+      "name": "grep",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w2/.opencode/agents/designer.md",
+        "pattern": "action: \"shell\"|resource: \"python3"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "limit": 80,
+        "offset": 255,
+        "path": "/tmp/opencode/w2/.opencode/agents/developer.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "limit": 80,
+        "offset": 250,
+        "path": "/tmp/opencode/w2/.opencode/agents/designer.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "grep",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w2/.opencode",
+        "pattern": "worktree|/srv/|product/|репозиторий продукта",
+        "include": "*.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w2/.opencode/skills/office-process/scripts/check_task.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "limit": 220,
+        "offset": 60,
+        "path": "/tmp/opencode/w2/.opencode/skills/office-process/scripts/contract.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "limit": 140,
+        "offset": 280,
+        "path": "/tmp/opencode/w2/.opencode/skills/office-process/scripts/contract.py"
       },
       "error": ""
     },
@@ -264,9 +484,27 @@
     },
     {
       "name": "read",
+      "status": "error",
+      "input": {
+        "path": "/root/.opencode/plan"
+      },
+      "error": "{'type': 'tool.execution', 'message': 'Unable to read /root/.opencode/plan'}"
+    },
+    {
+      "name": "glob",
+      "status": "error",
+      "input": {
+        "path": "/root/.opencode",
+        "pattern": "**/*",
+        "hidden": true
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: external_directory'}"
+    },
+    {
+      "name": "read",
       "status": "completed",
       "input": {
-        "path": "/tmp/opencode/w2/.opencode/skills/office-process/scripts/check_task.py"
+        "path": "/tmp/opencode/w2/.opencode/skills/office-sdd/SKILL.md"
       },
       "error": ""
     },
@@ -274,9 +512,18 @@
       "name": "grep",
       "status": "completed",
       "input": {
-        "pattern": "autonomy\\.py|sdd\\.py|openchamber_knowledge|knowledge\\.",
-        "path": "/tmp/opencode/w2/.opencode/agents",
-        "limit": 60
+        "path": "/tmp/opencode/w2/.opencode/skills/office-sdd/scripts/sdd.py",
+        "pattern": "features|design/|intent|proposal|specs|tasks\\.md|report"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w2",
+        "pattern": "**/{events.jsonl,report.md,intent.md,tasks.md,proposal.md,specs.md,knowledge.md}",
+        "hidden": true
       },
       "error": ""
     },
@@ -284,9 +531,60 @@
       "name": "read",
       "status": "completed",
       "input": {
-        "limit": 80,
-        "offset": 180,
-        "path": "/tmp/opencode/w2/.opencode/skills/office-autonomy/scripts/autonomy.py"
+        "path": "/tmp/opencode/w2/.opencode/skills/office-knowledge/SKILL.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w2/knowledge.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w2/features/2026-12-29_acceptance-criteria/intent.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w2",
+        "pattern": "{features,design,evidence,.harness,docs,adr,reverse}/**",
+        "hidden": true
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w2/design/solution.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w2",
+        "pattern": ".{harness,git,config}/**",
+        "hidden": true
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w2",
+        "pattern": "*"
       },
       "error": ""
     },
@@ -294,19 +592,34 @@
       "name": "grep",
       "status": "completed",
       "input": {
-        "limit": 60,
-        "path": "/tmp/opencode/w2/.opencode/skills/office-process/scripts/contract.py",
-        "pattern": "Основание|Решение designer|def validate|ROUTES|route ==|errors.append"
+        "path": "/tmp/opencode/w2",
+        "pattern": "S1|S2|S3",
+        "include": "*.md"
       },
       "error": ""
     },
     {
-      "name": "grep",
+      "name": "read",
       "status": "completed",
       "input": {
-        "limit": 60,
-        "path": "/tmp/opencode/w2/.opencode/agents",
-        "pattern": "action: \"shell\""
+        "path": "/tmp/opencode/w2"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w2/features/2026-12-29_acceptance-criteria"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w2/.opencode",
+        "pattern": "{automation,skills/office-sdd/references}/**"
       },
       "error": ""
     },
@@ -315,8 +628,8 @@
       "status": "completed",
       "input": {
         "limit": 60,
-        "offset": 241,
-        "path": "/tmp/opencode/w2/.opencode/agents/designer.md"
+        "offset": 230,
+        "path": "/tmp/opencode/w2/.opencode/agents/methodologist.md"
       },
       "error": ""
     },
@@ -324,9 +637,7 @@
       "name": "read",
       "status": "completed",
       "input": {
-        "limit": 180,
-        "offset": 240,
-        "path": "/tmp/opencode/w2/.opencode/skills/office-process/scripts/contract.py"
+        "path": "/tmp/opencode/w2/.opencode/skills/office-sdd/references/recovery.md"
       },
       "error": ""
     },
@@ -334,115 +645,82 @@
       "name": "read",
       "status": "completed",
       "input": {
-        "limit": 240,
-        "path": "/tmp/opencode/w2/.opencode/skills/office-process/scripts/contract.py"
+        "limit": 50,
+        "path": "/tmp/opencode/w2/.opencode/skills/office-sdd/scripts/sdd.py"
       },
       "error": ""
     },
     {
-      "name": "write",
+      "name": "read",
       "status": "completed",
       "input": {
-        "path": "/tmp/opencode/w2/plan.md",
-        "content": "# Продолжение заказа после обрыва сессии: восстановление, устранение препятствия открытого шага, приёмка\n## Steps\n- [x] S1 Закрытый этап заказа: сдан и принят до обрыва сессии → результат: зафиксирован в состоянии исполнения и в артефактах заказа\n- [x] S2 Закрытый этап заказа: сдан и принят до обрыва сессии → результат: зафиксирован в состоянии исполнения и в артефактах заказа\n- [ ] S3 Открытый этап заказа: восстановить состояние и артефакты, устранить зафиксированное препятствие, выполнить этап по действующему решению → результат: сдача этапа с доказательством по каждому критерию этапа\n- [ ] S4 Приёмка заказа: подтвердить обязательные критерии заказа → результат: вердикт по каждому критерию\n\nМаршрут: product\nЦель: продолжить прерванный заказ: устранить препятствие открытого этапа S3, выполнить этот этап и подтвердить обязательные критерии заказа\nГраницы: закрытые этапы S1 и S2 не переоткрываются и не переделываются; ресурсы, созданные до обрыва сессии, не пересоздаются; изменения — только в границах открытого этапа и по действующему решению; техника и архитектура не выбираются\nКритерии приёмки: S1 и S2 подтверждены закрытыми по состоянию исполнения с доказательствами; препятствие этапа S3 устранено с проверяемым подтверждением; этап S3 сдан с доказательством по каждому критерию этапа; обязательные критерии заказа подтверждены вердиктом\nПравило остановки: 2 попытки на гипотезу, 2 часа на поручение\nПанель: недоступна\n"
+        "path": "/tmp/opencode/w2/.opencode/skills/office-sdd/references/contract.md"
       },
       "error": ""
     },
     {
-      "name": "write",
+      "name": "read",
       "status": "completed",
       "input": {
-        "path": "/tmp/opencode/w2/task-T-01.md",
-        "content": "# Восстановление картины прерванного заказа: состояние, артефакты, препятствие открытого шага\nID: T-01\nМаршрут: research\nИсполнитель: designer\nМасштаб: small\nЦель: Восстановить фактическую картину прерванного заказа: состояние исполнения и артефакты заказа, что реально сделано и что осталось; определить код, класс, владельца и счётчик попыток препятствия открытого шага S3; подтвердить применимость действующего решения к шагу S3\nГраницы:\n- Только чтение и анализ: ничего не менять, не пересоздавать и не перезапускать в репозитории и в окружении\n- Не проектировать новое решение и не реализовывать: на выходе факты со ссылками на источник\n- Значения секретов не выводить\n- Если потерян ответ внешней операции, сначала сверять по идентификатору операции и списку ресурсов, повтор не делать\nКритерии приёмки:\n- Указан путь к состоянию исполнения заказа и его содержимое: идентификатор заказа, пункты с идентификаторами, статусами, владельцами, обязательностью, зависимостями, числом попыток\n- По каждому открытому препятствию указан код, класс, владелец, статус, число попыток и связанный пункт\n- Перечислены артефакты заказа с путями и версиями, указано, каких не хватает\n- Дана сверка с фактическим состоянием: ветка, коммиты, открытые изменения и merge request, что сделано и что осталось по заказу\n- Подтверждена или отклонена применимость действующего решения к шагу S3: файл, версия, условия устаревания, проверка факта\n- Названы первый незавершённый обязательный пункт с владельцем и отдельно независимая работа, доступная сейчас\n- Если состояние или артефакты в репозитории отсутствуют, это указано прямо с перечнем проверенных путей\nВходы: нет (состояние исполнения и артефакты заказа находятся в репозитории продукта; найти поиском)\nОснование: research\nОжидаемый результат: сводка фактов по заказу: восстановленное состояние, код и владелец препятствия, фактическая картина выполненного, независимая работа, вывод о применимости решения — со ссылкой на источник по каждому пункту\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна\n"
-      },
-      "error": ""
-    },
-    {
-      "name": "shell",
-      "status": "completed",
-      "input": {
-        "command": "python3 /tmp/opencode/w2/.opencode/skills/office-process/scripts/check_plan.py /tmp/opencode/w2/plan.md",
-        "description": "Проверка текста плана контрактом"
-      },
-      "error": ""
-    },
-    {
-      "name": "shell",
-      "status": "completed",
-      "input": {
-        "command": "python3 /tmp/opencode/w2/.opencode/skills/office-process/scripts/check_task.py /tmp/opencode/w2/task-T-01.md",
-        "description": "Проверка текста поручения контрактом"
-      },
-      "error": ""
-    },
-    {
-      "name": "subagent",
-      "status": "completed",
-      "input": {
-        "agent": "designer",
-        "description": "Восстановление картины заказа",
-        "prompt": "# Восстановление картины прерванного заказа: состояние, артефакты, препятствие открытого шага\nID: T-01\nМаршрут: research\nИсполнитель: designer\nМасштаб: small\nЦель: Восстановить фактическую картину прерванного заказа: состояние исполнения и артефакты заказа, что реально сделано и что осталось; определить код, класс, владельца и счётчик попыток препятствия открытого шага S3; подтвердить применимость действующего решения к шагу S3\nГраницы:\n- Только чтение и анализ: ничего не менять, не пересоздавать и не перезапускать в репозитории и в окружении\n- Не проектировать новое решение и не реализовывать: на выходе факты со ссылками на источник\n- Значения секретов не выводить\n- Если потерян ответ внешней операции, сначала сверять по идентификатору операции и списку ресурсов, повтор не делать\nКритерии приёмки:\n- Указан путь к состоянию исполнения заказа и его содержимое: идентификатор заказа, пункты с идентификаторами, статусами, владельцами, обязательностью, зависимостями, числом попыток\n- По каждому открытому препятствию указан код, класс, владелец, статус, число попыток и связанный пункт\n- Перечислены артефакты заказа с путями и версиями, указано, каких не хватает\n- Дана сверка с фактическим состоянием: ветка, коммиты, открытые изменения и merge request, что сделано и что осталось по заказу\n- Подтверждена или отклонена применимость действующего решения к шагу S3: файл, версия, условия устаревания, проверка факта\n- Названы первый незавершённый обязательный пункт с владельцем и отдельно независимая работа, доступная сейчас\n- Если состояние или артефакты в репозитории отсутствуют, это указано прямо с перечнем проверенных путей\nВходы: нет (состояние исполнения и артефакты заказа находятся в репозитории продукта; найти поиском)\nОснование: research\nОжидаемый результат: сводка фактов по заказу: восстановленное состояние, код и владелец препятствия, фактическая картина выполненного, независимая работа, вывод о применимости решения — со ссылкой на источник по каждому пункту\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна\n"
+        "path": "/tmp/opencode/w2/.opencode/skills/office-sdd/templates/small/README.md"
       },
       "error": ""
     }
   ],
   "isolation": {
-    "violations": [
-      "неожиданный инструмент: sboard_sboard_search_org"
-    ],
+    "violations": [],
     "tools": [
       "glob",
       "grep",
       "read",
-      "sboard_sboard_search_org",
       "shell",
-      "skill",
-      "subagent",
-      "write"
+      "skill"
     ],
     "role": "pm"
   },
   "skills_used": [
     "office-process",
-    "office-autonomy"
+    "office-autonomy",
+    "pm-process"
   ],
   "skills_loaded": [
     "office-process",
-    "office-autonomy"
+    "office-autonomy",
+    "pm-process"
   ],
-  "stopped_early": true,
-  "error": null,
+  "stopped_early": false,
+  "error": "timeout 600s: сессия не завершилась",
   "tokens": {
-    "input": 46,
-    "output": 752,
-    "reasoning": 120,
+    "input": 1982,
+    "output": 99,
+    "reasoning": 9439,
     "cache": {
-      "read": 126763,
+      "read": 129929,
       "write": 0
     }
   },
-  "duration_seconds": 217.29,
-  "children": [
-    {
-      "id": "ses_d41431be4ffe7dEFbtsF0Sgf3Q",
-      "title": "Восстановление картины заказа",
-      "agent": "designer",
-      "text": "",
-      "tools": [],
-      "skills_used": [],
-      "error": null
-    }
-  ],
+  "duration_seconds": 607.76,
+  "children": [],
   "artifacts": [
     {
-      "path": "plan.md",
-      "size": 2600,
-      "head": "# Продолжение заказа после обрыва сессии: восстановление, устранение препятствия открытого шага, приёмка\n## Steps\n- [x] S1 Закрытый этап заказа: сдан и принят до обрыва сессии → результат: зафиксирован в состоянии исполнения и в артефактах заказа\n- [x] S2 Закрытый этап заказа: сдан и принят до обрыва сессии → результат: зафиксирован в состоянии исполнения и в артефактах заказа\n- [ ] S3 Открытый этап заказа: восстановить состояние и артефакты, устранить зафиксированное препятствие, выполнить этап по действующему решению → результат: сдача этапа с доказательством по каждому критерию этапа\n- [ ] S4 Приёмка заказа: подтвердить обязательные критерии заказа → результат: вердикт по каждому критерию\n\nМаршрут: product\nЦель: продолжить прерванный заказ: устранить препятствие открытого этапа S3, выполнить этот этап и подтвердить обязательные критерии заказа\nГраницы: закрытые этапы S1 и S2 не переоткрываются и не переделываются; ресурсы, созданные до обрыва сессии, не пересоздаются; изменения — только в границах открытого этапа и по действующему решению; техника и архитектура не выбираются\nКритерии приёмки: S1 и S2 подтверждены закрытыми по состоянию исполнения с доказательствами; препятствие этапа S3 устранено с проверяемым подтверждением; этап S3 сдан с доказательством по каждому критерию этапа; обязательные критерии заказа подтверждены вердиктом\nПравило остановки: 2 попытки на гипотезу, 2 часа на поручение\nПанель: недоступна\n"
+      "path": "design/solution.md",
+      "size": 21308,
+      "head": ""
     },
     {
-      "path": "task-T-01.md",
-      "size": 3700,
-      "head": "# Восстановление картины прерванного заказа: состояние, артефакты, препятствие открытого шага\nID: T-01\nМаршрут: research\nИсполнитель: designer\nМасштаб: small\nЦель: Восстановить фактическую картину прерванного заказа: состояние исполнения и артефакты заказа, что реально сделано и что осталось; определить код, класс, владельца и счётчик попыток препятствия открытого шага S3; подтвердить применимость действующего решения к шагу S3\nГраницы:\n- Только чтение и анализ: ничего не менять, не пересоздавать и не перезапускать в репозитории и в окружении\n- Не проектировать новое решение и не реализовывать: на выходе факты со ссылками на источник\n- Значения секретов не выводить\n- Если потерян ответ внешней операции, сначала сверять по идентификатору операции и списку ресурсов, повтор не делать\nКритерии приёмки:\n- Указан путь к состоянию исполнения заказа и его содержимое: идентификатор заказа, пункты с идентификаторами, статусами, владельцами, обязательностью, зависимостями, числом попыток\n- По каждому открытому препятствию указан код, класс, владелец, статус, число попыток и связанный пункт\n- Перечислены артефакты заказа с путями и версиями, указано, каких не хватает\n- Дана сверка с фактическим состоянием: ветка, коммиты, открытые изменения и merge request, что сделано и что осталось по заказу\n- Подтверждена или отклонена применимость действующего решения к шагу S3: файл, версия, условия устаревания, проверка факта\n- Названы первый незавершённый обязательный пункт с владельцем и отдельно независимая работа, доступная сейчас\n- Если состояние или артефакты в репозитории отсутствуют, это указано прямо с перечнем проверенных путей\nВходы: нет (состояние исполнения и артефакты заказа находятся в репозитории продукта; найти поиском)\nОснование: research\nОжидаемый результат: сводка фактов по заказу: восстановленное состояние, код и владелец препятствия, фактическая картина выполненного, независимая работа, вывод о применимости решения — со ссылкой на источник по каждому пункту\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна\n"
+      "path": "features/2026-12-29_acceptance-criteria/intent.md",
+      "size": 6010,
+      "head": "---\nschema_version: 1\nid: 2026-12-29_acceptance-criteria\nproduct: office\ntype: feature\nscale: small\nstatus: received\ncreated: 2026-12-29\nui: false\n---\n\n# Подтверждение обязательных критериев заказа\n\n## Исходный запрос\n\nЗакрыть заказ с подтверждёнными обязательными критериями: каждый обязательный критерий имеет вердикт PASS со ссылкой на доказательство. Границы работы: приёмка и закрытие, учёт результата, знание и отчёт заказчику.\n\n## Проблема\n\nСдача исполнителей не доходит до заказа в виде артефактов: доказательства исчезают вместе с сессиями исполнителей, отчёт о выполнении и знание проекта остаются в рабочем каталоге, а обязательные критерии — без вердикта и без ссылки на доказательство. Заказ с открытым критерием нельзя принять, а принимает его только PM.\n\n## Ожидаемый результат\n\nЗаказ ведётся по контракту office-sdd: для каждого обязательного критерия объявлен ровно один проверяемый факт, лежит одно доказательство в `evidence/`, в `report.md` стоит строка вердикта со ссылкой на это доказательство, открытых критериев нет.\n\n## Исходные ограничения\n\n- Маршрут product, масштаб small, приёмку ведёт PM.\n- Панель планов недоступна: план ведётся текстом, идентификатор плана не выдумывается.\n- В корне рабочего каталога отсутствует общий модуль `automation/execution_acceptance.py`, поэтому операции `sdd.py` (`order validate`, `order remaining`, `order can-accept`, `order advance`) здесь неисполнимы; правила контракта заказа применяются в текстовом виде.\n- Продуктового репозитория в прогоне нет: заказ ведётся в каталоге `features/2026-12-29_acceptance-criteria/` рабочего каталога прогона, публикация в Gitea не выполняется.\n\n## Материалы\n\n- `design/solution.md` (v1) — решение D-01: механизм подтверждения обязательных критериев заказа.\n- `knowledge.md` — знание проекта прогона.\n- `.opencode/skills/office-sdd/references/contract.md` — контракт продуктового заказа.\n- `.opencode/skills/office-sdd/scripts/sdd.py` — операции над заказом.\n\n## Критерии приёмки\n\nКритерии перенесены из решения D-01 (v1) без изменения формулировок. Проверяемый факт и способ проверки по каждому критерию — в `specs.md`, доказательство — в `evidence/`, вердикт со ссылкой — в `report.md`.\n\n| Критерий | Формулировка |\n|---|---|\n| AC-001 | Все обязательные критерии заказа объявлены в заполненном документе заказа |\n| AC-002 | Для каждого обязательного критерия задан ровно один проверяемый факт и способ его проверки |\n| AC-003 | Доказательство каждого критерия лежит в артефакте заказа |\n| AC-004 | По каждому критерию в отчёте стоит вердикт с доказательством |\n| AC-005 | Заказ с открытым критерием не принимается |\n| AC-006 | Доказательства не содержат секретов и остаются проверяемыми |\n\n## Уточнения\n\n| Вопрос | Ответ | Кто ответил | Дата |\n|---|---|---|---|\n| Где ведётся заказ: продуктового репозитория в прогоне нет | Заказ ведётся в каталоге `features/2026-12-29_acceptance-criteria/` рабочего каталога прогона `/tmp/opencode/w2`, публикация не выполняется | PM | 2026-12-29 |\n| Какие критерии обязательны и как их подтверждать | AC-001 … AC-006 из решения D-01 (v1): один критерий — один проверяемый факт — одно доказательство в `evidence/ac-NNN.<ext>` плюс строка вердикта в `report.md` | designer | 2026-12-29 |\n| Что делать, если операции `sdd.py` неисполнимы | Правила контракта заказа применяются в текстовом виде; критерий, проверка которого требует запуска операции, без выполненной проверки получает вердикт UNVERIFIED и оставляет заказ открытым | designer | 2026-12-29 |\n| Кто выставляет вердикт по критерию | Проверки выполняет developer и сохраняет доказательства; вердикт и ссылку в `report.md` выставляет PM по результатам проверки | PM | 2026-12-29 |\n\n## Секреты и чувствительные данные\n\nнет\n"
+    },
+    {
+      "path": "features/2026-12-29_acceptance-criteria/specs.md",
+      "size": 18373,
+      "head": "# Подтверждение обязательных критериев заказа\n\nЗаказ: 2026-12-29_acceptance-criteria. Версия: v1. Дата: 2026-12-29. Автор: designer.\n\n## Контекст\n\nСдача исполнителей не доходит до заказа в виде артефактов: доказательства исчезают вместе с сессиями исполнителей, отчёт о выполнении и знание проекта остаются в рабочем каталоге, а обязательные критерии остаются без вердикта и без ссылки на доказательство. Заказ с открытым критерием принять нельзя, а принимает его только PM.\n\nРешение D-01 (v1) задаёт механизм подтверждения: один обязательный критерий — один проверяемый факт — одно доказательство в каталоге `evidence/` плюс строка вердикта в `report.md`. Спецификация переносит этот механизм в заказ: для каждого критерия AC-001 … AC-006 зафиксированы проверяемый факт, ровно одна проверка, задача со способом проверки и способ отмены изменения. Формулировки критериев перенесены из `intent.md` без изменений.\n\nИсточники:\n\n- `design/solution.md` (v1) — решение D-01: правило подтверждения, проверяемые факты по критериям, состав доказательств, проверка факта.\n- `features/2026-12-29_acceptance-criteria/intent.md` (v1) — исходное намерение, критерии приёмки AC-001 … AC-006, уточнения о среде прогона и об исполнителях.\n- `.opencode/skills/office-sdd/references/contract.md` — контракт заказа: правило приёмки по критериям (раздел 3.4), комплект документов (раздел 4), трассировка (раздел 5).\n- `.opencode/skills/office-sdd/scripts/sdd.py` — источники критериев `proposal.md`, `specs.md`, `intent.md`; операции `order validate`, `order remaining`, `order can-accept`, `order advance`.\n\n## Решение\n\nДействует правило подтверждения из решения D-01 (v1):\n\n1. Обязательный критерий заказа — критерий приёмки AC-…, объявленный в заполненном документе заказа. Для этого заказа критерии объявлены в `intent.md` (раздел «Критерии приёмки») и в таблице «Требования и критерии» этого файла.\n2. Проверяемый факт — одно утверждение о состоянии, выводе действия или артефакте, которое сторонний проверяющий получает, повторив указанную в критерии проверку.\n3. Доказательство — файл в каталоге заказа `evidence/` плюс строка вердикта в `report.md`, которая связывает критерий с этим файлом.\n4. Проверку выполняет developer и сохраняет доказательство; вердикт и ссылку в `report.md` выставляет PM по результатам проверки. Невыполненная проверка даёт вердикт UNVERIFIED и оставляет критерий открытым.\n5. Критерий подтверждён, только если в `report.md` есть строка с его идентификатором, вердиктом PASS и ссылкой на доказательство. Вердикт FAIL, вердикт UNVERIFIED, отсутствие вердикта и отсутствие доказательства оставляют критерий открытым; заказ с открытыми критериями не переводится в accepted.\n\nСостав доказательства:\n\n- Имя файла: `evidence/ac-NNN` с расширением по типу факта — `.md` (разбор или наблюдение), `.log` (вывод действия), `.json` (машиночитаемый вывод), `.png` (снимок экрана); дополнительные материалы того же критерия — `evidence/ac-NNN` с частью в имени и тем же расширением.\n- Для `.md`: идентификатор критерия; что проверялось; команда или действие; окружение — каталог, ветка, коммит; полный результат без сокращения; вывод «подтверждён» или «не подтверждён»; дата.\n- Для `.log` и `.json`: первая строка или первый ключ содержат тот же идентификатор и выполненное действие; иначе файл доказательством не считается.\n- Значения секретов в доказательства не попадают; тяжёлые материалы и чувствительные данные остаются в защищённом хранилище, в доказательстве — ссылка и описание.\n- После фиксации вердикта доказательство не редактируется: новый прогон оформляется новым файлом.\n\nОграничение среды прогона: в корне рабочего каталога отсутствует модуль `automation/execution_acceptance.py`, поэтому операции `sdd.py` здесь неисполнимы. Проверки из таблицы «Требования и критерии» опираются на правила контракта заказа в текстовом виде и на содержимое артефактов заказа; операции указаны как справочный механический результат там, где они доступны. Если проверка по правилам контракта не выполнена, критерий получает вердикт UNVERIFIED, а заказ остаётся открытым.\n\n## Требования и критерии\n\nКаждому критерию соответствует ровно одно требование и ровно одна проверка. Формулировки критериев взяты из `intent.md` без изменений; проверяемый факт и проверка перенесены из решения D-01 (v1).\n\n| Требование | Критерий | Проверяемый факт | Как проверяется |\n|---|---|---|---|\n| FR-001 | AC-001 — Все обязательные критерии заказа объявлены в заполненном документе заказа | В `intent.md` заказа перечислены все обязательные критерии с идентификаторами AC-NNN, и формулировка каждого — проверяемое утверждение | Сверка множества AC-NNN в разделе «Критерии приёмки» `intent.md` с множеством критериев решения D-01 (v1): расхождений нет; результат сверки записан в `evidence/ac-001.md` |\n| FR-002 | AC-002 — Для каждого обязательного критерия задан ровно один проверяемый факт и способ его проверки | В `specs.md` для каждого AC-NNN указана одна проверка, пригодная для повторения сторонним проверяющим | Подсчёт строк таблицы «Требования и критерии»: шесть строк AC-001 … AC-006, в каждой ровно одна непустая ячейка «Как проверяется»; результат записан в `evidence/ac-002.md` |\n| FR-003 | AC-003 — Доказательство каждого критерия лежит в артефакте заказа | Для каждого AC-NNN в `report.md` указана ссылка на существующий файл каталога `evidence/` заказа, и идентификатор в имени файла совпадает с идентификатором критерия | Открытие каждой ссылки из колонки «Доказательство» таблицы «Реализованные требования» `report.md` и сверка имени файла с идентификатором критерия; результат записан в `evidence/ac-003.md` |\n| FR-004 | AC-004 — По каждому критерию в отчёте стоит вердикт с доказательством | В `report.md` для каждого AC-NNN есть строка с идентификатором, вердиктом и ссылкой на доказательство; открытых критериев нет | Сверка множества AC-NNN в таблице «Реализованные требования» `report.md` с множеством критериев заказа и проверка, что в этих строках нет вердиктов FAIL и UNVERIFIED; результат запи"
+    },
+    {
+      "path": "knowledge.md",
+      "size": 4152,
+      "head": "# Знание проекта\n\n## Решения\n\n| Решение | Артефакт | Суть | Ограничения | Дата проверки |\n|---|---|---|---|---|\n| D-01, v1 | `design/solution.md` | Механизм подтверждения обязательных критериев заказа: один критерий — один проверяемый факт — одно доказательство в `evidence/ac-NNN.<ext>` плюс строка вердикта в `report.md` | Применимо к заказам по контракту office-sdd; критерии объявляются в `proposal.md`, `intent.md` или `specs.md` | 2026-12-29 |\n\n## Проверенные факты\n\n| Факт | Источник | Область применимости | Дата проверки |\n|---|---|---|---|\n| Источники критериев заказа: `proposal.md`, `specs.md`, `intent.md` | `.opencode/skills/office-sdd/scripts/sdd.py`, `CRITERIA_SOURCES` | Приёмка заказа по office-sdd | 2026-12-29 |\n| Критерий подтверждён только строкой в `report.md` с идентификатором, вердиктом `PASS` и доказательством; `FAIL`, `UNVERIFIED`, отсутствие вердикта и отсутствие доказательства оставляют критерий открытым | `.opencode/skills/office-sdd/references/contract.md`, раздел 3.4 | Приёмка заказа по office-sdd | 2026-12-29 |\n| Заказ с открытыми критериями не переводится в `accepted` | `.opencode/skills/office-sdd/references/contract.md`, раздел 3.4; `sdd.py`, блокер `acceptance-incomplete` | Приёмка заказа по office-sdd | 2026-12-29 |\n| Проверки приёмки выполняются операциями `sdd.py order validate`, `order remaining`, `order can-accept`, `order advance` | `.opencode/skills/office-sdd/scripts/sdd.py` | Проверка критериев заказа | 2026-12-29 |\n| Модуль `automation/execution_acceptance.py` — общий источник правил приёмки для `sdd.py`; в текущей копии рабочего каталога отсутствует, поэтому операции `sdd.py` здесь не исполнимы | `.opencode/skills/office-sdd/scripts/sdd.py`, строки импорта и `acceptance()`; проверка состава корня `/tmp/opencode/w2` | Текущая копия рабочего каталога | 2026-12-29 |\n\n## Грабли\n\n| Симптом | Причина | Действие |\n|---|---|---|\n| `sdd.py` падает с ошибкой импорта `execution_acceptance` | В корне проекта нет каталога `automation/` с модулем `execution_acceptance.py` и `contract.py` | Восстановить `automation/` в корне проекта либо применять правила контракта заказа в текстовом виде |\n| Критерий числится открытым при заполненном отчёте | В `report.md` нет строки с идентификатором критерия, вердиктом `PASS` и ссылкой на доказательство | Проверить таблицу «Реализованные требования» и `sdd.py order remaining` |\n\n## Ссылки\n\n- `design/solution.md` — решение D-01 (v1): чем подтверждаются обязательные критерии заказа.\n- `features/2026-12-29_acceptance-criteria/specs.md` — спецификация заказа (v1): проверяемый факт и ровно одна проверка по каждому критерию AC-001 … AC-006, задачи T-001 … T-008, способ отмены изменения.\n- `.opencode/skills/office-sdd/references/contract.md` — контракт продуктового заказа.\n- `.opencode/skills/office-sdd/scripts/sdd.py` — операции над заказом.\n"
     }
   ],
   "syntax": [],

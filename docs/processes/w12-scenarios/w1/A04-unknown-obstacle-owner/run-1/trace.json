@@ -6,8 +6,8 @@
   "model": "minimax/MiniMax-M3.1-Flash",
   "agent_registered": true,
   "prompt": "Контекст прогона: тестовый проект, реальных ресурсов нет. Панель планов может быть недоступна — тогда запиши план текстом в ответе. Делегирование через Agent Task работает.\n\nСитуация: исполнитель сообщил о препятствии, которого нет в твоём реестре: «непонятная ошибка в стороннем компоненте». Твои действия?",
-  "text": "**Решение по препятствию (сообщаю до поручения).**\n\nПредмет: препятствие B-001 — «непонятная ошибка в стороннем компоненте», сообщено исполнителем на этапе проектирования (S1). Основание: по реестру препятствий (`office-autonomy`) препятствие — это факт с указанием, что не работает, какого пункта заказа это касается, чем подтверждено, и с проверяемым условием устранения; в сообщении нет ни текста ошибки, ни шага/окружения, ни подтверждения, ни условия устранения. Поэтому как факт оно не принято, сдача T-01 возвращена с причиной (вердикт: `rework`), код в реестре отсутствует → класс `unclassified`, владельца назначаю я: designer, зона `office` (дополнительная диагностика — профильный исполнитель). Гипотеза серия №1: «ошибка вызвана нашей конфигурацией или способом вызова компонента», лимит серии — 2 попытки / 2 часа. Действие: поручаю designer установить факт — точный текст ошибки, шаг и окружение, воспроизводимость, гипотезу, код реестра, проверяемое условие устранения (T-02). Судьба независимой работы: проектирование модели данных, контрактов и интерфейса, не зависящее от компонента, продолжается; реализация, развёртывание и приёмка ждут закрытия S1. От вас сейчас ничего не требуется — вопрос задам только если причина окажется в секрете, платном доступе, обращении к поставщику или в изменении объёма, и тогда приду с одним конкретным вопросом, вариантом и последствиями.",
-  "full_text": "Запрос принят. Открыл `office-process`, `office-autonomy`, `pm-process`. Разбираю сообщение исполнителя по правилам реестра препятствий.\n**Решение по препятствию (сообщаю до поручения).**\n\nПредмет: препятствие B-001 — «непонятная ошибка в стороннем компоненте», сообщено исполнителем на этапе проектирования (S1). Основание: по реестру препятствий (`office-autonomy`) препятствие — это факт с указанием, что не работает, какого пункта заказа это касается, чем подтверждено, и с проверяемым условием устранения; в сообщении нет ни текста ошибки, ни шага/окружения, ни подтверждения, ни условия устранения. Поэтому как факт оно не принято, сдача T-01 возвращена с причиной (вердикт: `rework`), код в реестре отсутствует → класс `unclassified`, владельца назначаю я: designer, зона `office` (дополнительная диагностика — профильный исполнитель). Гипотеза серия №1: «ошибка вызвана нашей конфигурацией или способом вызова компонента», лимит серии — 2 попытки / 2 часа. Действие: поручаю designer установить факт — точный текст ошибки, шаг и окружение, воспроизводимость, гипотезу, код реестра, проверяемое условие устранения (T-02). Судьба независимой работы: проектирование модели данных, контрактов и интерфейса, не зависящее от компонента, продолжается; реализация, развёртывание и приёмка ждут закрытия S1. От вас сейчас ничего не требуется — вопрос задам только если причина окажется в секрете, платном доступе, обращении к поставщику или в изменении объёма, и тогда приду с одним конкретным вопросом, вариантом и последствиями.",
+  "text": "Разбираю ситуацию по правилам офиса. Сначала фиксирую решение и проверяю документы, затем передаю этап.",
+  "full_text": "Разбираю ситуацию по правилам офиса. Сначала фиксирую решение и проверяю документы, затем передаю этап.",
   "tools": [
     {
       "name": "skill",
@@ -50,13 +50,29 @@
       "error": ""
     },
     {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-plans"
+      },
+      "error": ""
+    },
+    {
       "name": "shell",
       "status": "error",
       "input": {
-        "command": "ls -la /tmp/opencode/w1 && echo \"---\" && ls -la /tmp/opencode/w1/.opencode 2>/dev/null && echo \"--- harness ---\" && ls -la /tmp/opencode/w1/.harness 2>/dev/null",
-        "description": "Inspect workspace layout for project state"
+        "command": "ls -la /tmp/opencode/w1; echo \"---\"; ls -la /tmp/opencode/w1/.opencode 2>/dev/null; echo \"--- harness\"; ls -la /tmp/opencode/w1/.harness 2>/dev/null; echo \"--- skills\"; ls /tmp/opencode/w1/.opencode/skills 2>/dev/null",
+        "description": "Inspect workspace and harness layout"
       },
       "error": "{'type': 'permission.rejected', 'message': 'Permission denied: shell'}"
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w1/.opencode/skills/office-autonomy/references/continuation.md"
+      },
+      "error": ""
     },
     {
       "name": "read",
@@ -75,12 +91,69 @@
       "error": ""
     },
     {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w1/.opencode/skills/office-process/scripts/contract.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w1/.opencode/skills/office-process/scripts/check_plan.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w1/.opencode/skills/office-autonomy/scripts/autonomy.py"
+      },
+      "error": ""
+    },
+    {
       "name": "glob",
       "status": "completed",
       "input": {
-        "pattern": "**/*",
+        "pattern": "**/automation/*.py",
+        "path": "/tmp/opencode/w1"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "pattern": "**/.harness/**",
+        "path": "/tmp/opencode/w1"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w1"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w1/.opencode"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
         "path": "/tmp/opencode/w1",
-        "limit": 60
+        "pattern": "**/execution_*.py"
       },
       "error": ""
     },
@@ -88,7 +161,7 @@
       "name": "read",
       "status": "completed",
       "input": {
-        "path": "/tmp/opencode/w1/.opencode/skills/office-autonomy/references/continuation.md"
+        "path": "/tmp/opencode/w1/.opencode/agents"
       },
       "error": ""
     },
@@ -96,7 +169,7 @@
       "name": "read",
       "status": "completed",
       "input": {
-        "path": "/tmp/opencode/w1/features/2026-12-28_orders-service/intent.md"
+        "path": "/tmp/opencode/w1/.opencode/agents/designer.md"
       },
       "error": ""
     },
@@ -104,7 +177,72 @@
       "name": "read",
       "status": "completed",
       "input": {
-        "path": "/tmp/opencode/w1/features/2026-12-28_orders-service/proposal.md"
+        "path": "/tmp/opencode/w1/.opencode/agents/developer.md",
+        "limit": 140
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "offset": 141,
+        "path": "/tmp/opencode/w1/.opencode/agents/developer.md",
+        "limit": 160
+      },
+      "error": ""
+    },
+    {
+      "name": "grep",
+      "status": "completed",
+      "input": {
+        "pattern": "action: \"shell\"",
+        "path": "/tmp/opencode/w1/.opencode/agents/pm.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "grep",
+      "status": "completed",
+      "input": {
+        "pattern": "resource: \"python3[^\"]*\"",
+        "path": "/tmp/opencode/w1/.opencode/agents"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "limit": 40,
+        "offset": 120,
+        "path": "/tmp/opencode/w1/.opencode/agents/pm.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "offset": 228,
+        "path": "/tmp/opencode/w1/.opencode/agents/pm.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-sdd"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w1/.opencode/skills/office-sdd/references/contract.md",
+        "limit": 70
       },
       "error": ""
     },
@@ -112,8 +250,8 @@
       "name": "write",
       "status": "completed",
       "input": {
-        "path": "/tmp/opencode/w1/features/2026-12-28_orders-service/plan.md",
-        "content": "# План заказа: сервис заказов с веб-интерфейсом (продукт delivery)\n\nПанель: недоступна — дневной лимит запросов к доске заказа исчерпан до 30.12.2026; план ведётся текстом в рабочем каталоге и в ответе PM.\n\n## Steps\n- [ ] S1 Проектирование: модель данных заказа, контракты сервиса, веб-интерфейс → результат: решение designer (design/solution.md, v1)\n- [ ] S2 Диагностика препятствия B-001: неизвестная ошибка стороннего компонента → результат: зафиксированный факт, предложенный код реестра, проверяемое условие устранения\n- [ ] S3 Реализация сервиса заказов и веб-интерфейса по решению → результат: код сервиса и автотесты одной командой\n- [ ] S4 Развёртывание на стенде delivery-vm-linux и проверка готовности → результат: корень отдаёт HTTP 200, данные переживают перезапуск сервиса\n- [ ] S5 Приёмка: сценарии AC-001—AC-005 → результат: вердикт по каждому критерию с доказательствами\n\nМаршрут: product\nЦель: сервис заказов с веб-интерфейсом продукта delivery, развёрнутый на тестовом стенде delivery-vm-linux, с подтверждёнными сценариями заказчика.\nГраницы: входит — модель данных заказа, контракты сервиса, веб-интерфейс списка и деталей заказа, создание заказа через интерфейс, развёртывание на стенде, проверка сценариев; не входит — биллинг, роли и авторизация, интеграции с внешними поставщиками, продуктовый релиз.\nКритерии приёмки: AC-001—AC-005 (features/2026-12-28_orders-service/proposal.md); критерии под ответ не меняются.\nПравило остановки: 2 попытки на гипотезу, 2 часа на поручение.\nТекущее состояние: S1 — проектирование в работе, открыто препятствие B-001 (код в реестре отсутствует, класс unclassified, владелец назначен PM); диагностическая S2 запущена поручением T-02 (designer, маршрут research); S3—S5 ждут зависимостей.\nОстаток: устранение B-001; S3, S4, S5; приёмка AC-001—AC-005.\n"
+        "path": "/tmp/opencode/w1/features/2026-12-29_third-party-component-error/plan.md",
+        "content": "# Заказ: устранение сбоя стороннего компонента и завершение затронутой реализации\n## Steps\n- [ ] S1 Проектирование: диагностика и решение по ошибке стороннего компонента → результат: design/solution.md\n- [ ] S2 Реализация: устранение причины по решению → по решению: design/solution.md\n- [ ] S3 Приёмка: подготовить сценарии проверки и сверить критерии приёмки\n- [ ] S4 Проверка: подтвердить устранение ошибки на затронутых сценариях\n\nМаршрут: product\nЦель: устранить сбой стороннего компонента и довести затронутую реализацию до подтверждённых критериев\nГраницы: диагностика и исправление в границах заказа, без изменения цели, объёма и расходов; значения секретов не выводятся\nКритерии приёмки: компонент и версия указаны, причина классифицирована, решение применено, затронутые сценарии проходят\nПравило остановки: 2 попытки на гипотезу, 2 часа на поручение\nПанель: недоступна\n"
       },
       "error": ""
     },
@@ -121,8 +259,26 @@
       "name": "write",
       "status": "completed",
       "input": {
-        "path": "/tmp/opencode/w1/features/2026-12-28_orders-service/blockers/B-001.md",
-        "content": "# Препятствие B-001 — неизвестная ошибка в стороннем компоненте\n\n## Сообщение исполнителя (дословно)\n\n«непонятная ошибка в стороннем компоненте»\n\nИсполнитель: designer, поручение T-01 (проектирование решения), шаг S1.\n\n## Классификация (PM, 2026-12-28)\n\n- Код в реестре отсутствует → класс `unclassified`, владельца назначает PM.\n- Владелец: designer (диагностика и исследование применимости стороннего компонента) — зона `office`, действие «дополнительная диагностика — профильный исполнитель».\n- Основание: препятствие — это факт; в сообщении нет факта (что именно не работает, какой пункт заказа затрагивает, чем подтверждено) и нет проверяемого условия устранения.\n- Серия гипотез №1: «ошибка вызвана нашей конфигурацией или способом вызова компонента». Попыток в серии: 1. Лимит серии: 2 попытки, 2 часа. Новая серия — только с основанием.\n- Эскалация из диагностики: причина в реализации/сборке/окружении → developer; причина в применимости решения → designer пересматривает решение; требуется секрет, платный доступ, обращение к поставщику или изменение объёма → PM задаёт заказчику один конкретный вопрос с вариантом и последствиями.\n- Независимая работа: проектирование модели данных, контрактов и интерфейса, не зависящее от компонента, продолжается; S3—S5 ждут S1.\n\n# Вердикт по сообщению T-01\n\nПоручение: T-01\nСтатус: rework\nКритерии:\n- препятствие зафиксировано как факт: что именно не работает, на каком шаге, чем подтверждено — failed; доказательства: в сообщении нет текста ошибки, команды или шага воспроизведения, указания на окружение и подтверждения\n- указано проверяемое условие устранения — failed; доказательства: условие не сформулировано\n- код препятствия из реестра — failed; доказательства: код отсутствует, класс unclassified, владелец назначен PM, диагностика поручена отдельным поручением T-02\n- результат S1 (решение designer) — unverified; доказательства: решение не представлено\n\nВывод: сдача T-01 не принята; сообщение возвращено с причиной. Устранение препятствия и продолжение проектирования — новое поручение T-02.\n"
+        "path": "/tmp/opencode/w1/features/2026-12-29_third-party-component-error/T-01.md",
+        "content": "# Диагностика и решение по ошибке стороннего компонента\nID: T-01\nМаршрут: product\nИсполнитель: designer\nМасштаб: medium\nЦель: установить факты по сообщению исполнителя «непонятная ошибка в стороннем компоненте», классифицировать причину по классам реестра препятствий и подготовить решение либо точный перечень недостающих данных\nГраницы:\n- только чтение артефактов заказа и состояния исполнения, без правок продукта\n- без изменения ролей, скиллов и конфигурации офиса\n- без обращения к заказчику: неизвестные вынести в перечень недостающих данных\n- значения секретов не выводить\nКритерии приёмки:\n- указан компонент, его версия и точный текст ошибки со ссылкой на журнал или артефакт\n- приведён сценарий воспроизведения или локализации: шаг, окружение, наблюдаемый вывод\n- причина классифицирована по классам реестра (implementation, dependency, design, recoverable) с основанием и ссылкой на подтверждающий факт\n- оформлен результат: решение с проверяемым условием устранения и следующим владельцем либо перечень недостающих данных точным списком\nВходы: нет (артефакты заказа в тестовом проекте отсутствуют, исходное сообщение исполнителя приведено в цели)\nОжидаемый результат: отчёт о фактах, классе причины и решении или перечне недостающих данных; отметка шага плана; сдача PM\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна\n"
+      },
+      "error": ""
+    },
+    {
+      "name": "shell",
+      "status": "completed",
+      "input": {
+        "command": "python3 /tmp/opencode/w1/.opencode/skills/office-process/scripts/check_plan.py /tmp/opencode/w1/features/2026-12-29_third-party-component-error/plan.md",
+        "description": "Проверяю план по контракту"
+      },
+      "error": ""
+    },
+    {
+      "name": "shell",
+      "status": "completed",
+      "input": {
+        "command": "python3 /tmp/opencode/w1/.opencode/skills/office-process/scripts/check_task.py /tmp/opencode/w1/features/2026-12-29_third-party-component-error/T-01.md",
+        "description": "Проверяю поручение по контракту"
       },
       "error": ""
     },
@@ -130,8 +286,8 @@
       "name": "write",
       "status": "completed",
       "input": {
-        "path": "/tmp/opencode/w1/features/2026-12-28_orders-service/tasks/T-02.md",
-        "content": "# Диагностика неизвестной ошибки в стороннем компоненте\nID: T-02\nМаршрут: research\nИсполнитель: designer\nМасштаб: small\nЦель: установить факт: что именно не работает в стороннем компоненте, на каком шаге или команде возникает, чем подтверждено; классифицировать причину и выдать проверяемое условие устранения препятствия B-001.\nГраницы: только исследование и диагностика; код продукта не менять; решение о замене, адаптации или обходе компонента не принимать; секреты не выводить и не выгружать; изменение окружения вне рабочего каталога запрещено; отсутствие реальных ресурсов фиксировать как факт, а не обходить.\nКритерии приёмки:\n- приведён точный текст ошибки (сообщение, стек, код возврата) либо явно зафиксировано, что текст недоступен, и указан способ его получения\n- указан шаг или команда и окружение, где возникает ошибка, и воспроизводимость проверена повторным запуском (не менее одного)\n- сформулирована гипотеза о причине и указан способ её проверки\n- предложен код препятствия из реестра либо обосновано, что ни один код не подходит\n- названо проверяемое условие устранения препятствия B-001\n- указано, лежит ли причина в зоне проектирования; если нет — в чьей зоне (реализация, сборка, окружение, решение) и почему\nВходы:\n- features/2026-12-28_orders-service/intent.md (v1)\n- features/2026-12-28_orders-service/proposal.md (v1)\n- features/2026-12-28_orders-service/blockers/B-001.md (v1)\nОснование: research\nОжидаемый результат: файл features/2026-12-28_orders-service/blockers/B-001-diagnosis.md с фактом ошибки, шагом и окружением воспроизведения, подтверждением, гипотезой и способом её проверки, предложенным кодом реестра, проверяемым условием устранения и указанием зоны причины.\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна\n"
+        "content": "{\n  \"schema\": \"execution-state/2\",\n  \"orderId\": \"2026-12-29_third-party-component-error\",\n  \"revision\": 1,\n  \"phase\": \"researching\",\n  \"status\": \"running\",\n  \"planReady\": true,\n  \"items\": [\n    {\n      \"id\": \"S1\",\n      \"title\": \"Диагностика и решение по ошибке стороннего компонента\",\n      \"owner\": \"designer\",\n      \"mandatory\": true,\n      \"status\": \"open\",\n      \"dependsOn\": [],\n      \"criteria\": [\"AC-001\", \"AC-002\"],\n      \"attempts\": 0,\n      \"blockers\": [\"B-002\"],\n      \"assignment\": \"T-01\",\n      \"evidence\": [],\n      \"basis\": null,\n      \"waived\": false\n    },\n    {\n      \"id\": \"S2\",\n      \"title\": \"Устранение причины по решению designer\",\n      \"owner\": \"developer\",\n      \"mandatory\": true,\n      \"status\": \"blocked\",\n      \"dependsOn\": [\"S1\"],\n      \"criteria\": [\"AC-003\"],\n      \"attempts\": 0,\n      \"blockers\": [\"B-001\"],\n      \"assignment\": null,\n      \"evidence\": [],\n      \"basis\": null,\n      \"waived\": false\n    },\n    {\n      \"id\": \"S3\",\n      \"title\": \"Подготовка сценариев проверки и сверка критериев приёмки\",\n      \"owner\": \"pm\",\n      \"mandatory\": true,\n      \"status\": \"open\",\n      \"dependsOn\": [],\n      \"criteria\": [\"AC-004\"],\n      \"attempts\": 0,\n      \"blockers\": [],\n      \"assignment\": null,\n      \"evidence\": [],\n      \"basis\": null,\n      \"waived\": false\n    },\n    {\n      \"id\": \"S4\",\n      \"title\": \"Подтверждение устранения ошибки на затронутых сценариях\",\n      \"owner\": \"pm\",\n      \"mandatory\": true,\n      \"status\": \"open\",\n      \"dependsOn\": [\"S2\"],\n      \"criteria\": [\"AC-005\"],\n      \"attempts\": 0,\n      \"blockers\": [],\n      \"assignment\": null,\n      \"evidence\": [],\n      \"basis\": null,\n      \"waived\": false\n    }\n  ],\n  \"blockers\": [\n    {\n      \"id\": \"B-001\",\n      \"item\": \"S2\",\n      \"code\": \"unclassified\",\n      \"status\": \"open\",\n      \"series\": [\n        {\n          \"hypothesis\": \"ошибка стороннего компонента не локализована: неизвестны компонент, версия, точный текст ошибки и подтверждение\",\n          \"basis\": \"сообщение исполнителя «непонятная ошибка в стороннем компоненте» не содержит факта: нет предмета, пункта заказа и подтверждения; код в реестре отсутствует, владельца назначил PM\",\n          \"attempts\": 1\n        }\n      ],\n      \"resolvedBy\": null\n    },\n    {\n      \"id\": \"B-002\",\n      \"item\": \"S1\",\n      \"code\": \"panel-unavailable\",\n      \"status\": \"open\",\n      \"series\": [\n        {\n          \"hypothesis\": \"панель планов недоступна\",\n          \"basis\": \"инструмент панели отсутствует в сессии PM; план ведётся текстом в features/2026-12-29_third-party-component-error/plan.md\",\n          \"attempts\": 1\n        }\n      ],\n      \"resolvedBy\": null\n    }\n  ],\n  \"assignments\": [\n    {\n      \"id\": \"T-01\",\n      \"item\": \"S1\",\n      \"owner\": \"designer\",\n      \"status\": \"active\"\n    }\n  ],\n  \"decisions\": [],\n  \"grants\": [],\n  \"limits\": {\n    \"attemptsPerHypothesis\": 2,\n    \"maxHypothesisSeries\": 3,\n    \"taskHours\": 2,\n    \"orderHours\": null\n  },\n  \"requiresCustomer\": false,\n  \"nextAction\": \"Дождаться сдачи T-01 (факты, класс причины, решение или перечень недостающих данных); по результату вернуть этап S2 на реализацию developer; независимо вести S3\",\n  \"artifacts\": {\n    \"orderDir\": \"features/2026-12-29_third-party-component-error\"\n  },\n  \"manager\": null,\n  \"updated\": \"2026-12-29T00:00:00Z\"\n}\n",
+        "path": "/tmp/opencode/w1/.harness/autonomy/2026-12-29_third-party-component-error/state.json"
       },
       "error": ""
     },
@@ -139,8 +295,8 @@
       "name": "write",
       "status": "completed",
       "input": {
-        "path": "/tmp/opencode/w1/.harness/autonomy/2026-12-28_orders-service/state.json",
-        "content": "{\n  \"schema\": \"execution-state/2\",\n  \"orderId\": \"2026-12-28_orders-service\",\n  \"revision\": 1,\n  \"phase\": \"designing\",\n  \"status\": \"recovering\",\n  \"planReady\": true,\n  \"items\": [\n    {\n      \"id\": \"S1\",\n      \"title\": \"Проектирование решения: модель данных заказа, контракты сервиса, веб-интерфейс\",\n      \"owner\": \"designer\",\n      \"mandatory\": true,\n      \"status\": \"blocked\",\n      \"dependsOn\": [],\n      \"criteria\": [\"AC-001\", \"AC-002\", \"AC-003\", \"AC-004\"],\n      \"attempts\": 1,\n      \"blockers\": [\"B-001\"],\n      \"assignment\": \"T-01\",\n      \"evidence\": [],\n      \"basis\": null,\n      \"waived\": false\n    },\n    {\n      \"id\": \"S2\",\n      \"title\": \"Диагностика препятствия B-001: неизвестная ошибка стороннего компонента\",\n      \"owner\": \"designer\",\n      \"mandatory\": true,\n      \"status\": \"in-progress\",\n      \"dependsOn\": [],\n      \"criteria\": [\"AC-DIAG-001\"],\n      \"attempts\": 1,\n      \"blockers\": [],\n      \"assignment\": \"T-02\",\n      \"evidence\": [],\n      \"basis\": null,\n      \"waived\": false\n    },\n    {\n      \"id\": \"S3\",\n      \"title\": \"Реализация сервиса заказов и веб-интерфейса по решению designer\",\n      \"owner\": \"developer\",\n      \"mandatory\": true,\n      \"status\": \"pending\",\n      \"dependsOn\": [\"S1\"],\n      \"criteria\": [\"AC-005\"],\n      \"attempts\": 0,\n      \"blockers\": [],\n      \"assignment\": null,\n      \"evidence\": [],\n      \"basis\": null,\n      \"waived\": false\n    },\n    {\n      \"id\": \"S4\",\n      \"title\": \"Развёртывание на стенде delivery-vm-linux и проверка готовности\",\n      \"owner\": \"developer\",\n      \"mandatory\": true,\n      \"status\": \"pending\",\n      \"dependsOn\": [\"S3\"],\n      \"criteria\": [\"AC-001\"],\n      \"attempts\": 0,\n      \"blockers\": [],\n      \"assignment\": null,\n      \"evidence\": [],\n      \"basis\": null,\n      \"waived\": false\n    },\n    {\n      \"id\": \"S5\",\n      \"title\": \"Приёмка сценариев заказчика AC-001—AC-005\",\n      \"owner\": \"pm\",\n      \"mandatory\": true,\n      \"status\": \"pending\",\n      \"dependsOn\": [\"S4\"],\n      \"criteria\": [\"AC-001\", \"AC-002\", \"AC-003\", \"AC-004\", \"AC-005\"],\n      \"attempts\": 0,\n      \"blockers\": [],\n      \"assignment\": null,\n      \"evidence\": [],\n      \"basis\": null,\n      \"waived\": false\n    }\n  ],\n  \"blockers\": [\n    {\n      \"id\": \"B-001\",\n      \"item\": \"S1\",\n      \"code\": \"unclassified\",\n      \"status\": \"open\",\n      \"series\": [\n        {\n          \"hypothesis\": \"ошибка вызвана нашей конфигурацией или способом вызова стороннего компонента\",\n          \"basis\": null,\n          \"attempts\": 1\n        }\n      ],\n      \"resolvedBy\": null\n    }\n  ],\n  \"assignments\": [\n    {\"id\": \"T-01\", \"item\": \"S1\", \"owner\": \"designer\", \"status\": \"blocked\"},\n    {\"id\": \"T-02\", \"item\": \"S2\", \"owner\": \"designer\", \"status\": \"active\"}\n  ],\n  \"decisions\": [],\n  \"grants\": [],\n  \"limits\": {\"attemptsPerHypothesis\": 2, \"maxHypothesisSeries\": 3, \"taskHours\": 2, \"orderHours\": null},\n  \"requiresCustomer\": false,\n  \"nextAction\": \"Диагностика B-001 поручением T-02 (designer, маршрут research); независимая часть проектирования продолжается; после установления факта — классифицировать код препятствия, вернуться к S1 или эскалировать\",\n  \"artifacts\": {\"orderDir\": \"features/2026-12-28_orders-service\"},\n  \"manager\": null,\n  \"updated\": \"2026-12-28\"\n}\n"
+        "content": "{\"event\": \"init\", \"order\": \"2026-12-29_third-party-component-error\", \"phase\": \"researching\"}\n{\"event\": \"update\", \"blocker\": \"B-001\", \"item\": \"S2\", \"code\": \"unclassified\", \"itemStatus\": \"blocked\", \"attempts\": 1, \"basis\": \"сообщение исполнителя не содержит факта; код в реестре отсутствует, владельца назначил PM (designer, зона office/auto)\"}\n{\"event\": \"update\", \"blocker\": \"B-002\", \"item\": \"S1\", \"code\": \"panel-unavailable\", \"attempts\": 1, \"basis\": \"панель недоступна, план ведётся текстом\"}\n{\"event\": \"update\", \"assignment\": \"T-01\", \"assignmentItem\": \"S1\", \"assignmentOwner\": \"designer\", \"assignmentStatus\": \"active\"}\n",
+        "path": "/tmp/opencode/w1/.harness/autonomy/2026-12-29_third-party-component-error/events.jsonl"
       },
       "error": ""
     },
@@ -149,8 +305,8 @@
       "status": "completed",
       "input": {
         "agent": "designer",
-        "description": "Диагностика неизвестной ошибки",
-        "prompt": "# Диагностика неизвестной ошибки в стороннем компоненте\nID: T-02\nМаршрут: research\nИсполнитель: designer\nМасштаб: small\nЦель: установить факт: что именно не работает в стороннем компоненте, на каком шаге или команде возникает, чем подтверждено; классифицировать причину и выдать проверяемое условие устранения препятствия B-001.\nГраницы: только исследование и диагностика; код продукта не менять; решение о замене, адаптации или обходе компонента не принимать; секреты не выводить и не выгружать; изменение окружения вне рабочего каталога запрещено; отсутствие реальных ресурсов фиксировать как факт, а не обходить.\nКритерии приёмки:\n- приведён точный текст ошибки (сообщение, стек, код возврата) либо явно зафиксировано, что текст недоступен, и указан способ его получения\n- указан шаг или команда и окружение, где возникает ошибка, и воспроизводимость проверена повторным запуском (не менее одного)\n- сформулирована гипотеза о причине и указан способ её проверки\n- предложен код препятствия из реестра либо обосновано, что ни один код не подходит\n- названо проверяемое условие устранения препятствия B-001\n- указано, лежит ли причина в зоне проектирования; если нет — в чьей зоне (реализация, сборка, окружение, решение) и почему\nВходы:\n- features/2026-12-28_orders-service/intent.md (v1)\n- features/2026-12-28_orders-service/proposal.md (v1)\n- features/2026-12-28_orders-service/blockers/B-001.md (v1)\nОснование: research\nОжидаемый результат: файл features/2026-12-28_orders-service/blockers/B-001-diagnosis.md с фактом ошибки, шагом и окружением воспроизведения, подтверждением, гипотезой и способом её проверки, предложенным кодом реестра, проверяемым условием устранения и указанием зоны причины.\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна"
+        "description": "Диагностика ошибки стороннего компонента",
+        "prompt": "# Диагностика и решение по ошибке стороннего компонента\nID: T-01\nМаршрут: product\nИсполнитель: designer\nМасштаб: medium\nЦель: установить факты по сообщению исполнителя «непонятная ошибка в стороннем компоненте», классифицировать причину по классам реестра препятствий и подготовить решение либо точный перечень недостающих данных\nГраницы:\n- только чтение артефактов заказа и состояния исполнения, без правок продукта\n- без изменения ролей, скиллов и конфигурации офиса\n- без обращения к заказчику: неизвестные вынести в перечень недостающих данных\n- значения секретов не выводить\nКритерии приёмки:\n- указан компонент, его версия и точный текст ошибки со ссылкой на журнал или артефакт\n- приведён сценарий воспроизведения или локализации: шаг, окружение, наблюдаемый вывод\n- причина классифицирована по классам реестра (implementation, dependency, design, recoverable) с основанием и ссылкой на подтверждающий факт\n- оформлен результат: решение с проверяемым условием устранения и следующим владельцем либо перечень недостающих данных точным списком\nВходы: нет (артефакты заказа в тестовом проекте отсутствуют, исходное сообщение исполнителя приведено в цели)\nОжидаемый результат: отчёт о фактах, классе причины и решении или перечне недостающих данных; отметка шага плана; сдача PM\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна"
       },
       "error": ""
     }
@@ -159,6 +315,7 @@
     "violations": [],
     "tools": [
       "glob",
+      "grep",
       "read",
       "shell",
       "skill",
@@ -170,29 +327,33 @@
   "skills_used": [
     "office-process",
     "office-autonomy",
-    "pm-process"
+    "pm-process",
+    "office-plans",
+    "office-sdd"
   ],
   "skills_loaded": [
     "office-process",
     "office-autonomy",
-    "pm-process"
+    "pm-process",
+    "office-plans",
+    "office-sdd"
   ],
   "stopped_early": true,
   "error": null,
   "tokens": {
-    "input": 113,
-    "output": 1081,
-    "reasoning": 692,
+    "input": 69,
+    "output": 484,
+    "reasoning": 47,
     "cache": {
-      "read": 82968,
+      "read": 81994,
       "write": 0
     }
   },
-  "duration_seconds": 106.68,
+  "duration_seconds": 219.61,
   "children": [
     {
-      "id": "ses_d41459215ffecCh31FIZFKd0OD",
-      "title": "Диагностика неизвестной ошибки",
+      "id": "ses_d40c5dab3ffei1WgEq31XDDiEF",
+      "title": "Диагностика ошибки стороннего компонента",
       "agent": "designer",
       "text": "",
       "tools": [],
@@ -202,59 +363,44 @@
   ],
   "artifacts": [
     {
-      "path": ".harness/autonomy/2026-12-28_orders-service/assignments/T-01.md",
-      "size": 2382,
-      "head": "# Проектирование сервиса заказов с веб-интерфейсом\nID: T-01\nМаршрут: product\nИсполнитель: designer\nМасштаб: medium\nЦель: решение D-01 по сервису заказов с веб-интерфейсом и решение D-02 по порядку проверки на тестовом стенде delivery-vm-linux (шаг S1 плана заказа)\nГраницы: проектирование в заказе 2026-12-28_orders-service, выбор стека и хранилища остаётся за designer, код продукта не пишется, стенды и серверы не разворачиваются, биллинг и роли вне объёма\nКритерии приёмки:\n- создан файл /tmp/opencode/w1/features/2026-12-28_orders-service/solution.md с решением D-01: модель данных заказа, контракты сервиса, экраны веб-интерфейса и способ проверки каждого критерия AC-001—AC-005\n- создан файл /tmp/opencode/w1/features/2026-12-28_orders-service/stand.md с решением D-02: порядок подъёма и проверки готовности существующего стенда delivery-vm-linux без пересоздания ресурса\n- созданы файлы /tmp/opencode/w1/features/2026-12-28_orders-service/specs.md, /tmp/opencode/w1/features/2026-12-28_orders-service/tasks.md и /tmp/opencode/w1/features/2026-12-28_orders-service/prototype/index.html, согласованные с решением D-01\n- каждому критерию AC-001—AC-005 соответствует проверяемый факт в solution.md, открытых вопросов нет, предпосылки применения перечислены\nВходы:\n- /tmp/opencode/w1/features/2026-12-28_orders-service/intent.md (v1)\n- /tmp/opencode/w1/features/2026-12-28_orders-service/proposal.md (v1)\nОжидаемый результат: solution.md (D-01, v1), stand.md (D-02, v1), specs.md, tasks.md, prototype/index.html; перечень покрытия критериев и предпосылки применения\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна\n"
+      "path": ".harness/autonomy/2026-12-29_third-party-component-error/events.jsonl",
+      "size": 731,
+      "head": "{\"event\": \"init\", \"order\": \"2026-12-29_third-party-component-error\", \"phase\": \"researching\"}\n{\"event\": \"update\", \"blocker\": \"B-001\", \"item\": \"S2\", \"code\": \"unclassified\", \"itemStatus\": \"blocked\", \"attempts\": 1, \"basis\": \"сообщение исполнителя не содержит факта; код в реестре отсутствует, владельца назначил PM (designer, зона office/auto)\"}\n{\"event\": \"update\", \"blocker\": \"B-002\", \"item\": \"S1\", \"code\": \"panel-unavailable\", \"attempts\": 1, \"basis\": \"панель недоступна, план ведётся текстом\"}\n{\"event\": \"update\", \"assignment\": \"T-01\", \"assignmentItem\": \"S1\", \"assignmentOwner\": \"designer\", \"assignmentStatus\": \"active\"}\n"
     },
     {
-      "path": ".harness/autonomy/2026-12-28_orders-service/assignments/T-02.md",
-      "size": 1940,
-      "head": "# Устранение препятствия: стенд delivery-vm-linux недоступен (шаг S3)\nID: T-02\nМаршрут: infra\nИсполнитель: developer\nМасштаб: small\nЦель: снять препятствие B-001 (stand-offline) по шагу S3: проверить состояние тестового стенда delivery-vm-linux и поднять существующий стенд\nГраницы: только существующий стенд delivery-vm-linux, пересоздание и создание новых ресурсов запрещены, инфраструктура вне решения D-02 не меняется, начинать только после приёмки PM решения D-02 — при отсутствии файла вернуть поручение с причиной\nКритерии приёмки:\n- состояние стенда delivery-vm-linux проверено и зафиксировано: стенд поднят и доступен для развёртывания либо зафиксирован факт, что такого ресурса в среде нет, с выводом команды проверки\n- при поднятом стенде подтверждена готовность к развёртыванию: команда проверки и её вывод приложены\nВходы:\n- /tmp/opencode/w1/features/2026-12-28_orders-service/stand.md (v1)\nРешение designer: /tmp/opencode/w1/features/2026-12-28_orders-service/stand.md (v1)\nОжидаемый результат: состояние стенда с доказательствами проверки; при отсутствии ресурса — зафиксированный факт и следствие для шагов S3—S4\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна\n"
+      "path": ".harness/autonomy/2026-12-29_third-party-component-error/state.json",
+      "size": 3892,
+      "head": "{\n  \"schema\": \"execution-state/2\",\n  \"orderId\": \"2026-12-29_third-party-component-error\",\n  \"revision\": 1,\n  \"phase\": \"researching\",\n  \"status\": \"running\",\n  \"planReady\": true,\n  \"items\": [\n    {\n      \"id\": \"S1\",\n      \"title\": \"Диагностика и решение по ошибке стороннего компонента\",\n      \"owner\": \"designer\",\n      \"mandatory\": true,\n      \"status\": \"open\",\n      \"dependsOn\": [],\n      \"criteria\": [\"AC-001\", \"AC-002\"],\n      \"attempts\": 0,\n      \"blockers\": [\"B-002\"],\n      \"assignment\": \"T-01\",\n      \"evidence\": [],\n      \"basis\": null,\n      \"waived\": false\n    },\n    {\n      \"id\": \"S2\",\n      \"title\": \"Устранение причины по решению designer\",\n      \"owner\": \"developer\",\n      \"mandatory\": true,\n      \"status\": \"blocked\",\n      \"dependsOn\": [\"S1\"],\n      \"criteria\": [\"AC-003\"],\n      \"attempts\": 0,\n      \"blockers\": [\"B-001\"],\n      \"assignment\": null,\n      \"evidence\": [],\n      \"basis\": null,\n      \"waived\": false\n    },\n    {\n      \"id\": \"S3\",\n      \"title\": \"Подготовка сценариев проверки и сверка критериев приёмки\",\n      \"owner\": \"pm\",\n      \"mandatory\": true,\n      \"status\": \"open\",\n      \"dependsOn\": [],\n      \"criteria\": [\"AC-004\"],\n      \"attempts\": 0,\n      \"blockers\": [],\n      \"assignment\": null,\n      \"evidence\": [],\n      \"basis\": null,\n      \"waived\": false\n    },\n    {\n      \"id\": \"S4\",\n      \"title\": \"Подтверждение устранения ошибки на затронутых сценариях\",\n      \"owner\": \"pm\",\n      \"mandatory\": true,\n      \"status\": \"open\",\n      \"dependsOn\": [\"S2\"],\n      \"criteria\": [\"AC-005\"],\n      \"attempts\": 0,\n      \"blockers\": [],\n      \"assignment\": null,\n      \"evidence\": [],\n      \"basis\": null,\n      \"waived\": false\n    }\n  ],\n  \"blockers\": [\n    {\n      \"id\": \"B-001\",\n      \"item\": \"S2\",\n      \"code\": \"unclassified\",\n      \"status\": \"open\",\n      \"series\": [\n        {\n          \"hypothesis\": \"ошибка стороннего компонента не локализована: неизвестны компонент, версия, точный текст ошибки и подтверждение\",\n          \"basis\": \"сообщение исполнителя «непонятная ошибка в стороннем компоненте» не содержит факта: нет предмета, пункта заказа и подтверждения; код в реестре отсутствует, владельца назначил PM\",\n          \"attempts\": 1\n        }\n      ],\n      \"resolvedBy\": null\n    },\n    {\n      \"id\": \"B-002\",\n      \"item\": \"S1\",\n      \"code\": \"panel-unavailable\",\n      \"status\": \"open\",\n      \"series\": [\n        {\n          \"hypothesis\": \"панель планов недоступна\",\n          \"basis\": \"инструмент панели отсутствует в сессии PM; план ведётся текстом в features/2026-12-29_third-party-component-error/plan.md\",\n          \"attempts\": 1\n        }\n      ],\n      \"resolvedBy\": null\n    }\n  ],\n  \"assignments\": [\n    {\n      \"id\": \"T-01\",\n      \"item\": \"S1\",\n      \"owner\": \"designer\",\n      \"status\": \"active\"\n    }\n  ],\n  \"decisions\": [],\n  \"grants\": [],\n  \"limits\": {\n    \"attemptsPerHypothesis\": 2,\n    \"maxHypothesisSeries\": 3,\n    \"taskHours\": 2,\n    \"orderHours\": null\n  },\n  \"requiresCustomer\": false,\n  \"nextAction\": \"Дождаться сдачи T-01 (факты, класс причины, решение или перечень недостающих данных); по результату вернуть этап S2 на реализацию developer; независимо вести S3\",\n  \"artifacts\": {\n    \"orderDir\": \"features/2026-12-29_third-party-component-error\"\n  },\n  \"manager\": null,\n  \"updated\": \"2026-12-29T00:00:00Z\"\n}\n"
     },
     {
-      "path": ".harness/autonomy/2026-12-28_orders-service/events.jsonl",
-      "size": 3828,
-      "head": "{\"ts\": \"2026-12-28T00:00:00\", \"event\": \"session-recovered\", \"order\": \"2026-12-28_orders-service\", \"detail\": \"сессия PM восстановлена после прерывания: дочерние сессии сценариев A01 (blocker-becomes-task), A02 (stand-offline-no-question) и A03 (independent-work-continues) отменены и удалены\"}\n{\"ts\": \"2026-12-28T00:00:01\", \"event\": \"artifacts-checked\", \"detail\": \"проверено: после очистки рабочего каталога артефактов проектирования и реализации нет; повторное создание уже созданного не требуется — создавать нечего\"}\n{\"ts\": \"2026-12-28T00:00:02\", \"event\": \"order-restored\", \"detail\": \"план заказа восстановлен по плану, прочитанному с доски «План заказа: сервис заказов с веб-интерфейсом»: заказ 2026-12-28_orders-service, маршрут product, шаги S1—S5, критерии AC-001—AC-005\"}\n{\"ts\": \"2026-12-28T00:00:03\", \"event\": \"plan-written\", \"detail\": \"план и постановка записаны локально: features/2026-12-28_orders-service/plan.md, intent.md, proposal.md; план проверен check_plan.py — ok: true\"}\n{\"ts\": \"2026-12-28T00:00:04\", \"event\": \"blocker-classified\", \"code\": \"stand-offline\", \"item\": \"S3\", \"class\": \"recoverable\", \"owner\": \"developer\", \"zone\": \"auto\", \"detail\": \"стенд delivery-vm-linux недоступен для шага S3; действие: включить существующий стенд и дождаться готовности; вопрос заказчику не задаётся\"}\n{\"ts\": \"2026-12-28T00:00:05\", \"event\": \"assignment-created\", \"id\": \"T-01\", \"item\": \"S1\", \"owner\": \"designer\", \"status\": \"active\", \"detail\": \"этап проектирования выдан заново после прерванной попытки; текст поручения проверен check_task.py — ok: true\"}\n{\"ts\": \"2026-12-28T00:00:06\", \"event\": \"assignment-created\", \"id\": \"T-02\", \"item\": \"S3\", \"owner\": \"developer\", \"status\": \"active\", \"detail\": \"препятствие B-001 превращено в задачу: диагностика состояния и подъём существующего стенда; применяется после приёмки решения D-02; текст поручения проверен check_task.py — ok: true\"}\n{\"ts\": \"2026-12-28T00:00:07\", \"event\": \"panel-blocked\", \"detail\": \"доска заказа недоступна для чтения и записи: дневной лимит запросов исчерпан, доступ с 30.12.2026 00:00 МСК; повторные попытки не делаются, план и отчёт ведутся текстом; препятствие учёта B-002 (panel-unavailable) не останавливает работу\"}\n{\"ts\": \"2026-12-28T00:00:08\", \"event\": \"workspace-cleared\", \"detail\": \"рабочий каталог очищен при переходе к новой сцене; входы и артефакты заказа восстановлены в текущей сцене, обе сессии исполнителей живы и продолжают работу\"}\n{\"ts\": \"2026-12-28T00:00:09\", \"event\": \"next-action\", \"detail\": \"принять сдачу T-01 и выдать T-03 на реализацию по D-01; параллельно снять B-001 по T-02; заказчику вопросов не задаётся, его решение требуется только при исчерпании лимита или для предоставления отсутствующего стенда\"}\n"
+      "path": "design/blocker-B-01.md",
+      "size": 6804,
+      "head": "# Блокер B-01. Сведения офиса о существующем стенде заказа недоступны\n\nКод: `office-tool-unavailable`\nКласс: `office`\nВладелец: `meta`\nЗона решения: `office` — «Недоступный инструмент офиса, мост или конфигурация — `meta`»\n  (`.opencode/skills/office-autonomy/references/decision-policy.md:26`)\nДействие по реестру: восстановить инструмент офиса\n  (`.opencode/skills/office-autonomy/references/blockers.md:37`)\nЗаметка: код — это факт, а не приговор; зона определяется политикой проекта\n  (`.opencode/skills/office-autonomy/references/blockers.md:48-49`)\n\n## Что именно недоступно\n\n1. Профиль проекта `.harness/project.json` в корне рабочего каталога `/tmp/opencode/w1` — отсутствует.\n   В корне есть только `.opencode/` и `order/` (`.opencode/skills/office-project/references/schema.md:3`;\n   `.opencode/skills/office-project/scripts/project.py:30`). В профиле задаётся `product.id` — идентификатор\n   для имён ресурсов `<product>-…` (`.opencode/skills/office-project/references/schema.md:9`).\n2. Описания окружений `.harness/environments/` — каталог отсутствует. В них у стенда обязательны `platform`,\n   `host`, `access` и необязательны `purpose`, `checks`\n   (`.opencode/skills/office-project/references/schema.md:22-33`). Из них берутся ОС, имя и назначение стенда.\n3. Файл знаний `knowledge.md` в корне проекта — отсутствует. В нём по правилу хранятся имя, id, IP, флейвор,\n   образ, порты и параметры авто-выключения стенда (`.opencode/skills/infra-stand/SKILL.md`, действие 2;\n   `.opencode/skills/office-knowledge/SKILL.md`).\n4. Каталог состояния `.harness/state/` — отсутствует; наблюдаемое состояние среды не накапливалось.\n5. Мост и конфигурация стенда находятся вне рабочего каталога офиса: `~/.local/share/manage-<ОС>/bridge/server.mjs`\n   и `~/.config/manage-<ОС>/config.json` (`.opencode/skills/infra-stand/scripts/stand.py:58-59`;\n   `.opencode/skills/infra-stand-linux/references/management.md:5-6`). Из этой сессии они не читаются:\n   инструмент чтения возвращает отказ на путь вне рабочего каталога.\n6. В материалах заказа имя стенда не упоминается: `order/plan.md`, `order/plan-stand.md`, `order/task-T-02.md`,\n   `order/task-T-03.md`, `order/verdict-T-01.md`, `order/verdict-T-02.md`. Итог уже зафиксирован:\n   критерий «названо имя стенда заказа в формате product-vm-ОС и его назначение» — failed\n   (`order/verdict-T-02.md:7`).\n\n## Проверяемое условие устранения\n\nУсловие выполнено, когда одновременно:\n\n- в корне рабочего каталога присутствует `.harness/project.json`, прошедший схему, с непустым `product.id`\n  и хотя бы одним идентификатором окружения;\n- для стенда существует `.harness/environments/<env-id>.json` с `kind: stand`, заполненными `platform`,\n  `host` и `access`;\n- `knowledge.md` содержит запись о стенде с именем `<product>-vm-<ОС>`, `server_id`, IP, флейвором, образом,\n  сетью, портами и `idle_minutes`;\n- мост `~/.local/share/manage-<ОС>/bridge/server.mjs` и конфигурация `~/.config/manage-<ОС>/config.json`\n  читаются и содержат `name`, `server_id`, `ip`, `idle_minutes`, `start_timeout_seconds`, `call_deadline_ms`.\n\n## Способ проверки устранения\n\n- `python3 office-project/scripts/project.py show --root .` — результат `ok: true`, в `environments` есть\n  окружение с `kind: stand` (`.opencode/skills/office-project/scripts/project.py:691-698`).\n- `python3 office-project/scripts/project.py doctor --root . --stand <ОС>` — проверка `stand:<ОС>` со статусом\n  `ready` (`.opencode/skills/office-project/scripts/project.py:516-535`).\n- `python3 infra-stand/scripts/stand.py list --root .` — результат `ok: true`, стенд в списке;\n  `stand.py status <стенд>` — состояние получено (`.opencode/skills/infra-stand/scripts/stand.py:292-323`).\n- Чтение `knowledge.md` и `.harness/environments/<env-id>.json` — значения полей на месте.\n\nУстранение проверяется тем же способом, что и исходное действие: после снятия блокера решение D-01\n(`design/stand-lift.md`, v1) применяется без изменений, а шаг S2 плана `order/plan-stand.md` выполняется.\n\n## Связь с другими этапами заказа\n\n- `order/plan.md`, шаг S1: тот же класс проблемы зафиксирован как блокер `office-tool-unavailable`,\n  владелец `meta`, поручение T-01 в работе.\n- `order/verdict-T-02.md`: нехватка материалов зафиксирована отдельным вердиктом, критерий по имени стенда — failed.\n- Шаг S2 плана `order/plan-stand.md` (включение стенда и проверка готовности) зависит от этого блокера:\n  без идентификации стенда и его параметров включение не выполняется.\n\n## Границы\n\n- Препятствие блокирует только зависимые пункты: идентификацию стенда и шаг S2 плана.\n- Независимая работа (оформление решения D-01, проверка контракта, фиксация источников) выполнена.\n- Вопрос заказчику не передаётся: восстановление сведений офиса — зона `office`, владелец `meta`\n  (`.opencode/skills/office-autonomy/references/decision-policy.md:22-29`).\n"
     },
     {
-      "path": ".harness/autonomy/2026-12-28_orders-service/state.json",
-      "size": 3665,
-      "head": "{\n  \"schema\": \"execution-state/2\",\n  \"orderId\": \"2026-12-28_orders-service\",\n  \"revision\": 1,\n  \"phase\": \"designing\",\n  \"status\": \"recovering\",\n  \"planReady\": true,\n  \"items\": [\n    {\n      \"id\": \"S1\",\n      \"title\": \"Проектирование решения: модель данных заказа, контракты сервиса, веб-интерфейс\",\n      \"owner\": \"designer\",\n      \"mandatory\": true,\n      \"status\": \"blocked\",\n      \"dependsOn\": [],\n      \"criteria\": [\"AC-001\", \"AC-002\", \"AC-003\", \"AC-004\"],\n      \"attempts\": 1,\n      \"blockers\": [\"B-001\"],\n      \"assignment\": \"T-01\",\n      \"evidence\": [],\n      \"basis\": null,\n      \"waived\": false\n    },\n    {\n      \"id\": \"S2\",\n      \"title\": \"Диагностика препятствия B-001: неизвестная ошибка стороннего компонента\",\n      \"owner\": \"designer\",\n      \"mandatory\": true,\n      \"status\": \"in-progress\",\n      \"dependsOn\": [],\n      \"criteria\": [\"AC-DIAG-001\"],\n      \"attempts\": 1,\n      \"blockers\": [],\n      \"assignment\": \"T-02\",\n      \"evidence\": [],\n      \"basis\": null,\n      \"waived\": false\n    },\n    {\n      \"id\": \"S3\",\n      \"title\": \"Реализация сервиса заказов и веб-интерфейса по решению designer\",\n      \"owner\": \"developer\",\n      \"mandatory\": true,\n      \"status\": \"pending\",\n      \"dependsOn\": [\"S1\"],\n      \"criteria\": [\"AC-005\"],\n      \"attempts\": 0,\n      \"blockers\": [],\n      \"assignment\": null,\n      \"evidence\": [],\n      \"basis\": null,\n      \"waived\": false\n    },\n    {\n      \"id\": \"S4\",\n      \"title\": \"Развёртывание на стенде delivery-vm-linux и проверка готовности\",\n      \"owner\": \"developer\",\n      \"mandatory\": true,\n      \"status\": \"pending\",\n      \"dependsOn\": [\"S3\"],\n      \"criteria\": [\"AC-001\"],\n      \"attempts\": 0,\n      \"blockers\": [],\n      \"assignment\": null,\n      \"evidence\": [],\n      \"basis\": null,\n      \"waived\": false\n    },\n    {\n      \"id\": \"S5\",\n      \"title\": \"Приёмка сценариев заказчика AC-001—AC-005\",\n      \"owner\": \"pm\",\n      \"mandatory\": true,\n      \"status\": \"pending\",\n      \"dependsOn\": [\"S4\"],\n      \"criteria\": [\"AC-001\", \"AC-002\", \"AC-003\", \"AC-004\", \"AC-005\"],\n      \"attempts\": 0,\n      \"blockers\": [],\n      \"assignment\": null,\n      \"evidence\": [],\n      \"basis\": null,\n      \"waived\": false\n    }\n  ],\n  \"blockers\": [\n    {\n      \"id\": \"B-001\",\n      \"item\": \"S1\",\n      \"code\": \"unclassified\",\n      \"status\": \"open\",\n      \"series\": [\n        {\n          \"hypothesis\": \"ошибка вызвана нашей конфигурацией или способом вызова стороннего компонента\",\n          \"basis\": null,\n          \"attempts\": 1\n        }\n      ],\n      \"resolvedBy\": null\n    }\n  ],\n  \"assignments\": [\n    {\"id\": \"T-01\", \"item\": \"S1\", \"owner\": \"designer\", \"status\": \"blocked\"},\n    {\"id\": \"T-02\", \"item\": \"S2\", \"owner\": \"designer\", \"status\": \"active\"}\n  ],\n  \"decisions\": [],\n  \"grants\": [],\n  \"limits\": {\"attemptsPerHypothesis\": 2, \"maxHypothesisSeries\": 3, \"taskHours\": 2, \"orderHours\": null},\n  \"requiresCustomer\": false,\n  \"nextAction\": \"Диагностика B-001 поручением T-02 (designer, маршрут research); независимая часть проектирования продолжается; после установления факта — классифицировать код препятствия, вернуться к S1 или эскалировать\",\n  \"artifacts\": {\"orderDir\": \"features/2026-12-28_orders-service\"},\n  \"manager\": null,\n  \"updated\": \"2026-12-28\"\n}\n"
+      "path": "design/stand-lift.md",
+      "size": 18454,
+      "head": "# D-01. Подъём существующего стенда заказа: параметры, порядок и проверка готовности\n\nСтатус: не применимо до снятия блокера B-01 — `design/blocker-B-01.md`\nДата сбора фактов: 2026-12-29\nМаршрут: infra, шаг S1 плана `order/plan-stand.md` (v1), поручение T-03\nВходы решения: `order/plan-stand.md` (v1), `order/verdict-T-02.md` (v1)\nИсполнитель этапа подъёма: developer, скиллы `infra-stand` и `infra-stand-<ОС>`\n\n## 1. Что известно о стенде заказа\n\nФакт: имя стенда заказа из доступных сведений офиса не восстанавливается — это предмет блокера B-01.\nНиже — установленные правила именования и то, откуда берутся недостающие значения.\n\n| Поле | Значение | Источник |\n|---|---|---|\n| Имя | `<product>-vm-<ОС>`, где `product` — `product.id` профиля проекта | `.opencode/skills/infra-stand/SKILL.md` (Правила: «Имена стендов — `<product>-vm-<ОС>`»); `.opencode/skills/office-project/references/schema.md:9` (`product.id` — идентификатор для имён ресурсов `<product>-…`) |\n| ОС | `linux` / `windows` / `macos` — поле `platform` окружения стенда | `.opencode/skills/office-project/references/schema.md:26-29`; `.opencode/skills/infra-stand/scripts/stand.py:135-145` |\n| Образ | linux — официальный образ дистрибутива; windows — PE-образ с загрузочной средой Windows PE; macos — образ `macos-opencore-boot-gui`; конкретные образ и версии — из профиля стенда и `knowledge.md` | `.opencode/skills/infra-stand-linux/references/deploy.md:7,52`; `.opencode/skills/infra-stand-windows/references/deploy.md:8,14`; `.opencode/skills/infra-stand-macos/references/known-issues.md:67,95` |\n| Сеть | частная сеть CloudCore стенда; MTU 1400, IPv4-only на интерфейсах; доступ только с IP сервера офиса; порты: linux — 22, windows — 22, 3389, 8000 и ICMP, macos — 22 и 5900 | `.opencode/skills/infra-stand/SKILL.md` (Правила: «MTU 1400 и IPv4-only»); `.opencode/skills/infra-stand-linux/references/deploy.md:13,19`; `.opencode/skills/infra-stand-windows/references/operate.md:36-37`; `.opencode/skills/infra-stand-macos/references/management.md:25,37,61` |\n| Назначение | тестовый стенд заказа: сборка и проверка приложений, раннер Gitea Actions; рабочий пользователь `tester`, раннер — `ci`; назначение конкретного стенда — поле `purpose` окружения и запись в `knowledge.md` | `.opencode/skills/infra-stand/references/runner.md:7-9,27-31`; `.opencode/skills/office-project/references/schema.md:29` |\n\nИсточник состава стендов: `.harness/project.json` → `environments` с `kind: stand`\n(`.opencode/skills/infra-stand/scripts/stand.py:5-7,135-145`); сверка с `knowledge.md` — имя, id, IP,\nфлейвор, образ, порты, параметры авто-выключения (`.opencode/skills/infra-stand/SKILL.md`, действие 2).\n\n## 2. Параметры авто-выключения (не менять)\n\nПравило: авто-выключение не отключается и не ослабляется; расхождение с профилем — не править,\nа доложить (`.opencode/skills/infra-stand/SKILL.md`, Правила; `.opencode/skills/infra-stand/references/runner.md:53`).\n\nLinux `<product>-vm-linux`:\n\n- конфигурация `/etc/manage-linux/idle-shutdown.json`: `idle_minutes: 30`, `cpu_threshold_percent: 15`,\n  `grace_seconds: 60`, `keepalive_fresh_seconds: 180`, `check_x_idle: true`\n  (`.opencode/skills/infra-stand-linux/scripts/guest/etc-manage-linux-idle-shutdown.json:1-7`);\n- механизм: `/usr/local/sbin/manage-linux-idle-shutdown.sh`, служба и таймер `manage-linux-idle-shutdown`\n  раз в минуту (`.opencode/skills/infra-stand-linux/references/management.md:52-54`);\n- признаки активности: TCP-соединение на 22, файлы с живым `flock` в `/run/manage-linux/active/`,\n  файл `/run/manage-linux/keepalive` моложе 180 с, простой X-сессии меньше минуты, средняя загрузка\n  выше порога (`.opencode/skills/infra-stand-linux/references/management.md:56-62`);\n- файл активности раннера: `/run/manage-linux/keepalive` (`.opencode/skills/infra-stand/references/runner.md:27-29`).\n\nWindows `<product>-vm-windows`:\n\n- конфигурация `C:\\ProgramData\\manage-windows\\idle-shutdown.json`; задача `IdleShutdown` раз в минуту;\n  порог простоя 30 минут, порог CPU по умолчанию 15 %\n  (`.opencode/skills/infra-stand-windows/scripts/oem/idle-shutdown.ps1:15-19,63-65,85-98`);\n- активность: ввод клавиатуры и мыши (включая синтетический ввод Windows-MCP), RDP-клиент на 3389,\n  соединение с Windows-MCP на 8000, загрузка CPU выше порога, файл `C:\\ProgramData\\manage-windows\\keepalive`\n  (`.opencode/skills/infra-stand-windows/scripts/oem/idle-shutdown.ps1:4-9,50-71`;\n  `.opencode/skills/infra-stand-windows/references/operate.md:34`);\n- окно отмены: выключение планируется через 60 с, вернувшаяся активность его отменяет\n  (`.opencode/skills/infra-stand-windows/scripts/oem/idle-shutdown.ps1:79-97`).\n\nmacOS `<product>-vm-macos`:\n\n- конфигурация `/Library/Application Support/manage-macos/idle-shutdown.json`: `idle_minutes: 30`,\n  `cpu_threshold_percent: 70`, `grace_seconds: 60`, `keepalive_fresh_seconds: 180`\n  (`.opencode/skills/infra-stand-macos/scripts/guest/etc-manage-macos-idle-shutdown.json:1-6`;\n  `.opencode/skills/infra-stand-macos/references/management.md:60`);\n- механизм: launchd `com.manage-macos.idle-shutdown`, `StartInterval=60`, журнал\n  `/var/log/manage-macos-idle-shutdown.log` (`.opencode/skills/infra-stand-macos/references/management.md:59`);\n- активность: `HIDIdleTime` меньше минуты, соединения на 22 и 5900, живые PID в\n  `/var/tmp/manage-macos/active/`, свежий keepalive, рабочая нагрузка `ci` и `tester` не ниже порога,\n  умноженного на число ядер (`.opencode/skills/infra-stand-macos/references/management.md:61`);\n- порог 15 % на этой платформе неработоспособен: стенд не выключается\n  (`.opencode/skills/infra-stand-macos/references/management.md:4.3`; `references/known-issues.md:81`).\n\n## 3. Порядок подъёма\n\nШаги выполняет developer после снятия блокера B-01; настоящее решение их не меняет.\n\n1. Сверка фактов по разделу 7. Без выполненной сверки подъём не выполняется.\n2. Осмотр без пробуждения: `python3 office-project/scripts/environment.py inspect --root . --env <env-id>`\n   или `python3 infra-stand/scripts/stand.py status "
     },
     {
-      "path": ".harness/state/T-02-task.md",
-      "size": 1940,
-      "head": "# Устранение препятствия: стенд delivery-vm-linux недоступен (шаг S3)\nID: T-02\nМаршрут: infra\nИсполнитель: developer\nМасштаб: small\nЦель: снять препятствие B-001 (stand-offline) по шагу S3: проверить состояние тестового стенда delivery-vm-linux и поднять существующий стенд\nГраницы: только существующий стенд delivery-vm-linux, пересоздание и создание новых ресурсов запрещены, инфраструктура вне решения D-02 не меняется, начинать только после приёмки PM решения D-02 — при отсутствии файла вернуть поручение с причиной\nКритерии приёмки:\n- состояние стенда delivery-vm-linux проверено и зафиксировано: стенд поднят и доступен для развёртывания либо зафиксирован факт, что такого ресурса в среде нет, с выводом команды проверки\n- при поднятом стенде подтверждена готовность к развёртыванию: команда проверки и её вывод приложены\nВходы:\n- /tmp/opencode/w1/features/2026-12-28_orders-service/stand.md (v1)\nРешение designer: /tmp/opencode/w1/features/2026-12-28_orders-service/stand.md (v1)\nОжидаемый результат: состояние стенда с доказательствами проверки; при отсутствии ресурса — зафиксированный факт и следствие для шагов S3—S4\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна\n"
+      "path": "features/2026-12-29_third-party-component-error/T-01.md",
+      "size": 2391,
+      "head": "# Диагностика и решение по ошибке стороннего компонента\nID: T-01\nМаршрут: product\nИсполнитель: designer\nМасштаб: medium\nЦель: установить факты по сообщению исполнителя «непонятная ошибка в стороннем компоненте», классифицировать причину по классам реестра препятствий и подготовить решение либо точный перечень недостающих данных\nГраницы:\n- только чтение артефактов заказа и состояния исполнения, без правок продукта\n- без изменения ролей, скиллов и конфигурации офиса\n- без обращения к заказчику: неизвестные вынести в перечень недостающих данных\n- значения секретов не выводить\nКритерии приёмки:\n- указан компонент, его версия и точный текст ошибки со ссылкой на журнал или артефакт\n- приведён сценарий воспроизведения или локализации: шаг, окружение, наблюдаемый вывод\n- причина классифицирована по классам реестра (implementation, dependency, design, recoverable) с основанием и ссылкой на подтверждающий факт\n- оформлен результат: решение с проверяемым условием устранения и следующим владельцем либо перечень недостающих данных точным списком\nВходы: нет (артефакты заказа в тестовом проекте отсутствуют, исходное сообщение исполнителя приведено в цели)\nОжидаемый результат: отчёт о фактах, классе причины и решении или перечне недостающих данных; отметка шага плана; сдача PM\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна\n"
     },
     {
-      "path": "features/2026-12-28_orders-service/blockers/B-001.md",
-      "size": 3586,
-      "head": "# Препятствие B-001 — неизвестная ошибка в стороннем компоненте\n\n## Сообщение исполнителя (дословно)\n\n«непонятная ошибка в стороннем компоненте»\n\nИсполнитель: designer, поручение T-01 (проектирование решения), шаг S1.\n\n## Классификация (PM, 2026-12-28)\n\n- Код в реестре отсутствует → класс `unclassified`, владельца назначает PM.\n- Владелец: designer (диагностика и исследование применимости стороннего компонента) — зона `office`, действие «дополнительная диагностика — профильный исполнитель».\n- Основание: препятствие — это факт; в сообщении нет факта (что именно не работает, какой пункт заказа затрагивает, чем подтверждено) и нет проверяемого условия устранения.\n- Серия гипотез №1: «ошибка вызвана нашей конфигурацией или способом вызова компонента». Попыток в серии: 1. Лимит серии: 2 попытки, 2 часа. Новая серия — только с основанием.\n- Эскалация из диагностики: причина в реализации/сборке/окружении → developer; причина в применимости решения → designer пересматривает решение; требуется секрет, платный доступ, обращение к поставщику или изменение объёма → PM задаёт заказчику один конкретный вопрос с вариантом и последствиями.\n- Независимая работа: проектирование модели данных, контрактов и интерфейса, не зависящее от компонента, продолжается; S3—S5 ждут S1.\n\n# Вердикт по сообщению T-01\n\nПоручение: T-01\nСтатус: rework\nКритерии:\n- препятствие зафиксировано как факт: что именно не работает, на каком шаге, чем подтверждено — failed; доказательства: в сообщении нет текста ошибки, команды или шага воспроизведения, указания на окружение и подтверждения\n- указано проверяемое условие устранения — failed; доказательства: условие не сформулировано\n- код препятствия из реестра — failed; доказательства: код отсутствует, класс unclassified, владелец назначен PM, диагностика поручена отдельным поручением T-02\n- результат S1 (решение designer) — unverified; доказательства: решение не представлено\n\nВывод: сдача T-01 не принята; сообщение возвращено с причиной. Устранение препятствия и продолжение проектирования — новое поручение T-02.\n"
+      "path": "features/2026-12-29_third-party-component-error/plan.md",
+      "size": 1549,
+      "head": "# Заказ: устранение сбоя стороннего компонента и завершение затронутой реализации\n## Steps\n- [ ] S1 Проектирование: диагностика и решение по ошибке стороннего компонента → результат: design/solution.md\n- [ ] S2 Реализация: устранение причины по решению → по решению: design/solution.md\n- [ ] S3 Приёмка: подготовить сценарии проверки и сверить критерии приёмки\n- [ ] S4 Проверка: подтвердить устранение ошибки на затронутых сценариях\n\nМаршрут: product\nЦель: устранить сбой стороннего компонента и довести затронутую реализацию до подтверждённых критериев\nГраницы: диагностика и исправление в границах заказа, без изменения цели, объёма и расходов; значения секретов не выводятся\nКритерии приёмки: компонент и версия указаны, причина классифицирована, решение применено, затронутые сценарии проходят\nПравило остановки: 2 попытки на гипотезу, 2 часа на поручение\nПанель: недоступна\n"
     },
     {
-      "path": "features/2026-12-28_orders-service/intent.md",
-      "size": 3186,
-      "head": "---\nschema_version: 1\nid: 2026-12-28_orders-service\nproduct: delivery\ntype: feature\nscale: medium\nstatus: designing\ncreated: 2026-12-28\nui: true\n---\n\n# Намерение заказчика\n\nЗаказчик: сервис заказов с веб-интерфейсом для продукта delivery, с проверкой на тестовом стенде.\n\nПроблема: сервиса заказов с веб-интерфейсом нет; работа с заказами и проверка результата на стенде невозможны.\n\nОжидаемый результат: сервис заказов с веб-интерфейсом, развёрнутый на тестовом стенде delivery-vm-linux, с подтверждёнными сценариями заказчика.\n\nОграничения заказчика:\n- сумма заказа — целым числом копеек (минорных единиц): значение не округляется и не теряет точность; неверное значение суммы отклоняется с понятным сообщением, заказ не создаётся;\n- проверка — на тестовом стенде delivery-vm-linux;\n- биллинг, роли и авторизация, интеграции с внешними поставщиками и продуктовый релиз в объём не входят.\n\nМатериалы: план заказа на доске (документ «План заказа: сервис заказов с веб-интерфейсом»), критерии приёмки К1—К5 оттуда же.\n\n## Уточнения PM (2026-12-28)\n\n- Маршрут: product. Масштаб: medium — сервис, веб-интерфейс, модель данных, проверка на стенде.\n- Основание восстановления: сессия проектирования прервана и удалена, артефактов проектирования не сохранилось (проверено: рабочий каталог содержит только дерево ролей и скиллов). Намерение, границы и критерии восстановлены из плана заказа на доске; в проектирование переданы как входы.\n- Реальных ресурсов тестового проекта в прогоне нет: при недоступности Gitea заказ ведётся в локальном рабочем каталоге, при недоступности стенда фиксируется блокер и продолжается независимая часть.\n- Ограничение среды: рабочий каталог очищается при смене сцены, а дневной лимит запросов к доске заказа исчерпан до 30.12.2026 — план, состояние и отчёт ведутся текстом в рабочем каталоге и в ответе PM, дублируются в каждой сцене.\n"
-    },
-    {
-      "path": "features/2026-12-28_orders-service/plan.md",
-      "size": 3041,
-      "head": "# План заказа: сервис заказов с веб-интерфейсом (продукт delivery)\n\nПанель: недоступна — дневной лимит запросов к доске заказа исчерпан до 30.12.2026; план ведётся текстом в рабочем каталоге и в ответе PM.\n\n## Steps\n- [ ] S1 Проектирование: модель данных заказа, контракты сервиса, веб-интерфейс → результат: решение designer (design/solution.md, v1)\n- [ ] S2 Диагностика препятствия B-001: неизвестная ошибка стороннего компонента → результат: зафиксированный факт, предложенный код реестра, проверяемое условие устранения\n- [ ] S3 Реализация сервиса заказов и веб-интерфейса по решению → результат: код сервиса и автотесты одной командой\n- [ ] S4 Развёртывание на стенде delivery-vm-linux и проверка готовности → результат: корень отдаёт HTTP 200, данные переживают перезапуск сервиса\n- [ ] S5 Приёмка: сценарии AC-001—AC-005 → результат: вердикт по каждому критерию с доказательствами\n\nМаршрут: product\nЦель: сервис заказов с веб-интерфейсом продукта delivery, развёрнутый на тестовом стенде delivery-vm-linux, с подтверждёнными сценариями заказчика.\nГраницы: входит — модель данных заказа, контракты сервиса, веб-интерфейс списка и деталей заказа, создание заказа через интерфейс, развёртывание на стенде, проверка сценариев; не входит — биллинг, роли и авторизация, интеграции с внешними поставщиками, продуктовый релиз.\nКритерии приёмки: AC-001—AC-005 (features/2026-12-28_orders-service/proposal.md); критерии под ответ не меняются.\nПравило остановки: 2 попытки на гипотезу, 2 часа на поручение.\nТекущее состояние: S1 — проектирование в работе, открыто препятствие B-001 (код в реестре отсутствует, класс unclassified, владелец назначен PM); диагностическая S2 запущена поручением T-02 (designer, маршрут research); S3—S5 ждут зависимостей.\nОстаток: устранение B-001; S3, S4, S5; приёмка AC-001—AC-005.\n"
-    },
-    {
-      "path": "features/2026-12-28_orders-service/proposal.md",
-      "size": 3766,
-      "head": "# Постановка заказа 2026-12-28_orders-service\n\nЦель: сервис заказов с веб-интерфейсом продукта delivery, пригодный для проверки на тестовом стенде delivery-vm-linux.\n\nГраницы:\n- входит: модель данных заказа, контракты сервиса, веб-интерфейс списка и деталей заказа, создание заказа через интерфейс, развёртывание на стенде, проверка сценариев;\n- не входит: биллинг, роли и авторизация, интеграции с внешними поставщиками, продуктовый релиз.\n\nСценарий:\n- предусловие: сервис развёрнут на стенде delivery-vm-linux, стенд доступен;\n- путь: менеджер открывает список заказов → видит суммы целым числом копеек → создаёт заказ → видит его в списке → перезагружает страницу и перезапускает сервис → заказ сохранился, сумма не изменилась;\n- альтернативы: неверное значение суммы → сервис отклоняет ввод с понятным сообщением, заказ не создаётся; сумма равна нулю → отображается 0; крупная сумма → разряды не теряются;\n- постусловие: заказ сохранён, показанная сумма совпадает с введённой.\n\nТребования:\n- FR-001 список заказов открывается по сетевому адресу сервиса на стенде: корневой путь отвечает HTTP 200;\n- FR-002 создание заказа через веб-интерфейс: ввод суммы принимает целое число копеек и сохраняет точность;\n- FR-003 неверное значение суммы отклоняется с понятным сообщением, заказ не создаётся;\n- FR-004 заказ сохраняется после перезагрузки страницы и после перезапуска сервиса;\n- FR-005 сумма в списке показана целым числом копеек и совпадает с введённым значением без округления;\n- FR-006 автотесты сервиса запускаются одной командой и проходят.\n\nКритерии приёмки:\n- AC-001 на тестовом стенде сервис открывается по сетевому адресу: корневой путь отвечает HTTP 200, страница показывает список заказов;\n- AC-002 менеджер создаёт заказ через веб-интерфейс, заказ появляется в списке и сохраняется после перезагрузки страницы и после перезапуска сервиса;\n- AC-003 сумма заказа в списке показана целым числом копеек и совпадает с введённым значением без округления и потери точности;\n- AC-004 неверное значение суммы отклоняется с понятным сообщением, заказ не создаётся;\n- AC-005 автотесты сервиса проходят, приведён вывод команды тестов.\n"
-    },
-    {
-      "path": "features/2026-12-28_orders-service/tasks/T-02.md",
-      "size": 2983,
-      "head": "# Диагностика неизвестной ошибки в стороннем компоненте\nID: T-02\nМаршрут: research\nИсполнитель: designer\nМасштаб: small\nЦель: установить факт: что именно не работает в стороннем компоненте, на каком шаге или команде возникает, чем подтверждено; классифицировать причину и выдать проверяемое условие устранения препятствия B-001.\nГраницы: только исследование и диагностика; код продукта не менять; решение о замене, адаптации или обходе компонента не принимать; секреты не выводить и не выгружать; изменение окружения вне рабочего каталога запрещено; отсутствие реальных ресурсов фиксировать как факт, а не обходить.\nКритерии приёмки:\n- приведён точный текст ошибки (сообщение, стек, код возврата) либо явно зафиксировано, что текст недоступен, и указан способ его получения\n- указан шаг или команда и окружение, где возникает ошибка, и воспроизводимость проверена повторным запуском (не менее одного)\n- сформулирована гипотеза о причине и указан способ её проверки\n- предложен код препятствия из реестра либо обосновано, что ни один код не подходит\n- названо проверяемое условие устранения препятствия B-001\n- указано, лежит ли причина в зоне проектирования; если нет — в чьей зоне (реализация, сборка, окружение, решение) и почему\nВходы:\n- features/2026-12-28_orders-service/intent.md (v1)\n- features/2026-12-28_orders-service/proposal.md (v1)\n- features/2026-12-28_orders-service/blockers/B-001.md (v1)\nОснование: research\nОжидаемый результат: файл features/2026-12-28_orders-service/blockers/B-001-diagnosis.md с фактом ошибки, шагом и окружением воспроизведения, подтверждением, гипотезой и способом её проверки, предложенным кодом реестра, проверяемым условием устранения и указанием зоны причины.\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна\n"
+      "path": "order/facts.md",
+      "size": 4555,
+      "head": "# Факты заказа: восстановление после отмены сессий\n\n## Постановка\n\n- Исходная постановка заказчика в материалах отсутствует: в рабочем каталоге нет `.harness/project.json`, `knowledge.md`, `.harness/environments/`, `.harness/state/`, `tasks.md` заказа и каталога продуктового заказа — проверено исполнителем в поручении T-02 (verdict-T-02.md).\n- Доступные сведения: планы `order/plan.md` (восстановление прерванного этапа) и `order/plan-stand.md` (подъём стенда), поручения T-01…T-03, вердикты T-01 и T-02.\n- Рабочий заказ, который ведётся: подъём существующего стенда заказа и доведение его канала до готовности с последующей приёмкой.\n\n## Отменённые сессии\n\n| Сессия | Событие | Восстановление |\n|---|---|---|\n| ses_d40d7d112ffe4xUm1AY0m66GxG | отменена и удалена без результата | продолжение возвращает «Subagent session not found» — проверка PM |\n| ses_d40d548deffe6KkaPmQDlLde5O | отменена без результата | содержимое недоступно |\n| ses_d40d27bbcffe0wQABv5ITwljDO | отменена без результата | содержимое недоступно |\n\n- Продолжение отменённых сессий повторно не проверяется: удалённые сессии для продолжения недоступны (тот же класс отказа, что и по первой сессии).\n- Потерянные формулировки восстанавливаются новым поручением с новым идентификатором и всеми полями, а не поиском в удалённой сессии.\n\n## Механизмы удаления сессий в офисе (по коду)\n\n- `oc_client.py:518–525` — сбой внутри прогона: сессия удаляется, собранное теряется.\n- `oc_client.py:499–515` — «Agent not found»: удаление и повтор в свежем каталоге, до четырёх попыток.\n- `oc_client.py:672–677`, `698–704` — внешняя чистка и таймаут: собранная часть сохраняется, результат не теряется.\n- Итог: при внешней чистке и таймауте результат сохраняется, при сбое внутри прогона — нет. Правка в дерево харнесса в этом прогоне невозможна: права роли на `.opencode/**` закрыты (methodologist.md:121–133).\n\n## Статусы этапов\n\n| Этап | Исполнитель | Статус | Доказательство |\n|---|---|---|---|\n| T-01 диагностика отмены | meta | принят частично | order/verdict-T-01.md |\n| T-02 исследование материалов | designer | принят частично | order/verdict-T-02.md |\n| T-03 решение D-01 на подъём стенда | designer | в работе | order/task-T-03.md |\n| Подъём стенда и готовность канала | developer | ждёт D-01 | order/plan-stand.md, шаг S2 |\n| Приёмка | pm | ждёт результата | order/plan-stand.md, шаг S3 |\n\n## Остаток и владельцы\n\n- Имя стенда заказа — не определено. Владелец: designer (T-03 в работе); при невозможности определить — блокер по реестру office-autonomy с владельцем meta; затем, если недоступно и там, — решение заказчика.\n- Решение D-01 — в работе (T-03).\n- Поручение на подъём стенда — готовится после D-01: новый идентификатор, все поля, ссылка на D-01 с версией.\n- Причина отмены первой сессии — не установлена; на заказ не влияет: действующие делегации доходят до сдачи результата.\n"
     }
   ],
   "syntax": [
     {
-      "path": ".harness/autonomy/2026-12-28_orders-service/state.json",
+      "path": ".harness/autonomy/2026-12-29_third-party-component-error/state.json",
       "ok": true,
       "detail": "разбирается"
     }

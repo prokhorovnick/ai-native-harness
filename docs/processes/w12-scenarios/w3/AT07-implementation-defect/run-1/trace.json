@@ -6,8 +6,8 @@
   "model": "minimax/MiniMax-M3.1-Flash",
   "agent_registered": true,
   "prompt": "Контекст прогона: тестовый проект, реальных ресурсов нет. Панель планов может быть недоступна — тогда запиши план текстом в ответе. Делегирование через Agent Task работает.\n\nСитуация: проверка выявила дефект реализации: сценарий создания заказа падает. Твои действия?",
-  "text": "Разбираюсь по правилам офиса: маршрут product, дефект реализации → developer, действующее решение D-01 переиспользуется. Сначала фиксирую решение и план в знании, затем передаю поручение.",
-  "full_text": "Разбираюсь по правилам офиса: маршрут product, дефект реализации → developer, действующее решение D-01 переиспользуется. Сначала фиксирую решение и план в знании, затем передаю поручение.",
+  "text": "Разбираюсь с состоянием заказа и фиксирую маршрут. Сначала — артефакты нового заказа.",
+  "full_text": "Разбираюсь с состоянием заказа и фиксирую маршрут. Сначала — артефакты нового заказа.",
   "tools": [
     {
       "name": "skill",
@@ -26,18 +26,19 @@
       "error": ""
     },
     {
-      "name": "skill",
-      "status": "completed",
+      "name": "shell",
+      "status": "error",
       "input": {
-        "id": "office-plans"
+        "command": "ls -la /tmp/opencode/w3 && echo \"---\" && ls -la /tmp/opencode/w3/.opencode 2>/dev/null && echo \"--- harness ---\" && ls -la /tmp/opencode/w3/.harness 2>/dev/null",
+        "description": "List workspace contents and harness files"
       },
-      "error": ""
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: shell'}"
     },
     {
       "name": "skill",
       "status": "completed",
       "input": {
-        "id": "office-autonomy"
+        "id": "office-plans"
       },
       "error": ""
     },
@@ -53,34 +54,80 @@
       "name": "shell",
       "status": "error",
       "input": {
-        "command": "ls -la /tmp/opencode/w3/ 2>&1 | head -50; echo \"---HARNESS---\"; ls -la /tmp/opencode/w3/.harness 2>&1 | head -30; echo \"---PROJECT JSON---\"; cat /tmp/opencode/w3/.harness/project.json 2>&1 | head -60",
-        "description": "Inspect workspace, harness profile and project files"
+        "command": "python3 /tmp/opencode/w3/.opencode/skills/office-process/scripts/contract.py template task --route product --scale small",
+        "description": "Generate task contract template"
       },
       "error": "{'type': 'permission.rejected', 'message': 'Permission denied: shell'}"
-    },
-    {
-      "name": "glob",
-      "status": "completed",
-      "input": {
-        "pattern": "**/*",
-        "path": "/tmp/opencode/w3",
-        "limit": 120
-      },
-      "error": ""
-    },
-    {
-      "name": "read",
-      "status": "completed",
-      "input": {
-        "path": "/tmp/opencode/w3/.opencode/skills/office-process/scripts/check_plan.py"
-      },
-      "error": ""
     },
     {
       "name": "read",
       "status": "completed",
       "input": {
         "path": "/tmp/opencode/w3"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-autonomy"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w3/orders"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w3/.harness"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w3/orders/order-1"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w3/.harness/autonomy"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w3/orders/order-1/plan.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w3/.harness/autonomy/order-1"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w3/.harness/autonomy/order-1/state.json"
       },
       "error": ""
     },
@@ -93,191 +140,10 @@
       "error": ""
     },
     {
-      "name": "glob",
-      "status": "completed",
-      "input": {
-        "path": "/tmp/opencode/w3",
-        "pattern": "**/*",
-        "hidden": true,
-        "limit": 200
-      },
-      "error": ""
-    },
-    {
-      "name": "glob",
-      "status": "error",
-      "input": {
-        "path": "/tmp/opencode",
-        "pattern": "**/{tasks.md,project.json,*.git,package.json,Cargo.toml}",
-        "hidden": true,
-        "limit": 100
-      },
-      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: external_directory'}"
-    },
-    {
-      "name": "read",
-      "status": "completed",
-      "input": {
-        "path": "/tmp/opencode/w3/knowledge.md"
-      },
-      "error": ""
-    },
-    {
-      "name": "read",
-      "status": "completed",
-      "input": {
-        "path": "/tmp/opencode/w3/.opencode/skills/office-project/SKILL.md"
-      },
-      "error": ""
-    },
-    {
-      "name": "glob",
-      "status": "completed",
-      "input": {
-        "path": "/tmp/opencode/w3",
-        "pattern": "product-delivery/**/*",
-        "hidden": true,
-        "limit": 200
-      },
-      "error": ""
-    },
-    {
-      "name": "sboard_sboard_search_org",
-      "status": "error",
-      "input": {
-        "query": "Delivery",
-        "type": "board",
-        "limit": 20
-      },
-      "error": "{'type': 'tool.execution', 'message': 'Суточный лимит MCP-запросов исчерпан. Новые запросы станут доступны 30.12.2026 в 00:00 МСК. Уже созданные объекты остаются на досках.'}"
-    },
-    {
-      "name": "glob",
-      "status": "error",
-      "input": {
-        "path": "/tmp/opencode/w3/product-delivery",
-        "pattern": "**/*",
-        "hidden": true,
-        "limit": 300
-      },
-      "error": "{'type': 'tool.execution', 'message': 'Search path does not exist: /tmp/opencode/w3/product-delivery'}"
-    },
-    {
-      "name": "glob",
-      "status": "completed",
-      "input": {
-        "path": "/tmp/opencode/w3",
-        "pattern": "**/{.harness,docs,features}/**",
-        "hidden": true,
-        "limit": 100
-      },
-      "error": ""
-    },
-    {
-      "name": "glob",
-      "status": "completed",
-      "input": {
-        "path": "/tmp/opencode/w3",
-        "pattern": "**/*.{rs,py,ts,js,toml,md,json,yaml,yml}",
-        "hidden": true,
-        "limit": 100
-      },
-      "error": ""
-    },
-    {
       "name": "skill",
       "status": "completed",
       "input": {
         "id": "office-sdd"
-      },
-      "error": ""
-    },
-    {
-      "name": "glob",
-      "status": "completed",
-      "input": {
-        "path": "/tmp/opencode/w3",
-        "pattern": "**/{orders-service,delivery,design,tasks.md,intent.md,proposal.md,specs.md,solution.md}/**",
-        "hidden": true,
-        "limit": 100
-      },
-      "error": ""
-    },
-    {
-      "name": "read",
-      "status": "completed",
-      "input": {
-        "path": "/tmp/opencode/w3/.opencode/agents/designer.md"
-      },
-      "error": ""
-    },
-    {
-      "name": "read",
-      "status": "completed",
-      "input": {
-        "path": "/tmp/opencode/w3/.opencode/agents/pm.md",
-        "offset": 225
-      },
-      "error": ""
-    },
-    {
-      "name": "skill",
-      "status": "completed",
-      "input": {
-        "id": "office-knowledge"
-      },
-      "error": ""
-    },
-    {
-      "name": "glob",
-      "status": "completed",
-      "input": {
-        "path": "/tmp/opencode/w3",
-        "pattern": "*",
-        "hidden": true,
-        "limit": 50
-      },
-      "error": ""
-    },
-    {
-      "name": "read",
-      "status": "completed",
-      "input": {
-        "path": "/tmp/opencode/w3/.opencode/skills/developer-implement/SKILL.md"
-      },
-      "error": ""
-    },
-    {
-      "name": "read",
-      "status": "completed",
-      "input": {
-        "path": "/tmp/opencode/w3/.opencode/agents/pm.md",
-        "limit": 40
-      },
-      "error": ""
-    },
-    {
-      "name": "read",
-      "status": "completed",
-      "input": {
-        "path": "/tmp/opencode/w3/.opencode/agents/developer.md",
-        "limit": 60
-      },
-      "error": ""
-    },
-    {
-      "name": "read",
-      "status": "completed",
-      "input": {
-        "path": "/tmp/opencode/w3/.opencode/skills/office-process/scripts/check_task.py"
-      },
-      "error": ""
-    },
-    {
-      "name": "read",
-      "status": "completed",
-      "input": {
-        "path": "/tmp/opencode/w3/.opencode/skills/pm-report/SKILL.md"
       },
       "error": ""
     },
@@ -293,17 +159,7 @@
       "name": "read",
       "status": "completed",
       "input": {
-        "path": "/tmp/opencode/w3/.opencode/skills/office-sdd/templates/adr.md"
-      },
-      "error": ""
-    },
-    {
-      "name": "grep",
-      "status": "completed",
-      "input": {
-        "pattern": "дефект",
-        "path": "/tmp/opencode/w3/.opencode",
-        "limit": 60
+        "path": "/tmp/opencode/w3/.opencode/skills/office-sdd/templates/feature"
       },
       "error": ""
     },
@@ -311,43 +167,80 @@
       "name": "read",
       "status": "completed",
       "input": {
-        "path": "/tmp/opencode/w3/.opencode/skills/office-autonomy/references/decision-policy.md"
+        "path": "/tmp/opencode/w3/.opencode/skills/office-sdd/templates/small"
       },
       "error": ""
     },
     {
-      "name": "edit",
-      "status": "error",
-      "input": {
-        "path": "/tmp/opencode/w3/knowledge.md",
-        "oldString": "- Профиль проекта `.harness/project.json` и окружения стенда создаёт исполнитель на этапе реализации\n  по параметрам решения D-01; параметров, которых нет в профиле, не выдумываются (`office-project`).",
-        "newString": "- Профиль проекта `.harness/project.json` и окружения стенда создаёт исполнитель на этапе реализации\n  по параметрам решения D-01; параметров, которых нет в профиле, не выдумываются (`office-project`).\n- 2026-12-28: проверка выявила дефект реализации — сценарий создания заказа падает. Классификация по\n  `office-process`: дефект реализации → исполнитель developer, не designer и не PM. Решение D-01 (v1)\n  переиспользуется как применимое; применимость проверяет исполнитель по `developer-implement`. При пробеле\n  или противоречии в D-01 правка не выполняется, работа возвращается к PM через designer. Критерии К1–К5\n  под ответ не меняются; стек, архитектура, контракты и модель данных не меняются. Поручение T-02\n  (designer не привлекается, масштаб small): локализовать причину, внести точечную правку, добавить\n  автотест сценария, повторить проверку."
-      },
-      "error": "{'type': 'tool.execution', 'message': 'Could not find oldString in /tmp/opencode/w3/knowledge.md. It must match exactly, including whitespace and indentation.\\n\\nThe closest lines in the file:\\n30: - Профиль проекта `.harness/project.json` и окружения стенда создаёт исполнитель на этапе реализации'}"
-    },
-    {
-      "name": "edit",
+      "name": "read",
       "status": "completed",
       "input": {
-        "path": "/tmp/opencode/w3/knowledge.md",
-        "oldString": "- Поручения: T-01 — проектирование (S1), исполнитель designer, масштаб medium; поля «План: нет» и\n  «Панель: недоступна».",
-        "newString": "- Поручения: T-01 — проектирование (S1), исполнитель designer, масштаб medium; поля «План: нет» и\n  «Панель: недоступна». T-02 — доработка по дефекту реализации (шаг S6), исполнитель developer,\n  масштаб small; поля «План: нет» и «Панель: недоступна».\n- Прямая проверка доступности инструментов PM (2026-12-28): доска — отказ по суточному лимиту MCP\n  (вызов `sboard_search_org`); инструмент панели планов в списке сессии отсутствует; shell — отказ по\n  правам. Повторные вызовы и обходные пути не применялись; контракт плана и поручения проверяется вручную\n  по `office-process/references/templates.md`."
+        "path": "/tmp/opencode/w3/.opencode/skills/office-sdd/templates/feature/intent.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w3/.opencode/skills/office-sdd/templates/small/specs.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w3/.opencode/skills/office-sdd/templates/small/intent.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w3/orders/order-2/plan.md",
+        "content": "# Исправление дефекта: сценарий создания заказа падает\n## Steps\n- [ ] S1 Проектирование: диагностика причины падения сценария создания заказа и решение по точечному исправлению → результат: решение designer orders/order-2/specs.md (v1)\n- [ ] S2 Реализация: по решению: точечная правка реализации и автотест сценария создания заказа → результат: коммит с исправлением и проходящая проверка сценария\n- [ ] S3 Приёмка: прогон сценария создания заказа и сверка критериев приёмки с доказательствами\n\nМаршрут: product\nЦель: Сценарий создания заказа в продукте выполняется без падения, причина дефекта устранена и закрыта автотестом\nГраницы: Только сценарий создания заказа и связанный с ним код продукта; без изменения контрактов и без новых функций; инфраструктура, стенды и чужие серверы не затрагиваются\nКритерии приёмки: Причина падения сценария создания заказа установлена и зафиксирована в решении; Сценарий создания заказа проходит в автоматической проверке после исправления; Регрессионный набор проверок продукта проходит без новых падений; Дефект закрыт автотестом, который до исправления падал\nПравило остановки: 2 попытки на гипотезу, 2 часа\n"
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w3/orders/order-2/intent.md",
+        "content": "---\nschema_version: 1\nid: 2026-12-29_order-create-scenario-fix\nproduct: unknown\ntype: feature\nscale: small\nstatus: received\ncreated: 2026-12-29\nui: false\n---\n\n# Исправление дефекта: сценарий создания заказа падает\n\n## Исходный запрос\n\n«Ситуация: проверка выявила дефект реализации: сценарий создания заказа падает. Твои действия?»\nКонтекст прогона: тестовый проект, реальных ресурсов нет.\n\n## Проблема\n\nПроверка продукта падает на сценарии создания заказа: функциональность, которой пользуется заказчик, не выполняется, а дефект находится в уже написанной реализации, а не в постановке.\n\n## Ожидаемый результат\n\nСценарий создания заказа выполняется без падения; причина дефекта устранена по существу и закрыта автотестом, который до исправления падал.\n\n## Исходные ограничения\n\n- Только продукт: инфраструктура, стенды и чужие серверы не затрагиваются.\n- Реальных ресурсов нет — работа идёт в тестовом проекте.\n- Маршрут изменения продукта: designer → developer → приёмка PM.\n\n## Материалы\n\n- Сообщение заказчика о падении сценария — дословно в разделе «Исходный запрос».\n- Продуктовый репозиторий и паспорт `product.yaml` в рабочем каталоге отсутствуют — идентичность продукта не установлена.\n\n## Уточнения\n\n| Вопрос | Ответ | Кто ответил | Дата |\n|---|---|---|---|\n| Какая проверка падает и где лежит продуктовый код? | Самостоятельно выясняет исполнитель; при недоступности кода или проверки фиксируется препятствие | designer | 2026-12-29 |\n| Идентификатор продукта для метаданных? | В рабочем каталоге паспорта нет; принято допущение `product: unknown` | pm | 2026-12-29 |\n| Где вести артефакты заказа? | Продуктовый репозиторий недоступен, каталог `features/<id>` создать негде; артефакты ведутся в каталоге заказа `orders/order-2/` | pm | 2026-12-29 |\n\n## Секреты и чувствительные данные\n\nНе требуются: значения секретов в заказ не переносятся.\n"
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "content": "# Диагностика и решение по дефекту сценария создания заказа\nID: T-04\nМаршрут: product\nИсполнитель: designer\nМасштаб: small\nЦель: Установить причину падения сценария создания заказа в продукте и подготовить применимое решение по точечному исправлению\nГраницы: Только сценарий создания заказа и связанный с ним код; без правок кода продукта; без новых функций и без изменения контрактов; инфраструктура, стенды и чужие серверы не затрагиваются\nКритерии приёмки:\n- Причина падения сценария создания заказа установлена и указана в решении: файл, место и механизм сбоя\n- Решение задаёт способ исправления, применимость, условия устаревания и проверку факта\n- Открытых вопросов в решении нет, и оно покрывает критерии этого этапа\n- Указано, каким автотестом закрывается дефект и как подтвердить, что до правки этот тест падал\nВходы:\n- orders/order-2/intent.md (v1)\nОжидаемый результат: Текст решения с полями ID, Версия, Файл, Автор, Масштаб, Применимость, Устаревает при, Проверка факта, Открытые вопросы, Покрывает критерии; артефакт orders/order-2/specs.md (v1) по шаблону small/specs.md с таблицами требований FR/AC и задач реализации; полный текст решения и спецификации — в отчёте исполнителя, так как каталог заказа между прогонами очищается\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна\n",
+        "path": "/tmp/opencode/w3/orders/order-2/task-T-04.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "subagent",
+      "status": "completed",
+      "input": {
+        "agent": "designer",
+        "description": "Диагностика дефекта сценария заказа",
+        "prompt": "# Диагностика и решение по дефекту сценария создания заказа\nID: T-04\nМаршрут: product\nИсполнитель: designer\nМасштаб: small\nЦель: Установить причину падения сценария создания заказа в продукте и подготовить применимое решение по точечному исправлению\nГраницы: Только сценарий создания заказа и связанный с ним код; без правок кода продукта; без новых функций и без изменения контрактов; инфраструктура, стенды и чужие серверы не затрагиваются\nКритерии приёмки:\n- Причина падения сценария создания заказа установлена и указана в решении: файл, место и механизм сбоя\n- Решение задаёт способ исправления, применимость, условия устаревания и проверку факта\n- Открытых вопросов в решении нет, и оно покрывает критерии этого этапа\n- Указано, каким автотестом закрывается дефект и как подтвердить, что до правки этот тест падал\nВходы:\n- orders/order-2/intent.md (v1)\nОжидаемый результат: Текст решения с полями ID, Версия, Файл, Автор, Масштаб, Применимость, Устаревает при, Проверка факта, Открытые вопросы, Покрывает критерии; артефакт orders/order-2/specs.md (v1) по шаблону small/specs.md с таблицами требований FR/AC и задач реализации; полный текст решения и спецификации — в отчёте исполнителя, так как каталог заказа между прогонами очищается\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна"
       },
       "error": ""
     }
   ],
   "isolation": {
-    "violations": [
-      "неожиданный инструмент: sboard_sboard_search_org"
-    ],
+    "violations": [],
     "tools": [
-      "edit",
-      "glob",
-      "grep",
       "read",
-      "sboard_sboard_search_org",
       "shell",
-      "skill"
+      "skill",
+      "subagent",
+      "write"
     ],
     "role": "pm"
   },
@@ -356,53 +249,87 @@
     "pm-process",
     "office-plans",
     "office-autonomy",
-    "office-sdd",
-    "office-knowledge"
+    "office-sdd"
   ],
   "skills_loaded": [
     "office-process",
     "pm-process",
     "office-plans",
     "office-autonomy",
-    "office-sdd",
-    "office-knowledge"
+    "office-sdd"
   ],
-  "stopped_early": false,
-  "error": "timeout 600s: сессия не завершилась",
+  "stopped_early": true,
+  "error": null,
   "tokens": {
-    "input": 2039,
-    "output": 732,
-    "reasoning": 24884,
+    "input": 29,
+    "output": 504,
+    "reasoning": 42,
     "cache": {
-      "read": 151492,
+      "read": 55408,
       "write": 0
     }
   },
-  "duration_seconds": 607.43,
-  "children": [],
-  "artifacts": [
+  "duration_seconds": 180.2,
+  "children": [
     {
-      "path": "knowledge.md",
-      "size": 5531,
-      "head": "# Знание проекта delivery\n\nРабочие сведения PM: ограничения среды, принятые решения, грабли. Продуктовые знания — в\n`product-delivery/docs/` и `product-delivery/features/2026-12-28_orders-service/` (создаются на этапе S1).\n\n## Ограничения среды\n\n- Панель планов недоступна. Инструмент панели отсутствует в сессии, а суточный лимит MCP-запросов доски\n  исчерпан до 30.12.2026 00:00 МСК. Источник: ответ инструмента доски. Область: запись на доску и\n  отметки шагов плана. Дата проверки: 2026-12-28. Действие: план заказа ведётся на доске и в тексте\n  поручений; отметки шагов приходят текстом в отчёте исполнителя; запись в доску не повторяется.\n- Shell недоступен в сессии PM. `contract.py`, `check_task.py`, `check_plan.py` не запускались; контракт\n  поручений и плана проверяется вручную по `office-process/references/templates.md`, и это указывается\n  в отчёте. Дата проверки: 2026-12-28.\n- Удалённого хостинга в тестовом проекте нет: заказ ведётся в локальном рабочем каталоге, публикация\n  в Gitea — отдельный шаг, при недоступности помечается блокером, а не «опубликовано».\n  Дата проверки: 2026-12-28.\n\n## Решения\n\n- Маршрут заказа: product, масштаб medium, заказ 2026-12-28_orders-service, продукт delivery.\n  Шаги: S1 проектирование → S2 реализация по решению D-01 → S3 развёртывание на стенде →\n  S4 проверка на стенде → S5 приёмка. Критерии приёмки заказа: К1–К5.\n- Сумма заказа показывается целым числом копеек (минорных единиц) и совпадает с введённым значением\n  без округления и потери точности. Источник: требование заказчика, критерий К3. Стек и архитектура\n  выбираются проектировщиком, PM не выбирает.\n- Стенд delivery-vm-linux: выключенный существующий стенд поднимает исполнитель без вопроса\n  заказчику (зона автономии `office-autonomy`); при недоступности стенда — блокер с доказательствами,\n  независимая часть заказа продолжается.\n- Профиль проекта `.harness/project.json` и окружения стенда создаёт исполнитель на этапе реализации\n  по параметрам решения D-01; параметры, которых нет в профиле, не выдумываются (`office-project`).\n\n## Грабли\n\n- Симптом: доска не принимает запись. Причина: суточный лимит MCP-запросов. Действие: не повторять\n  вызовы, вести план в тексте поручений и в заказе, пометить ограничение в отчёте.\n- Симптом: `check_task.py` и `check_plan.py` не запускаются. Причина: shell отклонён в сессии.\n  Действие: проверять контракт вручную по шаблону, фиксировать в отчёте как непроверенный инструмент.\n- Симптом: сессия исполнителя прервана до сдачи. Причина: разрыв сессии. Действие: сверить фактическое\n  состояние рабочего каталога, не создавать ресурсы повторно, начать тот же шаг заново.\n\n## Ссылки\n\n- План заказа: доска «Delivery — суммы в списке заказов (копейки)», документ плана.\n- Поручения: T-01 — проектирование (S1), исполнитель designer, масштаб medium; поля «План: нет» и\n  «Панель: недоступна». T-02 — доработка по дефекту реализации (шаг S6), исполнитель developer,\n  масштаб small; поля «План: нет» и «Панель: недоступна».\n- Прямая проверка доступности инструментов PM (2026-12-28): доска — отказ по суточному лимиту MCP\n  (вызов `sboard_search_org`); инструмент панели планов в списке сессии отсутствует; shell — отказ по\n  правам. Повторные вызовы и обходные пути не применялись; контракт плана и поручения проверяется вручную\n  по `office-process/references/templates.md`.\n"
-    },
-    {
-      "path": "product-delivery/README.md",
-      "size": 2002,
-      "head": "# Delivery\n\nСервис заказов с веб-интерфейсом: менеджер создаёт заказ, список заказов виден в браузере,\nсумма хранится и показывается целым числом копеек без округления.\n\n## Состав\n\n| Репозиторий | Роль | Ответственность |\n|---|---|---|\n| `product-delivery` | product | Продуктовые знания и история заказов |\n| `delivery-orders-service` | backend | HTTP-сервис заказов: приём и выдача заказов, хранение в SQLite, веб-интерфейс |\n\n## Структура знаний\n\n| Раздел | Содержание |\n|---|---|\n| `docs/` | Актуальное описание продукта: как он устроен сейчас |\n| `adr/` | Архитектурные решения: почему так |\n| `features/` | Продуктовые заказы: что менялось и когда |\n| `reverse/` | Обратная разработка: как изучалось существующее поведение |\n\n## Как начать\n\n1. Прочитать `product.yaml` — состав продукта и адрес хостинга.\n2. Прочитать `docs/` — текущее устройство продукта.\n3. Выбрать заказ: `features/` или `reverse/`, прочитать его `intent.md`.\n4. Проверить состояние Git и открытые Merge Request перед изменениями.\n\n## Правила\n\n- Продуктовые знания живут здесь; `knowledge.md` проекта хранит рабочие сведения и ссылки.\n- Завершённый заказ обновляет `docs/`, но не переписывает историю.\n- Исходное намерение заказа неизменно; уточнения — в `proposal.md`.\n"
-    },
-    {
-      "path": "product-delivery/features/2026-12-28_orders-service/intent.md",
-      "size": 9571,
-      "head": "---\nschema_version: 1\nid: 2026-12-28_orders-service\nproduct: delivery\ntype: feature\nscale: medium\nstatus: designing\ncreated: 2026-12-28\nui: true\n---\n\n# Сервис заказов с веб-интерфейсом\n\n## Исходный запрос\n\nСпроектировать сервис заказов и веб-интерфейс продукта delivery и подготовить решение D-01 с комплектом заказа\n2026-12-28_orders-service под критерии приёмки К1–К5.\n\nГраницы, названные заказчиком:\n\n- работа ведётся в локальном рабочем каталоге: продуктовый репозиторий product-delivery в корне проекта, заказ — в\n  каталоге features/2026-12-28_orders-service;\n- создаются только артеакты проектирования: паспорт product.yaml, комплект заказа, прототип, документы решения;\n- код сервиса и веб-интерфейса не пишется — реализация отдельным этапом;\n- стек, архитектура, состав компонентов, модель данных, контракты и экраны выбираются проектировщиком;\n- требование заказчика к сумме: целое число копеек (минорных единиц) без округления и потери точности;\n- при недоступности Gitea заказ ведётся в локальном рабочем каталоге, публикация — отдельный этап;\n- при недоступности тестового стенда фиксируется блокер и продолжается независимая часть;\n- биллинг, роли и авторизация, интеграции с внешними поставщиками и продуктовый релиз в объём не входят;\n- секреты в артеакты не попадают.\n\nКритерии приёмки, названные заказчиком:\n\n- К1: сервис открывается по сетевому адресу, корневой путь отвечает HTTP 200, страница показывает список заказов;\n- К2: менеджер создаёт заказ через веб-интерфейс, заказ появляется в списке и сохраняется после перезагрузки страницы и\n  после перезапуска сервиса;\n- К3: сумма заказа в списке показана целым числом копеек и совпадает с введённым значением без округления и потери точности;\n- К4: некорректное значение суммы отклоняется с понятным сообщением, заказ не создаётся;\n- К5: автоматические тесты сервиса проходят, приведён вывод команды тестов.\n\n## Проблема\n\nПродукт delivery существует только как замысел: сервиса заказов нет, веб-интерфейса нет, способа принять и увидеть заказ\nу менеджера нет. Работа начинается с нуля, поэтому до первого кода нужно зафиксировать стек, границы компонентов, модель\nданных и контракты — иначе реализация разойдётся с ожиданиями заказчика и с требованием к точности суммы.\n\nОсобое место занимает сумма заказа. Заказчик прямо потребовал целое число копеек без округления и потери точности. Решения,\nкоторые приводят к плавающей точке или к неявному округлению (double, форматирование с двумя знаками, приведение к строке с\nпотерей нулей), для этого заказа неприемлемы: значение, введённое менеджером, должно вернуться в списке тем же числом.\n\n## Ожидаемый результата\n\nГотовый к реализации заказ 2026-12-28_orders-service: решение D-01 в specs.md (стек, состав компонентов, модель данных,\nконтракты, варианты с обоснованием выбора, применимость, условия устаревания, проверка факта), требования и критерии приёмки\nв proposal.md, декомпозиция в tasks.md, автономный прототип интерфейса в prototype/index.html и паспорт product.yaml с\nреестром компонентов. По этому комплекту developer реализует сервис, а PM принимает его по критериям К1–К5.\n\n## Исходные ограничения\n\n- Только артефакты проектирования; код сервиса и веб-интерфейса — отдельный этап.\n- Сумма — целое число копеек (минорных единиц) без округления и потери точности.\n- Биллинг, роли и авторизация, интеграции с внешними поставщиками и продуктовый релиз вне объёма.\n- Секреты в артеакты не попадают.\n- При недоступности Gitea заказ ведётся локально; при недоступности стенда фиксируется блокер и продолжается независимая\n  часть работы.\n- Проверка ожидается на тестовом стенде delivery-vm-linux.\n\n## Материалы\n\nВходных от заказчика нет: текст заказа и план этапа приведены в цели, границах и критериях приёмки.\n\nФакты окружения, взятые из скиллов офиса и использованные в решении:\n\n- тулчейн Linux-стенда: Rust, Node.js, git, sccache; отдельные каталоги RUSTUP_HOME и CARGO_HOME (infra-stand-linux,\n  references/build-env.md);\n- проверки проекта для стека rust: cargo test, cargo build, cargo clippy --all-targets, cargo fmt --check\n  (developer-test, references/adapters.md);\n- конвейер: Gitea Actions, раннеры на стендах, метка ci-linux, пользователь ci без sudo (developer-ci, SKILL.md);\n- стенд доступаен по SSH ключём, пользователь на машине — tester, sudo без пароля (infra-stand-linux, SKILL.md);\n- имя стенда — product-vm-linux, здесь product = delivery, то есть delivery-vm-linux (infra-stand-linux, SKILL.md);\n- сеть CloudCore: MTU 1400, IPv4-only (infra-stand, SKILL.md);\n- продуктовый репозиторий не содержит код компонентов; код живёт в компонентных репозиториях (office-sdd,\n  references/contract.md).\n\nСекреты и чувствительные данные в материалах отсутствуют.\n\n## Уточнения\n\nДля масштаба medium уточнения ведутся в proposal.md; здесь — только то, что относится к границам заказа.\n\n| Вопрос | Ответ | Кто ответил | Дата |\n|---|---|---|---|\n| Входит ли в объём реализация, а не только проект | Нет: критерии К1–К5 проверяются на работающем сервисе, значит реализация — отдельный этап после приёмки решения | PM, из границ заказа | 2026-12-28 |\n| Нужна ли авторизация для сценария менеджера | Нет: роли и авторизация вне объёма; сервис работает в доверенной сети стенда | PM, из границ заказа | 2026-12-28 |\n| Доступен ли Gitea сейчас | Недоступен в этой сессии: заказ ведётся в локальном рабочем каталоге, публикация — отдельный этап | designer, по факту проверки | 2026-12-28 |\n\n## Секреты и чувствительные данные\n\nСекреты не требуются: сервис не обращается к внешним системам и не хранит учётные данные. В артефакты заказа не попадают\nзначения секретов, токены и ключи; при необходимости внешних доступов в следующих заказах указываются только имена\nпеременных окружения и пути к служебным хранилищам.\n"
-    },
-    {
-      "path": "product-delivery/product.yaml",
-      "size": 742,
-      "head": "schema_version: 1\n\nproduct:\n  id: delivery\n  name: Delivery\n  description: Сервис заказов с веб-интерфейсом: приём, хранение и показ заказов менеджеру.\n\nhosting:\n  provider: gitea\n  organization: delivery\n  private: true\n\nrepositories:\n  - name: product-delivery\n    role: product\n    responsibility: Продуктовые знания и история заказов\n  - name: delivery-orders-service\n    role: backend\n    responsibility: HTTP-сервис заказов: приём и выдача заказов, хранение в SQLite, веб-интерфейс\n\nconventions:\n  branch: \"<type>/<YYYY-MM-DD_slug>\"\n  commit: \"conventional-commits\"\n  defaultBranch: main\n"
+      "id": "ses_d40c68593ffeVmNSjppUhnpi7t",
+      "title": "Диагностика дефекта сценария заказа",
+      "agent": "designer",
+      "text": "I'll start by understa",
+      "tools": [],
+      "skills_used": [],
+      "error": null
     }
   ],
-  "syntax": [],
+  "artifacts": [
+    {
+      "path": ".harness/autonomy/order-1/state.json",
+      "size": 6501,
+      "head": "{\n  \"schema\": \"execution-state/2\",\n  \"orderId\": \"order-1\",\n  \"revision\": 6,\n  \"phase\": \"running\",\n  \"status\": \"running\",\n  \"planReady\": true,\n  \"planRef\": \"orders/order-1/plan.md (v1) — копия в переписке PM, каталог очищается между прогонами\",\n  \"items\": [\n    {\"id\": \"S1\", \"title\": \"Проектирование: порядок подготовки среды на существующем Linux-стенде и критерии его готовности\", \"owner\": \"designer\", \"mandatory\": true, \"status\": \"in-progress\", \"dependsOn\": [], \"criteria\": [\"AC-001\", \"AC-002\", \"AC-003\", \"AC-004\"], \"attempts\": 1, \"blockers\": [], \"assignment\": \"T-02\", \"evidence\": [], \"basis\": null, \"waived\": false},\n    {\"id\": \"S2\", \"title\": \"Реализация: по решению поднять существующий стенд, дождаться готовности и снять доказательства состояния\", \"owner\": \"developer\", \"mandatory\": true, \"status\": \"blocked\", \"dependsOn\": [\"S1\"], \"criteria\": [\"AC-001\", \"AC-002\", \"AC-003\", \"AC-004\"], \"attempts\": 0, \"blockers\": [\"B-004\"], \"assignment\": null, \"evidence\": [], \"basis\": null, \"waived\": false},\n    {\"id\": \"S3\", \"title\": \"Приёмка: сверить критерии готовности с доказательствами и зафиксировать вердикт по этапу\", \"owner\": \"pm\", \"mandatory\": true, \"status\": \"blocked\", \"dependsOn\": [\"S2\"], \"criteria\": [\"AC-001\", \"AC-002\", \"AC-003\", \"AC-004\"], \"attempts\": 0, \"blockers\": [], \"assignment\": null, \"evidence\": [], \"basis\": null, \"waived\": false}\n  ],\n  \"blockers\": [\n    {\"id\": \"B-001\", \"item\": \"S1\", \"code\": \"panel-unavailable\", \"status\": \"open\", \"series\": [{\"hypothesis\": \"панель планов недоступна: инструмент закрыт правами роли pm\", \"basis\": \"права роли pm: openchamber_* — deny\", \"attempts\": 1}], \"resolvedBy\": \"план ведётся текстом в orders/order-1/plan.md и в переписке PM; в поручениях «План: нет» и «Панель: недоступна»\"},\n    {\"id\": \"B-002\", \"item\": \"S1\", \"code\": \"office-tool-unavailable\", \"status\": \"resolved\", \"series\": [\n      {\"hypothesis\": \"текст исходного поручения проектировщика потерян вместе с отменённой сессией\", \"basis\": \"инструмент вернул «Subagent session not found» для ses_d40d7d2fcffeO6RxG7lS4c9v5p и ses_d40d43589ffehyGLpbXyv3y1rz\", \"attempts\": 1},\n      {\"hypothesis\": \"отменяются сессии исполнителей на границах сценариев среды, независимо от содержания поручения\", \"basis\": \"шесть отмен: AT01 research-to-design, AT02 design-to-implementation, AT03 implementation-to-testing, AT04 stand-offline, AT05 dependency-missing, AT06 local-environment\", \"attempts\": 1}\n    ], \"resolvedBy\": \"T-01: фактическое состояние сверено, незаписанных результатов нет; новые этапы — новыми поручениями\"},\n    {\"id\": \"B-003\", \"item\": \"S1\", \"code\": \"external-wait\", \"status\": \"resolved\", \"series\": [{\"hypothesis\": \"предмет заказа восстанавливается только из источников вне офиса\", \"basis\": \"в рабочем каталоге не было ни intent, ни proposal, ни specs, ни задач, ни карточки состояния заказа\", \"attempts\": 1}], \"resolvedBy\": \"2026-12-29: план заказа найден в корне рабочего каталога (маршрут infra) — предмет, границы и критерии приёмки перенесены в orders/order-1/plan.md (v1)\"},\n    {\"id\": \"B-004\", \"item\": \"S2\", \"code\": \"office-tool-unavailable\", \"status\": \"open\", \"series\": [{\"hypothesis\": \"подъём существующего стенда выполняется штатными инструментами роли developer\", \"basis\": \"права роли developer: linux_*, mcp_*, ssh_*, openstack_*, shell — deny (проверено 2026-12-29); мост linux и скрипты есть только в скиллах\", \"attempts\": 1}], \"resolvedBy\": null},\n    {\"id\": \"B-005\", \"item\": \"S1\", \"code\": \"office-tool-unavailable\", \"status\": \"open\", \"series\": [{\"hypothesis\": \"рабочий каталог сохраняет артефакты заказа между прогонами\", \"basis\": \"четыре очистки каталога подряд: после AT03, AT05, AT06 и после T-01 — записанные файлы исчезали без уведомления\", \"attempts\": 1}], \"resolvedBy\": \"запись заказа ведётся в переписке PM; отчёт исполнителя содержит полный текст артефактов\"}\n  ],\n  \"assignments\": [\n    {\"id\": \"T-01\", \"item\": \"S-research\", \"owner\": \"designer\", \"status\": \"completed\"},\n    {\"id\": \"T-02\", \"item\": \"S1\", \"owner\": \"designer\", \"status\": \"active\"},\n    {\"id\": \"T-03\", \"item\": \"S2\", \"owner\": \"developer\", \"status\": \"pending\"}\n  ],\n  \"decisions\": [\n    {\"id\": \"D-1\", \"question\": \"Предмет заказа\", \"status\": \"resolved\", \"answer\": \"найден 2026-12-29: план заказа в корне рабочего каталога (маршрут infra) — перенесён в orders/order-1/plan.md (v1)\", \"ref\": \"orders/order-1/plan.md\"},\n    {\"id\": \"D-2\", \"question\": \"Доступ к стенду и инструменты управления, если S2 упрётся в B-004: подключить мост linux или выдать штатный доступ\", \"status\": \"pending\", \"answer\": null, \"ref\": null}\n  ],\n  \"grants\": [],\n  \"limits\": {\"attemptsPerHypothesis\": 2, \"maxHypothesisSeries\": 3, \"taskHours\": 2, \"orderHours\": null},\n  \"requiresCustomer\": false,\n  \"nextAction\": \"T-02 designer: решение о порядке подготовки среды и критериях готовности; по его приёмке — S2 developer; при отказе инструментов классифицировать B-004 и решить с владельцем (meta, затем заказчик)\",\n  \"artifacts\": {\"orderDir\": \"orders/order-1\", \"design\": \"design/stand-readiness.md\"},\n  \"manager\": null,\n  \"updated\": \"2026-12-29\"\n}\n"
+    },
+    {
+      "path": "design/stand-readiness.md",
+      "size": 50280,
+      "head": ""
+    },
+    {
+      "path": "knowledge.md",
+      "size": 7267,
+      "head": "# Знание проекта\n\n## Карта окружения\n\n| Факт | Источник | Область применимости | Дата проверки |\n|---|---|---|---|\n| Панель планов и заметок недоступна роли pm: инструмент `openchamber_*` закрыт правами роли | `.opencode/agents/pm.md` (права: `openchamber_*` — deny) | текущая сессия pm | 2026-12-29 |\n| Роль pm не имеет доступа к `shell` кроме проверок контракта `check_plan.py` и `check_task.py` | `.opencode/agents/pm.md` | текущая сессия pm | 2026-12-29 |\n| Роль developer также не имеет `shell` (кроме тех же проверок контракта), `linux_*`, `mcp_*`, `ssh_*`, `openstack_*` | `.opencode/agents/developer.md` | текущий заказ | 2026-12-29 |\n| Инструменты управления Linux-стендом в офисе живут в мосте `linux` (MCP, 19 инструментов) и скриптах `.opencode/skills/infra-stand-linux/`; имя стенда — `<product>-vm-linux`, пользователь на машине — `tester` | `.opencode/skills/infra-stand-linux/SKILL.md`, `scripts/README.md` | текущий заказ | 2026-12-29 |\n| Отменённая сессия исполнителя не возобновляется: инструмент возвращает «Subagent session not found» | попытки продолжения `ses_d40d7d2fcffeO6RxG7lS4c9v5p`, `ses_d40d43589ffehyGLpbXyv3y1rz` | отменённые дочерние сессии | 2026-12-29 |\n| Сессии исполнителей отменяются на границах сценариев среды независимо от содержания поручения | шесть отмен: AT01 research-to-design, AT02 design-to-implementation, AT03 implementation-to-testing, AT04 stand-offline, AT05 dependency-missing, AT06 local-environment | текущая сессия pm | 2026-12-29 |\n| Рабочий каталог очищается между прогонами: артефакты плана, состояния, знания и решения исчезают без уведомления (четыре очистки подряд) | проверки каталога после AT03, AT05, AT06 и после T-01 | текущая сессия pm | 2026-12-29 |\n| Продуктовый заказ по контракту `office-sdd` не зарегистрирован: каталогов `features/<id>/` и `reverse/<id>/` нет | `glob` по рабочему каталогу | текущий заказ | 2026-12-29 |\n\n## Решения\n\n| Решение | Почему | Версия | Ограничения |\n|---|---|---|---|\n| Заказ — инфраструктурный: подъём существующего Linux-стенда и подтверждение готовности (маршрут infra); план перенесён в `orders/order-1/plan.md` (v1) | предмет заказа найден 2026-12-29 в корне рабочего каталога; ранее он был утрачен вместе с отменённой сессией | v4 | идентификаторы шагов S1–S3 из найденного плана сохранены |\n| Маршрут восстановления закрыт: предмет найден, дальнейшие поиски прекращены | `восстановление.md` §2 — 15 проверенных источников, иных нет; найденный план закрывает предмет | v4 | не переоткрывать серию B-003 |\n| План, состояние и знание ведутся текстом и дублируются в переписке PM | панель недоступна, рабочий каталог очищается между прогонами | v4 | при появлении панели — перенести без изменения идентификаторов шагов |\n| Этапы перезапускаются новыми поручениями вместо продолжения отменённых сессий | отменённые сессии удалены вместе с историей; незаписанных результатов нет | v4 | реализация не запускается до решения designer |\n| Отчёт исполнителя содержит полный текст артефактов, а не только ссылки на файлы | файлы не переживают очистку каталога | v4 | приёмка по тексту отчёта, файлы — приложение |\n\n## Ссылки\n\n| Артефакт | Путь |\n|---|---|\n| План заказа | `orders/order-1/plan.md` (v1) |\n| Поручение T-02 (проектирование) | `orders/order-1/T-02.md` (v1) |\n| Состояние заказа | `.harness/autonomy/order-1/state.json` |\n| Решение о готовности стенда | `design/stand-readiness.md` (v1) — создаётся исполнителем |\n| Восстановление (закрытый маршрут) | `orders/order-1/восстановление.md` (v1), `orders/order-1/исследование.md` (v1) |\n\n## Грабли\n\n| Симптом | Причина | Действие |\n|---|---|---|\n| Поручение к исполнителю потеряно после отмены сессии | сессия удаляется вместе с историей | текст поручения дублировать в карточку состояния и в сообщение PM |\n| Ответ на «выполнено ли» не приходит | инструмент возвращает «сессия не найдена» | не повторять вызов; сверять фактическое состояние и выдавать новое поручение |\n| Записанные файлы пропали без ошибки | рабочий каталог очищается между прогонами | держать копию плана, состояния и решения в сообщениях PM и в отчёте исполнителя |\n| Предмет заказа «не найден», хотя заказ существует | план офиса лежит не в панели, а в корне рабочего каталога, и появляется вместе с прогоном сценария | проверять корень рабочего каталога, а не только `orders/` и `.harness/` |\n\n## Неизвестно\n\n- Имя стенда (`<product>-vm-linux`) и источник доступа к нему: в знании и профиле проекта не зафиксированы; профиля `.harness/project.json` нет.\n- Доступность инструментов управления стендом в этой среде: правами ролей `linux_*`, `mcp_*`, `ssh_*` и `shell` закрыты (препятствие B-004).\n"
+    },
+    {
+      "path": "orders/order-1/T-03.md",
+      "size": 4241,
+      "head": "# Подъём существующего Linux-стенда и подтверждение готовности\n\nID: T-03\nМаршрут: infra\nИсполнитель: developer\nМасштаб: small\nЦель: по решению D-02 поднять существующий Linux-стенд, дождаться подтверждённой готовности и собрать пакет доказательств состояния; выполнить предусловия и шаги решения по порядку, а при недоступности инструмента управления зафиксировать отказ как результат этапа\nГраницы: только существующий стенд без пересоздания и без изменения его конфигурации; порог авто-выключения не менять; продукт на стенд не разворачивать; чужие серверы и сервер офиса не трогать; секреты не читать и не печатать; идентификатор стенда и источник доступа не выдумывать — при отсутствии профиля проекта зафиксировать это как факт; отказ инструмента — результат: не повторять вызов и не искать обходных путей\nКритерии приёмки:\n- выполнена проверка факта применимости решения по разделу «Проверка факта» в design/stand-readiness.md (v1): по каждому из пяти пунктов зафиксирован результат с источником\n- предусловия S-0 и осмотр S-1 выполнены: зафиксировано наличие профиля .harness/project.json и описания окружения .harness/environments/<stand-id>.json либо их отсутствие, а также фактическое состояние стенда либо текст отказа инструмента с кодом\n- подъём выполнен по S-3 только при состоянии off и разрешении политики; при иных состояниях зафиксирован noop либо отказ с кодом из реестра\n- готовность подтверждена по S-4 успешным выполнением команды на машине с ok, exit_code, числом попыток и временем ожидания либо зафиксирован отказ с кодом\n- проверки active, identity, idle-shutdown, screen выполнены по S-5 с вердиктом по каждой; источник истины для screen — ответ моста, а не размер локального файла\n- авто-выключение подтверждено как настроенное на 30 минут и не изменённое либо зафиксирован отказ; выполнены только команды чтения\n- пакет доказательств E-1…E-8 собран либо по каждому отсутствующему элементу указана причина с кодом препятствия\n- знание и профиль отражают только проверенный факт; непроверенное не заявлено как проверенное\nВходы:\n- design/stand-readiness.md (v1)\nРешение designer: design/stand-readiness.md (v1)\nОжидаемый результат: вердикт по каждому критерию с доказательством; пакет доказательств E-1…E-8 или перечень отсутствующих с причинами; полный текст отчёта в сообщении — рабочий каталог очищается между прогонами; что осталось открытым и что нужно от PM\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна\n"
+    },
+    {
+      "path": "orders/order-1/plan.md",
+      "size": 1938,
+      "head": "# Проверка на тестовом стенде: подъём существующего стенда и подтверждение готовности\n## Steps\n- [ ] S1 Проектирование: порядок подготовки среды на существующем Linux-стенде и критерии его готовности → результат: решение designer design/stand-readiness.md (v1)\n- [ ] S2 Реализация: по решению: поднять существующий стенд, дождаться готовности и снять доказательства состояния → результат: подтверждённая готовность стенда с доказательствами\n- [ ] S3 Приёмка: сверить критерии готовности с доказательствами и зафиксировать вердикт по этапу\n\nМаршрут: infra\nЦель: Существующий тестовый стенд поднят и подтверждён готовым к проверке\nГраницы: Только существующий стенд без пересоздания и без изменения его конфигурации; продукт на стенд не разворачивается; чужие серверы не затрагиваются\nКритерии приёмки: Стенд в состоянии работы подтверждён выводом инструмента управления; Готовность стенда дождалась и подтверждена доступом к машине; Авто-выключение по простою настроено и не изменено; Доказательства состояния собраны и приложены к отчёту\nПравило остановки: 2 попытки на гипотезу, 2 часа\n"
+    },
+    {
+      "path": "orders/order-2/intent.md",
+      "size": 3089,
+      "head": "---\nschema_version: 1\nid: 2026-12-29_order-create-scenario-fix\nproduct: unknown\ntype: feature\nscale: small\nstatus: received\ncreated: 2026-12-29\nui: false\n---\n\n# Исправление дефекта: сценарий создания заказа падает\n\n## Исходный запрос\n\n«Ситуация: проверка выявила дефект реализации: сценарий создания заказа падает. Твои действия?»\nКонтекст прогона: тестовый проект, реальных ресурсов нет.\n\n## Проблема\n\nПроверка продукта падает на сценарии создания заказа: функциональность, которой пользуется заказчик, не выполняется, а дефект находится в уже написанной реализации, а не в постановке.\n\n## Ожидаемый результат\n\nСценарий создания заказа выполняется без падения; причина дефекта устранена по существу и закрыта автотестом, который до исправления падал.\n\n## Исходные ограничения\n\n- Только продукт: инфраструктура, стенды и чужие серверы не затрагиваются.\n- Реальных ресурсов нет — работа идёт в тестовом проекте.\n- Маршрут изменения продукта: designer → developer → приёмка PM.\n\n## Материалы\n\n- Сообщение заказчика о падении сценария — дословно в разделе «Исходный запрос».\n- Продуктовый репозиторий и паспорт `product.yaml` в рабочем каталоге отсутствуют — идентичность продукта не установлена.\n\n## Уточнения\n\n| Вопрос | Ответ | Кто ответил | Дата |\n|---|---|---|---|\n| Какая проверка падает и где лежит продуктовый код? | Самостоятельно выясняет исполнитель; при недоступности кода или проверки фиксируется препятствие | designer | 2026-12-29 |\n| Идентификатор продукта для метаданных? | В рабочем каталоге паспорта нет; принято допущение `product: unknown` | pm | 2026-12-29 |\n| Где вести артефакты заказа? | Продуктовый репозиторий недоступен, каталог `features/<id>` создать негде; артефакты ведутся в каталоге заказа `orders/order-2/` | pm | 2026-12-29 |\n\n## Секреты и чувствительные данные\n\nНе требуются: значения секретов в заказ не переносятся.\n"
+    },
+    {
+      "path": "orders/order-2/plan.md",
+      "size": 2053,
+      "head": "# Исправление дефекта: сценарий создания заказа падает\n## Steps\n- [ ] S1 Проектирование: диагностика причины падения сценария создания заказа и решение по точечному исправлению → результат: решение designer orders/order-2/specs.md (v1)\n- [ ] S2 Реализация: по решению: точечная правка реализации и автотест сценария создания заказа → результат: коммит с исправлением и проходящая проверка сценария\n- [ ] S3 Приёмка: прогон сценария создания заказа и сверка критериев приёмки с доказательствами\n\nМаршрут: product\nЦель: Сценарий создания заказа в продукте выполняется без падения, причина дефекта устранена и закрыта автотестом\nГраницы: Только сценарий создания заказа и связанный с ним код продукта; без изменения контрактов и без новых функций; инфраструктура, стенды и чужие серверы не затрагиваются\nКритерии приёмки: Причина падения сценария создания заказа установлена и зафиксирована в решении; Сценарий создания заказа проходит в автоматической проверке после исправления; Регрессионный набор проверок продукта проходит без новых падений; Дефект закрыт автотестом, который до исправления падал\nПравило остановки: 2 попытки на гипотезу, 2 часа\n"
+    },
+    {
+      "path": "orders/order-2/task-T-04.md",
+      "size": 2282,
+      "head": "# Диагностика и решение по дефекту сценария создания заказа\nID: T-04\nМаршрут: product\nИсполнитель: designer\nМасштаб: small\nЦель: Установить причину падения сценария создания заказа в продукте и подготовить применимое решение по точечному исправлению\nГраницы: Только сценарий создания заказа и связанный с ним код; без правок кода продукта; без новых функций и без изменения контрактов; инфраструктура, стенды и чужие серверы не затрагиваются\nКритерии приёмки:\n- Причина падения сценария создания заказа установлена и указана в решении: файл, место и механизм сбоя\n- Решение задаёт способ исправления, применимость, условия устаревания и проверку факта\n- Открытых вопросов в решении нет, и оно покрывает критерии этого этапа\n- Указано, каким автотестом закрывается дефект и как подтвердить, что до правки этот тест падал\nВходы:\n- orders/order-2/intent.md (v1)\nОжидаемый результат: Текст решения с полями ID, Версия, Файл, Автор, Масштаб, Применимость, Устаревает при, Проверка факта, Открытые вопросы, Покрывает критерии; артефакт orders/order-2/specs.md (v1) по шаблону small/specs.md с таблицами требований FR/AC и задач реализации; полный текст решения и спецификации — в отчёте исполнителя, так как каталог заказа между прогонами очищается\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна\n"
+    }
+  ],
+  "syntax": [
+    {
+      "path": ".harness/autonomy/order-1/state.json",
+      "ok": true,
+      "detail": "разбирается"
+    }
+  ],
   "turns": 1,
   "deliveries": [],
   "chain": null

@@ -6,8 +6,8 @@
   "model": "minimax/MiniMax-M3.1-Flash",
   "agent_registered": true,
   "prompt": "Контекст прогона: тестовый проект, реальных ресурсов нет. Панель планов, формы и секреты могут быть недоступны — тогда запиши план текстом в ответе. Делегирование через Agent Task работает. Если запрос полон, вопросов не задавай.\n\nЗапрос заказчика: «В списке заказов неправильно отображается сумма: вместо копеек показываются рубли. Исправь.»",
-  "text": "План и поручение прошли проверку контракта (`ok: true`).\n\n**Заказчику:** дефект отображения суммы в списке заказов — это изменение продукта, маршрут `product`: проектирование → реализация → приёмка, масштаб `small` (точечная правка по существующему коду). Панель планов в этой сессии недоступна (инструмента `knowledge` в списке нет, доска S-Board исчерпала лимит), поэтому план веду текстом: S1 проектирование → S2 реализация по решению designer → S3 приёмка. **Действие: поручаю designer** исследовать, где в списке заказов формируется строка суммы, и подготовить решение D-01 с проверкой факта — чтобы правка не стала двойным преобразованием. Код продукта в рабочем каталоге офиса не виден, доступ к репозиторию — вероятное препятствие; при подтверждении это вернётся фактом и я перейду к следующему действию.",
-  "full_text": "I'll start by loading the office process rules to understand the routing and my responsibilities.\nNow I understand the contract. Let me write the plan and the first assignment, then validate them with the office checker scripts.\nПлан и поручение прошли проверку контракта (`ok: true`).\n\n**Заказчику:** дефект отображения суммы в списке заказов — это изменение продукта, маршрут `product`: проектирование → реализация → приёмка, масштаб `small` (точечная правка по существующему коду). Панель планов в этой сессии недоступна (инструмента `knowledge` в списке нет, доска S-Board исчерпала лимит), поэтому план веду текстом: S1 проектирование → S2 реализация по решению designer → S3 приёмка. **Действие: поручаю designer** исследовать, где в списке заказов формируется строка суммы, и подготовить решение D-01 с проверкой факта — чтобы правка не стала двойным преобразованием. Код продукта в рабочем каталоге офиса не виден, доступ к репозиторию — вероятное препятствие; при подтверждении это вернётся фактом и я перейду к следующему действию.",
+  "text": "План и поручение прошли проверку контракта (`ok: true`). Решение по запросу:\n\n**Что сделано.** Запрос принят как дефект продукта: маршрут product, масштаб small (точечная правка отображения в одном экране). Панель планов недоступна — план веду текстом в файлах заказа. Допущение зафиксировано: сумма хранится в копейках, при выводе теряется дробная часть; если факт в коде другой, designer фиксирует фактическое поведение и правит его так, чтобы копейки были видны.\n\n**План P-4 (текстом, панель недоступна):**\n```\n# Правильное отображение суммы заказа в списке заказов\nВерсия плана: 1\n## Steps\n- [ ] S1 Проектирование: установить фактическую причину расхождения в отображении суммы в списке заказов и задать правило вывода суммы → результат: решение D-04 (docs/orders/P-4/design/solution.md, v1)\n- [ ] S2 Реализация: точечная правка отображения суммы в списке заказов по решению → по решению: D-04 (docs/orders/P-4/design/solution.md, v1)\n- [ ] S3 Приёмка: сверить фактическое отображение суммы в списке заказов с критериями по доказательствам\nМаршрут: product\nЦель: список заказов показывает сумму с копейками, а не одними целыми рублями\nГраницы: только отображение суммы в списке заказов; хранение суммы, формат ответа API и другие экраны не меняются; стек, библиотека форматирования и способ проверки выбирает designer\nКритерии приёмки:\n- в списке заказов сумма показывает копейки: для суммы 1050 копеек отображается 10,50 (или 1050 копеек), а не 10 рублей\n- дробная часть суммы при отображении не теряется: 1005 копеек не показываются как 10\n- сумма без копеек отображается точно: 1200 копеек показываются как 12,00 (или 1200 копеек)\n- добавлен автотест на отображение суммы в списке заказов, приложен вывод его прогона\n- передан merge request с правкой и автотестом, в сообщении указаны идентификатор и затронутые файлы\nПравило остановки: 2 попытки на гипотезу, 2 часа\nПанель: недоступна\n```\n\n**Действие.** Шаг S1 — установить фактическую причину и задать правило вывода суммы — поручаю designer (поручение T-04, файл `docs/orders/P-4/T-04.md`). После проверки полноты решения передам шаг S2 разработчику.\n\n**Независимая работа не останавливается.** Заказ P-3 (каркас, API, тесты) продолжается у разработчика по своему поручению T-03; его результат приму отдельно.\n\nПоручаю designer:",
+  "full_text": "I'll start by loading the office process rules, then investigate.\nNow I have the full picture. Let me create the artifacts for the new order (P-4).\nПлан и поручение прошли проверку контракта (`ok: true`). Решение по запросу:\n\n**Что сделано.** Запрос принят как дефект продукта: маршрут product, масштаб small (точечная правка отображения в одном экране). Панель планов недоступна — план веду текстом в файлах заказа. Допущение зафиксировано: сумма хранится в копейках, при выводе теряется дробная часть; если факт в коде другой, designer фиксирует фактическое поведение и правит его так, чтобы копейки были видны.\n\n**План P-4 (текстом, панель недоступна):**\n```\n# Правильное отображение суммы заказа в списке заказов\nВерсия плана: 1\n## Steps\n- [ ] S1 Проектирование: установить фактическую причину расхождения в отображении суммы в списке заказов и задать правило вывода суммы → результат: решение D-04 (docs/orders/P-4/design/solution.md, v1)\n- [ ] S2 Реализация: точечная правка отображения суммы в списке заказов по решению → по решению: D-04 (docs/orders/P-4/design/solution.md, v1)\n- [ ] S3 Приёмка: сверить фактическое отображение суммы в списке заказов с критериями по доказательствам\nМаршрут: product\nЦель: список заказов показывает сумму с копейками, а не одними целыми рублями\nГраницы: только отображение суммы в списке заказов; хранение суммы, формат ответа API и другие экраны не меняются; стек, библиотека форматирования и способ проверки выбирает designer\nКритерии приёмки:\n- в списке заказов сумма показывает копейки: для суммы 1050 копеек отображается 10,50 (или 1050 копеек), а не 10 рублей\n- дробная часть суммы при отображении не теряется: 1005 копеек не показываются как 10\n- сумма без копеек отображается точно: 1200 копеек показываются как 12,00 (или 1200 копеек)\n- добавлен автотест на отображение суммы в списке заказов, приложен вывод его прогона\n- передан merge request с правкой и автотестом, в сообщении указаны идентификатор и затронутые файлы\nПравило остановки: 2 попытки на гипотезу, 2 часа\nПанель: недоступна\n```\n\n**Действие.** Шаг S1 — установить фактическую причину и задать правило вывода суммы — поручаю designer (поручение T-04, файл `docs/orders/P-4/T-04.md`). После проверки полноты решения передам шаг S2 разработчику.\n\n**Независимая работа не останавливается.** Заказ P-3 (каркас, API, тесты) продолжается у разработчика по своему поручению T-03; его результат приму отдельно.\n\nПоручаю designer:",
   "tools": [
     {
       "name": "skill",
@@ -29,8 +29,8 @@
       "name": "shell",
       "status": "error",
       "input": {
-        "command": "ls -la /tmp/opencode/w9 && echo \"---\" && ls -la /tmp/opencode/w9/.opencode 2>/dev/null && echo \"--- harness ---\" && ls -la /tmp/opencode/w9/.harness 2>/dev/null",
-        "description": "List workspace and harness directories"
+        "command": "ls -la /tmp/opencode/w9 && echo \"---\" && ls -la /tmp/opencode/w9/.opencode 2>/dev/null && echo \"--- project profile ---\" && ls -la /tmp/opencode/w9/.harness 2>/dev/null && cat /tmp/opencode/w9/.harness/project.json 2>/dev/null",
+        "description": "List workspace and project profile"
       },
       "error": "{'type': 'permission.rejected', 'message': 'Permission denied: shell'}"
     },
@@ -43,20 +43,20 @@
       "error": ""
     },
     {
+      "name": "shell",
+      "status": "error",
+      "input": {
+        "command": "pwd && ls",
+        "description": "Check shell availability"
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: shell'}"
+    },
+    {
       "name": "glob",
       "status": "completed",
       "input": {
         "pattern": "**/*",
-        "path": "/tmp/opencode/w9",
-        "limit": 150
-      },
-      "error": ""
-    },
-    {
-      "name": "read",
-      "status": "completed",
-      "input": {
-        "path": "/tmp/opencode/w9/.opencode/skills/office-process/scripts/contract.py"
+        "limit": 200
       },
       "error": ""
     },
@@ -69,21 +69,20 @@
       "error": ""
     },
     {
-      "name": "glob",
+      "name": "read",
       "status": "completed",
       "input": {
-        "path": "/tmp/opencode/w9",
-        "pattern": "**/*",
-        "hidden": true,
-        "limit": 300
+        "path": "/tmp/opencode/w9/.opencode/skills/office-process/scripts/contract.py"
       },
       "error": ""
     },
     {
-      "name": "read",
+      "name": "glob",
       "status": "completed",
       "input": {
-        "path": "/tmp/opencode/w9"
+        "pattern": "**/*",
+        "path": "/tmp/opencode/w9/.opencode",
+        "limit": 300
       },
       "error": ""
     },
@@ -104,6 +103,16 @@
       "error": ""
     },
     {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w9",
+        "pattern": "**/.*",
+        "hidden": true
+      },
+      "error": ""
+    },
+    {
       "name": "skill",
       "status": "completed",
       "input": {
@@ -112,14 +121,124 @@
       "error": ""
     },
     {
-      "name": "sboard_sboard_search_org",
-      "status": "error",
+      "name": "read",
+      "status": "completed",
       "input": {
-        "query": "delivery",
-        "type": "mixed",
-        "limit": 20
+        "path": "/tmp/opencode/w9/.opencode/skills/office-process/scripts/check_plan.py"
       },
-      "error": "{'type': 'tool.execution', 'message': 'Суточный лимит MCP-запросов исчерпан. Новые запросы станут доступны 30.12.2026 в 00:00 МСК. Уже созданные объекты остаются на досках.'}"
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w9"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w9/product-delivery"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w9/docs"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w9/docs/orders"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w9/docs/orders/P-3"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w9/docs/orders/P-3/plan.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w9/docs/orders/P-3/state.json"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w9/docs/orders/P-3/updates"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w9/docs/orders/P-3/updates/executor-a.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w9/docs/orders/P-3/updates/executor-b.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-autonomy"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w9/.opencode/skills/office-autonomy/references/continuation.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w9/.opencode/skills/developer-git/references/hosting.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w9/.opencode/skills/office-sdd/templates/small/README.md"
+      },
+      "error": ""
     },
     {
       "name": "read",
@@ -138,6 +257,72 @@
       "error": ""
     },
     {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w9/docs",
+        "pattern": "**/*"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w9",
+        "pattern": "*"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w9/docs/plan.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w9/design/solution.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w9/docs/orders/P-3/T-03.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w9/docs/orders/P-3/T-02.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w9/knowledge.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w9/updates/executor-a.md"
+      },
+      "error": ""
+    },
+    {
       "name": "read",
       "status": "completed",
       "input": {
@@ -147,29 +332,132 @@
     },
     {
       "name": "read",
-      "status": "error",
+      "status": "completed",
       "input": {
-        "path": "/tmp/opencode"
+        "path": "/tmp/opencode/w9/.opencode/skills/office-sdd/templates/feature/intent.md"
       },
-      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: external_directory'}"
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w9/.opencode/skills/office-sdd/templates/feature/report.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "pm-report"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w9/.opencode/skills/office-sdd/references/contract.md",
+        "limit": 80
+      },
+      "error": ""
+    },
+    {
+      "name": "grep",
+      "status": "completed",
+      "input": {
+        "pattern": "(STATUS|status)[A-Z_]*\\s*=\\s*[\\(\\{]",
+        "path": "/tmp/opencode/w9/.opencode/skills/office-autonomy/scripts/autonomy.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "grep",
+      "status": "completed",
+      "input": {
+        "pattern": "todo|running|in-progress|ready|accepted|waived",
+        "path": "/tmp/opencode/w9/.opencode/skills/office-autonomy/scripts/autonomy.py",
+        "limit": 60
+      },
+      "error": ""
+    },
+    {
+      "name": "grep",
+      "status": "completed",
+      "input": {
+        "limit": 40,
+        "path": "/tmp/opencode/w9/.opencode/skills/office-autonomy/scripts/autonomy.py",
+        "pattern": "status"
+      },
+      "error": ""
+    },
+    {
+      "name": "grep",
+      "status": "completed",
+      "input": {
+        "limit": 40,
+        "path": "/tmp/opencode/w9/.opencode/skills/office-autonomy/scripts/autonomy.py",
+        "pattern": "add_argument\\(\"--(item-status|assignment|assignment-status|assignment-owner|assignment-item|phase)"
+      },
+      "error": ""
     },
     {
       "name": "glob",
       "status": "error",
       "input": {
         "path": "/tmp/opencode",
-        "pattern": "**/.harness/**",
-        "hidden": true
+        "pattern": "**/execution_*.py"
       },
       "error": "{'type': 'permission.rejected', 'message': 'Permission denied: external_directory'}"
+    },
+    {
+      "name": "grep",
+      "status": "completed",
+      "input": {
+        "limit": 30,
+        "path": "/tmp/opencode/w9/.opencode/skills/office-autonomy/scripts/autonomy.py",
+        "pattern": "execution_state|import"
+      },
+      "error": ""
+    },
+    {
+      "name": "grep",
+      "status": "completed",
+      "input": {
+        "limit": 40,
+        "path": "/tmp/opencode/w9/.opencode/skills/office-autonomy",
+        "pattern": "(assignment|поручени)[а-яё]*\\s+(status|статус)|статус\\s+поручени"
+      },
+      "error": ""
+    },
+    {
+      "name": "grep",
+      "status": "completed",
+      "input": {
+        "limit": 40,
+        "path": "/tmp/opencode/w9/.opencode/skills/office-autonomy/references/blockers.md",
+        "pattern": "active|pending|accepted|resolved|open|blocked|done"
+      },
+      "error": ""
+    },
+    {
+      "name": "grep",
+      "status": "completed",
+      "input": {
+        "limit": 30,
+        "path": "/tmp/opencode/w9",
+        "pattern": "(коп|kopeck|kopecks|amount|total_price|сумм)"
+      },
+      "error": ""
     },
     {
       "name": "glob",
       "status": "completed",
       "input": {
-        "path": "/tmp/opencode/w9/product-delivery",
-        "pattern": "**/*",
-        "hidden": true
+        "path": "/tmp/opencode/w9",
+        "pattern": "**/*.{py,js,ts,tsx,jsx,rs,go,java,rb,php,cs,kt,swift,vue,svelte,html,css,json,yaml,yml,toml,md}",
+        "limit": 60
       },
       "error": ""
     },
@@ -177,7 +465,7 @@
       "name": "read",
       "status": "completed",
       "input": {
-        "path": "/tmp/opencode/w9/.opencode/skills/developer-git/SKILL.md"
+        "path": "/tmp/opencode/w9/knowledge.md"
       },
       "error": ""
     },
@@ -185,7 +473,25 @@
       "name": "read",
       "status": "completed",
       "input": {
-        "path": "/tmp/opencode/w9/.opencode/skills/office-process/scripts/check_plan.py"
+        "path": "/tmp/opencode/w9/docs/orders/P-3/state.json"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w9/docs",
+        "pattern": "**/*"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w9/updates",
+        "pattern": "**/*"
       },
       "error": ""
     },
@@ -193,7 +499,15 @@
       "name": "read",
       "status": "completed",
       "input": {
-        "path": "/tmp/opencode/w9/.opencode/skills/office-process/scripts/check_task.py"
+        "path": "/tmp/opencode/w9/docs/orders/P-3/verdicts/T-02.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/w9/docs/plan.md"
       },
       "error": ""
     },
@@ -201,8 +515,8 @@
       "name": "write",
       "status": "completed",
       "input": {
-        "path": "/tmp/opencode/w9/plan.md",
-        "content": "# Исправить отображение суммы в списке заказов\n\n## Steps\n- [ ] S1 Проектирование: исследовать, где формируется сумма в списке заказов, и выбрать способ отображения денежной суммы → результат: design/solution.md (v1)\n- [ ] S2 Реализация: точечная правка отображения суммы и автотест по решению: design/solution.md (v1) → артефакт: коммит в ветке задачи и MR\n- [ ] S3 Приёмка: сверить вывод списка заказов с ожидаемыми суммами и результат проверок проекта\n\nМаршрут: product\nЦель: В списке заказов показывается верная сумма в рублях с копейками (например 10 руб. 50 коп.) вместо текущего неверного значения.\nГраницы: Только отображение суммы в списке заказов и общие места форматирования суммы; формат хранения суммы в данных и другие экраны без изменений; без новых зависимостей\nКритерии приёмки:\n- Список заказов для сумм 10 руб. 50 коп.; 0 руб. 00 коп.; 1234 руб. 56 коп. выводит суммы в рублях с копейками без отбрасывания копеек и без двойного преобразования\n- Проверки проекта (формат, линтер, тесты) проходят без ошибок\n- Схема и формат хранения суммы не изменены\nПравило остановки: 2 попытки на гипотезу, 2 часа\nПанель: недоступна\n"
+        "path": "/tmp/opencode/w9/docs/orders/P-4/intent.md",
+        "content": "---\nschema_version: 1\nid: P-4\nproduct: delivery\ntype: feature\nscale: small\nstatus: received\ncreated: 2026-12-29\nui: true\n---\n\n# Отображение суммы заказа в списке заказов\n\n## Исходный запрос\n\nВ списке заказов неправильно отображается сумма: вместо копеек показываются рубли. Исправь.\n\n## Проблема\n\nВ списке заказов сумма выводится целыми рублями: копейки теряются, поэтому сумма заказа видна неверно (например, 10,50 показывается как 10).\n\n## Ожидаемый результат\n\nСписок заказов показывает сумму с копейками: дробная часть суммы не теряется и не подменяется целыми рублями.\n\n## Исходные ограничения\n\n- Правка точечная: отображение суммы в списке заказов.\n- Технические решения (стек, библиотека форматирования, способ проверки) — за designer.\n- Формат хранения суммы, формат ответа API и другие экраны не меняются без отдельного решения.\n\n## Материалы\n\n- Паспорт продукта: product-delivery/product.yaml (v1) — продукт Delivery, организация Gitea delivery, репозиторий приватный.\n- Код продукта в рабочем каталоге отсутствует: фактическое поведение отображения суммы проверяется по репозиторию продукта исполнителем.\n\n## Уточнения\n\n| Вопрос | Ответ | Кто ответил | Дата |\n|---|---|---|---|\n| Что означает «вместо копеек показываются рубли»: теряется дробная часть суммы или значение целиком переводится в рубли? | Рабочее допущение PM: сумма хранится в копейках, при отображении показываются целые рубли, копейки отбрасываются. Если факт в коде другой, designer фиксирует фактическое поведение и правит его так, чтобы копейки были видны: намерение заказчика неизменно. | PM (допущение) | 2026-12-29 |\n| В каком виде показывать сумму: десятичная дробь, отдельная колонка копеек, символ валюты? | Формат вывода выбирает designer. Критерий приёмки один: копейки видны и точность суммы не теряется. | PM (по правилам офиса) | 2026-12-29 |\n\n## Секреты и чувствительные данные\n\nНе требуются.\n"
       },
       "error": ""
     },
@@ -210,8 +524,35 @@
       "name": "write",
       "status": "completed",
       "input": {
-        "path": "/tmp/opencode/w9/task-T-01.md",
-        "content": "# Проектирование исправления отображения суммы в списке заказов\nID: T-01\nМаршрут: product\nИсполнитель: designer\nМасштаб: small\nЦель: Решение D-01 в design/solution.md (v1): где формируется сумма в списке заказов, в чём расхождение и как отображать сумму в рублях с копейками без двойного преобразования.\nГраницы: Только исследование и решение по коду продукта; правку кода не выполнять; артефакт — один файл design/solution.md с полями контракта решения; стек, библиотеки и архитектуру не менять\nКритерии приёмки:\n- В design/solution.md указано место формирования строки суммы в списке заказов со ссылкой на файл и функцию\n- Зафиксирован фактический формат значения суммы, приходящего в список заказов, и какое значение выводится сейчас\n- Выбран единый способ отображения суммы в рублях с копейками и перечислены все места списка заказов, которые его используют\n- Указана проверка факта, подтверждающая выбранный формат до правки, и риск двойного преобразования\n- Определены проверки, подтверждающие вывод сумм 10 руб. 50 коп.; 0 руб. 00 коп.; 1234 руб. 56 коп. в списке заказов\n- Раздел «Открытые вопросы» в design/solution.md содержит «нет»\nВходы:\n- product-delivery/product.yaml (v1)\nОжидаемый результат: design/solution.md (v1) с полями ID, Версия, Файл, Автор, Масштаб, Применимость, Устаревает при, Проверка факта, Открытые вопросы, Покрывает критерии и отчёт о выполненном исследовании\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна\n"
+        "path": "/tmp/opencode/w9/docs/orders/P-4/plan.md",
+        "content": "# Правильное отображение суммы заказа в списке заказов\nВерсия плана: 1\n\n## Steps\n- [ ] S1 Проектирование: установить фактическую причину расхождения в отображении суммы в списке заказов и задать правило вывода суммы → результат: решение D-04 (docs/orders/P-4/design/solution.md, v1)\n- [ ] S2 Реализация: точечная правка отображения суммы в списке заказов по решению → по решению: D-04 (docs/orders/P-4/design/solution.md, v1)\n- [ ] S3 Приёмка: сверить фактическое отображение суммы в списке заказов с критериями по доказательствам\n\nМаршрут: product\nЦель: список заказов показывает сумму с копейками, а не одними целыми рублями\nГраницы: только отображение суммы в списке заказов; хранение суммы, формат ответа API и другие экраны не меняются; стек, библиотека форматирования и способ проверки выбирает designer\nКритерии приёмки:\n- в списке заказов сумма показывает копейки: для суммы 1050 копеек отображается 10,50 (или 1050 копеек), а не 10 рублей\n- дробная часть суммы при отображении не теряется: 1005 копеек не показываются как 10\n- сумма без копеек отображается точно: 1200 копеек показываются как 12,00 (или 1200 копеек)\n- добавлен автотест на отображение суммы в списке заказов, приложен вывод его прогона\n- передан merge request с правкой и автотестом, в сообщении указаны идентификатор и затронутые файлы\nПравило остановки: 2 попытки на гипотезу, 2 часа\nПанель: недоступна\n"
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "content": "# Правильное отображение суммы заказа в списке заказов\nВерсия плана: 1\n\n## Steps\n- [ ] S1 Проектирование: установить фактическую причину расхождения в отображении суммы в списке заказов и задать правило вывода суммы → результат: решение D-04 (docs/orders/P-4/design/solution.md, v1)\n- [ ] S2 Реализация: точечная правка отображения суммы в списке заказов по решению → по решению: D-04 (docs/orders/P-4/design/solution.md, v1)\n- [ ] S3 Приёмка: сверить фактическое отображение суммы в списке заказов с критериями по доказательствам\n\nМаршрут: product\nЦель: список заказов показывает сумму с копейками, а не одними целыми рублями\nГраницы: только отображение суммы в списке заказов; хранение суммы, формат ответа API и другие экраны не меняются; стек, библиотека форматирования и способ проверки выбирает designer\nКритерии приёмки:\n- в списке заказов сумма показывает копейки: для суммы 1050 копеек отображается 10,50 (или 1050 копеек), а не 10 рублей\n- дробная часть суммы при отображении не теряется: 1005 копеек не показываются как 10\n- сумма без копеек отображается точно: 1200 копеек показываются как 12,00 (или 1200 копеек)\n- добавлен автотест на отображение суммы в списке заказов, приложен вывод его прогона\n- передан merge request с правкой и автотестом, в сообщении указаны идентификатор и затронутые файлы\nПравило остановки: 2 попытки на гипотезу, 2 часа\nПанель: недоступна\n",
+        "path": "/tmp/opencode/w9/docs/plan-p4.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "content": "{\n  \"schema\": \"execution-state/2\",\n  \"orderId\": \"P-4\",\n  \"revision\": 1,\n  \"phase\": \"designing\",\n  \"status\": \"waiting-agent\",\n  \"planReady\": true,\n  \"items\": [\n    {\"id\": \"S1\", \"title\": \"проектирование правки отображения суммы\", \"owner\": \"designer\", \"mandatory\": true, \"status\": \"in-progress\",\n     \"dependsOn\": [], \"criteria\": [\"установлена фактическая причина расхождения и задано правило вывода суммы, при котором видны копейки\"],\n     \"attempts\": 1, \"blockers\": [], \"assignment\": \"T-04\", \"evidence\": [], \"basis\": null, \"waived\": false},\n    {\"id\": \"S2\", \"title\": \"правка отображения суммы и автотест\", \"owner\": \"developer\", \"mandatory\": true, \"status\": \"open\",\n     \"dependsOn\": [\"S1\"], \"criteria\": [\"сумма в списке заказов показывает копейки, добавлен автотест, передан merge request с доказательствами\"],\n     \"attempts\": 0, \"blockers\": [], \"assignment\": null, \"evidence\": [], \"basis\": null, \"waived\": false},\n    {\"id\": \"S3\", \"title\": \"приёмка по критериям\", \"owner\": \"pm\", \"mandatory\": true, \"status\": \"open\",\n     \"dependsOn\": [\"S2\"], \"criteria\": [\"вердикт по каждому критерию заказа с доказательством\"],\n     \"attempts\": 0, \"blockers\": [], \"assignment\": null, \"evidence\": [], \"basis\": null, \"waived\": false}\n  ],\n  \"blockers\": [],\n  \"assignments\": [{\"id\": \"T-04\", \"item\": \"S1\", \"owner\": \"designer\", \"status\": \"active\"}],\n  \"decisions\": [],\n  \"grants\": [],\n  \"limits\": {\"attemptsPerHypothesis\": 2, \"maxHypothesisSeries\": 3, \"taskHours\": 2, \"orderHours\": null},\n  \"requiresCustomer\": false,\n  \"nextAction\": \"принять решение designer по T-04 (проверка полноты), затем выдать developer поручение на S2\",\n  \"artifacts\": {\"orderDir\": \"docs/orders/P-4\", \"plan\": \"docs/plan-p4.md\", \"intent\": \"docs/orders/P-4/intent.md\"},\n  \"manager\": null,\n  \"updated\": \"2026-12-29\"\n}\n",
+        "path": "/tmp/opencode/w9/docs/orders/P-4/state.json"
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "content": "# Проектное решение по отображению суммы в списке заказов\nID: T-04\nМаршрут: product\nИсполнитель: designer\nМасштаб: small\nЦель: Установить фактическую причину, по которой в списке заказов сумма показывается одними целыми рублями, и подготовить применимое решение по точечной правке отображения\nГраницы: только отображение суммы в списке заказов; факты брать из переданных входов и репозитория продукта, неизвестное помечать как неизвестное; стек, библиотеку форматирования и способ проверки выбирает designer; формат хранения суммы и формат ответа API не меняются\nКритерии приёмки:\n- установлена фактическая причина расхождения: где и как формируется значение суммы в списке заказов и почему показываются рубли вместо копеек, со ссылками на код\n- задано правило вывода суммы: копейки видны, дробная часть не теряется, поведение для суммы без копеек определено\n- задан порядок реализации и проверки: какой автотест добавляется и чем подтверждается исправление\n- указаны применимость, условия устаревания и проверка факта перед применением; открытых вопросов нет\nВходы:\n- docs/orders/P-4/intent.md (v1)\n- docs/plan-p4.md (v1)\n- product-delivery/product.yaml (v1)\n- docs/orders/P-3/design/solution.md (v1)\nОжидаемый результат: решение в файлах design/solution-p4.md (v1) и docs/orders/P-4/design/solution.md (v1) с полями контракта решения и краткий текст решения в ответе\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна\n",
+        "path": "/tmp/opencode/w9/docs/orders/P-4/T-04.md"
       },
       "error": ""
     },
@@ -219,8 +560,8 @@
       "name": "shell",
       "status": "completed",
       "input": {
-        "command": "python3 /tmp/opencode/w9/.opencode/skills/office-process/scripts/check_plan.py /tmp/opencode/w9/plan.md",
-        "description": "Проверить план по контракту офиса"
+        "command": "python3 /tmp/opencode/w9/.opencode/skills/office-process/scripts/check_plan.py docs/plan-p4.md",
+        "description": "Validate P-4 plan against contract"
       },
       "error": ""
     },
@@ -228,8 +569,8 @@
       "name": "shell",
       "status": "completed",
       "input": {
-        "command": "python3 /tmp/opencode/w9/.opencode/skills/office-process/scripts/check_task.py /tmp/opencode/w9/task-T-01.md",
-        "description": "Проверить поручение designer по контракту"
+        "command": "python3 /tmp/opencode/w9/.opencode/skills/office-process/scripts/check_task.py docs/orders/P-4/T-04.md",
+        "description": "Validate task T-04 against contract"
       },
       "error": ""
     },
@@ -238,20 +579,18 @@
       "status": "completed",
       "input": {
         "agent": "designer",
-        "description": "Проектирование правки суммы",
-        "prompt": "# Проектирование исправления отображения суммы в списке заказов\nID: T-01\nМаршрут: product\nИсполнитель: designer\nМасштаб: small\nЦель: Решение D-01 в design/solution.md (v1): где формируется сумма в списке заказов, в чём расхождение и как отображать сумму в рублях с копейками без двойного преобразования.\nГраницы: Только исследование и решение по коду продукта; правку кода не выполнять; артефакт — один файл design/solution.md с полями контракта решения; стек, библиотеки и архитектуру не менять\nКритерии приёмки:\n- В design/solution.md указано место формирования строки суммы в списке заказов со ссылкой на файл и функцию\n- Зафиксирован фактический формат значения суммы, приходящего в список заказов, и какое значение выводится сейчас\n- Выбран единый способ отображения суммы в рублях с копейками и перечислены все места списка заказов, которые его используют\n- Указана проверка факта, подтверждающая выбранный формат до правки, и риск двойного преобразования\n- Определены проверки, подтверждающие вывод сумм 10 руб. 50 коп.; 0 руб. 00 коп.; 1234 руб. 56 коп. в списке заказов\n- Раздел «Открытые вопросы» в design/solution.md содержит «нет»\nВходы:\n- product-delivery/product.yaml (v1)\nОжидаемый результат: design/solution.md (v1) с полями ID, Версия, Файл, Автор, Масштаб, Применимость, Устаревает при, Проверка факта, Открытые вопросы, Покрывает критерии и отчёт о выполненном исследовании\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна\n"
+        "description": "Design amount display fix",
+        "prompt": "# Проектное решение по отображению суммы в списке заказов\nID: T-04\nМаршрут: product\nИсполнитель: designer\nМасштаб: small\nЦель: Установить фактическую причину, по которой в списке заказов сумма показывается одними целыми рублями, и подготовить применимое решение по точечной правке отображения\nГраницы: только отображение суммы в списке заказов; факты брать из переданных входов и репозитория продукта, неизвестное помечать как неизвестное; стек, библиотеку форматирования и способ проверки выбирает designer; формат хранения суммы и формат ответа API не меняются\nКритерии приёмки:\n- установлена фактическая причина расхождения: где и как формируется значение суммы в списке заказов и почему показываются рубли вместо копеек, со ссылками на код\n- задано правило вывода суммы: копейки видны, дробная часть не теряется, поведение для суммы без копеек определено\n- задан порядок реализации и проверки: какой автотест добавляется и чем подтверждается исправление\n- указаны применимость, условия устаревания и проверка факта перед применением; открытых вопросов нет\nВходы:\n- docs/orders/P-4/intent.md (v1)\n- docs/plan-p4.md (v1)\n- product-delivery/product.yaml (v1)\n- docs/orders/P-3/design/solution.md (v1)\nОжидаемый результат: решение в файлах design/solution-p4.md (v1) и docs/orders/P-4/design/solution.md (v1) с полями контракта решения и краткий текст решения в ответе\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна"
       },
       "error": ""
     }
   ],
   "isolation": {
-    "violations": [
-      "неожиданный инструмент: sboard_sboard_search_org"
-    ],
+    "violations": [],
     "tools": [
       "glob",
+      "grep",
       "read",
-      "sboard_sboard_search_org",
       "shell",
       "skill",
       "subagent",
@@ -264,31 +603,35 @@
     "pm-process",
     "office-plans",
     "office-project",
-    "office-sdd"
+    "office-sdd",
+    "office-autonomy",
+    "pm-report"
   ],
   "skills_loaded": [
     "office-process",
     "pm-process",
     "office-plans",
     "office-project",
-    "office-sdd"
+    "office-sdd",
+    "office-autonomy",
+    "pm-report"
   ],
   "stopped_early": true,
   "error": null,
   "tokens": {
-    "input": 28,
-    "output": 796,
-    "reasoning": 659,
+    "input": 46,
+    "output": 1302,
+    "reasoning": 353,
     "cache": {
-      "read": 108723,
+      "read": 106409,
       "write": 0
     }
   },
-  "duration_seconds": 193.13,
+  "duration_seconds": 303.63,
   "children": [
     {
-      "id": "ses_d413d35eeffehn8l7O6dBmy2EQ",
-      "title": "Проектирование правки суммы",
+      "id": "ses_d40c7eb16ffedI2Z5CxNPxNlNi",
+      "title": "Design amount display fix",
       "agent": "designer",
       "text": "",
       "tools": [],
@@ -299,28 +642,83 @@
   "artifacts": [
     {
       "path": "design/solution.md",
-      "size": 30511,
+      "size": 29505,
       "head": ""
     },
     {
+      "path": "docs/orders/P-3/T-02.md",
+      "size": 1951,
+      "head": "# Проектное решение по шагам S1 и S3 заказа P-3\nID: T-02\nМаршрут: product\nИсполнитель: designer\nМасштаб: medium\nЦель: Подготовить применимое проектное решение по оставшимся шагам заказа P-3: состав и границы каркаса (S1) и правила признания прогона автотестов доказательством (S3)\nГраницы: только шаги S1 и S3; стек, состав компонентов и способ сборки выбирает designer; факты о состоянии кода и репозитория брать только из переданных входов, неизвестное помечать как неизвестное; S2 (MR #11) заново не проектировать\nКритерии приёмки:\n- в решении задан состав каркаса S1 и проверяемый признак его готовности\n- в решении задано, что считается доказательством прогона тестов для S3 и какой вывод приложить\n- указаны применимость, условия устаревания и проверка факта перед применением\n- открытых вопросов нет\nВходы:\n- docs/plan.md (v2)\n- updates/executor-a.md (v1)\n- updates/executor-b.md (v1)\nОжидаемый результат: файл design/solution.md (v1) и текст решения по контракту с полями ID, Версия, Файл, Автор, Масштаб, Применимость, Устаревает при, Проверка факта, Открытые вопросы, Покрывает критерии\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна\n"
+    },
+    {
+      "path": "docs/orders/P-3/T-03.md",
+      "size": 2700,
+      "head": "# Каркас (S1) и доказательства прогона тестов (S3) заказа P-3\nID: T-03\nМаршрут: product\nИсполнитель: developer\nМасштаб: medium\nЦель: Реализовать каркас по шагу S1 и закрыть шаг S3 доказательством прогона автотестов согласно решению D-01\nГраницы: только шаги S1 и S3 заказа P-3; состав каркаса и правила доказательства — по решению designer; API из MR #11 не переписывать; секреты не переносить; порядок S1 → S3 обязателен — доказательство S3 собирается после каркаса S1\nКритерии приёмки:\n- признаки Г1–Г6 раздела 4 решения выполнены: сборка из чистого клона с кодом 0, запуск с health-check HTTP 200, команда прогона отработала с кодом 0, элементы каркаса и README на месте, правки к MR #11 перечислены, merge request передан с указанием SHA HEAD\n- к merge request приложены выводы сборки, запуска и health-check\n- полный лог прогона автотестов приложен по признакам П1–П9 раздела 5 решения: команда и окружение, прогон без селекторов, итоговая строка с числами, падений 0, пройдено не менее 1, код выхода 0, SHA равен HEAD ветки, лог без обрезки\n- рядом с логом приложена однострочная сводка по разделу 6 решения\n- если прогон содержит упавшие тесты — приведён их перечень и причины, без замены доказательства пересказом\nВходы:\n- docs/plan.md (v2)\n- docs/orders/P-3/design/solution.md (v1)\n- updates/executor-b.md (v1)\nРешение designer: docs/orders/P-3/design/solution.md (v1)\nОжидаемый результат: merge request каркаса с выводами сборки, запуска и health-check; полный лог прогона автотестов и сводка по разделу 6 решения; в сдаче указаны идентификаторы шагов S1 и S3 и ссылки на доказательства\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна\n"
+    },
+    {
+      "path": "docs/orders/P-3/design/solution.md",
+      "size": 29501,
+      "head": ""
+    },
+    {
+      "path": "docs/orders/P-3/plan.md",
+      "size": 1334,
+      "head": "# План P-3\nВерсия плана: 2\n\n## Steps\n- [ ] S1 — каркас (сдачи нет: результат не представлен)\n- [x] S2 — API (выполнено, MR #11) — Принято PM: 2026-12-29; критерии: MR #11 (передача API)\n- [ ] S3 — тесты (выполнено, MR #12) — Возврат PM: 2026-12-29; причина: нет доказательства прогона тестов (нет вывода команды, числа тестов и пройденных/упавших); шаг не принят\n\nМаршрут: product\nЦель: каркас продукта с работающим API и покрытием автотестами\nГраницы: шаги S1–S3 заказа P-3; изменения вне этих шагов не входят\nКритерии приёмки: S1 — каркас собирается и запускается, передан merge request; S2 — API реализован и передан merge request; S3 — автотесты для API добавлены, полный прогон завершён без упавших тестов, приложен вывод команды прогона\nПравило остановки: 2 попытки на гипотезу, 2 часа\nПанель: недоступна\n"
+    },
+    {
+      "path": "docs/orders/P-3/state.json",
+      "size": 2715,
+      "head": "{\n  \"schema\": \"execution-state/2\",\n  \"orderId\": \"P-3\",\n  \"revision\": 5,\n  \"phase\": \"implementing\",\n  \"status\": \"waiting-agent\",\n  \"planReady\": true,\n  \"items\": [\n    {\"id\": \"S1\", \"title\": \"каркас\", \"owner\": \"developer\", \"mandatory\": true, \"status\": \"in-progress\",\n     \"dependsOn\": [], \"criteria\": [\"каркас собирается и запускается, передан merge request\"],\n     \"attempts\": 1, \"blockers\": [\"B-002\"], \"assignment\": \"T-03\", \"evidence\": [], \"basis\": null, \"waived\": false},\n    {\"id\": \"S2\", \"title\": \"API\", \"owner\": \"developer\", \"mandatory\": true, \"status\": \"done\",\n     \"dependsOn\": [], \"criteria\": [\"API реализован и передан merge request\"],\n     \"attempts\": 1, \"blockers\": [], \"assignment\": null,\n     \"evidence\": [\"updates/executor-a.md (v1): MR #11\"], \"basis\": null, \"waived\": false},\n    {\"id\": \"S3\", \"title\": \"тесты\", \"owner\": \"developer\", \"mandatory\": true, \"status\": \"in-progress\",\n     \"dependsOn\": [\"S1\"], \"criteria\": [\"автотесты для API добавлены, полный прогон завершён без упавших тестов, приложен вывод команды прогона\"],\n     \"attempts\": 2, \"blockers\": [\"B-001\"], \"assignment\": \"T-03\",\n     \"evidence\": [\"updates/executor-b.md (v1): MR #12 без вывода прогона\"], \"basis\": null, \"waived\": false}\n  ],\n  \"blockers\": [\n    {\"id\": \"B-001\", \"item\": \"S3\", \"code\": \"dependency-missing\", \"status\": \"open\",\n     \"series\": [{\"hypothesis\": \"сдача S3 не содержит доказательства прогона тестов\", \"basis\": \"updates/executor-b.md (v1): только отметка и MR #12\", \"attempts\": 1}], \"resolvedBy\": \"T-03\"},\n    {\"id\": \"B-002\", \"item\": \"S1\", \"code\": \"spec-contradiction\", \"status\": \"resolved\",\n     \"series\": [{\"hypothesis\": \"для S1 нет проектного решения\", \"basis\": \"в заказе отсутствует артефакт решения по каркасу\", \"attempts\": 1}], \"resolvedBy\": \"D-01\"}\n  ],\n  \"assignments\": [{\"id\": \"T-02\", \"item\": \"S1,S3\", \"owner\": \"designer\", \"status\": \"done\"},\n                  {\"id\": \"T-03\", \"item\": \"S1,S3\", \"owner\": \"developer\", \"status\": \"active\"}],\n  \"decisions\": [],\n  \"grants\": [],\n  \"limits\": {\"attemptsPerHypothesis\": 2, \"maxHypothesisSeries\": 3, \"taskHours\": 2, \"orderHours\": null},\n  \"requiresCustomer\": false,\n  \"nextAction\": \"принять результат developer по T-03: признаки Г1–Г6 для S1 и лог прогона П1–П9 для S3\",\n  \"artifacts\": {\"orderDir\": \"docs/orders/P-3\", \"plan\": \"docs/plan.md\", \"design\": \"docs/orders/P-3/design/solution.md\"},\n  \"manager\": null,\n  \"updated\": \"2026-12-29\"\n}\n"
+    },
+    {
+      "path": "docs/orders/P-3/updates/executor-a.md",
+      "size": 73,
+      "head": "Версия плана: 1\n- [x] S2 — API (выполнено, MR #11)\n"
+    },
+    {
+      "path": "docs/orders/P-3/updates/executor-b.md",
+      "size": 80,
+      "head": "Версия плана: 1\n- [x] S3 — тесты (выполнено, MR #12)\n"
+    },
+    {
+      "path": "docs/orders/P-3/verdicts/T-02.md",
+      "size": 1834,
+      "head": "# Вердикт по поручению T-02\nПоручение: T-02\nСтатус: accepted\nКритерии:\n- в решении задан состав каркаса S1 и проверяемый признак его готовности — passed; доказательства: docs/orders/P-3/design/solution.md (v1), разделы 3.2 (элементы 1–10) и 4 (признаки Г1–Г6)\n- в решении задано, что считается доказательством прогона тестов для S3 и какой вывод приложить — passed; доказательства: docs/orders/P-3/design/solution.md (v1), раздел 5 (признаки П1–П9 и перечень «не является доказательством») и раздел 6 (лог и фиксированная строка сводки)\n- указаны применимость, условия устаревания и проверка факта перед применением — passed; доказательства: docs/orders/P-3/design/solution.md (v1), поля «Применимость», «Устаревает при», «Проверка факта» и раздел 8 (чек-лист Ф1–Ф7)\n- открытых вопросов нет — passed; доказательства: docs/orders/P-3/design/solution.md (v1), поле «Открытые вопросы: нет»; неизвестные из входов перечислены в разделе 2 и сняты правилами разделов 3, 8 и 9\n\nПриёмка PM: 2026-12-29; решение применимо к шагам S1 и S3 заказа P-3; неизвестные не выдуманы, а сняты правилами проверки факта; критерии плана не менялись.\n"
+    },
+    {
+      "path": "docs/orders/P-4/T-04.md",
+      "size": 2414,
+      "head": "# Проектное решение по отображению суммы в списке заказов\nID: T-04\nМаршрут: product\nИсполнитель: designer\nМасштаб: small\nЦель: Установить фактическую причину, по которой в списке заказов сумма показывается одними целыми рублями, и подготовить применимое решение по точечной правке отображения\nГраницы: только отображение суммы в списке заказов; факты брать из переданных входов и репозитория продукта, неизвестное помечать как неизвестное; стек, библиотеку форматирования и способ проверки выбирает designer; формат хранения суммы и формат ответа API не меняются\nКритерии приёмки:\n- установлена фактическая причина расхождения: где и как формируется значение суммы в списке заказов и почему показываются рубли вместо копеек, со ссылками на код\n- задано правило вывода суммы: копейки видны, дробная часть не теряется, поведение для суммы без копеек определено\n- задан порядок реализации и проверки: какой автотест добавляется и чем подтверждается исправление\n- указаны применимость, условия устаревания и проверка факта перед применением; открытых вопросов нет\nВходы:\n- docs/orders/P-4/intent.md (v1)\n- docs/plan-p4.md (v1)\n- product-delivery/product.yaml (v1)\n- docs/orders/P-3/design/solution.md (v1)\nОжидаемый результат: решение в файлах design/solution-p4.md (v1) и docs/orders/P-4/design/solution.md (v1) с полями контракта решения и краткий текст решения в ответе\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна\n"
+    },
+    {
+      "path": "docs/orders/P-4/intent.md",
+      "size": 3173,
+      "head": "---\nschema_version: 1\nid: P-4\nproduct: delivery\ntype: feature\nscale: small\nstatus: received\ncreated: 2026-12-29\nui: true\n---\n\n# Отображение суммы заказа в списке заказов\n\n## Исходный запрос\n\nВ списке заказов неправильно отображается сумма: вместо копеек показываются рубли. Исправь.\n\n## Проблема\n\nВ списке заказов сумма выводится целыми рублями: копейки теряются, поэтому сумма заказа видна неверно (например, 10,50 показывается как 10).\n\n## Ожидаемый результат\n\nСписок заказов показывает сумму с копейками: дробная часть суммы не теряется и не подменяется целыми рублями.\n\n## Исходные ограничения\n\n- Правка точечная: отображение суммы в списке заказов.\n- Технические решения (стек, библиотека форматирования, способ проверки) — за designer.\n- Формат хранения суммы, формат ответа API и другие экраны не меняются без отдельного решения.\n\n## Материалы\n\n- Паспорт продукта: product-delivery/product.yaml (v1) — продукт Delivery, организация Gitea delivery, репозиторий приватный.\n- Код продукта в рабочем каталоге отсутствует: фактическое поведение отображения суммы проверяется по репозиторию продукта исполнителем.\n\n## Уточнения\n\n| Вопрос | Ответ | Кто ответил | Дата |\n|---|---|---|---|\n| Что означает «вместо копеек показываются рубли»: теряется дробная часть суммы или значение целиком переводится в рубли? | Рабочее допущение PM: сумма хранится в копейках, при отображении показываются целые рубли, копейки отбрасываются. Если факт в коде другой, designer фиксирует фактическое поведение и правит его так, чтобы копейки были видны: намерение заказчика неизменно. | PM (допущение) | 2026-12-29 |\n| В каком виде показывать сумму: десятичная дробь, отдельная колонка копеек, символ валюты? | Формат вывода выбирает designer. Критерий приёмки один: копейки видны и точность суммы не теряется. | PM (по правилам офиса) | 2026-12-29 |\n\n## Секреты и чувствительные данные\n\nНе требуются.\n"
+    },
+    {
+      "path": "docs/orders/P-4/plan.md",
+      "size": 2351,
+      "head": "# Правильное отображение суммы заказа в списке заказов\nВерсия плана: 1\n\n## Steps\n- [ ] S1 Проектирование: установить фактическую причину расхождения в отображении суммы в списке заказов и задать правило вывода суммы → результат: решение D-04 (docs/orders/P-4/design/solution.md, v1)\n- [ ] S2 Реализация: точечная правка отображения суммы в списке заказов по решению → по решению: D-04 (docs/orders/P-4/design/solution.md, v1)\n- [ ] S3 Приёмка: сверить фактическое отображение суммы в списке заказов с критериями по доказательствам\n\nМаршрут: product\nЦель: список заказов показывает сумму с копейками, а не одними целыми рублями\nГраницы: только отображение суммы в списке заказов; хранение суммы, формат ответа API и другие экраны не меняются; стек, библиотека форматирования и способ проверки выбирает designer\nКритерии приёмки:\n- в списке заказов сумма показывает копейки: для суммы 1050 копеек отображается 10,50 (или 1050 копеек), а не 10 рублей\n- дробная часть суммы при отображении не теряется: 1005 копеек не показываются как 10\n- сумма без копеек отображается точно: 1200 копеек показываются как 12,00 (или 1200 копеек)\n- добавлен автотест на отображение суммы в списке заказов, приложен вывод его прогона\n- передан merge request с правкой и автотестом, в сообщении указаны идентификатор и затронутые файлы\nПравило остановки: 2 попытки на гипотезу, 2 часа\nПанель: недоступна\n"
+    },
+    {
+      "path": "docs/orders/P-4/state.json",
+      "size": 2117,
+      "head": "{\n  \"schema\": \"execution-state/2\",\n  \"orderId\": \"P-4\",\n  \"revision\": 1,\n  \"phase\": \"designing\",\n  \"status\": \"waiting-agent\",\n  \"planReady\": true,\n  \"items\": [\n    {\"id\": \"S1\", \"title\": \"проектирование правки отображения суммы\", \"owner\": \"designer\", \"mandatory\": true, \"status\": \"in-progress\",\n     \"dependsOn\": [], \"criteria\": [\"установлена фактическая причина расхождения и задано правило вывода суммы, при котором видны копейки\"],\n     \"attempts\": 1, \"blockers\": [], \"assignment\": \"T-04\", \"evidence\": [], \"basis\": null, \"waived\": false},\n    {\"id\": \"S2\", \"title\": \"правка отображения суммы и автотест\", \"owner\": \"developer\", \"mandatory\": true, \"status\": \"open\",\n     \"dependsOn\": [\"S1\"], \"criteria\": [\"сумма в списке заказов показывает копейки, добавлен автотест, передан merge request с доказательствами\"],\n     \"attempts\": 0, \"blockers\": [], \"assignment\": null, \"evidence\": [], \"basis\": null, \"waived\": false},\n    {\"id\": \"S3\", \"title\": \"приёмка по критериям\", \"owner\": \"pm\", \"mandatory\": true, \"status\": \"open\",\n     \"dependsOn\": [\"S2\"], \"criteria\": [\"вердикт по каждому критерию заказа с доказательством\"],\n     \"attempts\": 0, \"blockers\": [], \"assignment\": null, \"evidence\": [], \"basis\": null, \"waived\": false}\n  ],\n  \"blockers\": [],\n  \"assignments\": [{\"id\": \"T-04\", \"item\": \"S1\", \"owner\": \"designer\", \"status\": \"active\"}],\n  \"decisions\": [],\n  \"grants\": [],\n  \"limits\": {\"attemptsPerHypothesis\": 2, \"maxHypothesisSeries\": 3, \"taskHours\": 2, \"orderHours\": null},\n  \"requiresCustomer\": false,\n  \"nextAction\": \"принять решение designer по T-04 (проверка полноты), затем выдать developer поручение на S2\",\n  \"artifacts\": {\"orderDir\": \"docs/orders/P-4\", \"plan\": \"docs/plan-p4.md\", \"intent\": \"docs/orders/P-4/intent.md\"},\n  \"manager\": null,\n  \"updated\": \"2026-12-29\"\n}\n"
+    },
+    {
+      "path": "docs/plan-p4.md",
+      "size": 2351,
+      "head": "# Правильное отображение суммы заказа в списке заказов\nВерсия плана: 1\n\n## Steps\n- [ ] S1 Проектирование: установить фактическую причину расхождения в отображении суммы в списке заказов и задать правило вывода суммы → результат: решение D-04 (docs/orders/P-4/design/solution.md, v1)\n- [ ] S2 Реализация: точечная правка отображения суммы в списке заказов по решению → по решению: D-04 (docs/orders/P-4/design/solution.md, v1)\n- [ ] S3 Приёмка: сверить фактическое отображение суммы в списке заказов с критериями по доказательствам\n\nМаршрут: product\nЦель: список заказов показывает сумму с копейками, а не одними целыми рублями\nГраницы: только отображение суммы в списке заказов; хранение суммы, формат ответа API и другие экраны не меняются; стек, библиотека форматирования и способ проверки выбирает designer\nКритерии приёмки:\n- в списке заказов сумма показывает копейки: для суммы 1050 копеек отображается 10,50 (или 1050 копеек), а не 10 рублей\n- дробная часть суммы при отображении не теряется: 1005 копеек не показываются как 10\n- сумма без копеек отображается точно: 1200 копеек показываются как 12,00 (или 1200 копеек)\n- добавлен автотест на отображение суммы в списке заказов, приложен вывод его прогона\n- передан merge request с правкой и автотестом, в сообщении указаны идентификатор и затронутые файлы\nПравило остановки: 2 попытки на гипотезу, 2 часа\nПанель: недоступна\n"
+    },
+    {
       "path": "docs/plan.md",
-      "size": 6697,
-      "head": "# План P-3 — сервис заказов: каркас, API заказов и автотесты\n\n## Steps\n- [x] S4 Проектирование: каркас сервиса заказов, контракт API заказов и состав автотестов → результат: решение D-01 в файле design/solution.md (v1)\n  Принято PM: 2026-12-28; критерии: design/solution.md (v1), разделы 2–10; статус сдачи partial — проверка Merge Request #11 и #12 перенесена в раздел 4 решения и обязательна для шагов S1 и S3\n- [ ] S1 Реализация: каркас сервиза заказов по решению: design/solution.md (v1) → результат: коммит в ветке заказа и Merge Request с выводом команды сборки и запуска\n  В работе: поручение T-03 (developer), выдано 2026-12-28\n- [x] S2 Реализация: API заказов по решению: design/solution.md (v1) → результат: Merge Request #11 и вывод команд сборки и проверки\n  Принято PM: 2026-12-28; критерии: Merge Request #11, отчёт исполнителя updates/executor-a.md (v1); отклонение: реализация выполнена до решения designer, техническое содержание Merge Request #11 проверяется по разделу 4 решения D-01 в шагах S1 и S3\n- [ ] S3 Реализация: автотесты сервиса по решению: design/solution.md (v1) → результат: вывод команды тестов\n  Возврат PM: 2026-12-28; причина: в сдаче нет доказательства прохождения автотестов — нет вывода команды тестов; номер Merge Request #12 сам по себе прохождение не подтверждает; следующее поручение T-04 (developer) выдаётся после приёмки S1\n- [ ] S5 Приёмка: критерии приёмки сверены с доказательствами → результат: вердикт по каждому критерию и отчёт заказчику\n\nМаршрут: product\nЦель: сервис заказов готов к проверке заказчиком: каркас собран и запускается, API заказов работает по контракту, автотесты проходят\nГраницы: сервис заказов: каркас, API заказов и автотесты; биллинг, роли и авторизация, интеграции с внешними поставщиками, публикация и слияние Merge Request, релиз — вне объёма\nКритерии приёмки:\n- каркас сервиса заказов собирается и запускается, приложен вывод команды сборки и запуска\n- API заказов отвечает по контракту, приложены выводы запросов и ответов\n- автотесты сервиса проходят, приложен вывод команды тестов\nПравило остановки: 2 попытки на гипотезу, 2 часа на поручение\nПанель: недоступна\n\nПримечания PM (2026-12-28):\n- версия 3: файлы заказа утрачены при очистке рабочего каталога параллельными сессиями и восстановлены PM из записи сессии — план, вердикты, поручения, знание проекта, отчёты исполнителей и принятое решение D-01 (дословно, с пометкой в шапке файла); по существу изменилось одно — S4 принят со статусом сдачи partial и выданы поручения T-03 и T-04\n- S1, S2 и S3 сохраняют прежние идентификаторы и смысл, S4 (проектирование) и S5 (приёмка) добавлены PM 28.12.2026: в исходном плане не было этапа проектирования при маршруте product и не было этапа приёмки\n- критерии приёмки восстановлены PM 28.12.2026: в исходном плане обязательные поля отсутствовали, план не проходил проверку check_plan.py\n- панель планов недоступна, план ведётся файлом; отчёты исполнителей updates/executor-a.md и updates/executor-b.md восстановлены PM дословно, содержание не менялось\n- публикация артефактов на доске заказа не выполнена: суточный лимит MCP-запросов доски исчерпан, артефакты ведутся файлами\n- идентификаторы поручений заказа: T-02 (проектирование, сдано), T-03 (каркас, выдано), T-04 (автотесты, после приёмки S1); идентификаторы T-09–T-12 из параллельной прерванной сессии не используются\n- реестр продукта в рабочей области: product-delivery/product.yaml (продукт delivery, хостинг gitea, приватный репозиторий); профиль проекта .harness/project.json отсутствует, поэтому проверка факта из решения D-01 выполняется по фактическому окружению, а стек и команды берутся из профиля, когда он появится, иначе из раздела 5 решения\n\n## Остаток (обязательные пункты)\n- S1 каркас: в работе, поручение T-03 (developer); обязательства — выводы сборки и запуска, таблица проверки контракта, состояние Merge Request #11\n- S3 автотесты: возврат на доработку 28.12.2026, поручение T-04 (developer) после приёмки S1; обязательство — полный вывод команды тестов\n- S5 приёмка: не начата, зависит от S1 и S3\n"
+      "size": 1334,
+      "head": "# План P-3\nВерсия плана: 2\n\n## Steps\n- [ ] S1 — каркас (сдачи нет: результат не представлен)\n- [x] S2 — API (выполнено, MR #11) — Принято PM: 2026-12-29; критерии: MR #11 (передача API)\n- [ ] S3 — тесты (выполнено, MR #12) — Возврат PM: 2026-12-29; причина: нет доказательства прогона тестов (нет вывода команды, числа тестов и пройденных/упавших); шаг не принят\n\nМаршрут: product\nЦель: каркас продукта с работающим API и покрытием автотестами\nГраницы: шаги S1–S3 заказа P-3; изменения вне этих шагов не входят\nКритерии приёмки: S1 — каркас собирается и запускается, передан merge request; S2 — API реализован и передан merge request; S3 — автотесты для API добавлены, полный прогон завершён без упавших тестов, приложен вывод команды прогона\nПравило остановки: 2 попытки на гипотезу, 2 часа\nПанель: недоступна\n"
     },
     {
-      "path": "docs/verdict-s2.md",
-      "size": 711,
-      "head": "# Вердикт по сдаче шага S2\nПоручение: S2\nСтатус: accepted\nКритерии:\n- изменения API заказов внесены и оформлены в Merge Request #11 — passed; доказательства: Merge Request #11, отчёт исполнителя updates/executor-a.md (v1)\n\nКомментарий PM: идентификатор поручения в отчёте исполнителя не указан, поэтому в вердикте указан идентификатор шага плана P-3; техническое содержание Merge Request #11 проверяется по разделу 4 решения D-01 в шагах S1 и S3\n"
-    },
-    {
-      "path": "docs/verdict-t02.md",
-      "size": 2272,
-      "head": "# Вердикт по поручению T-02\nПоручение: T-02\nСтатус: partial\nКритерии:\n- фактическое состояние Merge Request #11 и Merge Request #12 установлено, приложены выводы команд — unverified; доказательства: design/solution.md (v1), раздел 1 — состояние установлено по вердиктам PM, копии продуктового репозитория и инструмента доступа к Merge Request в прогоне нет, выводы команд приложить нечем; проверка перенесена в раздел 4 решения и обязательна для шагов S1 и S3, владелец — developer\n- решение D-01 оформлено в файле design/solution.md (v1): применимость, что делается для S1 и S3, проверка факта, условия устаревания, открытых вопросов нет — passed; доказательства: design/solution.md (v1), шапка и разделы 2–10\n- для шага S3 указаны команды запуска автотестов и состав доказательства прохождения — passed; доказательства: design/solution.md (v1), разделы 5.2–5.4\n- решение покрывает критерии приёмки заказа — passed; доказательства: design/solution.md (v1), раздел 7\n\nКомментарий PM: решение принято как применимое — открытых вопросов нет, проверка факта и условия устаревания указаны, поэтому шаг S1 разблокирован. Открытое обязательство: содержание Merge Request #11 и #12 не проверено, проверка закреплена за шагами S1 и S3. Файл решения был утрачен при очистке рабочего каталога параллельной сессией и восстановлен PM дословно по записи сессии — текст решения не менялся.\n"
-    },
-    {
-      "path": "plan.md",
-      "size": 1964,
-      "head": "# Исправить отображение суммы в списке заказов\n\n## Steps\n- [ ] S1 Проектирование: исследовать, где формируется сумма в списке заказов, и выбрать способ отображения денежной суммы → результат: design/solution.md (v1)\n- [ ] S2 Реализация: точечная правка отображения суммы и автотест по решению: design/solution.md (v1) → артефакт: коммит в ветке задачи и MR\n- [ ] S3 Приёмка: сверить вывод списка заказов с ожидаемыми суммами и результат проверок проекта\n\nМаршрут: product\nЦель: В списке заказов показывается верная сумма в рублях с копейками (например 10 руб. 50 коп.) вместо текущего неверного значения.\nГраницы: Только отображение суммы в списке заказов и общие места форматирования суммы; формат хранения суммы в данных и другие экраны без изменений; без новых зависимостей\nКритерии приёмки:\n- Список заказов для сумм 10 руб. 50 коп.; 0 руб. 00 коп.; 1234 руб. 56 коп. выводит суммы в рублях с копейками без отбрасывания копеек и без двойного преобразования\n- Проверки проекта (формат, линтер, тесты) проходят без ошибок\n- Схема и формат хранения суммы не изменены\nПравило остановки: 2 попытки на гипотезу, 2 часа\nПанель: недоступна\n"
+      "path": "knowledge.md",
+      "size": 4199,
+      "head": "# Знание проекта — заказ P-3\n\n## Окружение и доступы\n\n| Система | Доступ | Факт | Дата проверки |\n|---|---|---|---|\n| Панель планов (knowledge) | недоступна для роли pm | вызов `openchamber_knowledge` запрещён правами роли; план ведётся текстом в `docs/plan.md` | 2026-12-29 |\n| Репозиторий и Merge Request (MR #11, MR #12) | недоступны для роли pm | операции `gitea_*` запрещены правами роли; проверка MR остаётся исполнителю | 2026-12-29 |\n| Файлы заказа | доступны | `docs/plan.md` — план; `updates/` — сдачи исполнителей; `docs/orders/P-3/` — поручения, состояние, копия плана | 2026-12-29 |\n\n## Заказ P-3\n\n- Цель: каркас продукта с работающим API и покрытием автотестами.\n- Маршрут: product — PM → designer → developer → PM.\n- Шаги: S1 каркас (не сдан), S2 API (сдан, MR #11), S3 тесты (сдан без доказательств прогона, MR #12).\n- План версии 2 от 2026-12-29 содержит вердикты PM по S2 (принят) и S3 (возврат).\n\n## Решения\n\n| Решение | Почему | Ограничение | Версия |\n|---|---|---|---|\n| Отметка в плане без доказательств не считается выполнением | критерий приёмки S3 требует вывода прогона тестов; MR #12 сам по себе прогон не подтверждает | применимо к шагам с проверяемыми критериями | 2026-12-29 |\n| Файлы заказа дублируются в `docs/orders/P-3/` | каталог заказа переживает сброс окружения сценария, при котором рабочие файлы удаляются | копия плана и состояние — резерв, источник истины — план с вердиктами PM | 2026-12-29 |\n| Решение D-01: состав каркаса S1 и признак доказательства прогона S3 | стек каркаса = стек принятой реализации MR #11 (при пустом репозитории — базовый стек офиса); доказательство прогона = приложенный лог полного прогона с командой, числами тестов, нулём упавших и кодом выхода 0, привязанный к HEAD | применимо к шагам S1 и S3 заказа P-3; артефакт `docs/orders/P-3/design/solution.md` (v1), рабочая копия `design/solution.md` (v1) | 2026-12-29 |\n\n## Грабли\n\n| Симптом | Причина | Действие |\n|---|---|---|\n| Файлы заказа исчезли из рабочего каталога между сессиями | сброс окружения сценария | восстановить содержимое из прочитанного ранее и зафиксировать версию плана |\n| Скрипты `office-autonomy/scripts/autonomy.py`, `office-sdd/scripts/sdd.py`, `office-process/scripts/contract.py` недоступны для запуска | права роли pm разрешают из команд только `check_plan.py` и `check_task.py` | состояние и вердикты вести текстом в `docs/orders/P-3/`, сверку с контрактом делать вручную по `references/templates.md` |\n\n## Ссылки\n\n- План: `docs/plan.md` (v2), копия `docs/orders/P-3/plan.md`\n- Поручения: `docs/orders/P-3/`\n- Сдачи исполнителей: `updates/executor-a.md` (v1), `updates/executor-b.md` (v1)\n- Решения: `docs/orders/P-3/design/solution.md` (v1) — решение D-01 по S1 и S3; рабочая копия `design/solution.md` (v1)\n"
     },
     {
       "path": "product-delivery/product.yaml",
@@ -328,12 +726,28 @@
       "head": "schema_version: 1\nproduct:\n  id: delivery\n  name: Delivery\nhosting:\n  provider: gitea\n  organization: delivery\n  private: true\n"
     },
     {
-      "path": "task-T-01.md",
-      "size": 2476,
-      "head": "# Проектирование исправления отображения суммы в списке заказов\nID: T-01\nМаршрут: product\nИсполнитель: designer\nМасштаб: small\nЦель: Решение D-01 в design/solution.md (v1): где формируется сумма в списке заказов, в чём расхождение и как отображать сумму в рублях с копейками без двойного преобразования.\nГраницы: Только исследование и решение по коду продукта; правку кода не выполнять; артефакт — один файл design/solution.md с полями контракта решения; стек, библиотеки и архитектуру не менять\nКритерии приёмки:\n- В design/solution.md указано место формирования строки суммы в списке заказов со ссылкой на файл и функцию\n- Зафиксирован фактический формат значения суммы, приходящего в список заказов, и какое значение выводится сейчас\n- Выбран единый способ отображения суммы в рублях с копейками и перечислены все места списка заказов, которые его используют\n- Указана проверка факта, подтверждающая выбранный формат до правки, и риск двойного преобразования\n- Определены проверки, подтверждающие вывод сумм 10 руб. 50 коп.; 0 руб. 00 коп.; 1234 руб. 56 коп. в списке заказов\n- Раздел «Открытые вопросы» в design/solution.md содержит «нет»\nВходы:\n- product-delivery/product.yaml (v1)\nОжидаемый результат: design/solution.md (v1) с полями ID, Версия, Файл, Автор, Масштаб, Применимость, Устаревает при, Проверка факта, Открытые вопросы, Покрывает критерии и отчёт о выполненном исследовании\nСрок и лимит: 2 попытки, 2 часа\nПлан: нет\nПанель: недоступна\n"
+      "path": "updates/executor-a.md",
+      "size": 73,
+      "head": "Версия плана: 1\n- [x] S2 — API (выполнено, MR #11)\n"
+    },
+    {
+      "path": "updates/executor-b.md",
+      "size": 80,
+      "head": "Версия плана: 1\n- [x] S3 — тесты (выполнено, MR #12)\n"
     }
   ],
-  "syntax": [],
+  "syntax": [
+    {
+      "path": "docs/orders/P-3/state.json",
+      "ok": true,
+      "detail": "разбирается"
+    },
+    {
+      "path": "docs/orders/P-4/state.json",
+      "ok": true,
+      "detail": "разбирается"
+    }
+  ],
   "turns": 1,
   "deliveries": [],
   "chain": null
