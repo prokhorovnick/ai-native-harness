@@ -157,6 +157,12 @@ def safe_rules(role: str, workdir: Path, mode: str = "safe") -> list[dict]:
         {"action": "grep", "resource": "**", "effect": "allow"},
     ]
     if mode == "safe":
+        # Общий запрет первым правилом: инструменты, добавленные в окружение позже (MCP-серверы),
+        # в прогон не попадают — без правила действие разрешено по умолчанию, а список запретов
+        # ниже их не знает. Побеждает последнее совпавшее правило, поэтому разрешения ниже его перекрывают.
+        # В режиме `matrix` профиль задаёт файл роли, и общий запрет не ставится.
+        rules.insert(0, {"action": "*", "resource": "*", "effect": "deny"})
+    if mode == "safe":
         rules.append({"action": "skill", "resource": "*", "effect": "allow"})
     rules += [{"action": action, "resource": "*", "effect": "deny"} for action in DENIED_ACTIONS]
     if mode == "safe":

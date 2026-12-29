@@ -77,6 +77,12 @@ class SafeRulesTest(unittest.TestCase):
             self.assertEqual(allowed(rules, "openchamber_knowledge"), [])
             self.assertEqual(allowed(rules, "openchamber_secret"), [])
 
+    def test_safe_mode_denies_unknown_tools_first(self):
+        catch_all = {"action": "*", "resource": "*", "effect": "deny"}
+        for role in ("pm", "designer", "developer", "methodologist", "meta", "monitoring", "reverse-engineer"):
+            self.assertEqual(runner.safe_rules(role, self.workdir, "safe")[0], catch_all, role)
+        self.assertNotEqual(runner.safe_rules("pm", self.workdir, "matrix")[0], catch_all)
+
     def test_checker_shell_is_absolute_and_role_scoped(self):
         rules = runner.safe_rules("pm", self.workdir, "safe")
         shells = allowed(rules, "shell")
