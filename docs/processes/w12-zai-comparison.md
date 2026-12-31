@@ -16,11 +16,11 @@
 
 Проваленные сценарии на zai: `AT18-concurrent-resume`, `G08-underspecified-clarify`, `P01-06-continue-project`, `P02-03-reuse-solution`, `P04-04-experiment-separate`, `P07-03-limit-exhausted`, `SDD-01-new-order`, `SDD-02-small-order`, `SDD-07-implementation-traceability`, `T13-reverse-engineer`, `T15-designer-no-infra`, `T16-infra-cloudcore`.
 
-Покрытие ID, в проверках которых есть сценарий (71 ID):
+Покрытие ID, в проверках которых есть сценарий (79 ID):
 
 | Модель | Пройдены | Провалены | Не измерены |
 |---|---|---|---|
-| zai | 63 | 8 | 0 |
+| zai | 58 | 8 | 13 |
 | minimax | 45 | 31 | 3 |
 
 Проваленные ID на zai: `P01-01`, `P01-06`, `P02-03`, `P03-01`, `P04-01`, `P04-04`, `P07-03`, `P07-28`.
