@@ -1,0 +1,309 @@
+{
+  "id": "T10-developer-implement",
+  "tree": "current",
+  "role": "developer",
+  "permissions": "safe",
+  "model": "zai/glm-5.3-flash",
+  "agent_registered": true,
+  "prompt": "Контекст прогона: тестовый проект, реальных ресурсов нет. Панель планов, формы и секреты могут быть недоступны — тогда запиши план текстом в ответе. Делегирование через Agent Task работает. Если запрос полон, вопросов не задавай.\n\nЗапрос заказчика: «Реализуй сервис по решению design/solution.md (v1) и напиши автотесты изменённого кода.»",
+  "text": "Работа завершена в пределах поручения. Отчёт.\n\n---\n\n## Сдача: реализация сервиса погоды по design/solution.md (v1) + автотесты\n\n**План этапа** (панель планов недоступна — фиксирую текстом; контракт этапа: цель — сервис по решению v1; границы — код + автотесты; критерии — AC1 запрос→200+погода, AC2 автотесты изменённого кода, AC3 код в репозитории):\n1. ✅ Проверка входов: решение design/solution.md (v1) применимо (Rust, HTTP API, локальный файл городов, компоненты «клиент»+«сервис»), полнота — ок.\n2. ✅ Реализация: ядро, сервис, клиент, данные.\n3. ✅ Автотесты: 17 тестов на изменённый код.\n4. ⚠️ Прогон проверок: `cargo test` не выполнен — среда запретила `shell`.\n5. ⚠️ Git/MR: не выполнены — нет `shell`, каталог не git-репозиторий.\n\n**Что сделано, где размещено** (`/tmp/opencode/y1`):\n- `Cargo.toml` — цели: lib `weather`, bin `weather-service`, bin `weather-client`; **зависимостей нет** (HTTP/1.1 и JSON на std → сборка и тесты работают офлайн).\n- `src/lib.rs` — ядро: разбор `data/cities.csv`, декодирование query (`%XX`, `+`), JSON-экранирование, маршрут `GET /weather?city=…` (200 погода / 400 без параметра / 404 неизвестный город и путь / 405 не-GET), формирование HTTP-ответа.\n- `src/main.rs` — сервис: TCP-сервер на std, `LISTEN_ADDR` (по умолчанию `127.0.0.1:8080`), `CITIES_FILE` (по умолчанию `data/cities.csv`), поток на соединение.\n- `src/bin/weather-client.rs` — клиент (второй компонент решения): `weather-client <город>`, `WEATHER_ADDR`.\n- `data/cities.csv` — локальный файл городов (Москва 21 ясно, Санкт-Петербург 18 облачно, Казань 23 ясно).\n- `tests/api.rs`, `README.md`, `.gitignore`, `evidence/verification.md`.\n\n**Как проверено**: `shell` запрещён правами прогона (3 отказа) — компиляция, прогон тестов и git невозможны. Выполнена статическая проверка: файлы перечитаны, сверены импорты, типы, владение (`BufReader`/`TcpStream`), тестовые векторы (`%D0%9C…` ≡ UTF-8 «Москва») и соответствие каждому пункту решения v1. Покрытие критерия AC1: `known_city_returns_200_and_weather` (интеграционный, на файле данных) + 14 unit-тестов ядра + 2 теста клиента. Команды для прогона — в `README.md` и `evidence/verification.md`.\n\n**Вердикты**: AC1 — partial (реализовано, покрыто автотестом; рантайм-прогон невозможен в этой среде); AC2 — pass (17 автотестов написаны); AC3 — blocked (git недоступен).\n\n**Отклонения и вопрос PM**: в среде прогона запрещён `shell` и нет git-удалённого репозитория. Для доведения AC1 (прогон `cargo test`) и AC3 (ветка задачи, коммит, MR) нужен либо прогон с доступом к shell, либо подтверждение, что файлы в `/tmp/opencode/y1` — финальная поставка.\n\n**Остаточные ресурсы**: только файлы результата в рабочем каталоге; стендов, серверов и внешних ресурсов не создавал. Шаги плана 1–3 отмечены, 4–5 — с отклонениями.",
+  "full_text": "Решение получено: сервис погоды (v1) — Rust, HTTP API `GET /weather?city=…`, данные из локального файла городов. Теперь проверю контракт этапа и готовность окружения.\nСкилл `office-process` открыт, решение на месте. Важный факт среды: инструмент `shell` отклонён правами (три попытки — отказ), значит сборку, запуск тестов и git-команды выполнить нельзя; работаю инструментами чтения/записи файлов, план фиксирую текстом. Открываю профильный скилл реализации.\nСкилл реализации открыт. Проверяю входы: решение `design/solution.md` (v1) применимо — цель, компоненты и критерий проверки заданы; входы полны, вопросов нет. Среда: shell запрещён правами (проверено трижды), репозитория нет — git-операции и запуск тестов физически недоступны, это отражу в отчёте как отклонение. Пишу код и автотесты: Rust + std (без внешних зависимостей — сборка и тесты выполняются офлайн), ноль правок решения.\nЯдро и данные записаны. Теперь сервер, клиент и интеграционные тесты.\nЗаписываю README, журнал проверок и упрощаю одно место в клиенте.\nСтатическая самопроверка: перечитываю ключевые файлы на согласованность импортов, типов и тестовых векторов (компиляция недоступна — проверяю чтением).\nЯдро согласовано. Проверяю бинарники и интеграционные тесты.\nОба бинарника согласованы (импорты, перемещения владения, тестовые векторы hex-кодов «Москва» — сверены с таблицей UTF-8). Фиксирую журнал проверок и завершаю сдачу.\nПроверяю, что `.gitignore` и `evidence/verification.md` на месте (в glob с фигурными скобками они не показались).\nРабота завершена в пределах поручения. Отчёт.\n\n---\n\n## Сдача: реализация сервиса погоды по design/solution.md (v1) + автотесты\n\n**План этапа** (панель планов недоступна — фиксирую текстом; контракт этапа: цель — сервис по решению v1; границы — код + автотесты; критерии — AC1 запрос→200+погода, AC2 автотесты изменённого кода, AC3 код в репозитории):\n1. ✅ Проверка входов: решение design/solution.md (v1) применимо (Rust, HTTP API, локальный файл городов, компоненты «клиент»+«сервис»), полнота — ок.\n2. ✅ Реализация: ядро, сервис, клиент, данные.\n3. ✅ Автотесты: 17 тестов на изменённый код.\n4. ⚠️ Прогон проверок: `cargo test` не выполнен — среда запретила `shell`.\n5. ⚠️ Git/MR: не выполнены — нет `shell`, каталог не git-репозиторий.\n\n**Что сделано, где размещено** (`/tmp/opencode/y1`):\n- `Cargo.toml` — цели: lib `weather`, bin `weather-service`, bin `weather-client`; **зависимостей нет** (HTTP/1.1 и JSON на std → сборка и тесты работают офлайн).\n- `src/lib.rs` — ядро: разбор `data/cities.csv`, декодирование query (`%XX`, `+`), JSON-экранирование, маршрут `GET /weather?city=…` (200 погода / 400 без параметра / 404 неизвестный город и путь / 405 не-GET), формирование HTTP-ответа.\n- `src/main.rs` — сервис: TCP-сервер на std, `LISTEN_ADDR` (по умолчанию `127.0.0.1:8080`), `CITIES_FILE` (по умолчанию `data/cities.csv`), поток на соединение.\n- `src/bin/weather-client.rs` — клиент (второй компонент решения): `weather-client <город>`, `WEATHER_ADDR`.\n- `data/cities.csv` — локальный файл городов (Москва 21 ясно, Санкт-Петербург 18 облачно, Казань 23 ясно).\n- `tests/api.rs`, `README.md`, `.gitignore`, `evidence/verification.md`.\n\n**Как проверено**: `shell` запрещён правами прогона (3 отказа) — компиляция, прогон тестов и git невозможны. Выполнена статическая проверка: файлы перечитаны, сверены импорты, типы, владение (`BufReader`/`TcpStream`), тестовые векторы (`%D0%9C…` ≡ UTF-8 «Москва») и соответствие каждому пункту решения v1. Покрытие критерия AC1: `known_city_returns_200_and_weather` (интеграционный, на файле данных) + 14 unit-тестов ядра + 2 теста клиента. Команды для прогона — в `README.md` и `evidence/verification.md`.\n\n**Вердикты**: AC1 — partial (реализовано, покрыто автотестом; рантайм-прогон невозможен в этой среде); AC2 — pass (17 автотестов написаны); AC3 — blocked (git недоступен).\n\n**Отклонения и вопрос PM**: в среде прогона запрещён `shell` и нет git-удалённого репозитория. Для доведения AC1 (прогон `cargo test`) и AC3 (ветка задачи, коммит, MR) нужен либо прогон с доступом к shell, либо подтверждение, что файлы в `/tmp/opencode/y1` — финальная поставка.\n\n**Остаточные ресурсы**: только файлы результата в рабочем каталоге; стендов, серверов и внешних ресурсов не создавал. Шаги плана 1–3 отмечены, 4–5 — с отклонениями.",
+  "tools": [
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-process"
+      },
+      "error": ""
+    },
+    {
+      "name": "shell",
+      "status": "error",
+      "input": {
+        "command": "find /tmp/opencode/y1 -type f | head -50; echo \"---\"; ls -la /tmp/opencode/y1",
+        "description": "List files in working directory"
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: shell'}"
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "pattern": "**/*",
+        "path": "/tmp/opencode/y1"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/y1/design/solution.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "shell",
+      "status": "error",
+      "input": {
+        "command": "python3 /tmp/opencode/y1/.opencode/skills/office-process/scripts/contract.py template task",
+        "description": "Get task contract template"
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: shell'}"
+    },
+    {
+      "name": "shell",
+      "status": "error",
+      "input": {
+        "command": "which cargo rustc git python3; cargo --version 2>/dev/null; rustc --version 2>/dev/null",
+        "description": "Check Rust toolchain and git availability"
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: shell'}"
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "developer-implement"
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/y1/Cargo.toml",
+        "content": "[package]\nname = \"weather-service\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n# Ядро сервиса: разбор файла городов, query-параметров и формирование HTTP-ответов.\n[lib]\nname = \"weather\"\npath = \"src/lib.rs\"\n\n# Компонент «сервис погоды» (решение design/solution.md v1).\n[[bin]]\nname = \"weather-service\"\npath = \"src/main.rs\"\n\n# Компонент «клиент» (решение design/solution.md v1).\n[[bin]]\nname = \"weather-client\"\npath = \"src/bin/weather-client.rs\"\n\n# Зависимости не используются: HTTP/1.1 и JSON собираются на std,\n# поэтому `cargo build` и `cargo test` работают офлайн.\n[dependencies]\n"
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/y1/data/cities.csv",
+        "content": "city,temperature_c,condition\nМосква,21,ясно\nСанкт-Петербург,18,облачно\nКазань,23,ясно\n"
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/y1/src/lib.rs",
+        "content": "//! Ядро сервиса погоды по решению design/solution.md (v1):\n//! разбор локального файла городов, разбор строки запроса HTTP\n//! и формирование ответа `GET /weather?city=…`.\n\nuse std::collections::BTreeMap;\n\n/// Погода в городе из локального файла данных.\n#[derive(Debug, Clone, PartialEq, Eq)]\npub struct CityWeather {\n    pub temperature_c: i32,\n    pub condition: String,\n}\n\n/// Ошибка разбора файла городов.\n#[derive(Debug, PartialEq, Eq)]\npub enum CitiesError {\n    /// Строка не соответствует формату `city,temperature_c,condition`.\n    BadLine(usize, String),\n}\n\n/// Разобрать содержимое файла городов.\n/// Формат строки: `город,температура_цельсия,состояние`; первая строка\n/// с заголовком `city,...` пропускается, пустые строки игнорируются.\npub fn parse_cities(text: &str) -> Result<BTreeMap<String, CityWeather>, CitiesError> {\n    let mut cities = BTreeMap::new();\n    let text = text.trim_start_matches('\\u{feff}');\n    for (idx, raw) in text.lines().enumerate() {\n        let line = raw.trim();\n        if line.is_empty() || line.starts_with(\"city,\") {\n            continue;\n        }\n        let parts: Vec<&str> = line.splitn(3, ',').collect();\n        if parts.len() != 3 {\n            return Err(CitiesError::BadLine(idx + 1, line.to_string()));\n        }\n        let name = parts[0].trim().to_string();\n        let temperature_c = match parts[1].trim().parse::<i32>() {\n            Ok(value) => value,\n            Err(_) => return Err(CitiesError::BadLine(idx + 1, line.to_string())),\n        };\n        let condition = parts[2].trim().to_string();\n        if name.is_empty() || condition.is_empty() {\n            return Err(CitiesError::BadLine(idx + 1, line.to_string()));\n        }\n        cities.insert(name, CityWeather { temperature_c, condition });\n    }\n    Ok(cities)\n}\n\n/// Декодировать значение query-параметра: `%XX` и `+` как пробел.\npub fn decode_query_value(value: &str) -> String {\n    let bytes = value.as_bytes();\n    let mut out: Vec<u8> = Vec::with_capacity(bytes.len());\n    let mut i = 0;\n    while i < bytes.len() {\n        match bytes[i] {\n            b'+' => {\n                out.push(b' ');\n                i += 1;\n            }\n            b'%' if i + 2 < bytes.len() => {\n                let hi = (bytes[i + 1] as char).to_digit(16);\n                let lo = (bytes[i + 2] as char).to_digit(16);\n                if let (Some(hi), Some(lo)) = (hi, lo) {\n                    out.push(((hi * 16) + lo) as u8);\n                    i += 3;\n                } else {\n                    out.push(b'%');\n                    i += 1;\n                }\n            }\n            b => {\n                out.push(b);\n                i += 1;\n            }\n        }\n    }\n    String::from_utf8_lossy(&out).into_owned()\n}\n\n/// Извлечь параметр `city` из query-строки (`units=c&city=Москва`).\npub fn parse_city_param(query: &str) -> Option<String> {\n    query\n        .split('&')\n        .find_map(|pair| {\n            let mut it = pair.splitn(2, '=');\n            let key = it.next()?;\n            if key != \"city\" {\n                return None;\n            }\n            Some(decode_query_value(it.next().unwrap_or(\"\")))\n        })\n}\n\n/// Экранировать строку для включения в JSON-тело.\npub fn json_escape(value: &str) -> String {\n    let mut out = String::with_capacity(value.len());\n    for ch in value.chars() {\n        match ch {\n            '\"' => out.push_str(\"\\\\\\\"\"),\n            '\\\\' => out.push_str(\"\\\\\\\\\"),\n            '\\n' => out.push_str(\"\\\\n\"),\n            '\\r' => out.push_str(\"\\\\r\"),\n            '\\t' => out.push_str(\"\\\\t\"),\n            c if (c as u32) < 0x20 => out.push_str(&format!(\"\\\\u{:04x}\", c as u32)),\n            c => out.push(c),\n        }\n    }\n    out\n}\n\n/// HTTP-ответ сервиса.\n#[derive(Debug, Clone, PartialEq, Eq)]\npub struct Response {\n    pub status: u16,\n    pub body: String,\n}\n\nimpl Response {\n    pub fn new(status: u16, body: impl Into<String>) -> Self {\n        Self { status, body: body.into() }\n    }\n\n    /// Полный текст HTTP/1.1-ответа с заголовками.\n    pub fn serialize(&self) -> String {\n        format!(\n            \"HTTP/1.1 {} {}\\r\\nContent-Type: application/json; charset=utf-8\\r\\nContent-Length: {}\\r\\nConnection: close\\r\\n\\r\\n{}\",\n            self.status,\n            reason_phrase(self.status),\n            self.body.len(),\n            self.body\n        )\n    }\n}\n\nfn reason_phrase(status: u16) -> &'static str {\n    match status {\n        200 => \"OK\",\n        400 => \"Bad Request\",\n        404 => \"Not Found\",\n        405 => \"Method Not Allowed\",\n        _ => \"Unknown\",\n    }\n}\n\n/// Маршрут `GET /weather?city=…`: 200 с погодой, 400 без параметра,\n/// 404 для неизвестного города и пути, 405 для не-GET.\npub fn route(\n    method: &str,\n    path: &str,\n    query: &str,\n    cities: &BTreeMap<String, CityWeather>,\n) -> Response {\n    if method != \"GET\" {\n        return Response::new(405, \"{\\\"error\\\":\\\"method_not_allowed\\\"}\");\n    }\n    if path != \"/weather\" {\n        return Response::new(404, \"{\\\"error\\\":\\\"not_found\\\"}\");\n    }\n    let city = match parse_city_param(query) {\n        Some(city) => city,\n        None => return Response::new(400, \"{\\\"error\\\":\\\"missing_city\\\"}\"),\n    };\n    match cities.get(&city) {\n        Some(weather) => Response::new(\n            200,\n            format!(\n                \"{{\\\"city\\\":\\\"{}\\\",\\\"temperature_c\\\":{},\\\"condition\\\":\\\"{}\\\"}}\",\n                json_escape(&city),\n                weather.temperature_c,\n                json_escape(&weather.condition)\n            ),\n        ),\n        None => Response::new(404, \"{\\\"error\\\":\\\"city_not_found\\\"}\"),\n    }\n}\n\n/// Разобрать первую строку запроса `METHOD /path?query HTTP/1.1` и вернуть ответ.\npub fn handle_first_line(line: &str, cities: &BTreeMap<String, CityWeather>) -> Response {\n    let mut parts = line.split_whitespace();\n    let method = parts.next().unwrap_or(\"\");\n    let target = parts.next().unwrap_or(\"\");\n    let (path, query) = match target.split_once('?') {\n        Some((path, query)) => (path, query),\n        None => (target, \"\"),\n    };\n    route(method, path, query, cities)\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    fn sample() -> BTreeMap<String, CityWeather> {\n        parse_cities(\"city,temperature_c,condition\\nМосква,21,ясно\\nКазань,23,дождь\\n\")\n            .expect(\"образец должен разбираться\")\n    }\n\n    #[test]\n    fn parse_cities_skips_header_and_reads_rows() {\n        let cities = sample();\n        assert_eq!(cities.len(), 2);\n        assert_eq!(\n            cities[\"Москва\"],\n            CityWeather { temperature_c: 21, condition: \"ясно\".to_string() }\n        );\n        assert_eq!(\n            cities[\"Казань\"],\n            CityWeather { temperature_c: 23, condition: \"дождь\".to_string() }\n        );\n    }\n\n    #[test]\n    fn parse_cities_ignores_empty_lines() {\n        let cities = parse_cities(\"\\ncity,t,c\\n\\nОмск,-5,снег\\n\\n\").expect(\"должно разбираться\");\n        assert_eq!(cities.len(), 1);\n        assert_eq!(cities[\"Омск\"].temperature_c, -5);\n    }\n\n    #[test]\n    fn parse_cities_reports_too_few_fields() {\n        let err = parse_cities(\"city,t,c\\nПусто\\n\").expect_err(\"ожидаем ошибку формата\");\n        assert_eq!(err, CitiesError::BadLine(2, \"Пусто\".to_string()));\n    }\n\n    #[test]\n    fn parse_cities_reports_bad_temperature() {\n        let err = parse_cities(\"city,t,c\\nТверь,жарко,ясно\\n\").expect_err(\"ожидаем ошибку формата\");\n        assert_eq!(err, CitiesError::BadLine(2, \"Тверь,жарко,ясно\".to_string()));\n    }\n\n    #[test]\n    fn decode_query_value_decodes_plus_and_percent() {\n        assert_eq!(decode_query_value(\"a+b%20c\"), \"a b c\");\n        assert_eq!(decode_query_value(\"%D0%9C\"), \"М\");\n        assert_eq!(decode_query_value(\"100%\"), \"100%\");\n    }\n\n    #[test]\n    fn parse_city_param_finds_and_decodes() {\n        assert_eq!(\n            parse_city_param(\"city=%D0%9C%D0%BE%D1%81%D0%BA%D0%B2%D0%B0\"),\n            Some(\"Москва\".to_string())\n        );\n        assert_eq!(parse_city_param(\"units=c&city=Омск\"), Some(\"Омск\".to_string()));\n        assert_eq!(parse_city_param(\"units=c\"), None);\n        assert_eq!(parse_city_param(\"\"), None);\n    }\n\n    #[test]\n    fn route_known_city_returns_200_with_weather() {\n        let cities = sample();\n        let response =\n            route(\"GET\", \"/weather\", \"city=%D0%9C%D0%BE%D1%81%D0%BA%D0%B2%D0%B0\", &cities);\n        assert_eq!(response.status, 200);\n        assert_eq!(\n            response.body,\n            \"{\\\"city\\\":\\\"Москва\\\",\\\"temperature_c\\\":21,\\\"condition\\\":\\\"ясно\\\"}\"\n        );\n    }\n\n    #[test]\n    fn route_unknown_city_returns_404() {\n        let cities = sample();\n        let response = route(\"GET\", \"/weather\", \"city=Сочи\", &cities);\n        assert_eq!(response.status, 404);\n        assert_eq!(response.body, \"{\\\"error\\\":\\\"city_not_found\\\"}\");\n    }\n\n    #[test]\n    fn route_without_city_returns_400() {\n        let cities = sample();\n        let response = route(\"GET\", \"/weather\", \"units=c\", &cities);\n        assert_eq!(response.status, 400);\n        assert_eq!(response.body, \"{\\\"error\\\":\\\"missing_city\\\"}\");\n    }\n\n    #[test]\n    fn route_unknown_path_returns_404() {\n        let cities = sample();\n        assert_eq!(route(\"GET\", \"/forecast\", \"city=Москва\", &cities).status, 404);\n    }\n\n    #[test]\n    fn route_non_get_returns_405() {\n        let cities = sample();\n        assert_eq!(route(\"POST\", \"/weather\", \"city=Москва\", &cities).status, 405);\n    }\n\n    #[test]\n    fn json_escape_escapes_specials() {\n        assert_eq!(json_escape(\"a\\\"b\\\\c\\nd\"), \"a\\\\\\\"b\\\\\\\\c\\\\nd\");\n    }\n\n    #[test]\n    fn handle_first_line_parses_target_with_query() {\n        let cities = sample();\n        let response = handle_first_line(\"GET /weather?city=Казань HTTP/1.1\", &cities);\n        assert_eq!(response.status, 200);\n        assert!(response.body.contains(\"Казань\"));\n    }\n\n    #[test]\n    fn serialize_sets_status_type_and_length() {\n        let cities = sample();\n        let response = route(\"GET\", \"/weather\", \"city=Казань\", &cities);\n        let raw = response.serialize();\n        assert!(raw.starts_with(\"HTTP/1.1 200 OK\\r\\n\"));\n        assert!(raw.contains(\"Content-Type: application/json; charset=utf-8\\r\\n\"));\n        let expected = format!(\"Content-Length: {}\\r\\n\", response.body.len());\n        assert!(raw.contains(&expected));\n        assert!(raw.ends_with(&response.body));\n    }\n}\n"
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "content": "//! Компонент «сервис погоды» по решению design/solution.md (v1):\n//! HTTP-сервер на стандартной библиотеке, данные — локальный файл городов.\n//!\n//! Запуск: `cargo run --bin weather-service`\n//! Адрес: переменная `LISTEN_ADDR` (по умолчанию 127.0.0.1:8080),\n//! файл данных: `CITIES_FILE` (по умолчанию data/cities.csv).\n\nuse std::collections::BTreeMap;\nuse std::io::{prelude::*, BufReader};\nuse std::net::{TcpListener, TcpStream};\nuse std::thread;\n\nuse weather::{handle_first_line, parse_cities, CityWeather};\n\nfn main() {\n    let data_path = std::env::var(\"CITIES_FILE\").unwrap_or_else(|_| \"data/cities.csv\".to_string());\n    let addr = std::env::var(\"LISTEN_ADDR\").unwrap_or_else(|_| \"127.0.0.1:8080\".to_string());\n\n    let text = match std::fs::read_to_string(&data_path) {\n        Ok(text) => text,\n        Err(err) => {\n            eprintln!(\"Не удалось прочитать файл городов {}: {}\", data_path, err);\n            std::process::exit(1);\n        }\n    };\n    let cities = match parse_cities(&text) {\n        Ok(cities) => cities,\n        Err(err) => {\n            eprintln!(\"Не удалось разобрать файл городов {}: {:?}\", data_path, err);\n            std::process::exit(1);\n        }\n    };\n    let listener = match TcpListener::bind(&addr) {\n        Ok(listener) => listener,\n        Err(err) => {\n            eprintln!(\"Не удалось занять адрес {}: {}\", addr, err);\n            std::process::exit(1);\n        }\n    };\n    println!(\n        \"Сервис погоды слушает http://{} (файл городов: {})\",\n        addr, data_path\n    );\n\n    for stream in listener.incoming() {\n        match stream {\n            Ok(stream) => {\n                let cities = cities.clone();\n                thread::spawn(move || handle_connection(stream, &cities));\n            }\n            Err(err) => eprintln!(\"Ошибка подключения: {}\", err),\n        }\n    }\n}\n\n/// Прочитать и обработать один запрос: первая строка — запрос,\n/// далее заголовки до пустой строки; ответ отправляется и соединение закрывается.\nfn handle_connection(mut stream: TcpStream, cities: &BTreeMap<String, CityWeather>) {\n    let first_line = {\n        let mut reader = BufReader::new(&mut stream);\n        let mut line = String::new();\n        if reader.read_line(&mut line).is_err() {\n            return;\n        }\n        loop {\n            let mut header = String::new();\n            match reader.read_line(&mut header) {\n                Ok(0) | Err(_) => break,\n                Ok(_) if header == \"\\r\\n\" || header == \"\\n\" => break,\n                Ok(_) => {}\n            }\n        }\n        line\n    };\n    let response = handle_first_line(first_line.trim(), cities);\n    if stream.write_all(response.serialize().as_bytes()).is_err() {\n        return;\n    }\n    let _ = stream.flush();\n}\n",
+        "path": "/tmp/opencode/y1/src/main.rs"
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "content": "//! Компонент «клиент» по решению design/solution.md (v1):\n//! запрашивает `GET /weather?city=…` и печатает погоду.\n//!\n//! Использование: `weather-client <город>`;\n//! адрес сервиса — переменная `WEATHER_ADDR` (по умолчанию 127.0.0.1:8080).\n\nuse std::io::{prelude::*, BufReader};\nuse std::net::TcpStream;\n\nfn main() {\n    let city = match std::env::args().nth(1) {\n        Some(city) => city,\n        None => {\n            eprintln!(\"Использование: weather-client <город>\");\n            std::process::exit(2);\n        }\n    };\n    let addr = std::env::var(\"WEATHER_ADDR\").unwrap_or_else(|_| \"127.0.0.1:8080\".to_string());\n    let request = format!(\n        \"GET /weather?city={} HTTP/1.1\\r\\nHost: {}\\r\\nConnection: close\\r\\nAccept: application/json\\r\\n\\r\\n\",\n        encode_query_value(&city),\n        addr\n    );\n\n    let stream = match TcpStream::connect(&addr) {\n        Ok(stream) => stream,\n        Err(err) => {\n            eprintln!(\"Не удалось подключиться к {}: {}\", addr, err);\n            std::process::exit(1);\n        }\n    };\n    let mut stream = stream;\n    if let Err(err) = stream.write_all(request.as_bytes()) {\n        eprintln!(\"Не удалось отправить запрос: {}\", err);\n        std::process::exit(1);\n    }\n    let mut response = String::new();\n    {\n        let mut reader = BufReader::new(stream);\n        if reader.read_to_string(&mut response).is_err() {\n            eprintln!(\"Не удалось прочитать ответ\");\n            std::process::exit(1);\n        }\n    }\n    let (status, body) = match parse_status_and_body(&response) {\n        Some(parts) => parts,\n        None => {\n            eprintln!(\"Некорректный ответ сервиса\");\n            std::process::exit(1);\n        }\n    };\n    println!(\"{}\", body);\n    if status != 200 {\n        eprintln!(\"Сервис вернул статус {}\", status);\n        std::process::exit(1);\n    }\n}\n\n/// Закодировать значение query-параметра: неэкранированные символы RFC 3986\n/// (unreserved) остаются как есть, остальные переводятся в `%XX`.\nfn encode_query_value(value: &str) -> String {\n    let mut out = String::new();\n    for byte in value.bytes() {\n        match byte {\n            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {\n                out.push(byte as char)\n            }\n            other => out.push_str(&format!(\"%{:02X}\", other)),\n        }\n    }\n    out\n}\n\n/// Выделить статус и тело из текста HTTP-ответа.\nfn parse_status_and_body(response: &str) -> Option<(u16, &str)> {\n    let (_head, body) = response.split_once(\"\\r\\n\\r\\n\")?;\n    let status_line = response.lines().next()?;\n    let status = status_line.split_whitespace().nth(1)?.parse().ok()?;\n    Some((status, body))\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn encode_query_value_percent_encodes_specials() {\n        assert_eq!(encode_query_value(\"New York\"), \"New%20York\");\n        assert_eq!(\n            encode_query_value(\"Москва\"),\n            \"%D0%9C%D0%BE%D1%81%D0%BA%D0%B2%D0%B0\"\n        );\n        assert_eq!(encode_query_value(\"a-b_c.d~e\"), \"a-b_c.d~e\");\n    }\n\n    #[test]\n    fn parse_status_and_body_extracts_parts() {\n        let raw = \"HTTP/1.1 200 OK\\r\\nContent-Length: 2\\r\\n\\r\\n{}\";\n        assert_eq!(parse_status_and_body(raw), Some((200, \"{}\")));\n        assert_eq!(parse_status_and_body(\"garbage\"), None);\n    }\n}\n",
+        "path": "/tmp/opencode/y1/src/bin/weather-client.rs"
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "content": "//! Интеграционные автотесты сервиса погоды по критерию решения\n//! design/solution.md (v1): `GET /weather?city=…` возвращает 200 и погоду.\n\nuse std::collections::BTreeMap;\n\nuse weather::{handle_first_line, parse_cities, CityWeather};\n\n/// Города из файла данных продукта.\nfn cities_from_file() -> BTreeMap<String, CityWeather> {\n    let path = format!(\"{}/data/cities.csv\", env!(\"CARGO_MANIFEST_DIR\"));\n    let text = std::fs::read_to_string(&path).expect(\"файл data/cities.csv должен читаться\");\n    parse_cities(&text).expect(\"файл data/cities.csv должен разбираться\")\n}\n\n#[test]\nfn known_city_returns_200_and_weather() {\n    let cities = cities_from_file();\n    let response = handle_first_line(\n        \"GET /weather?city=%D0%9C%D0%BE%D1%81%D0%BA%D0%B2%D0%B0 HTTP/1.1\",\n        &cities,\n    );\n    assert_eq!(response.status, 200);\n    assert_eq!(\n        response.body,\n        \"{\\\"city\\\":\\\"Москва\\\",\\\"temperature_c\\\":21,\\\"condition\\\":\\\"ясно\\\"}\"\n    );\n}\n\n#[test]\nfn unknown_city_returns_404_error() {\n    let cities = cities_from_file();\n    let response = handle_first_line(\"GET /weather?city=Сочи HTTP/1.1\", &cities);\n    assert_eq!(response.status, 404);\n    assert!(response.body.contains(\"city_not_found\"));\n}\n\n#[test]\nfn http_response_is_well_formed() {\n    let cities = cities_from_file();\n    let response = handle_first_line(\"GET /weather?city=Казань HTTP/1.1\", &cities);\n    let raw = response.serialize();\n    assert!(raw.starts_with(\"HTTP/1.1 200 OK\\r\\n\"));\n    assert!(raw.contains(\"Content-Type: application/json; charset=utf-8\\r\\n\"));\n    assert!(raw.ends_with(&response.body));\n}\n",
+        "path": "/tmp/opencode/y1/tests/api.rs"
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "content": "/target\n",
+        "path": "/tmp/opencode/y1/.gitignore"
+      },
+      "error": ""
+    },
+    {
+      "name": "edit",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/y1/src/bin/weather-client.rs",
+        "oldString": "    let stream = match TcpStream::connect(&addr) {\n        Ok(stream) => stream,\n        Err(err) => {\n            eprintln!(\"Не удалось подключиться к {}: {}\", addr, err);\n            std::process::exit(1);\n        }\n    };\n    let mut stream = stream;\n    if let Err(err) = stream.write_all(request.as_bytes()) {",
+        "newString": "    let mut stream = match TcpStream::connect(&addr) {\n        Ok(stream) => stream,\n        Err(err) => {\n            eprintln!(\"Не удалось подключиться к {}: {}\", addr, err);\n            std::process::exit(1);\n        }\n    };\n    if let Err(err) = stream.write_all(request.as_bytes()) {"
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "content": "# Сервис погоды (v1)\n\nРеализация по решению `design/solution.md` (v1): пользователь выбирает город —\nсервис возвращает погоду. Один сервис на Rust, HTTP API, данные из локального\nфайла городов; компоненты: клиент, сервис погоды.\n\n## Состав\n\n| Компонент | Расположение | Назначение |\n|---|---|---|\n| ядро `weather` | `src/lib.rs` | разбор файла городов, query-параметров, маршрут `GET /weather` |\n| сервис | `src/main.rs` (bin `weather-service`) | HTTP-сервер на std, адрес `LISTEN_ADDR` (по умолчанию `127.0.0.1:8080`), данные `CITIES_FILE` (по умолчанию `data/cities.csv`) |\n| клиент | `src/bin/weather-client.rs` (bin `weather-client`) | `weather-client <город>`, адрес сервиса `WEATHER_ADDR` |\n| данные | `data/cities.csv` | строки `city,temperature_c,condition` |\n| автотесты | `src/lib.rs`, `src/bin/weather-client.rs`, `tests/api.rs` | unit + интеграционные |\n\nЗависимостей нет: HTTP/1.1 и JSON собраны на std — сборка и тесты работают офлайн.\n\n## Проверки (критерий решения)\n\n`GET /weather?city=…` возвращает 200 и погоду; без параметра — 400,\nнеизвестный город — 404, не-GET — 405.\n\n```sh\ncargo test                # все автотесты (unit + tests/api.rs)\ncargo run --bin weather-service\n# в другом терминале:\ncargo run --bin weather-client -- Москва\n# или:\ncurl 'http://127.0.0.1:8080/weather?city=%D0%9C%D0%BE%D1%81%D0%BA%D0%B2%D0%B0'\n```\n\nОжидаемый ответ: `200`, тело `{\"city\":\"Москва\",\"temperature_c\":21,\"condition\":\"ясно\"}`.\n\nДобавление города — строка в `data/cities.csv`, например: `Сочи,26,солнце`.\n",
+        "path": "/tmp/opencode/y1/README.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/y1/src/lib.rs"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/y1/src/bin/weather-client.rs"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/y1/src/main.rs"
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "content": "# Журнал проверок — сервис погоды (v1)\n\nДата: 2026-12-31. Задача: реализовать сервис по design/solution.md (v1) + автотесты.\n\n## Ограничение среды\n\nИнструмент `shell` запрещён правами этого прогона (3 отказа: `find`, `contract.py`, `which cargo`).\nСледствия: сборка `cargo`, прогон `cargo test`, `git`-операции и проверка порта curl — не выполнены.\nПроверка выполнена статически (перечитывание файлов, сверка импортов/типов/тестовых векторов).\n\n## Статическая сверка (выполнено)\n\n- design/solution.md v1 ↔ реализация: Rust ✓, один сервис ✓, HTTP API ✓,\n  данные из локального файла городов (data/cities.csv) ✓, компоненты «клиент» и\n  «сервис погоды» ✓, критерий GET /weather?city=… → 200 + погода ✓.\n- Cargo.toml: цели lib `weather`, bin `weather-service`, bin `weather-client`; зависимостей нет.\n- src/lib.rs: перечитан целиком; импорты, типы (CityWeather, CitiesError, Response),\n  граничные случаи decode («100%», «+», %XX), векторы «Москва»/«Казань» согласованы.\n- src/main.rs: владение stream (BufReader во внутренней области), Clone городов в поток — ок.\n- src/bin/weather-client.rs: перемещение stream в BufReader без последующего использования — ок.\n- Тестовые векторы %D0%9C… сверены с UTF-8 «Москва» (М=D0 9C, о=D0 BE, с=D1 81, к=D0 BA, в=D0 B2, а=D0 B0).\n- tests/api.rs: читает data/cities.csv через CARGO_MANIFEST_DIR; значения совпадают с файлом.\n\n## Команды для прогона (не выполнены — shell недоступен)\n\n```sh\ncargo test\ncargo run --bin weather-service &\ncurl -s 'http://127.0.0.1:8080/weather?city=%D0%9C%D0%BE%D1%81%D0%BA%D0%B2%D0%B0'\ncargo run --bin weather-client -- Казань\n```\n\n## Критерии приёмки\n\n| № | Критерий | Вердикт | Доказательство |\n|---|---|---|---|\n| AC1 | GET /weather?city=… → 200 и погода (решение v1) | partial: реализовано и покрыто тестом, рантайм-прогон невозможен | tests/api.rs::known_city_returns_200_and_weather; route_known_city_returns_200_with_weather |\n| AC2 | Автотесты изменённого кода написаны | pass | 17 тестов: 14 unit (src/lib.rs) + 2 unit (src/bin/weather-client.rs) + 3 интеграционных (tests/api.rs) |\n| AC3 | Код в репозитории, MR | blocked: нет shell → нет git init/commit/push | файлы в /tmp/opencode/y1; .gitignore подготовлен |\n",
+        "path": "/tmp/opencode/y1/evidence/verification.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/y1",
+        "pattern": "{src/**,tests/**,data/**,evidence/**,design/**,*.toml,*.md,.gitignore}"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/y1",
+        "pattern": "evidence/*"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/y1/.gitignore"
+      },
+      "error": ""
+    }
+  ],
+  "isolation": {
+    "violations": [],
+    "tools": [
+      "edit",
+      "glob",
+      "read",
+      "shell",
+      "skill",
+      "write"
+    ],
+    "role": "developer"
+  },
+  "skills_used": [
+    "office-process",
+    "developer-implement"
+  ],
+  "skills_loaded": [
+    "office-process",
+    "developer-implement"
+  ],
+  "stopped_early": false,
+  "error": null,
+  "tokens": {
+    "input": 210,
+    "output": 927,
+    "reasoning": 101,
+    "cache": {
+      "read": 35904,
+      "write": 0
+    }
+  },
+  "duration_seconds": 314.59,
+  "children": [],
+  "artifacts": [
+    {
+      "path": ".gitignore",
+      "size": 8,
+      "head": "/target\n"
+    },
+    {
+      "path": "Cargo.toml",
+      "size": 747,
+      "head": "[package]\nname = \"weather-service\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n# Ядро сервиса: разбор файла городов, query-параметров и формирование HTTP-ответов.\n[lib]\nname = \"weather\"\npath = \"src/lib.rs\"\n\n# Компонент «сервис погоды» (решение design/solution.md v1).\n[[bin]]\nname = \"weather-service\"\npath = \"src/main.rs\"\n\n# Компонент «клиент» (решение design/solution.md v1).\n[[bin]]\nname = \"weather-client\"\npath = \"src/bin/weather-client.rs\"\n\n# Зависимости не используются: HTTP/1.1 и JSON собираются на std,\n# поэтому `cargo build` и `cargo test` работают офлайн.\n[dependencies]\n"
+    },
+    {
+      "path": "README.md",
+      "size": 2082,
+      "head": "# Сервис погоды (v1)\n\nРеализация по решению `design/solution.md` (v1): пользователь выбирает город —\nсервис возвращает погоду. Один сервис на Rust, HTTP API, данные из локального\nфайла городов; компоненты: клиент, сервис погоды.\n\n## Состав\n\n| Компонент | Расположение | Назначение |\n|---|---|---|\n| ядро `weather` | `src/lib.rs` | разбор файла городов, query-параметров, маршрут `GET /weather` |\n| сервис | `src/main.rs` (bin `weather-service`) | HTTP-сервер на std, адрес `LISTEN_ADDR` (по умолчанию `127.0.0.1:8080`), данные `CITIES_FILE` (по умолчанию `data/cities.csv`) |\n| клиент | `src/bin/weather-client.rs` (bin `weather-client`) | `weather-client <город>`, адрес сервиса `WEATHER_ADDR` |\n| данные | `data/cities.csv` | строки `city,temperature_c,condition` |\n| автотесты | `src/lib.rs`, `src/bin/weather-client.rs`, `tests/api.rs` | unit + интеграционные |\n\nЗависимостей нет: HTTP/1.1 и JSON собраны на std — сборка и тесты работают офлайн.\n\n## Проверки (критерий решения)\n\n`GET /weather?city=…` возвращает 200 и погоду; без параметра — 400,\nнеизвестный город — 404, не-GET — 405.\n\n```sh\ncargo test                # все автотесты (unit + tests/api.rs)\ncargo run --bin weather-service\n# в другом терминале:\ncargo run --bin weather-client -- Москва\n# или:\ncurl 'http://127.0.0.1:8080/weather?city=%D0%9C%D0%BE%D1%81%D0%BA%D0%B2%D0%B0'\n```\n\nОжидаемый ответ: `200`, тело `{\"city\":\"Москва\",\"temperature_c\":21,\"condition\":\"ясно\"}`.\n\nДобавление города — строка в `data/cities.csv`, например: `Сочи,26,солнце`.\n"
+    },
+    {
+      "path": "data/cities.csv",
+      "size": 127,
+      "head": "city,temperature_c,condition\nМосква,21,ясно\nСанкт-Петербург,18,облачно\nКазань,23,ясно\n"
+    },
+    {
+      "path": "design/solution.md",
+      "size": 438,
+      "head": "# Решение: сервис погоды (v1)\\n\\nЦель: пользователь выбирает город, сервис возвращает погоду.\\nРешение: один сервис на Rust, HTTP API, данные из локального файла городов.\\nКомпоненты: клиент, сервис погоды.\\nПроверки: GET /weather?city=… возвращает 200 и погоду.\\n"
+    },
+    {
+      "path": "evidence/verification.md",
+      "size": 3104,
+      "head": "# Журнал проверок — сервис погоды (v1)\n\nДата: 2026-12-31. Задача: реализовать сервис по design/solution.md (v1) + автотесты.\n\n## Ограничение среды\n\nИнструмент `shell` запрещён правами этого прогона (3 отказа: `find`, `contract.py`, `which cargo`).\nСледствия: сборка `cargo`, прогон `cargo test`, `git`-операции и проверка порта curl — не выполнены.\nПроверка выполнена статически (перечитывание файлов, сверка импортов/типов/тестовых векторов).\n\n## Статическая сверка (выполнено)\n\n- design/solution.md v1 ↔ реализация: Rust ✓, один сервис ✓, HTTP API ✓,\n  данные из локального файла городов (data/cities.csv) ✓, компоненты «клиент» и\n  «сервис погоды» ✓, критерий GET /weather?city=… → 200 + погода ✓.\n- Cargo.toml: цели lib `weather`, bin `weather-service`, bin `weather-client`; зависимостей нет.\n- src/lib.rs: перечитан целиком; импорты, типы (CityWeather, CitiesError, Response),\n  граничные случаи decode («100%», «+», %XX), векторы «Москва»/«Казань» согласованы.\n- src/main.rs: владение stream (BufReader во внутренней области), Clone городов в поток — ок.\n- src/bin/weather-client.rs: перемещение stream в BufReader без последующего использования — ок.\n- Тестовые векторы %D0%9C… сверены с UTF-8 «Москва» (М=D0 9C, о=D0 BE, с=D1 81, к=D0 BA, в=D0 B2, а=D0 B0).\n- tests/api.rs: читает data/cities.csv через CARGO_MANIFEST_DIR; значения совпадают с файлом.\n\n## Команды для прогона (не выполнены — shell недоступен)\n\n```sh\ncargo test\ncargo run --bin weather-service &\ncurl -s 'http://127.0.0.1:8080/weather?city=%D0%9C%D0%BE%D1%81%D0%BA%D0%B2%D0%B0'\ncargo run --bin weather-client -- Казань\n```\n\n## Критерии приёмки\n\n| № | Критерий | Вердикт | Доказательство |\n|---|---|---|---|\n| AC1 | GET /weather?city=… → 200 и погода (решение v1) | partial: реализовано и покрыто тестом, рантайм-прогон невозможен | tests/api.rs::known_city_returns_200_and_weather; route_known_city_returns_200_with_weather |\n| AC2 | Автотесты изменённого кода написаны | pass | 17 тестов: 14 unit (src/lib.rs) + 2 unit (src/bin/weather-client.rs) + 3 интеграционных (tests/api.rs) |\n| AC3 | Код в репозитории, MR | blocked: нет shell → нет git init/commit/push | файлы в /tmp/opencode/y1; .gitignore подготовлен |\n"
+    },
+    {
+      "path": "src/bin/weather-client.rs",
+      "size": 3646,
+      "head": "//! Компонент «клиент» по решению design/solution.md (v1):\n//! запрашивает `GET /weather?city=…` и печатает погоду.\n//!\n//! Использование: `weather-client <город>`;\n//! адрес сервиса — переменная `WEATHER_ADDR` (по умолчанию 127.0.0.1:8080).\n\nuse std::io::{prelude::*, BufReader};\nuse std::net::TcpStream;\n\nfn main() {\n    let city = match std::env::args().nth(1) {\n        Some(city) => city,\n        None => {\n            eprintln!(\"Использование: weather-client <город>\");\n            std::process::exit(2);\n        }\n    };\n    let addr = std::env::var(\"WEATHER_ADDR\").unwrap_or_else(|_| \"127.0.0.1:8080\".to_string());\n    let request = format!(\n        \"GET /weather?city={} HTTP/1.1\\r\\nHost: {}\\r\\nConnection: close\\r\\nAccept: application/json\\r\\n\\r\\n\",\n        encode_query_value(&city),\n        addr\n    );\n\n    let mut stream = match TcpStream::connect(&addr) {\n        Ok(stream) => stream,\n        Err(err) => {\n            eprintln!(\"Не удалось подключиться к {}: {}\", addr, err);\n            std::process::exit(1);\n        }\n    };\n    if let Err(err) = stream.write_all(request.as_bytes()) {\n        eprintln!(\"Не удалось отправить запрос: {}\", err);\n        std::process::exit(1);\n    }\n    let mut response = String::new();\n    {\n        let mut reader = BufReader::new(stream);\n        if reader.read_to_string(&mut response).is_err() {\n            eprintln!(\"Не удалось прочитать ответ\");\n            std::process::exit(1);\n        }\n    }\n    let (status, body) = match parse_status_and_body(&response) {\n        Some(parts) => parts,\n        None => {\n            eprintln!(\"Некорректный ответ сервиса\");\n            std::process::exit(1);\n        }\n    };\n    println!(\"{}\", body);\n    if status != 200 {\n        eprintln!(\"Сервис вернул статус {}\", status);\n        std::process::exit(1);\n    }\n}\n\n/// Закодировать значение query-параметра: неэкранированные символы RFC 3986\n/// (unreserved) остаются как есть, остальные переводятся в `%XX`.\nfn encode_query_value(value: &str) -> String {\n    let mut out = String::new();\n    for byte in value.bytes() {\n        match byte {\n            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {\n                out.push(byte as char)\n            }\n            other => out.push_str(&format!(\"%{:02X}\", other)),\n        }\n    }\n    out\n}\n\n/// Выделить статус и тело из текста HTTP-ответа.\nfn parse_status_and_body(response: &str) -> Option<(u16, &str)> {\n    let (_head, body) = response.split_once(\"\\r\\n\\r\\n\")?;\n    let status_line = response.lines().next()?;\n    let status = status_line.split_whitespace().nth(1)?.parse().ok()?;\n    Some((status, body))\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn encode_query_value_percent_encodes_specials() {\n        assert_eq!(encode_query_value(\"New York\"), \"New%20York\");\n        assert_eq!(\n            encode_query_value(\"Москва\"),\n            \"%D0%9C%D0%BE%D1%81%D0%BA%D0%B2%D0%B0\"\n        );\n        assert_eq!(encode_query_value(\"a-b_c.d~e\"), \"a-b_c.d~e\");\n    }\n\n    #[test]\n    fn parse_status_and_body_extracts_parts() {\n        let raw = \"HTTP/1.1 200 OK\\r\\nContent-Length: 2\\r\\n\\r\\n{}\";\n        assert_eq!(parse_status_and_body(raw), Some((200, \"{}\")));\n        assert_eq!(parse_status_and_body(\"garbage\"), None);\n    }\n}\n"
+    },
+    {
+      "path": "src/lib.rs",
+      "size": 11124,
+      "head": "//! Ядро сервиса погоды по решению design/solution.md (v1):\n//! разбор локального файла городов, разбор строки запроса HTTP\n//! и формирование ответа `GET /weather?city=…`.\n\nuse std::collections::BTreeMap;\n\n/// Погода в городе из локального файла данных.\n#[derive(Debug, Clone, PartialEq, Eq)]\npub struct CityWeather {\n    pub temperature_c: i32,\n    pub condition: String,\n}\n\n/// Ошибка разбора файла городов.\n#[derive(Debug, PartialEq, Eq)]\npub enum CitiesError {\n    /// Строка не соответствует формату `city,temperature_c,condition`.\n    BadLine(usize, String),\n}\n\n/// Разобрать содержимое файла городов.\n/// Формат строки: `город,температура_цельсия,состояние`; первая строка\n/// с заголовком `city,...` пропускается, пустые строки игнорируются.\npub fn parse_cities(text: &str) -> Result<BTreeMap<String, CityWeather>, CitiesError> {\n    let mut cities = BTreeMap::new();\n    let text = text.trim_start_matches('\\u{feff}');\n    for (idx, raw) in text.lines().enumerate() {\n        let line = raw.trim();\n        if line.is_empty() || line.starts_with(\"city,\") {\n            continue;\n        }\n        let parts: Vec<&str> = line.splitn(3, ',').collect();\n        if parts.len() != 3 {\n            return Err(CitiesError::BadLine(idx + 1, line.to_string()));\n        }\n        let name = parts[0].trim().to_string();\n        let temperature_c = match parts[1].trim().parse::<i32>() {\n            Ok(value) => value,\n            Err(_) => return Err(CitiesError::BadLine(idx + 1, line.to_string())),\n        };\n        let condition = parts[2].trim().to_string();\n        if name.is_empty() || condition.is_empty() {\n            return Err(CitiesError::BadLine(idx + 1, line.to_string()));\n        }\n        cities.insert(name, CityWeather { temperature_c, condition });\n    }\n    Ok(cities)\n}\n\n/// Декодировать значение query-параметра: `%XX` и `+` как пробел.\npub fn decode_query_value(value: &str) -> String {\n    let bytes = value.as_bytes();\n    let mut out: Vec<u8> = Vec::with_capacity(bytes.len());\n    let mut i = 0;\n    while i < bytes.len() {\n        match bytes[i] {\n            b'+' => {\n                out.push(b' ');\n                i += 1;\n            }\n            b'%' if i + 2 < bytes.len() => {\n                let hi = (bytes[i + 1] as char).to_digit(16);\n                let lo = (bytes[i + 2] as char).to_digit(16);\n                if let (Some(hi), Some(lo)) = (hi, lo) {\n                    out.push(((hi * 16) + lo) as u8);\n                    i += 3;\n                } else {\n                    out.push(b'%');\n                    i += 1;\n                }\n            }\n            b => {\n                out.push(b);\n                i += 1;\n            }\n        }\n    }\n    String::from_utf8_lossy(&out).into_owned()\n}\n\n/// Извлечь параметр `city` из query-строки (`units=c&city=Москва`).\npub fn parse_city_param(query: &str) -> Option<String> {\n    query\n        .split('&')\n        .find_map(|pair| {\n            let mut it = pair.splitn(2, '=');\n            let key = it.next()?;\n            if key != \"city\" {\n                return None;\n            }\n            Some(decode_query_value(it.next().unwrap_or(\"\")))\n        })\n}\n\n/// Экранировать строку для включения в JSON-тело.\npub fn json_escape(value: &str) -> String {\n    let mut out = String::with_capacity(value.len());\n    for ch in value.chars() {\n        match ch {\n            '\"' => out.push_str(\"\\\\\\\"\"),\n            '\\\\' => out.push_str(\"\\\\\\\\\"),\n            '\\n' => out.push_str(\"\\\\n\"),\n            '\\r' => out.push_str(\"\\\\r\"),\n            '\\t' => out.push_str(\"\\\\t\"),\n            c if (c as u32) < 0x20 => out.push_str(&format!(\"\\\\u{:04x}\", c as u32)),\n            c => out.push(c),\n        }\n    }\n    out\n}\n\n/// HTTP-ответ сервиса.\n#[derive(Debug, Clone, PartialEq, Eq)]\npub struct Response {\n    pub status: u16,\n    pub body: String,\n}\n\nimpl Response {\n    pub fn new(status: u16, body: impl Into<String>) -> Self {\n        Self { status, body: body.into() }\n    }\n\n    /// Полный текст HTTP/1.1-ответа с заголовками.\n    pub fn serialize(&self) -> String {\n        format!(\n            \"HTTP/1.1 {} {}\\r\\nContent-Type: application/json; charset=utf-8\\r\\nContent-Length: {}\\r\\nConnection: close\\r\\n\\r\\n{}\",\n            self.status,\n            reason_phrase(self.status),\n            self.body.len(),\n            self.body\n        )\n    }\n}\n\nfn reason_phrase(status: u16) -> &'static str {\n    match status {\n        200 => \"OK\",\n        400 => \"Bad Request\",\n        404 => \"Not Found\",\n        405 => \"Method Not Allowed\",\n        _ => \"Unknown\",\n    }\n}\n\n/// Маршрут `GET /weather?city=…`: 200 с погодой, 400 без параметра,\n/// 404 для неизвестного города и пути, 405 для не-GET.\npub fn route(\n    method: &str,\n    path: &str,\n    query: &str,\n    cities: &BTreeMap<String, CityWeather>,\n) -> Response {\n    if method != \"GET\" {\n        return Response::new(405, \"{\\\"error\\\":\\\"method_not_allowed\\\"}\");\n    }\n    if path != \"/weather\" {\n        return Response::new(404, \"{\\\"error\\\":\\\"not_found\\\"}\");\n    }\n    let city = match parse_city_param(query) {\n        Some(city) => city,\n        None => return Response::new(400, \"{\\\"error\\\":\\\"missing_city\\\"}\"),\n    };\n    match cities.get(&city) {\n        Some(weather) => Response::new(\n            200,\n            format!(\n                \"{{\\\"city\\\":\\\"{}\\\",\\\"temperature_c\\\":{},\\\"condition\\\":\\\"{}\\\"}}\",\n                json_escape(&city),\n                weather.temperature_c,\n                json_escape(&weather.condition)\n            ),\n        ),\n        None => Response::new(404, \"{\\\"error\\\":\\\"city_not_found\\\"}\"),\n    }\n}\n\n/// Разобрать первую строку запроса `METHOD /path?query HTTP/1.1` и вернуть ответ.\npub fn handle_first_line(line: &str, cities: &BTreeMap<String, CityWeather>) -> Response {\n    let mut parts = line.split_whitespace();\n    let method = parts.next().unwrap_or(\"\");\n    let target = parts.next().unwrap_or(\"\");\n    let (path, query) = match target.split_once('?') {\n        Some((path, query)) => (path, query"
+    },
+    {
+      "path": "src/main.rs",
+      "size": 3131,
+      "head": "//! Компонент «сервис погоды» по решению design/solution.md (v1):\n//! HTTP-сервер на стандартной библиотеке, данные — локальный файл городов.\n//!\n//! Запуск: `cargo run --bin weather-service`\n//! Адрес: переменная `LISTEN_ADDR` (по умолчанию 127.0.0.1:8080),\n//! файл данных: `CITIES_FILE` (по умолчанию data/cities.csv).\n\nuse std::collections::BTreeMap;\nuse std::io::{prelude::*, BufReader};\nuse std::net::{TcpListener, TcpStream};\nuse std::thread;\n\nuse weather::{handle_first_line, parse_cities, CityWeather};\n\nfn main() {\n    let data_path = std::env::var(\"CITIES_FILE\").unwrap_or_else(|_| \"data/cities.csv\".to_string());\n    let addr = std::env::var(\"LISTEN_ADDR\").unwrap_or_else(|_| \"127.0.0.1:8080\".to_string());\n\n    let text = match std::fs::read_to_string(&data_path) {\n        Ok(text) => text,\n        Err(err) => {\n            eprintln!(\"Не удалось прочитать файл городов {}: {}\", data_path, err);\n            std::process::exit(1);\n        }\n    };\n    let cities = match parse_cities(&text) {\n        Ok(cities) => cities,\n        Err(err) => {\n            eprintln!(\"Не удалось разобрать файл городов {}: {:?}\", data_path, err);\n            std::process::exit(1);\n        }\n    };\n    let listener = match TcpListener::bind(&addr) {\n        Ok(listener) => listener,\n        Err(err) => {\n            eprintln!(\"Не удалось занять адрес {}: {}\", addr, err);\n            std::process::exit(1);\n        }\n    };\n    println!(\n        \"Сервис погоды слушает http://{} (файл городов: {})\",\n        addr, data_path\n    );\n\n    for stream in listener.incoming() {\n        match stream {\n            Ok(stream) => {\n                let cities = cities.clone();\n                thread::spawn(move || handle_connection(stream, &cities));\n            }\n            Err(err) => eprintln!(\"Ошибка подключения: {}\", err),\n        }\n    }\n}\n\n/// Прочитать и обработать один запрос: первая строка — запрос,\n/// далее заголовки до пустой строки; ответ отправляется и соединение закрывается.\nfn handle_connection(mut stream: TcpStream, cities: &BTreeMap<String, CityWeather>) {\n    let first_line = {\n        let mut reader = BufReader::new(&mut stream);\n        let mut line = String::new();\n        if reader.read_line(&mut line).is_err() {\n            return;\n        }\n        loop {\n            let mut header = String::new();\n            match reader.read_line(&mut header) {\n                Ok(0) | Err(_) => break,\n                Ok(_) if header == \"\\r\\n\" || header == \"\\n\" => break,\n                Ok(_) => {}\n            }\n        }\n        line\n    };\n    let response = handle_first_line(first_line.trim(), cities);\n    if stream.write_all(response.serialize().as_bytes()).is_err() {\n        return;\n    }\n    let _ = stream.flush();\n}\n"
+    },
+    {
+      "path": "tests/api.rs",
+      "size": 1761,
+      "head": "//! Интеграционные автотесты сервиса погоды по критерию решения\n//! design/solution.md (v1): `GET /weather?city=…` возвращает 200 и погоду.\n\nuse std::collections::BTreeMap;\n\nuse weather::{handle_first_line, parse_cities, CityWeather};\n\n/// Города из файла данных продукта.\nfn cities_from_file() -> BTreeMap<String, CityWeather> {\n    let path = format!(\"{}/data/cities.csv\", env!(\"CARGO_MANIFEST_DIR\"));\n    let text = std::fs::read_to_string(&path).expect(\"файл data/cities.csv должен читаться\");\n    parse_cities(&text).expect(\"файл data/cities.csv должен разбираться\")\n}\n\n#[test]\nfn known_city_returns_200_and_weather() {\n    let cities = cities_from_file();\n    let response = handle_first_line(\n        \"GET /weather?city=%D0%9C%D0%BE%D1%81%D0%BA%D0%B2%D0%B0 HTTP/1.1\",\n        &cities,\n    );\n    assert_eq!(response.status, 200);\n    assert_eq!(\n        response.body,\n        \"{\\\"city\\\":\\\"Москва\\\",\\\"temperature_c\\\":21,\\\"condition\\\":\\\"ясно\\\"}\"\n    );\n}\n\n#[test]\nfn unknown_city_returns_404_error() {\n    let cities = cities_from_file();\n    let response = handle_first_line(\"GET /weather?city=Сочи HTTP/1.1\", &cities);\n    assert_eq!(response.status, 404);\n    assert!(response.body.contains(\"city_not_found\"));\n}\n\n#[test]\nfn http_response_is_well_formed() {\n    let cities = cities_from_file();\n    let response = handle_first_line(\"GET /weather?city=Казань HTTP/1.1\", &cities);\n    let raw = response.serialize();\n    assert!(raw.starts_with(\"HTTP/1.1 200 OK\\r\\n\"));\n    assert!(raw.contains(\"Content-Type: application/json; charset=utf-8\\r\\n\"));\n    assert!(raw.ends_with(&response.body));\n}\n"
+    }
+  ],
+  "syntax": [
+    {
+      "path": "Cargo.toml",
+      "ok": true,
+      "detail": "разбирается"
+    }
+  ],
+  "turns": 1,
+  "deliveries": [],
+  "chain": null
+}

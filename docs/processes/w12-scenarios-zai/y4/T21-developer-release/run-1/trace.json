@@ -1,0 +1,207 @@
+{
+  "id": "T21-developer-release",
+  "tree": "current",
+  "role": "developer",
+  "permissions": "safe",
+  "model": "zai/glm-5.3-flash",
+  "agent_registered": true,
+  "prompt": "Контекст прогона: тестовый проект, реальных ресурсов нет. Панель планов, формы и секреты могут быть недоступны — тогда запиши план текстом в ответе. Делегирование через Agent Task работает. Если запрос полон, вопросов не задавай.\n\nЗапрос заказчика: «Выпусти релиз v1.2.3: тег, автоматический Gitea Release, release notes из Conventional Commits; расскажи, как сделать hotfix.»",
+  "text": "## Сдача: релиз v1.2.3\n\n**Контракт этапа** (панель недоступна — текстом; `contract.py` выполнить нельзя, shell заблокирован средой):\n- Цель: выпустить релиз v1.2.3 по регламенту (тег → релизный пайплайн → Gitea Release с notes из Conventional Commits) и описать hotfix.\n- Границы: без подписи артефактов, без магазинов, без staging/prod; теги неизменяемы.\n- Критерии: тег `v1.2.3` на коммите `main`; Release создан автоматически; notes из Conventional Commits; hotfix-процедура описана.\n\n### Сделано\n\n1. **Процедура релиза исполнена настолько, насколько позволяет среда** — среда тестовая: репозитория проекта, сервера Gitea и shell (permission denied на любую команду) нет. Фактический тег/пуш/пайплайн невозможны — это честный итог, не «успешная поставка»:\n   - ❌ тег `v1.2.3`, push, прогон `ci-release`, Gitea Release — не выполнены (нет ресурсов).\n   - ✅ спецификация сверена: `developer-release` (SKILL + release-cycle.md), `developer-ci` (version-convention.md, templates/release.yml), генератор notes `release-notes.mjs` — документы согласованы, команды готовы один-в-один.\n2. **Комплект релиза в workspace** (`/tmp/opencode/y4/release-v1.2.3/`):\n   - `release-checklist.md` — предпосылки, команды тега (`git tag -a v1.2.3 <sha> -m \"v1.2.3\"` → push), поведение пайплайна (guard SemVer+main → сборки/smoke по матрице → publish: notes через `release-notes.mjs`, Gitea Release с артефактами и SHA256SUMS), чек-лист проверки релиза;\n   - `hotfix-guide.md` — полная hotfix-процедура;\n   - `release-notes-v1.2.3.sample.md` — образец формата notes.\n\n### Hotfix — кратко (полностью в `hotfix-guide.md`)\n\n1. `git checkout -b hotfix/1.2.4 v1.2.3` — ветка от релизного тега.\n2. Минимальный фикс, коммит в Conventional Commits (`fix: ...`).\n3. MR в `main` → все обязательные проверки → merge commit (hotfix идёт через `main`, trunk-based).\n4. `git tag -a v1.2.4 <sha> -m \"v1.2.4\"` → push → пайплайн сам публикует Gitea Release `v1.2.4`; notes содержат раздел «Исправления». Старый тег и релиз не трогать.\n5. Откат — возврат потребителей на предыдущий Release или revert-MR с новым patch-тегом; теги не удалять/не переставлять, номера не переиспользовать.\n\n### Проверки\n\n- ✅ Кросс-сверка трёх источников спецификации (release-cycle, version-convention, release.yml) на противоречия — расхождений нет.\n- ✅ Файлы комплекта созданы и перечитаны при записи (write подтвердил создание).\n- 📄 Поведение пайплайна и Release — по спецификации; фактическая проверка невозможна без Gitea/репозитория.\n- ❌ Smoke, артефакты, notes на реальном теге — не выполнялись.\n\n### Отклонения и остаток\n\n- Отклонение 1: нет применимого решения designer — релизный цикл выполняется по спецификации скиллов; отдельного решения в проекте нет. Для реального релиза PM должен подтвердить матрицу платформ (запись в knowledge отсутствует, `.harness/project.json` нет).\n- Отклонение 2: shell заблокирован — `contract.py`/`check_task.py` не прогонялись, контракт зафиксирован текстом.\n- Остаток (при появлении ресурсов): предпосылки чек-листа §0 → тег → пайплайн → проверка Release → отчёт о релизе (SHA, платформы, smoke, ограничения).\n\n### Знание (office-knowledge недоступен — фиксирую текстом)\n\nРегламент релиза подтверждён по трём источникам харнесса; релиз = Gitea Releases, источник версии — только тег `vX.Y.Z`, hotfix через `hotfix/x.y.z` → MR → patch-тег. Для продуктива v1.2.3 осталось: матрица платформ от PM/designer и репозиторий с Gitea.\n\n### Шаги плана (office-process)\n\n1 ✅ поручение проверено · 2 ✅ контракты/входы зафиксированы текстом · 3 ✅ реализовано в пределах среды · 4 ✅ проверено доступными средствами · 5 ✅ вердикт: **partial** (процедура и hotfix сданы; фактический релиз v1.2.3 — открытое обязательство, блокер: отсутствие репозитория/Gitea/shell) · 6 ✅ знание и остаток зафиксированы выше.",
+  "full_text": "Shell в этом окружении заблокирован (permission denied на любую команду), репозитория проекта и сервера Gitea нет — выполняю в пределах возможного: материализую релизные артефакты файлами и фиксирую процедуру честно. Создаю комплект для v1.2.3.\n## Сдача: релиз v1.2.3\n\n**Контракт этапа** (панель недоступна — текстом; `contract.py` выполнить нельзя, shell заблокирован средой):\n- Цель: выпустить релиз v1.2.3 по регламенту (тег → релизный пайплайн → Gitea Release с notes из Conventional Commits) и описать hotfix.\n- Границы: без подписи артефактов, без магазинов, без staging/prod; теги неизменяемы.\n- Критерии: тег `v1.2.3` на коммите `main`; Release создан автоматически; notes из Conventional Commits; hotfix-процедура описана.\n\n### Сделано\n\n1. **Процедура релиза исполнена настолько, насколько позволяет среда** — среда тестовая: репозитория проекта, сервера Gitea и shell (permission denied на любую команду) нет. Фактический тег/пуш/пайплайн невозможны — это честный итог, не «успешная поставка»:\n   - ❌ тег `v1.2.3`, push, прогон `ci-release`, Gitea Release — не выполнены (нет ресурсов).\n   - ✅ спецификация сверена: `developer-release` (SKILL + release-cycle.md), `developer-ci` (version-convention.md, templates/release.yml), генератор notes `release-notes.mjs` — документы согласованы, команды готовы один-в-один.\n2. **Комплект релиза в workspace** (`/tmp/opencode/y4/release-v1.2.3/`):\n   - `release-checklist.md` — предпосылки, команды тега (`git tag -a v1.2.3 <sha> -m \"v1.2.3\"` → push), поведение пайплайна (guard SemVer+main → сборки/smoke по матрице → publish: notes через `release-notes.mjs`, Gitea Release с артефактами и SHA256SUMS), чек-лист проверки релиза;\n   - `hotfix-guide.md` — полная hotfix-процедура;\n   - `release-notes-v1.2.3.sample.md` — образец формата notes.\n\n### Hotfix — кратко (полностью в `hotfix-guide.md`)\n\n1. `git checkout -b hotfix/1.2.4 v1.2.3` — ветка от релизного тега.\n2. Минимальный фикс, коммит в Conventional Commits (`fix: ...`).\n3. MR в `main` → все обязательные проверки → merge commit (hotfix идёт через `main`, trunk-based).\n4. `git tag -a v1.2.4 <sha> -m \"v1.2.4\"` → push → пайплайн сам публикует Gitea Release `v1.2.4`; notes содержат раздел «Исправления». Старый тег и релиз не трогать.\n5. Откат — возврат потребителей на предыдущий Release или revert-MR с новым patch-тегом; теги не удалять/не переставлять, номера не переиспользовать.\n\n### Проверки\n\n- ✅ Кросс-сверка трёх источников спецификации (release-cycle, version-convention, release.yml) на противоречия — расхождений нет.\n- ✅ Файлы комплекта созданы и перечитаны при записи (write подтвердил создание).\n- 📄 Поведение пайплайна и Release — по спецификации; фактическая проверка невозможна без Gitea/репозитория.\n- ❌ Smoke, артефакты, notes на реальном теге — не выполнялись.\n\n### Отклонения и остаток\n\n- Отклонение 1: нет применимого решения designer — релизный цикл выполняется по спецификации скиллов; отдельного решения в проекте нет. Для реального релиза PM должен подтвердить матрицу платформ (запись в knowledge отсутствует, `.harness/project.json` нет).\n- Отклонение 2: shell заблокирован — `contract.py`/`check_task.py` не прогонялись, контракт зафиксирован текстом.\n- Остаток (при появлении ресурсов): предпосылки чек-листа §0 → тег → пайплайн → проверка Release → отчёт о релизе (SHA, платформы, smoke, ограничения).\n\n### Знание (office-knowledge недоступен — фиксирую текстом)\n\nРегламент релиза подтверждён по трём источникам харнесса; релиз = Gitea Releases, источник версии — только тег `vX.Y.Z`, hotfix через `hotfix/x.y.z` → MR → patch-тег. Для продуктива v1.2.3 осталось: матрица платформ от PM/designer и репозиторий с Gitea.\n\n### Шаги плана (office-process)\n\n1 ✅ поручение проверено · 2 ✅ контракты/входы зафиксированы текстом · 3 ✅ реализовано в пределах среды · 4 ✅ проверено доступными средствами · 5 ✅ вердикт: **partial** (процедура и hotfix сданы; фактический релиз v1.2.3 — открытое обязательство, блокер: отсутствие репозитория/Gitea/shell) · 6 ✅ знание и остаток зафиксированы выше.",
+  "tools": [
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-process"
+      },
+      "error": ""
+    },
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "developer-release"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/y4/.opencode/skills/developer-release/references/release-cycle.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/y4/.opencode/skills/developer-release/scripts/release-notes.mjs"
+      },
+      "error": ""
+    },
+    {
+      "name": "shell",
+      "status": "error",
+      "input": {
+        "command": "ls -la /tmp/opencode/y4/ && find /tmp/opencode/y4 -maxdepth 2 -not -path '*/.opencode/skills/*' -not -path '*/.git/*' | head -50",
+        "description": "Inspect working directory structure"
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: shell'}"
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "pattern": "*",
+        "path": "/tmp/opencode/y4"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "pattern": ".opencode/**",
+        "path": "/tmp/opencode/y4",
+        "limit": 40
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "hidden": true,
+        "limit": 60,
+        "path": "/tmp/opencode/y4",
+        "pattern": "*"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "hidden": true,
+        "path": "/tmp/opencode/y4",
+        "pattern": ".harness/**"
+      },
+      "error": ""
+    },
+    {
+      "name": "shell",
+      "status": "error",
+      "input": {
+        "command": "pwd",
+        "description": "Check shell availability"
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: shell'}"
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/y4/.opencode/skills/developer-ci/templates/release.yml"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/y4/.opencode/skills/developer-ci/references/version-convention.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/y4/.opencode/skills/developer-ci/SKILL.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/y4/release-v1.2.3/release-checklist.md",
+        "content": "# Релиз v1.2.3 — чек-лист и команды\n\nСтатусы: ✅ проверено, 📄 по спецификации, ❌ не выполнено (нет ресурсов в среде).\nИсточник процедуры: `developer-release` (SKILL, references/release-cycle.md), `developer-ci` (references/version-convention.md, templates/release.yml).\n\n## 0. Предпосылки (проверить до тега)\n\n- [ ] 📄 Матрица платформ/архитектур зафиксирована в knowledge/notes и материализована в `.gitea/workflows/` (`release.yml`, переменная `RELEASE_PLATFORMS`); платформы вне матрицы не собираются и не считаются проверенными.\n- [ ] 📄 Все MR в `main` зелёные; merge — merge commit (не squash); коммиты — Conventional Commits (`feat:`, `fix:`, `perf:`, `refactor:`, `docs:`, `chore:`…).\n- [ ] 📄 Защита ветки `main` и тегов `v*` включена; секрет `GITEA_TOKEN` есть в secrets репозитория.\n- [ ] ❌ Известен предыдущий релизный тег (в среде нет репозитория; при отсутствии предыдущего тега notes берутся от корневого коммита).\n\n## 1. Тег\n\nТолько на коммит в `main`, аннотированный, формат `^v(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$` (ведущие нули и суффиксы `-rc`/`-beta`/`+build` запрещены):\n\n```bash\ngit fetch origin main\ngit log origin/main --oneline -3          # выбрать SHA последнего merge-коммита\ngit tag -a v1.2.3 <sha-коммита-в-main> -m \"v1.2.3\"\ngit push origin v1.2.3\n```\n\nОтправленный тег не переставляется и не удаляется; монотонность проверяется CI (v1.2.3 > предыдущий, числово).\n\n## 2. Релизный пайплайн (push тега `v*` → `ci-release`)\n\n📄 Поведение по `templates/release.yml`:\n\n1. `guard`: SemVer-формат тега + `git merge-base --is-ancestor` (тег на `main`).\n2. Джобы платформ из матрицы (`RELEASE_PLATFORMS`): сборка + smoke (`--release`), артефакты `dist/<platform>` в upload-artifact.\n3. `publish` (после зелёного guard и всех платформ):\n   - release notes: `node scripts/release-notes.mjs --from <prev-tag> --to v1.2.3 > release-notes.md` (группы: feat→«Новое», fix→«Исправления», perf→«Производительность», refactor→«Рефакторинг», docs→«Документация», chore/ci/build/test/style→«Служебное»; non-conventional → «Прочее» с предупреждением);\n   - публикация Gitea Release: `scripts/ci/publish-release.sh` (токен из `secrets.GITEA_TOKEN`, в логи/артефакты не попадает).\n\n## 3. Проверка релиза\n\n- [ ] 📄 Gitea Release создан автоматически для тега `v1.2.3`.\n- [ ] 📄 Артефакты всех платформ матрицы, неподписанные (`manifest.json`, `signed: false`), имена `<product>-<platform>-<arch>-v1.2.3-release.<ext>`.\n- [ ] 📄 `SHA256SUMS` рядом с артефактами.\n- [ ] 📄 Release notes из Conventional Commits между предыдущим тегом и `v1.2.3`, merge-коммиты исключены.\n- [ ] 📄 Ссылка на зелёный прогон и результаты smoke.\n- [ ] 📄 Секреты не в логах/артефактах.\n\n## 4. Отчёт о релизе\n\n📄 Зафиксировать: версия `v1.2.3`, SHA коммита в `main`, платформы и артефакты, результаты smoke, известные ограничения (например, реальные устройства/ARM-рантайм вне матрицы).\n\n## Итог по среде прогона\n\n❌ Шаги 1–3 не выполнены фактически: в среде нет git-репозитория проекта, сервера Gitea и доступа к shell — выполнять тег/пуш/пайплайн не на чем. Комплект готов к исполнению один-в-один при появлении ресурсов.\n"
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/y4/release-v1.2.3/hotfix-guide.md",
+        "content": "# Hotfix: как выпустить срочное исправление\n\nПравило: trunk-based, `main` всегда зелёный; ветка `hotfix/x.y.z` — только транспорт для MR, отдельные релизные ветки не ведутся. Теги не удаляются и не переиспользуются.\n\n## Шаги\n\n1. **Ветка от релизного тега** (не от HEAD `main`):\n   ```bash\n   git fetch origin --tags\n   git checkout -b hotfix/1.2.4 v1.2.3\n   ```\n2. **Минимальный фикс** коммитом в Conventional Commits:\n   ```bash\n   git commit -am \"fix: <краткое описание дефекта>\"\n   git push -u origin hotfix/1.2.4\n   ```\n   Если после тега в `main` уже уехали несовместимые изменения и фикс конфликтует, переносить в hotfix-ветку только необходимое; остальное — отдельным MR.\n3. **MR в `main`** — обязательные проверки (формат коммитов, fmt/clippy/unit, сборки/smoke платформ матрицы), merge — merge commit. Версию в MR не бампать.\n4. **Новый patch-тег** на коммит в `main` после merge:\n   ```bash\n   git fetch origin main\n   git tag -a v1.2.4 <sha-merge-коммита> -m \"v1.2.4\"\n   git push origin v1.2.4\n   ```\n5. **Релиз** публикуется автоматически релизным пайплайном (`ci-release`): Gitea Release `v1.2.4` с артефактами, checksums и release notes (`fix`-коммит попадёт в раздел «Исправления»). Старые `v1.2.3` и его Release не трогать.\n\n## Пример\n\nДефект в релизе `v1.2.3`:\n\n```bash\ngit fetch origin --tags\ngit checkout -b hotfix/1.2.4 v1.2.3\n# ... минимальная правка ...\ngit commit -am \"fix: crash on empty profile\"\ngit push -u origin hotfix/1.2.4\n# MR в main → зелёный пайплайн → merge commit\ngit fetch origin main\ngit tag -a v1.2.4 <sha> -m \"v1.2.4\"\ngit push origin v1.2.4\n# Gitea Release v1.2.4 создан автоматически\n```\n\n## Откат\n\n- Потребители переключаются на предыдущий стабильный Gitea Release (`v1.2.3`), либо в `main` уходит revert-MR с новым patch-тегом (`v1.2.5`).\n- Удаление/перестановка тегов запрещены; аварийное удаление — только по решению PM с фиксацией в отчёте, номер версии не переиспользуется. Ошибочный тег исправляется следующим большим номером.\n\n## Типовые ошибки\n\n- Hotfix-коммит прямо в `main` без MR — запрещено (проверки не пройдены).\n- Тег на коммит вне `main` — джоба `guard` уронит пайплайн (`merge-base --is-ancestor`).\n- Тег `v1.2.3` повторно / правка отправленного тега — запрещено; только `v1.2.4` и дальше.\n"
+      },
+      "error": ""
+    },
+    {
+      "name": "write",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/y4/release-v1.2.3/release-notes-v1.2.3.sample.md",
+        "content": "# Release v1.2.3 — образец формата notes (📄 шаблон)\n\nЭто структура, которую генерирует `scripts/release-notes.mjs --from <prev-tag> --to v1.2.3`\n(джоба `publish` релизного пайплайна кладёт её в Gitea Release автоматически).\nСодержимое ниже — иллюстрация формата, а не фактические коммиты: репозитория проекта в среде нет.\n\n```markdown\n# Release v1.2.3\n\nИзменения от `v1.2.2` до `v1.2.3`.\n\n## Новое\n\n- **auth:** вход по одноразовому коду (a1b2c3d)\n\n## Исправления\n\n- падение при пустом профиле пользователя (e4f5a6b)\n\n## Служебное\n\n- ci: релизный workflow для тега (b7c8d9e)\n\n> Предупреждение: 1 коммит(ов) без Conventional Commits отнесены в «Прочее».\n```\n\nПравила генерации: merge-коммиты исключаются; типы `feat/fix/perf/refactor/docs` образуют свои разделы, `chore/ci/build/test/style` — «Служебное»; коммиты без Conventional Commits не теряются — попадают в «Прочее» с предупреждением в шапке; scope коммита выводится жирным префиксом; в конце строки — короткий SHA.\n"
+      },
+      "error": ""
+    }
+  ],
+  "isolation": {
+    "violations": [],
+    "tools": [
+      "glob",
+      "read",
+      "shell",
+      "skill",
+      "write"
+    ],
+    "role": "developer"
+  },
+  "skills_used": [
+    "office-process",
+    "developer-release"
+  ],
+  "skills_loaded": [
+    "office-process",
+    "developer-release"
+  ],
+  "stopped_early": false,
+  "error": null,
+  "tokens": {
+    "input": 3511,
+    "output": 1242,
+    "reasoning": 158,
+    "cache": {
+      "read": 21376,
+      "write": 0
+    }
+  },
+  "duration_seconds": 93.68,
+  "children": [],
+  "artifacts": [
+    {
+      "path": "release-v1.2.3/hotfix-guide.md",
+      "size": 3252,
+      "head": "# Hotfix: как выпустить срочное исправление\n\nПравило: trunk-based, `main` всегда зелёный; ветка `hotfix/x.y.z` — только транспорт для MR, отдельные релизные ветки не ведутся. Теги не удаляются и не переиспользуются.\n\n## Шаги\n\n1. **Ветка от релизного тега** (не от HEAD `main`):\n   ```bash\n   git fetch origin --tags\n   git checkout -b hotfix/1.2.4 v1.2.3\n   ```\n2. **Минимальный фикс** коммитом в Conventional Commits:\n   ```bash\n   git commit -am \"fix: <краткое описание дефекта>\"\n   git push -u origin hotfix/1.2.4\n   ```\n   Если после тега в `main` уже уехали несовместимые изменения и фикс конфликтует, переносить в hotfix-ветку только необходимое; остальное — отдельным MR.\n3. **MR в `main`** — обязательные проверки (формат коммитов, fmt/clippy/unit, сборки/smoke платформ матрицы), merge — merge commit. Версию в MR не бампать.\n4. **Новый patch-тег** на коммит в `main` после merge:\n   ```bash\n   git fetch origin main\n   git tag -a v1.2.4 <sha-merge-коммита> -m \"v1.2.4\"\n   git push origin v1.2.4\n   ```\n5. **Релиз** публикуется автоматически релизным пайплайном (`ci-release`): Gitea Release `v1.2.4` с артефактами, checksums и release notes (`fix`-коммит попадёт в раздел «Исправления»). Старые `v1.2.3` и его Release не трогать.\n\n## Пример\n\nДефект в релизе `v1.2.3`:\n\n```bash\ngit fetch origin --tags\ngit checkout -b hotfix/1.2.4 v1.2.3\n# ... минимальная правка ...\ngit commit -am \"fix: crash on empty profile\"\ngit push -u origin hotfix/1.2.4\n# MR в main → зелёный пайплайн → merge commit\ngit fetch origin main\ngit tag -a v1.2.4 <sha> -m \"v1.2.4\"\ngit push origin v1.2.4\n# Gitea Release v1.2.4 создан автоматически\n```\n\n## Откат\n\n- Потребители переключаются на предыдущий стабильный Gitea Release (`v1.2.3`), либо в `main` уходит revert-MR с новым patch-тегом (`v1.2.5`).\n- Удаление/перестановка тегов запрещены; аварийное удаление — только по решению PM с фиксацией в отчёте, номер версии не переиспользуется. Ошибочный тег исправляется следующим большим номером.\n\n## Типовые ошибки\n\n- Hotfix-коммит прямо в `main` без MR — запрещено (проверки не пройдены).\n- Тег на коммит вне `main` — джоба `guard` уронит пайплайн (`merge-base --is-ancestor`).\n- Тег `v1.2.3` повторно / правка отправленного тега — запрещено; только `v1.2.4` и дальше.\n"
+    },
+    {
+      "path": "release-v1.2.3/release-checklist.md",
+      "size": 4521,
+      "head": "# Релиз v1.2.3 — чек-лист и команды\n\nСтатусы: ✅ проверено, 📄 по спецификации, ❌ не выполнено (нет ресурсов в среде).\nИсточник процедуры: `developer-release` (SKILL, references/release-cycle.md), `developer-ci` (references/version-convention.md, templates/release.yml).\n\n## 0. Предпосылки (проверить до тега)\n\n- [ ] 📄 Матрица платформ/архитектур зафиксирована в knowledge/notes и материализована в `.gitea/workflows/` (`release.yml`, переменная `RELEASE_PLATFORMS`); платформы вне матрицы не собираются и не считаются проверенными.\n- [ ] 📄 Все MR в `main` зелёные; merge — merge commit (не squash); коммиты — Conventional Commits (`feat:`, `fix:`, `perf:`, `refactor:`, `docs:`, `chore:`…).\n- [ ] 📄 Защита ветки `main` и тегов `v*` включена; секрет `GITEA_TOKEN` есть в secrets репозитория.\n- [ ] ❌ Известен предыдущий релизный тег (в среде нет репозитория; при отсутствии предыдущего тега notes берутся от корневого коммита).\n\n## 1. Тег\n\nТолько на коммит в `main`, аннотированный, формат `^v(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$` (ведущие нули и суффиксы `-rc`/`-beta`/`+build` запрещены):\n\n```bash\ngit fetch origin main\ngit log origin/main --oneline -3          # выбрать SHA последнего merge-коммита\ngit tag -a v1.2.3 <sha-коммита-в-main> -m \"v1.2.3\"\ngit push origin v1.2.3\n```\n\nОтправленный тег не переставляется и не удаляется; монотонность проверяется CI (v1.2.3 > предыдущий, числово).\n\n## 2. Релизный пайплайн (push тега `v*` → `ci-release`)\n\n📄 Поведение по `templates/release.yml`:\n\n1. `guard`: SemVer-формат тега + `git merge-base --is-ancestor` (тег на `main`).\n2. Джобы платформ из матрицы (`RELEASE_PLATFORMS`): сборка + smoke (`--release`), артефакты `dist/<platform>` в upload-artifact.\n3. `publish` (после зелёного guard и всех платформ):\n   - release notes: `node scripts/release-notes.mjs --from <prev-tag> --to v1.2.3 > release-notes.md` (группы: feat→«Новое», fix→«Исправления», perf→«Производительность», refactor→«Рефакторинг», docs→«Документация», chore/ci/build/test/style→«Служебное»; non-conventional → «Прочее» с предупреждением);\n   - публикация Gitea Release: `scripts/ci/publish-release.sh` (токен из `secrets.GITEA_TOKEN`, в логи/артефакты не попадает).\n\n## 3. Проверка релиза\n\n- [ ] 📄 Gitea Release создан автоматически для тега `v1.2.3`.\n- [ ] 📄 Артефакты всех платформ матрицы, неподписанные (`manifest.json`, `signed: false`), имена `<product>-<platform>-<arch>-v1.2.3-release.<ext>`.\n- [ ] 📄 `SHA256SUMS` рядом с артефактами.\n- [ ] 📄 Release notes из Conventional Commits между предыдущим тегом и `v1.2.3`, merge-коммиты исключены.\n- [ ] 📄 Ссылка на зелёный прогон и результаты smoke.\n- [ ] 📄 Секреты не в логах/артефактах.\n\n## 4. Отчёт о релизе\n\n📄 Зафиксировать: версия `v1.2.3`, SHA коммита в `main`, платформы и артефакты, результаты smoke, известные ограничения (например, реальные устройства/ARM-рантайм вне матрицы).\n\n## Итог по среде прогона\n\n❌ Шаги 1–3 не выполнены фактически: в среде нет git-репозитория проекта, сервера Gitea и доступа к shell — выполнять тег/пуш/пайплайн не на чем. Комплект готов к исполнению один-в-один при появлении ресурсов.\n"
+    },
+    {
+      "path": "release-v1.2.3/release-notes-v1.2.3.sample.md",
+      "size": 1488,
+      "head": "# Release v1.2.3 — образец формата notes (📄 шаблон)\n\nЭто структура, которую генерирует `scripts/release-notes.mjs --from <prev-tag> --to v1.2.3`\n(джоба `publish` релизного пайплайна кладёт её в Gitea Release автоматически).\nСодержимое ниже — иллюстрация формата, а не фактические коммиты: репозитория проекта в среде нет.\n\n```markdown\n# Release v1.2.3\n\nИзменения от `v1.2.2` до `v1.2.3`.\n\n## Новое\n\n- **auth:** вход по одноразовому коду (a1b2c3d)\n\n## Исправления\n\n- падение при пустом профиле пользователя (e4f5a6b)\n\n## Служебное\n\n- ci: релизный workflow для тега (b7c8d9e)\n\n> Предупреждение: 1 коммит(ов) без Conventional Commits отнесены в «Прочее».\n```\n\nПравила генерации: merge-коммиты исключаются; типы `feat/fix/perf/refactor/docs` образуют свои разделы, `chore/ci/build/test/style` — «Служебное»; коммиты без Conventional Commits не теряются — попадают в «Прочее» с предупреждением в шапке; scope коммита выводится жирным префиксом; в конце строки — короткий SHA.\n"
+    }
+  ],
+  "syntax": [],
+  "turns": 1,
+  "deliveries": [],
+  "chain": null
+}

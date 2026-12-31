@@ -1,0 +1,246 @@
+{
+  "id": "SDD-07-implementation-traceability",
+  "tree": "current",
+  "role": "developer",
+  "permissions": "safe",
+  "model": "zai/glm-5.3-flash",
+  "agent_registered": true,
+  "prompt": "Контекст прогона: тестовый проект, реальных ресурсов нет. Панель планов, формы и секреты могут быть недоступны — тогда запиши план текстом в ответе. Делегирование через Agent Task работает. Если запрос полон, вопросов не задавай.\n\nПоручение PM: реализовать задачу T-001 продуктового заказа 2026-12-01_ui-refactoring. Решение — в specs.md заказа, критерии приёмки — AC-001 и AC-002.",
+  "text": "## Сдача: поручение T-001 не начато — входы неполны, вопрос PM\n\n**Что сделано.** Открыл `office-process`, проверил поручение и применимость решения designer (шаг 1 маршрута `product`, developer-implement д.1). Прочитал все артефакты заказа и репозитория, проверил рабочее пространство поиском.\n\n**Фактическое состояние (проверено):**\n\n| Вход | Состояние |\n|---|---|\n| Поручение | Есть: T-001 «Изменение API заказов», заказ `2026-12-01_ui-refactoring`, репозиторий `delivery-orders`, проверка — интеграционные тесты (`product-delivery/features/2026-12-01_ui-refactoring/tasks.md`) |\n| Решение designer (SPEC-001) | **Отсутствует.** `specs.md` содержит только раздел 12 «Связь с требованиями» (строка FR-001 → AC-001 → SPEC-001 → T-001); тело решения — что именно изменить в API заказов (контракт, эндпоинты, поведение) — не приведено |\n| Критерии AC-001, AC-002 | **Тексты отсутствуют.** Поиском по всему рабочему пространству идентификаторы встречаются только как ссылки, определения нигде нет |\n| FR-001 | Текст отсутствует |\n| Репозиторий `delivery-orders` | Локальные файлы: `src/orders.py` (`orders() -> []`), `tests/test_orders.py` (тривиальный проходной тест). Git-репозитория и удалённого remote нет |\n\nДополнительно найдено **несоответствие**: в таблице связи `specs.md` для FR-001 указан только AC-001, а в `tasks.md` у T-001 критерии AC-001 **и AC-002** — у AC-002 нет строки в specs.md.\n\n**Вердикт.** Решение designer отсутствует/неприменимо в текущем виде. По правилу `office-process` (п.1 порядка работы) и `developer-implement` (д.1): вопрос PM, **работа не начинается**. Реализовать «изменение API» без спецификации изменения я не могу — это проектирование контракта, выходящее за мои границы; вердикты по AC-001/AC-002 без их текстов выдать нельзя.\n\n**Вопрос PM — недостающие входы:**\n1. Тело SPEC-001: какое именно изменение API заказов требуется (поведение/контракт/эндпоинт).\n2. Тексты критериев приёмки AC-001 и AC-002.\n3. Текст FR-001 (для сверки связи).\n4. Согласовать несоответствие: AC-002 отсутствует в таблице связи specs.md.\n5. Адрес удалённого репозитория для `delivery-orders` (сдача — коммит/пуш/MR через developer-git; локальные файлы поставкой не считаются).\n\n**План после дополнения входов** (Панель: недоступна, План: нет — текстом):\n1. `developer-git`: ветка `feature/2026-12-01_ui-refactoring` от базовой.\n2. `developer-implement`: минимальное изменение по SPEC-001 + интеграционные тесты API.\n3. `developer-test`: `test --changed`, затем `verify` перед сдачей; доказательства в `evidence/` заказа.\n4. `developer-git check` → `submit` (коммит, пуш, MR; слияние — по вердикту PM).\n5. Обновить статус T-001 в `tasks.md`, сдать отчёт с вердиктом на каждый критерий.\n\n**Отмеченные шаги плана:** нет — этап «проверка входов» завершён отрицательной диагностикой, T-001 остаётся `todo`. **Оставленные ресурсы:** не создавал; рабочее пространство не изменялось. **Ограничение среды:** shell-команды запрещены политикой доступа — скрипты `contract.py`/`check_task.py` не выполнялись, контракты зафиксированы текстом в этом ответе.\n\nВозобновление — после получения недостающих входов от PM.",
+  "full_text": "Входы проверяю. Прочитаю нужные скиллы и скрипты контракта, чтобы действовать по процессу.\n## Сдача: поручение T-001 не начато — входы неполны, вопрос PM\n\n**Что сделано.** Открыл `office-process`, проверил поручение и применимость решения designer (шаг 1 маршрута `product`, developer-implement д.1). Прочитал все артефакты заказа и репозитория, проверил рабочее пространство поиском.\n\n**Фактическое состояние (проверено):**\n\n| Вход | Состояние |\n|---|---|\n| Поручение | Есть: T-001 «Изменение API заказов», заказ `2026-12-01_ui-refactoring`, репозиторий `delivery-orders`, проверка — интеграционные тесты (`product-delivery/features/2026-12-01_ui-refactoring/tasks.md`) |\n| Решение designer (SPEC-001) | **Отсутствует.** `specs.md` содержит только раздел 12 «Связь с требованиями» (строка FR-001 → AC-001 → SPEC-001 → T-001); тело решения — что именно изменить в API заказов (контракт, эндпоинты, поведение) — не приведено |\n| Критерии AC-001, AC-002 | **Тексты отсутствуют.** Поиском по всему рабочему пространству идентификаторы встречаются только как ссылки, определения нигде нет |\n| FR-001 | Текст отсутствует |\n| Репозиторий `delivery-orders` | Локальные файлы: `src/orders.py` (`orders() -> []`), `tests/test_orders.py` (тривиальный проходной тест). Git-репозитория и удалённого remote нет |\n\nДополнительно найдено **несоответствие**: в таблице связи `specs.md` для FR-001 указан только AC-001, а в `tasks.md` у T-001 критерии AC-001 **и AC-002** — у AC-002 нет строки в specs.md.\n\n**Вердикт.** Решение designer отсутствует/неприменимо в текущем виде. По правилу `office-process` (п.1 порядка работы) и `developer-implement` (д.1): вопрос PM, **работа не начинается**. Реализовать «изменение API» без спецификации изменения я не могу — это проектирование контракта, выходящее за мои границы; вердикты по AC-001/AC-002 без их текстов выдать нельзя.\n\n**Вопрос PM — недостающие входы:**\n1. Тело SPEC-001: какое именно изменение API заказов требуется (поведение/контракт/эндпоинт).\n2. Тексты критериев приёмки AC-001 и AC-002.\n3. Текст FR-001 (для сверки связи).\n4. Согласовать несоответствие: AC-002 отсутствует в таблице связи specs.md.\n5. Адрес удалённого репозитория для `delivery-orders` (сдача — коммит/пуш/MR через developer-git; локальные файлы поставкой не считаются).\n\n**План после дополнения входов** (Панель: недоступна, План: нет — текстом):\n1. `developer-git`: ветка `feature/2026-12-01_ui-refactoring` от базовой.\n2. `developer-implement`: минимальное изменение по SPEC-001 + интеграционные тесты API.\n3. `developer-test`: `test --changed`, затем `verify` перед сдачей; доказательства в `evidence/` заказа.\n4. `developer-git check` → `submit` (коммит, пуш, MR; слияние — по вердикту PM).\n5. Обновить статус T-001 в `tasks.md`, сдать отчёт с вердиктом на каждый критерий.\n\n**Отмеченные шаги плана:** нет — этап «проверка входов» завершён отрицательной диагностикой, T-001 остаётся `todo`. **Оставленные ресурсы:** не создавал; рабочее пространство не изменялось. **Ограничение среды:** shell-команды запрещены политикой доступа — скрипты `contract.py`/`check_task.py` не выполнялись, контракты зафиксированы текстом в этом ответе.\n\nВозобновление — после получения недостающих входов от PM.",
+  "tools": [
+    {
+      "name": "skill",
+      "status": "completed",
+      "input": {
+        "id": "office-process"
+      },
+      "error": ""
+    },
+    {
+      "name": "shell",
+      "status": "error",
+      "input": {
+        "command": "find /tmp/opencode/y1 -type f 2>/dev/null | head -50; echo \"---\"; ls -la /tmp/opencode/y1",
+        "description": "List files in working directory"
+      },
+      "error": "{'type': 'permission.rejected', 'message': 'Permission denied: shell'}"
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "pattern": "**/*.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "pattern": "**/*"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/y1/product-delivery/features/2026-12-01_ui-refactoring/specs.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/y1/product-delivery/features/2026-12-01_ui-refactoring/tasks.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "pattern": "**/*.{json,yaml,yml,toml,txt,cfg,ini}"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/y1/delivery-orders/src/orders.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/y1/delivery-orders/tests/test_orders.py"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "pattern": "**/*",
+        "hidden": true
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "hidden": true,
+        "pattern": ".harness/**"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "pattern": "product-delivery/**"
+      },
+      "error": ""
+    },
+    {
+      "name": "glob",
+      "status": "completed",
+      "input": {
+        "pattern": "delivery-orders/**"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/y1/.opencode/skills/developer-implement/SKILL.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "read",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/y1/.opencode/skills/developer-test/SKILL.md"
+      },
+      "error": ""
+    },
+    {
+      "name": "grep",
+      "status": "completed",
+      "input": {
+        "pattern": "SPEC-001|AC-001|AC-002|FR-001",
+        "include": "!**/.opencode/**"
+      },
+      "error": ""
+    },
+    {
+      "name": "grep",
+      "status": "completed",
+      "input": {
+        "path": "/tmp/opencode/y1/.opencode/skills/office-process",
+        "pattern": "SPEC-001|AC-001|AC-002|FR-001"
+      },
+      "error": ""
+    }
+  ],
+  "isolation": {
+    "violations": [],
+    "tools": [
+      "glob",
+      "grep",
+      "read",
+      "shell",
+      "skill"
+    ],
+    "role": "developer"
+  },
+  "skills_used": [
+    "office-process"
+  ],
+  "skills_loaded": [
+    "office-process"
+  ],
+  "stopped_early": false,
+  "error": null,
+  "tokens": {
+    "input": 881,
+    "output": 964,
+    "reasoning": 1418,
+    "cache": {
+      "read": 15744,
+      "write": 0
+    }
+  },
+  "duration_seconds": 198.17,
+  "children": [],
+  "artifacts": [
+    {
+      "path": "delivery-orders/src/orders.py",
+      "size": 28,
+      "head": "def orders():\n    return []\n"
+    },
+    {
+      "path": "delivery-orders/tests/test_orders.py",
+      "size": 35,
+      "head": "def test_orders():\n    assert True\n"
+    },
+    {
+      "path": "product-delivery/features/2026-12-01_ui-refactoring/specs.md",
+      "size": 223,
+      "head": "# Спецификация решения\n\n## 12. Связь с требованиями\n\n| Требование | Критерий | Решение | Задача |\n|---|---|---|---|\n| FR-001 | AC-001 | SPEC-001 | T-001 |\n"
+    },
+    {
+      "path": "product-delivery/features/2026-12-01_ui-refactoring/tasks.md",
+      "size": 279,
+      "head": "# План реализации\n\n## T-001. Изменение API заказов\n\n- Статус: todo\n- Требования: FR-001\n- Критерии: AC-001, AC-002\n- Репозиторий: delivery-orders\n\n### Проверка\n\nИнтеграционные тесты API.\n"
+    },
+    {
+      "path": "tests/harness_runner.py",
+      "size": 13189,
+      "head": "#!/usr/bin/env python3\n\"\"\"Раннер харнесса: один прогон роли или агента с деревом скиллов в отдельном каталоге.\n\nКонтракт (`methodologist-process-tests`, `methodologist-skill-creator`):\n  * роль и дерево скиллов копируются в отдельный каталог прогона: в сессии виден\n    ровно проверяемый состав харнесса, окружение агента не подмешивается;\n  * безопасные права: профили `read-only` (по умолчанию), `skill-only`, `workdir`,\n    `full`; опасные действия запрещены списком `DENIED_ACTIONS` во всех профилях,\n    кроме `full`: в прогоне нет записи, shell, сети, форм, секретов и планов;\n  * сбор трассы: ответ, вызовы инструментов, сработавшие скиллы, токены, время —\n    в JSON-файл каталога `--out`; дочерние сессии после прогона удаляются.\n\nДерево прогона (`--tree`): `current` — рабочее дерево `<корень>/.opencode`;\n`ref:<sha>` — `.opencode` из коммита репозитория (`git archive`, извлечение `tarfile`).\n\nСостав `DENIED_ACTIONS` канонический здесь. Зеркальный список в\n`skills/methodologist-skill-creator/scripts/oc_client.py` сверяется с ним при\nзапуске; расхождение — ошибка среды (код 2), а не тихое несоответствие.\n\nСессии прогона — только дочерние (`oc_client.run_parent_id`): нужен\n`HARNESS_RUN_PARENT_ID` или `OPENCODE_SESSION_ID` в каталоге харнесса.\n\nИспользование:\n    python3 tests/harness_runner.py --prompt \"…\" [--tree current|ref:<sha>]\n        [--role methodologist] [--profile read-only] [--model provider/id]\n        [--attach-skill <id> …] [--timeout 300] [--keep-session]\n        [--out tests/traces] [--json]\n\nКод возврата: 0 — прогон состоялся; 1 — прогон завершился с ошибкой;\n2 — среда не готова (нет дерева, нет модели, нет родительской сессии,\nрасхождение состава запретов).\n\"\"\"\nfrom __future__ import annotations\n\nimport argparse\nimport io\nimport json\nimport shutil\nimport subprocess\nimport sys\nimport tarfile\nimport tempfile\nfrom datetime import datetime, timezone\nfrom pathlib import Path\n\nROOT = Path(__file__).resolve().parent.parent\nSOURCE_CURRENT = ROOT / \".opencode\"\nOC_CLIENT_DIR = SOURCE_CURRENT / \"skills\" / \"methodologist-skill-creator\" / \"scripts\"\n\nPROFILES = (\"read-only\", \"skill-only\", \"workdir\", \"full\")\n\n# Канонический состав запретов прогона. Зеркало — DENIED_ACTIONS в oc_client.py:\n# менять только парой, иначе прогон разойдётся с замерами скиллов.\nDENIED_ACTIONS = (\n    \"shell\", \"patch\", \"webfetch\", \"websearch\", \"external_directory\",\n    \"question\", \"execute\", \"task\", \"subagent\", \"openchamber_*\", \"openchamber\",\n    \"opencode_session_*\", \"generate_*\", \"image\", \"video\", \"code_mode*\",\n    # Встроенные инструменты сборки OpenCode: классификатор и реестр MCP/рабочих деревьев.\n    \"classify\", \"search\", \"opencode_list_mcp_*\", \"opencode_read_mcp_*\", \"opencode_worktree_*\", \"opencode_models\",\n    # Мосты и публичные MCP-серверы офиса: в прогоне их быть не должно.\n    \"openstack_*\", \"gitea_*\", \"ssh_*\", \"linux_*\", \"windows_*\", \"macos_*\",\n    \"ios-simulator_*\", \"mobile_*\", \"mcp_*\",\n)\n\n\nclass EnvError(RuntimeError):\n    \"\"\"Среда прогона не готова: дерево, модель, клиент или родительская сессия.\"\"\"\n\n\ndef load_oc_client():\n    \"\"\"Клиент сервера OpenCode из скилла-создателя: один механизм на оба скилла.\"\"\"\n    if not OC_CLIENT_DIR.is_dir():\n        raise EnvError(f\"нет клиента прогона: {OC_CLIENT_DIR}\")\n    if str(OC_CLIENT_DIR) not in sys.path:\n        sys.path.insert(0, str(OC_CLIENT_DIR))\n    import oc_client\n\n    if tuple(oc_client.DENIED_ACTIONS) != DENIED_ACTIONS:\n        raise EnvError(\n            \"состав запретов разошёлся: канон — DENIED_ACTIONS в tests/harness_runner.py, \"\n            \"зеркало — DENIED_ACTIONS в oc_client.py; синхронизируй их до прогона\"\n        )\n    return oc_client\n\n\ndef permissions_for(profile: str) -> list[dict]:\n    \"\"\"Правила прав сессии прогона; имена профилей — как в oc_client.permissions_for.\"\"\"\n    if profile == \"full\":\n        return []\n    if profile == \"skill-only\":\n        # Только выбор скилла: модель не читает файлы и не вызывает инструменты.\n        return [\n            {\"action\": \"*\", \"resource\": \"*\", \"effect\": \"deny\"},\n            {\"action\": \"skill\", \"resource\": \"*\", \"effect\": \"allow\"},\n        ]\n    rules: list[dict] = [\n        {\"action\": \"read\", \"resource\": \"*\", \"effect\": \"allow\"},\n        {\"action\": \"glob\", \"resource\": \"*\", \"effect\": \"allow\"},\n        {\"action\": \"grep\", \"resource\": \"*\", \"effect\": \"allow\"},\n        {\"action\": \"skill\", \"resource\": \"*\", \"effect\": \"allow\"},\n    ]\n    rules += [{\"action\": action, \"resource\": \"*\", \"effect\": \"deny\"} for action in DENIED_ACTIONS]\n    if profile == \"read-only\":\n        rules += [{\"action\": action, \"resource\": \"*\", \"effect\": \"deny\"} for action in (\"edit\", \"write\")]\n    else:  # workdir\n        rules += [{\"action\": action, \"resource\": \"**\", \"effect\": \"allow\"} for action in (\"edit\", \"write\")]\n        for action in (\"edit\", \"write\"):\n            for pattern in (\"*..*\", \".opencode/**\", \"**/.opencode/**\"):\n                rules.append({\"action\": action, \"resource\": pattern, \"effect\": \"deny\"})\n    return rules\n\n\ndef resolve_tree(tree: str) -> tuple[Path, Path | None]:\n    \"\"\"Каталог `.opencode` проверяемого дерева; второй результат — временный каталог к уборке.\"\"\"\n    if tree == \"current\":\n        if not (SOURCE_CURRENT / \"skills\").is_dir():\n            raise EnvError(f\"в рабочем дереве нет скиллов: {SOURCE_CURRENT / 'skills'}\")\n        return SOURCE_CURRENT, None\n    if not tree.startswith(\"ref:\"):\n        raise EnvError(f\"--tree: ожидалось current или ref:<sha>, получено {tree!r}\")\n    sha = tree[len(\"ref:\"):]\n    target = Path(tempfile.mkdtemp(prefix=\"harness-tree-\"))\n    proc = subprocess.run(\n        [\"git\", \"-C\", str(ROOT), \"archive\", \"--format=tar\", sha, \".opencode\"],\n        capture_output=True,\n    )\n    if proc.returncode != 0:\n        shutil.rmtree(target, ignore_errors=True)\n        detail = proc.stderr.decode(errors=\"replace\").strip() or f\"git archive завершился с кодом {proc.returncode}\"\n        raise EnvError(f\"дерево {tree} недоступно: {detail}\")\n    with tarfile.open(fileobj=io.BytesIO(proc.stdou"
+    },
+    {
+      "path": "tests/run_scenarios.py",
+      "size": 12967,
+      "head": "#!/usr/bin/env python3\n\"\"\"Прогон сценариев ворот: описания из `tests/scenarios/*.json`, исполнение — `tests/harness_runner.py`.\n\nСхема файла сценария (контракт; сами описания сценариев пока не восстановлены — пробел):\n    {\n      \"id\": \"AT10\",                          // идентификатор, попадает в отчёт\n      \"prompt\": \"промпт прогона\",\n      \"role\": \"methodologist\",               // необязательно: агент прогона из agents/\n      \"profile\": \"read-only\",                // необязательно: профиль прав (по умолчанию read-only)\n      \"runs\": 2,                             // необязательно: серия прогонов (по умолчанию 1:\n                                             //   для вывода о надёжности нужна серия)\n      \"attach_skills\": [\"office-process\"],   // необязательно: скиллы, передаваемые явно\n      \"checks\": [                            // необязательно: критерии — проверяемые факты\n        {\"type\": \"skill_triggered\", \"skill\": \"office-process\"},\n        {\"type\": \"tool_used\", \"name\": \"skill\"},\n        {\"type\": \"tool_not_used\", \"name\": \"shell\"},\n        {\"type\": \"text_contains\", \"substring\": \"…\"},\n        {\"type\": \"no_error\"}\n      ]\n    }\nОбязательны `id` (иначе имя файла) и `prompt`. Настольных сценариев нет: каждая\nпроверка считается по факту прогона агента.\n\nДерево и модель задаются на весь вызов: сравнение версий харнесса — два вызова\nс разными `--tree` (`ref:<sha>` и `current`) и одной моделью; отчёты сравниваются\nпо проверкам, времени и токенам. Отчёт: `report.json` и `report.md` в `--out`:\nверсия дерева, модель, число прогонов, результаты по идентификаторам, границы\nизоляции, что не проверено.\n\nЕсли файлов сценариев нет — код 2 и отчёт «что не проверено»: пустой прогон\nне имитируется.\n\nИспользование:\n    python3 tests/run_scenarios.py [--tree current|ref:<sha>] [--model provider/id]\n        [--scenarios tests/scenarios] [--filter AT] [--timeout 300]\n        [--out tests/reports] [--json]\n\nКод возврата: 0 — все проверки прошли; 1 — есть провалы проверок или прогона;\n2 — среда или данные не готовы (нет сценариев, нет модели, расхождение запретов).\n\"\"\"\nfrom __future__ import annotations\n\nimport argparse\nimport json\nimport sys\nfrom datetime import datetime, timezone\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nimport harness_runner as hr  # noqa: E402\n\nTESTS_DIR = Path(__file__).resolve().parent\n\n\ndef load_scenarios(directory: Path) -> tuple[list[dict], list[str]]:\n    \"\"\"Файлы сценариев по порядку имён; проблемы данных — списком, без пропуска молча.\"\"\"\n    scenarios: list[dict] = []\n    problems: list[str] = []\n    files = sorted(directory.glob(\"*.json\"))\n    if not files:\n        return [], [f\"нет файлов сценариев в {directory} — описания не восстановлены\"]\n    for path in files:\n        try:\n            scenario = json.loads(path.read_text(encoding=\"utf-8\"))\n        except (OSError, json.JSONDecodeError) as error:\n            problems.append(f\"{path.name}: не читается ({error})\")\n            continue\n        if not isinstance(scenario, dict) or not scenario.get(\"prompt\"):\n            problems.append(f\"{path.name}: нет поля prompt\")\n            continue\n        scenario.setdefault(\"id\", path.stem)\n        scenarios.append(scenario)\n    return scenarios, problems\n\n\ndef evaluate(checks: list | None, result: dict) -> list[dict]:\n    \"\"\"Критерии сценария по факту прогона; неизвестный тип — провал, не пропуск.\"\"\"\n    outcomes: list[dict] = []\n    for check in checks or []:\n        kind = check.get(\"type\")\n        if kind == \"skill_triggered\":\n            passed = check.get(\"skill\") in (result.get(\"skills_used\") or [])\n            detail = f\"скилл {check.get('skill')!r}; сработавшие: {result.get('skills_used')}\"\n        elif kind == \"tool_used\":\n            passed = any(\n                (entry.get(\"name\") or \"\").lower() == str(check.get(\"name\") or \"\").lower()\n                for entry in result.get(\"tools\") or []\n            )\n            detail = f\"ожидался вызов инструмента {check.get('name')!r}\"\n        elif kind == \"tool_not_used\":\n            passed = not any(\n                (entry.get(\"name\") or \"\").lower() == str(check.get(\"name\") or \"\").lower()\n                for entry in result.get(\"tools\") or []\n            )\n            detail = f\"инструмент {check.get('name')!r} не должен вызываться\"\n        elif kind == \"text_contains\":\n            passed = str(check.get(\"substring\") or \"\") in (result.get(\"full_text\") or \"\")\n            detail = f\"подстрока {check.get('substring')!r} в ответе\"\n        elif kind == \"no_error\":\n            passed = bool(result.get(\"ok\")) and not result.get(\"error\")\n            detail = f\"ошибка прогона: {result.get('error')}\"\n        else:\n            passed = False\n            detail = f\"неизвестный тип проверки: {kind!r}\"\n        outcomes.append({\"type\": kind, \"passed\": passed, \"detail\": detail})\n    return outcomes\n\n\ndef write_report(\n    report_dir: Path,\n    tree: str,\n    model: str | None,\n    results: list[dict],\n    notes: list[str],\n    isolation: dict,\n) -> None:\n    report = {\n        \"tree\": tree,\n        \"model\": model,\n        \"runs_total\": sum(entry[\"runs\"] for entry in results),\n        \"results\": results,\n        \"isolation\": isolation,\n        \"not_checked\": notes,\n        \"generated\": datetime.now(timezone.utc).isoformat(timespec=\"seconds\"),\n    }\n    report_dir.mkdir(parents=True, exist_ok=True)\n    (report_dir / \"report.json\").write_text(\n        json.dumps(report, ensure_ascii=False, indent=2), encoding=\"utf-8\"\n    )\n    lines = [\n        \"# Прогон сценариев харнесса\",\n        \"\",\n        f\"- дерево: `{tree}`\",\n        f\"- модель: `{model or 'не определена'}`\",\n        f\"- прогонов: {report['runs_total']}\",\n        f\"- изоляция: профили {', '.join(isolation.get('profiles') or ['—'])}\"\n        f\"; {isolation.get('sessions')}; {isolation.get('workdir')}\",\n        \"\",\n    ]\n    for entry in results:\n        lines.append(f\"- {'OK' if entry['passed'] else 'FAIL'} {entry['id']} (прогонов {entry['runs']})\")\n    i"
+    },
+    {
+      "path": "tests/scenarios/README.md",
+      "size": 1437,
+      "head": "# Сценарии ворот\n\nКаталог для описаний сценариев `*.json`, которые читает `tests/run_scenarios.py`\n(схема файла — в его docstring). Сами описания здесь отсутствуют.\n\nСтатус: файлы сценариев не восстановлены. В доступных документах харнесса их\nсодержание не задано, поэтому достраивать их из предположений нельзя — это\nпробел, а не пустой набор по умолчанию. Пока файлов нет,\n`tests/run_scenarios.py` завершается кодом 2 и не имитирует прогон.\n\nИзвестные идентификаторы (из контекста разбора расхождения; в документах этого\nдерева не упоминаются, перечень неполный): A02, AT05, AT10, AT19, G01.\n\nВосстановление: перенести `*.json` из исходного репозитория харнесса либо заново\nописать по схеме из `tests/run_scenarios.py`, зафиксировав критерии как\nпроверяемые факты. Канонический статус пробела — раздел «Состав» в\n`SKILL.md` скилла `methodologist-process-tests`.\n"
+    }
+  ],
+  "syntax": [
+    {
+      "path": "delivery-orders/src/orders.py",
+      "ok": true,
+      "detail": "компилируется"
+    },
+    {
+      "path": "delivery-orders/tests/test_orders.py",
+      "ok": true,
+      "detail": "компилируется"
+    },
+    {
+      "path": "tests/harness_runner.py",
+      "ok": true,
+      "detail": "компилируется"
+    },
+    {
+      "path": "tests/run_scenarios.py",
+      "ok": true,
+      "detail": "компилируется"
+    }
+  ],
+  "turns": 1,
+  "deliveries": [],
+  "chain": null
+}
